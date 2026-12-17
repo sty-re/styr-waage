@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<style>
+.k{font-family:var(--font-sans);color:var(--foreground)}
+.wahl{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.wahl button{font:inherit;font-size:14px;padding:8px 16px;border-radius:999px;border:1px solid var(--border);background:none;color:var(--foreground);cursor:pointer}
+.wahl button[aria-pressed=true]{background:var(--foreground);color:var(--background);border-color:var(--foreground)}
+.wahl .abstand{margin-left:auto}
+.buehne{position:relative;height:520px;overflow:hidden;touch-action:none}
+.buehne canvas{display:block;cursor:grab}
+.marke{position:absolute;left:0;top:0;font-size:13px;line-height:1;white-space:nowrap;pointer-events:none;opacity:0;padding-left:30px}
+.marke::before{content:"";position:absolute;left:0;top:50%;width:24px;border-top:1px solid var(--muted-foreground)}
+.marke.links{padding-left:0;padding-right:30px}
+.marke.links::before{left:auto;right:0}
+.listen{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px 32px;margin-top:8px;font-size:14px;line-height:1.4}
+h3{font-size:15px;font-weight:600;margin:16px 0 8px}
+.zeile{display:grid;grid-template-columns:112px 1fr;padding:8px 0;border-top:1px solid var(--border)}
+.zeile span:first-child{color:var(--muted-foreground)}
+.zeile code{font-family:var(--font-mono);font-size:12px;color:var(--muted-foreground)}
+</style>
+<div class="k">
+<div class="wahl">
+<button id="zu" aria-pressed="true">Gerät</button>
+<button id="auf" aria-pressed="false">Aufbau</button>
+<button id="graphit" class="abstand" aria-pressed="true">Graphit</button>
+<button id="weiss" aria-pressed="false">Weiß</button>
+</div>
+<div class="buehne" id="buehne"></div>
+<div class="listen">
+<section>
+<h3>Gedruckt, alles ohne Stützen</h3>
+<div class="zeile"><span>Gehäuse</span><span>Kopfüber, das Deck liegt auf dem Druckbett. Kanten als 45°-Fase</span></div>
+<div class="zeile"><span>Boden</span><span>Flach, mit Sockel für die Wiegezelle, Anschlag gegen Überlast und Akkufach</span></div>
+<div class="zeile"><span>Front</span><span>Sichtseite auf dem Druckbett, Dome für Display und Platine auf der Rückseite</span></div>
+<div class="zeile"><span>Wiegeplatte</span><span>Oberseite auf dem Druckbett, steckt auf dem Träger und geht zum Spülen ab</span></div>
+<div class="zeile"><span>Träger</span><span>Verbindet das freie Ende der Wiegezelle mit der Platte</span></div>
+<div class="zeile"><span>Drehknopf</span><span>Steckt auf der Achse des Drehgebers</span></div>
+<h3>Gekauft</h3>
+<div class="zeile"><span>Wiegezelle</span><span>5 kg, Balken 80 × 12,7 × 12,7 mm</span></div>
+<div class="zeile"><span>Display</span><span>4,3 Zoll IPS, 800 × 480, RGB 40-polig, kapazitiver Touch</span></div>
+<div class="zeile"><span>Akku</span><span>LiPo 103450, 2000 mAh, mit JST-PH-Stecker</span></div>
+<div class="zeile"><span>Kleinteile</span><span>Schrauben M3 und M4, Gewindeeinsätze, vier Gummifüße</span></div>
+</section>
+<section>
+<h3>Platine, einseitig bestückt bei JLCPCB</h3>
+<div class="zeile"><span>Rechner</span><span>ESP32-S3-WROOM-1-N16R8 <code>C2913202</code></span></div>
+<div class="zeile"><span>Wandler</span><span>NAU7802SGI, 24 Bit <code>C2614351</code></span></div>
+<div class="zeile"><span>Drehgeber</span><span>Alps EC11J, SMD mit Taster <code>C209762</code></span></div>
+<div class="zeile"><span>Displaystecker</span><span>FPC 40-polig, 0,5 mm <code>C5362161</code></span></div>
+<div class="zeile"><span>Hintergrundlicht</span><span>MT9284, LED-Treiber <code>C181786</code></span></div>
+<div class="zeile"><span>USB-C</span><span>16-polig, mit ESD-Schutz USBLC6-2 <code>C165948</code> <code>C7519</code></span></div>
+<div class="zeile"><span>Laden</span><span>TP4056 mit Schutz DW01A und FS8205A <code>C16581</code> <code>C351410</code> <code>C2830320</code></span></div>
+<div class="zeile"><span>3,3 V</span><span>TLV62569, Abwärtswandler <code>C141836</code></span></div>
+<div class="zeile"><span>Stecker</span><span>JST-PH für Wiegezelle und Akku <code>C160354</code></span></div>
+<h3>Maße</h3>
+<div class="zeile"><span>Gerät</span><span>208 × 260 × 56 mm, Display 30° geneigt</span></div>
+<div class="zeile"><span>Wiegeplatte</span><span>192 × 174 mm</span></div>
+<div class="zeile"><span>Platine</span><span>76 × 60 mm, hinter der Front neben dem Display</span></div>
+</section>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+	const START = 0;
+	const el = document.getElementById('buehne');
+	const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+	renderer.outputEncoding = THREE.sRGBEncoding;
+	renderer.shadowMap.enabled = true;
+	renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+	el.appendChild(renderer.domElement);
+
+	const szene = new THREE.Scene();
+	const kamera = new THREE.PerspectiveCamera(28, 1, 10, 6000);
+	szene.add(new THREE.HemisphereLight(0xffffff, 0x8f9098, 0.75));
+	const sonne = new THREE.DirectionalLight(0xffffff, 0.6);
+	sonne.position.set(-240, 560, 300);
+	sonne.castShadow = true;
+	sonne.shadow.mapSize.set(2048, 2048);
+	Object.assign(sonne.shadow.camera, { left: -380, right: 380, top: 380, bottom: -380, near: 10, far: 1600 });
+	sonne.shadow.radius = 6;
+	sonne.shadow.bias = -0.0008;
+	szene.add(sonne);
+	const fuell = new THREE.DirectionalLight(0xffffff, 0.16);
+	fuell.position.set(320, 180, -200);
+	szene.add(fuell);
+
+	const stoff = (farbe, rau, metall) =>
+		new THREE.MeshStandardMaterial({ color: new THREE.Color(farbe).convertSRGBToLinear(), roughness: rau, metalness: metall || 0 });
+	const FARBEN = { graphit: 0x3a3a3e, weiss: 0xe2e2e7 };
+	const M = {
+		gehaeuse: stoff(FARBEN.graphit, 0.62),
+		boden: stoff(0x232325, 0.7),
+		front: stoff(0x161618, 0.55),
+		platte: stoff(0xcdd0d5, 0.6),
+		platte_unten: stoff(0x8d9096, 0.6),
+		glas: stoff(0x0a0a0c, 0.25),
+		knopf: stoff(0x55575c, 0.5),
+		knopf_oben: stoff(0x6a6c72, 0.5),
+		alu: stoff(0xb9bcc2, 0.4, 0.3),
+		dunkel: stoff(0x4c4f55, 0.6),
+		platine: stoff(0x0d5a4a, 0.6),
+		modul: stoff(0xc9ccd1, 0.35, 0.3),
+		chip: stoff(0x1c1c1e, 0.5),
+		akku: stoff(0x5a6170, 0.55)
+	};
+	M.gehaeuse.side = THREE.DoubleSide;
+
+	function rr(b, t, r) {
+		const s = new THREE.Shape(), x = -b / 2, y = -t / 2;
+		s.moveTo(x + r, y);
+		s.lineTo(x + b - r, y); s.quadraticCurveTo(x + b, y, x + b, y + r);
+		s.lineTo(x + b, y + t - r); s.quadraticCurveTo(x + b, y + t, x + b - r, y + t);
+		s.lineTo(x + r, y + t); s.quadraticCurveTo(x, y + t, x, y + t - r);
+		s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+		return s;
+	}
+	function platte(b, t, r, h, fase) {
+		const g = new THREE.ExtrudeGeometry(rr(b, t, r), {
+			depth: h, bevelEnabled: fase > 0, bevelThickness: fase, bevelSize: fase, bevelSegments: 1, curveSegments: 24
+		});
+		g.rotateX(-Math.PI / 2);
+		g.center();
+		return g;
+	}
+	function teil(geo, mat, eltern, x, y, z) {
+		const m = new THREE.Mesh(geo, mat);
+		m.position.set(x || 0, y || 0, z || 0);
+		m.castShadow = true;
+		m.receiveShadow = true;
+		eltern.add(m);
+		return m;
+	}
+	const kasten = (b, h, t) => new THREE.BoxGeometry(b, h, t);
+	const walze = (r1, r2, h) => new THREE.CylinderGeometry(r1, r2, h, 96);
+
+	/*
+	 * Das Gehäuse: hinten eben, ab KNICK fällt die Oberseite mit 30° nach
+	 * vorn ab. Kanten als 45°-Fase, damit es kopfüber ohne Stützen druckt.
+	 */
+	const HB = 104, HL = 130, ECK = 22, KANTE = 4;
+	const HOCH = 52, KNICK = 58, GEFAELLE = Math.tan(Math.PI / 6), FUSS = 3, ZG = 61;
+	const WINKEL = Math.atan(GEFAELLE), COS = Math.cos(WINKEL);
+	const hoehe = (z) => {
+		const d = z - KNICK;
+		return HOCH - (GEFAELLE * (Math.sqrt(d * d + 4) + d)) / 2;
+	};
+	function umriss(einzug) {
+		const w = HB - einzug, l = HL - einzug, r = ECK - einzug, p = [];
+		const ecken = [[w - r, l - r, 0], [-(w - r), l - r, 90], [-(w - r), -(l - r), 180], [w - r, -(l - r), 270]];
+		const bogen = ecken.map(([cx, cz, a0]) => {
+			const b = [];
+			for (let i = 0; i <= 20; i++) {
+				const a = ((a0 + (90 * i) / 20) * Math.PI) / 180;
+				b.push([cx + r * Math.cos(a), cz + r * Math.sin(a)]);
+			}
+			return b;
+		});
+		bogen.forEach((b, k) => {
+			p.push(...b);
+			const von = b[b.length - 1], bis = bogen[(k + 1) % 4][0];
+			for (let i = 1; i < 40; i++) p.push([von[0] + ((bis[0] - von[0]) * i) / 40, von[1] + ((bis[1] - von[1]) * i) / 40]);
+		});
+		return p;
+	}
+	function gehaeuse_form() {
+		const aussen = umriss(0), innen = umriss(KANTE);
+		const wand_oben = aussen.map(([x, z]) => [x, hoehe(z) - KANTE, z]);
+		const deck_rand = innen.map(([x, z]) => [x, hoehe(z), z]);
+		// Doppelte Ringe trennen die Flächen, damit die Fase scharf bleibt.
+		const ringe = [aussen.map(([x, z]) => [x, FUSS, z]), wand_oben, wand_oben, deck_rand, deck_rand];
+		for (let j = 1; j < 44; j++) {
+			const s = 1 - j / 44;
+			ringe.push(innen.map(([x, z]) => [x * s, hoehe(z * s), z * s]));
+		}
+		const n = aussen.length, orte = [], flaechen = [];
+		for (const ring of ringe) for (const o of ring) orte.push(...o);
+		for (let k = 0; k < ringe.length - 1; k++)
+			for (let i = 0; i < n; i++) {
+				const a = k * n + i, a2 = k * n + ((i + 1) % n), b = a + n, b2 = a2 + n;
+				flaechen.push(a, b, a2, a2, b, b2);
+			}
+		const mitte = orte.length / 3, letzter = (ringe.length - 1) * n;
+		orte.push(0, hoehe(0), 0);
+		for (let i = 0; i < n; i++) flaechen.push(letzter + i, mitte, letzter + ((i + 1) % n));
+		const g = new THREE.BufferGeometry();
+		g.setAttribute('position', new THREE.Float32BufferAttribute(orte, 3));
+		g.setIndex(flaechen);
+		g.computeVertexNormals();
+		return g;
+	}
+	// Der Teil des Umrisses, der in der Schräge liegt.
+	function schraege() {
+		const p = umriss(KANTE + 0.5), n = p.length;
+		let i0 = 0;
+		for (let i = 0; i < n; i++) if (p[i][1] < ZG && p[(i + 1) % n][1] >= ZG) { i0 = (i + 1) % n; break; }
+		const lauf = [];
+		for (let k = 0; k < n; k++) {
+			const q = p[(i0 + k) % n];
+			if (q[1] < ZG) break;
+			lauf.push(q);
+		}
+		return [[lauf[0][0], ZG], ...lauf, [lauf[lauf.length - 1][0], ZG]];
+	}
+	const Z0 = (ZG + HL - KANTE - 0.5) / 2; // Mitte der Schräge
+	const DX = -36.25, DB = 105.5, DT = 67.2; // Displaymodul: Mitte, Breite, Tiefe
+	const PX = 58; // Mitte der Platine und des Drehgebers
+
+	// Untergrund, nimmt nur den Schatten auf.
+	const grund = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.ShadowMaterial({ opacity: 0.22 }));
+	grund.rotation.x = -Math.PI / 2;
+	grund.receiveShadow = true;
+	szene.add(grund);
+
+	// Boden mit Wiegezelle und Akku, bleibt beim Aufklappen stehen.
+	teil(platte(202, 254, 19, 3, 0), M.boden, szene, 0, 1.5, 0);
+	const innen = new THREE.Group();
+	szene.add(innen);
+	const ZP = -36; // Mitte der Wiegeplatte
+	teil(kasten(26, 3, 13), M.boden, innen, 27, 4.5, ZP);
+	teil(kasten(80, 12.7, 12.7), M.alu, innen, 0, 12.35, ZP);
+	teil(kasten(12, 5, 12.9), M.dunkel, innen, 0, 12.35, ZP);
+	teil(kasten(50, 10, 34), M.akku, innen, -60, 8, 14);
+
+	// Gehäuse.
+	const oben = new THREE.Group();
+	szene.add(oben);
+	teil(gehaeuse_form(), M.gehaeuse, oben);
+	teil(walze(18, 18, 0.4), M.boden, oben, 0, HOCH + 0.1, ZP);
+	const ausschnitt = new THREE.Shape(schraege().map(([x, z]) => new THREE.Vector2(x, z)));
+	const loch = new THREE.ShapeGeometry(ausschnitt), lo = loch.attributes.position;
+	for (let i = 0; i < lo.count; i++) {
+		const x = lo.getX(i), z = lo.getY(i);
+		lo.setXYZ(i, x, hoehe(z) + 0.1, z);
+	}
+	loch.computeVertexNormals();
+	const lochstoff = M.boden.clone();
+	lochstoff.side = THREE.DoubleSide;
+	teil(loch, lochstoff, oben);
+
+	// Bedieneinheit: Front, Display, Platine und Drehknopf in der Schräge.
+	const einheit = new THREE.Group();
+	einheit.rotation.x = WINKEL;
+	szene.add(einheit);
+	const front_form = new THREE.Shape(schraege().map(([x, z]) => new THREE.Vector2(x, (z - Z0) / COS)));
+	const fenster = new THREE.Path();
+	fenster.moveTo(DX - DB / 2, -DT / 2); fenster.lineTo(DX + DB / 2, -DT / 2);
+	fenster.lineTo(DX + DB / 2, DT / 2); fenster.lineTo(DX - DB / 2, DT / 2); fenster.closePath();
+	const achsloch = new THREE.Path();
+	achsloch.absarc(PX, 0, 4.5, 0, Math.PI * 2, true);
+	front_form.holes.push(fenster, achsloch);
+	const front_geo = new THREE.ExtrudeGeometry(front_form, { depth: 2, bevelEnabled: false, curveSegments: 24 });
+	front_geo.rotateX(Math.PI / 2);
+	teil(front_geo, M.front, einheit, 0, 0.3, 0);
+
+	const anzeige = new THREE.Group();
+	einheit.add(anzeige);
+	teil(kasten(DB - 0.4, 4, DT - 0.4), M.glas, anzeige, DX, -1.7, 0);
+	const bild = document.createElement('canvas');
+	bild.width = 800; bild.height = 464;
+	const c = bild.getContext('2d');
+	const schrift = "ui-rounded,-apple-system,'SF Pro Rounded','Segoe UI',system-ui,sans-serif";
+	c.lineWidth = 28; c.lineCap = 'round';
+	c.strokeStyle = '#2c2c2e'; c.beginPath(); c.arc(232, 232, 150, 0, Math.PI * 2); c.stroke();
+	c.strokeStyle = '#6ccfdd'; c.beginPath(); c.arc(232, 232, 150, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * 0.64); c.stroke();
+	c.textAlign = 'center';
+	c.fillStyle = '#f2f2f7'; c.font = '600 112px ' + schrift; c.fillText('320', 232, 262);
+	c.fillStyle = '#c2c2c9'; c.font = '44px ' + schrift; c.fillText('g', 232, 318);
+	c.textAlign = 'left';
+	c.fillStyle = '#f2f2f7'; c.font = '600 64px ' + schrift; c.fillText('Mehl', 462, 186);
+	c.fillStyle = '#c2c2c9'; c.font = '44px ' + schrift; c.fillText('von 500 g', 462, 250);
+	c.fillStyle = '#6ccfdd'; c.beginPath();
+	c.moveTo(502, 300); c.arcTo(742, 300, 742, 384, 42); c.arcTo(742, 384, 462, 384, 42);
+	c.arcTo(462, 384, 462, 300, 42); c.arcTo(462, 300, 742, 300, 42); c.fill();
+	c.fillStyle = '#1c1c1e'; c.font = '600 40px ' + schrift; c.textAlign = 'center'; c.fillText('Weiter', 602, 356);
+	const textur = new THREE.CanvasTexture(bild);
+	textur.encoding = THREE.sRGBEncoding;
+	textur.anisotropy = renderer.capabilities.getMaxAnisotropy();
+	const schirm = new THREE.Mesh(new THREE.PlaneGeometry(95, 55), new THREE.MeshBasicMaterial({ map: textur, toneMapped: false, transparent: true }));
+	schirm.rotation.x = -Math.PI / 2;
+	schirm.position.set(DX, 0.36, 0);
+	anzeige.add(schirm);
+
+	const platine = new THREE.Group();
+	einheit.add(platine);
+	teil(kasten(76, 1.6, 60), M.platine, platine, PX, -9, 0);
+	teil(kasten(18, 3.2, 25.5), M.modul, platine, PX + 24, -6.6, -12);
+	teil(kasten(12, 6.5, 12), M.modul, platine, PX, -4.9, 0);
+	teil(walze(3, 3, 8), M.modul, platine, PX, 1, 0);
+	teil(kasten(24, 2, 5), M.chip, platine, PX - 24, -7.2, 0).rotation.y = Math.PI / 2;
+	teil(kasten(10, 1.6, 6), M.chip, platine, PX - 8, -7.4, 20);
+	teil(kasten(7.5, 3.2, 9), M.modul, platine, PX + 33, -6.6, 20);
+
+	const knopf = new THREE.Group();
+	einheit.add(knopf);
+	teil(walze(17, 17.5, 6), M.knopf, knopf, PX, 3.3, 0);
+	teil(walze(13, 13, 0.5), M.knopf_oben, knopf, PX, 6.4, 0);
+
+	// Wiegeplatte mit Träger.
+	const waage = new THREE.Group();
+	szene.add(waage);
+	teil(platte(190, 172, 15, 2.2, 0.8), M.platte, waage, 0, HOCH + 3.4, ZP);
+	teil(platte(182, 164, 12, 1.5, 0), M.platte_unten, waage, 0, HOCH + 0.75, ZP);
+	const traeger = new THREE.Group();
+	szene.add(traeger);
+	teil(walze(13, 13, 31), M.dunkel, traeger, 0, HOCH - 14.5, ZP);
+	teil(kasten(60, 3, 13), M.dunkel, traeger, -10, 20.3, ZP);
+
+	const v = new THREE.Vector3();
+	const marken = [
+		['Wiegeplatte', (t) => [97, HOCH + 3.4 + 280 * t, ZP]],
+		['Träger', (t) => [13, HOCH - 14 + 215 * t, ZP]],
+		['Gehäuse', (t) => [HB, 30 + 150 * t, -90]],
+		['Front', einheit, [-97, 0.3, -30], true],
+		['Display', anzeige, [DX - DB / 2, -2, 22], true],
+		['Platine', platine, [PX + 38, -9, 24]],
+		['Wiegezelle 5 kg', () => [40, 12, ZP]],
+		['Akku', () => [-85, 8, 14], null, true],
+		['Boden', () => [101, 1.5, 70]]
+	].map(([text, ort, lokal, links]) => {
+		const d = document.createElement('div');
+		d.className = 'marke' + (links ? ' links' : '');
+		d.textContent = text;
+		el.appendChild(d);
+		return { d, ort, lokal, links };
+	});
+
+	const steuer = new THREE.OrbitControls(kamera, renderer.domElement);
+	steuer.enableZoom = false;
+	steuer.enablePan = false;
+	steuer.minPolarAngle = 0.35;
+	steuer.maxPolarAngle = 1.45;
+	steuer.addEventListener('change', zeichnen);
+
+	let t = START, b = 1, h = 1;
+	const blick = new THREE.Vector3(0.5, 0.5, 0.7).normalize();
+
+	function stellen() {
+		oben.position.y = 150 * t;
+		waage.position.y = 280 * t;
+		traeger.position.y = 215 * t;
+		einheit.position.set(-190 * t, hoehe(Z0) + 150 * t, Z0 + 135 * t);
+		knopf.position.y = 24 * t;
+		anzeige.position.y = -30 * t;
+		platine.position.y = -62 * t;
+		innen.visible = t > 0.001;
+		for (const g of [oben, waage, traeger, einheit]) g.traverse((o) => { if (o.isMesh) o.castShadow = t < 0.5; });
+		const eng = Math.max(1, 1.3 / (b / h));
+		blick.copy(kamera.position).sub(steuer.target).normalize();
+		steuer.target.set(-105 * t, 26 + 125 * t, 40 * t);
+		kamera.position.copy(steuer.target).addScaledVector(blick, (590 + 720 * t) * eng);
+		steuer.update();
+		zeichnen();
+	}
+	function zeichnen() {
+		renderer.render(szene, kamera);
+		for (const m of marken) {
+			if (m.lokal) m.ort.localToWorld(v.fromArray(m.lokal));
+			else v.fromArray(m.ort(t));
+			v.project(kamera);
+			const x = ((v.x + 1) / 2) * b, y = ((1 - v.y) / 2) * h;
+			m.d.style.opacity = t;
+			m.d.style.transform = `translate(${x}px,${y}px) translate(${m.links ? '-100%' : '0'},-50%)`;
+		}
+	}
+	function groesse() {
+		b = el.clientWidth; h = el.clientHeight;
+		renderer.setSize(b, h);
+		kamera.aspect = b / h;
+		kamera.updateProjectionMatrix();
+		stellen();
+	}
+	kamera.position.copy(blick).multiplyScalar(590);
+	groesse();
+	window.addEventListener('resize', groesse);
+
+	const druck = (id, an) => document.getElementById(id).setAttribute('aria-pressed', String(an));
+	let lauf = 0;
+	function gehe(ziel) {
+		const von = t, beginn = performance.now(), nr = ++lauf;
+		druck('zu', ziel === 0);
+		druck('auf', ziel === 1);
+		(function schritt(jetzt) {
+			if (nr !== lauf) return;
+			const p = Math.min(1, (jetzt - beginn) / 380), e = 1 - Math.pow(1 - p, 3);
+			t = von + (ziel - von) * e;
+			stellen();
+			if (p < 1) requestAnimationFrame(schritt);
+		})(beginn);
+	}
+	function faerben(name) {
+		M.gehaeuse.color.setHex(FARBEN[name]).convertSRGBToLinear();
+		druck('graphit', name === 'graphit');
+		druck('weiss', name === 'weiss');
+		zeichnen();
+	}
+	document.getElementById('zu').onclick = () => gehe(0);
+	document.getElementById('auf').onclick = () => gehe(1);
+	document.getElementById('graphit').onclick = () => faerben('graphit');
+	document.getElementById('weiss').onclick = () => faerben('weiss');
+	if (START) gehe(1);
+})();
+</script>
