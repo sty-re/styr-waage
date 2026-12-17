@@ -1,0 +1,33 @@
+# Alles, was ohne ESP-IDF auf dem PC läuft: Kern mit Tests und der
+# Simulator der Oberfläche, der jede Seite als PNG schreibt.
+#
+#   cmake -S firmware/pc -B firmware/pc/build
+#   cmake --build firmware/pc/build --config Release
+#   ctest --test-dir firmware/pc/build -C Release
+cmake_minimum_required(VERSION 3.20)
+project(styr_waage_pc C)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+
+if(MSVC)
+	add_compile_options(/utf-8 /W3)
+	add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
+else()
+	add_compile_options(-Wall -Wextra -Wno-unused-parameter)
+endif()
+
+set(STYR_FIRMWARE ${CMAKE_CURRENT_SOURCE_DIR}/..)
+add_subdirectory(${STYR_FIRMWARE}/kern kern)
+
+enable_testing()
+foreach(name filter waage protokoll ablauf)
+	add_executable(test_${name} ${STYR_FIRMWARE}/kern/tests/test_${name}.c ${STYR_FIRMWARE}/kern/tests/pruefen.c)
+	target_link_libraries(test_${name} styr_kern)
+	add_test(NAME ${name} COMMAND test_${name})
+endforeach()
+
+option(STYR_SIMULATOR "Simulator der Oberfläche bauen (braucht LVGL)" ON)
+if(STYR_SIMULATOR)
+	add_subdirectory(${STYR_FIRMWARE}/oberflaeche/simulator simulator)
+endif()

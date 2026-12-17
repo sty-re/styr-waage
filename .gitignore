@@ -12,3 +12,4 @@ fp-info-cache
 *.lck
 *.bak
 .DS_Store
+.werkzeug/

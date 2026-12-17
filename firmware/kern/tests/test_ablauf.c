@@ -1,0 +1,682 @@
+/*
+ * Der Ablauf des Geräts: Kochschritt, Vorrat, Schlafen, Aktualisieren,
+ * Einrichten und Abgleich, mit simulierter Waage und ohne Netz.
+ */
+#include "../ablauf.h"
+#include "pruefen.h"
+
+#define TAKT 80.0
+#define SIGMA 0.17
+
+typedef struct {
+	waage_t w;
+	postausgang_t p;
+	ablauf_t a;
+	zufall_t z;
+	uint32_t zufall;
+	uint32_t jetzt;
+	double last;          /* was auf der Platte liegt */
+	double faktor_wahr;
+	befehl_t befehle[64];
+	int anzahl_befehle;
+	int gewichte;         /* gesendete "gewicht" */
+} geraet_t;
+
+static geraet_t g;
+
+static uint32_t zufall(void *ctx)
+{
+	uint32_t *z = ctx;
+	*z = *z * 1664525u + 1013904223u;
+	return *z;
+}
+
+static void befehle_holen(void)
+{
+	befehl_t b;
+	while (ablauf_befehl(&g.a, &b))
+		if (g.anzahl_befehle < 64) g.befehle[g.anzahl_befehle++] = b;
+}
+
+static bool befehl_kam(befehl_t b)
+{
+	befehle_holen();
+	for (int i = 0; i < g.anzahl_befehle; i++)
+		if (g.befehle[i] == b) return true;
+	return false;
+}
+
+static void befehle_vergessen(void)
+{
+	befehle_holen();
+	g.anzahl_befehle = 0;
+}
+
+static void starten(bool gekoppelt)
+{
+	memset(&g, 0, sizeof(g));
+	abgleich_t a = {.null_roh = 100000, .faktor = 0.01f, .gueltig = true};
+	g.faktor_wahr = 0.01;
+	waage_start(&g.w, &a, (float)TAKT);
+	post_start(&g.p, zufall, &g.zufall);
+	zufall_start(&g.z, 42);
+	einstellungen_t e = {.helligkeit = 60, .schlaf_min = 3};
+	ablauf_start(&g.a, &g.w, &g.p, &e, "1.0.0", gekoppelt, "http://styr.lan:8080", 0);
+	ablauf_zustand(&g.a, 80, false, -60);
+}
+
+/* Läuft die Zeit weiter, mit 80 Messungen je Sekunde. */
+static void warten(double sekunden)
+{
+	int n = (int)(sekunden * TAKT + 0.5);
+	for (int i = 0; i < n; i++) {
+		g.jetzt += 12 + (i % 2); /* 12,5 ms im Mittel */
+		if (g.a.schlaeft) {
+			ablauf_schlafmessung(&g.a, (float)g.last, g.jetzt);
+			continue;
+		}
+		double roh = 100000 + (g.last + SIGMA * zufall_normal(&g.z)) / g.faktor_wahr;
+		waage_messung(&g.w, (int32_t)lround(roh), false);
+		ablauf_takt(&g.a, g.jetzt);
+		char m[128];
+		size_t n2;
+		if (ablauf_gewicht_abholen(&g.a, m, sizeof(m), &n2)) g.gewichte++;
+	}
+}
+
+/* Schüttet bis zur Last, mit 50 g/s. */
+static void schuetten(double bis)
+{
+	while (g.last < bis - 0.6) {
+		g.last += 50.0 / TAKT;
+		warten(1.0 / TAKT);
+	}
+	g.last = bis;
+	warten(1.0);
+}
+
+/* Holt die Meldungen aus dem Postausgang, als hätte Styr sie bestätigt. */
+static int post_abholen(char liste[][MELDUNG_MAX], int max)
+{
+	int n = 0;
+	const post_eintrag_t *e;
+	while ((e = post_faellig(&g.p, g.jetzt)) != NULL) {
+		if (n < max) snprintf(liste[n++], MELDUNG_MAX, "%s", e->koerper);
+		post_ergebnis(&g.p, 200, g.jetzt);
+	}
+	return n;
+}
+
+static void verbinden(void)
+{
+	ablauf_kanal(&g.a, true);
+	warten(0.1);
+	char m[4][MELDUNG_MAX];
+	post_abholen(m, 4); /* "zustand" nach dem Verbinden */
+}
+
+static uint32_t nr = 1;
+
+static void stand_kochen(int seite, int zutaten, const char *text)
+{
+	stand_t s;
+	memset(&s, 0, sizeof(s));
+	s.nr = nr++;
+	s.kochen_da = true;
+	snprintf(s.kochen.rezept_id, sizeof(s.kochen.rezept_id), "r-1");
+	snprintf(s.kochen.titel, sizeof(s.kochen.titel), "Pizzateig");
+	s.kochen.seite = seite;
+	s.kochen.seiten = 9;
+	snprintf(s.kochen.text, sizeof(s.kochen.text), "%s", text);
+	const char *namen[] = {"Mehl", "Salz", "Hefe"}, *ids[] = {"z-mehl", "z-salz", "z-hefe"};
+	const float ziele[] = {500, 10, 7};
+	for (int i = 0; i < zutaten; i++) {
+		snprintf(s.kochen.wiegen[i].id, STAND_ID_MAX, "%s", ids[i]);
+		snprintf(s.kochen.wiegen[i].name, STAND_NAME_MAX, "%s", namen[i]);
+		s.kochen.wiegen[i].ziel_g = ziele[i];
+	}
+	s.kochen.anzahl_wiegen = zutaten;
+	snprintf(s.fassung, sizeof(s.fassung), "1.0.0");
+	ablauf_stand(&g.a, &s);
+}
+
+static void stand_leer(const char *fassung)
+{
+	stand_t s;
+	memset(&s, 0, sizeof(s));
+	s.nr = nr++;
+	snprintf(s.fassung, sizeof(s.fassung), "%s", fassung);
+	ablauf_stand(&g.a, &s);
+}
+
+/* --- Kochschritt ----------------------------------------------------- */
+
+static void kochschritt_zutat_fuer_zutat(void)
+{
+	starten(true);
+	verbinden();
+	g.last = 320.0; /* die Schüssel steht schon da */
+	warten(2.0);
+	stand_kochen(3, 2, "Mehl und Salz in die Schüssel geben.");
+	warten(1.0);
+	PRUEFE_GLEICH(g.a.seite, SEITE_KOCHEN_ZIEL);
+	sicht_t s;
+	ablauf_sicht(&g.a, &s);
+	PRUEFE_TEXT(s.zutat, "Mehl");
+	PRUEFE_NAHE(s.ziel_g, 500, 0);
+	PRUEFE_GLEICH(s.gramm, 0); /* Tara beim Betreten */
+
+	schuetten(320.0 + 498.0);
+	ablauf_sicht(&g.a, &s);
+	PRUEFE_GLEICH(s.gramm, 498);
+	PRUEFE_GLEICH(ablauf_ziel_lage(498, 500), 0);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	warten(1.0);
+	ablauf_sicht(&g.a, &s);
+	PRUEFE_TEXT(s.zutat, "Salz");
+	PRUEFE_GLEICH(s.gramm, 0); /* Tara dazwischen */
+
+	schuetten(320.0 + 498.0 + 10.0);
+	ablauf_eingabe(&g.a, EINGABE_WEITER, 0, NULL);
+	warten(0.1);
+
+	char m[8][MELDUNG_MAX];
+	int n = post_abholen(m, 8);
+	int gewogen = 0, weiter = 0;
+	for (int i = 0; i < n; i++) {
+		if (strstr(m[i], "\"art\":\"gewogen\"")) {
+			gewogen++;
+			if (gewogen == 1) PRUEFE(strstr(m[i], "\"zutat\":\"z-mehl\",\"g\":498") != NULL);
+			if (gewogen == 2) PRUEFE(strstr(m[i], "\"zutat\":\"z-salz\",\"g\":10") != NULL);
+		}
+		if (strstr(m[i], "\"art\":\"weiter\"")) {
+			weiter++;
+			PRUEFE(gewogen == 2); /* erst gewogen, dann weiter */
+			PRUEFE(strstr(m[i], "\"seite\":3") != NULL);
+		}
+	}
+	PRUEFE_GLEICH(gewogen, 2);
+	PRUEFE_GLEICH(weiter, 1);
+	/* Bis Styr blättert, bleibt die Seite stehen. */
+	PRUEFE_GLEICH(g.a.seite, SEITE_KOCHEN_ZIEL);
+
+	stand_kochen(4, 0, "Wasser dazugeben und kneten.");
+	warten(0.1);
+	PRUEFE_GLEICH(g.a.seite, SEITE_KOCHEN_TEXT);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	n = post_abholen(m, 8);
+	PRUEFE_GLEICH(n, 1);
+	PRUEFE(strstr(m[0], "\"art\":\"weiter\"") && strstr(m[0], "\"seite\":4"));
+}
+
+static void kochschritt_drehen_waehlt_zutat(void)
+{
+	starten(true);
+	verbinden();
+	warten(1.0);
+	stand_kochen(2, 3, "Mehl, Salz und Hefe abwiegen.");
+	ablauf_eingabe(&g.a, EINGABE_DREHEN, 1, NULL);
+	sicht_t s;
+	ablauf_sicht(&g.a, &s);
+	PRUEFE_TEXT(s.zutat, "Salz");
+	ablauf_eingabe(&g.a, EINGABE_DREHEN, -2, NULL);
+	ablauf_sicht(&g.a, &s);
+	PRUEFE_TEXT(s.zutat, "Hefe");
+}
+
+static void kochschritt_am_telefon_abgehakt(void)
+{
+	starten(true);
+	verbinden();
+	warten(1.0);
+	stand_kochen(2, 2, "Mehl und Salz.");
+	stand_t s = g.a.stand;
+	s.nr = nr++;
+	s.kochen.wiegen[0].erledigt = true;
+	ablauf_stand(&g.a, &s);
+	sicht_t v;
+	ablauf_sicht(&g.a, &v);
+	PRUEFE_TEXT(v.zutat, "Salz");
+}
+
+static void gewicht_nur_waehrend_gekocht_wird(void)
+{
+	starten(true);
+	verbinden();
+	g.last = 0;
+	warten(2.0);
+	schuetten(200.0);
+	PRUEFE_GLEICH(g.gewichte, 0);
+	stand_kochen(2, 1, "Mehl.");
+	g.gewichte = 0;
+	schuetten(700.0); /* 10 s Schütten */
+	pruef_wert("gewicht-Meldungen in 11 s Schütten", g.gewichte, "");
+	PRUEFE_HOECHSTENS(g.gewichte, 4 * 11);
+	PRUEFE(g.gewichte > 10);
+}
+
+/* --- Vorrat ---------------------------------------------------------- */
+
+static void vorrat_auftrag_wird_angeboten(void)
+{
+	starten(true);
+	verbinden();
+	warten(2.0);
+	stand_t s;
+	memset(&s, 0, sizeof(s));
+	s.nr = nr++;
+	s.vorrat_da = true;
+	snprintf(s.vorrat.auftrag, STAND_ID_MAX, "a-9");
+	snprintf(s.vorrat.name, STAND_NAME_MAX, "Mehl Type 405");
+	s.vorrat.bisher_g = 1000;
+	s.vorrat.rest_ms = 110000;
+	ablauf_stand(&g.a, &s);
+	warten(0.1);
+	PRUEFE_GLEICH(g.a.seite, SEITE_VORRAT);
+	/* Gedrückt, während die Packung noch wackelt: gesendet wird in Ruhe. */
+	g.last = 812.0;
+	warten(0.05);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	char m[8][MELDUNG_MAX];
+	int n = 0, angebot = -1;
+	for (int i = 0; i < 160 && angebot < 0; i++) {
+		warten(1.0 / TAKT);
+		int k = post_abholen(m + n, 8 - n);
+		for (int j = n; j < n + k; j++)
+			if (strstr(m[j], "\"art\":\"angebot\"")) angebot = j;
+		n += k;
+	}
+	PRUEFE(angebot >= 0);
+	if (angebot >= 0) PRUEFE(strstr(m[angebot], "\"g\":812,\"auftrag\":\"a-9\"") != NULL);
+}
+
+static void vorrat_verfaellt(void)
+{
+	starten(true);
+	verbinden();
+	stand_t s;
+	memset(&s, 0, sizeof(s));
+	s.nr = nr++;
+	s.vorrat_da = true;
+	snprintf(s.vorrat.auftrag, STAND_ID_MAX, "a-1");
+	s.vorrat.rest_ms = 2000;
+	ablauf_stand(&g.a, &s);
+	warten(0.5);
+	PRUEFE_GLEICH(g.a.seite, SEITE_VORRAT);
+	warten(2.0);
+	PRUEFE_GLEICH(g.a.seite, SEITE_WIEGEN);
+}
+
+static void angebot_ohne_auftrag(void)
+{
+	starten(true);
+	verbinden();
+	g.last = 412.0;
+	warten(2.0);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF_LANG, 0, NULL);
+	char m[4][MELDUNG_MAX];
+	int n = post_abholen(m, 4);
+	PRUEFE_GLEICH(n, 1);
+	PRUEFE(strstr(m[0], "\"art\":\"angebot\"") && strstr(m[0], "\"g\":412}"));
+	/* Ohne Styr gibt es nichts anzubieten. */
+	starten(false);
+	g.last = 412.0;
+	warten(2.0);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF_LANG, 0, NULL);
+	PRUEFE_GLEICH(g.p.anzahl, 0);
+}
+
+/* --- Ohne Styr ---------------------------------------------------------- */
+
+static void ohne_styr_eine_kuechenwaage(void)
+{
+	starten(true);
+	verbinden();
+	warten(1.0);
+	stand_kochen(2, 1, "Mehl.");
+	PRUEFE_GLEICH(g.a.seite, SEITE_KOCHEN_ZIEL);
+	ablauf_kanal(&g.a, false);
+	warten(6.0);
+	/* Der alte Stand ist nichts mehr wert: zurück zum Wiegen. */
+	PRUEFE_GLEICH(g.a.seite, SEITE_WIEGEN);
+	PRUEFE_GLEICH(g.a.meldung, MELDUNG_KEINE);
+	warten(5.0);
+	PRUEFE_GLEICH(g.a.meldung, MELDUNG_STYR_ANTWORTET_NICHT);
+	/* Tara geht weiter. */
+	g.last = 250;
+	warten(1.0);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	warten(0.3);
+	PRUEFE_GLEICH(g.w.gramm, 0);
+	ablauf_kanal(&g.a, true);
+	warten(0.1);
+	PRUEFE_GLEICH(g.a.meldung, MELDUNG_KEINE);
+}
+
+static void nicht_mehr_gekoppelt(void)
+{
+	starten(true);
+	verbinden();
+	g.last = 100;
+	warten(2.0);
+	ablauf_eingabe(&g.a, EINGABE_ANBIETEN, 0, NULL);
+	post_faellig(&g.p, g.jetzt);
+	post_ergebnis(&g.p, 401, g.jetzt);
+	warten(0.1);
+	PRUEFE_GLEICH(g.a.meldung, MELDUNG_NICHT_GEKOPPELT);
+}
+
+/* --- Überlast ------------------------------------------------------------ */
+
+static void zu_schwer_vor_allem(void)
+{
+	starten(true);
+	verbinden();
+	warten(1.0);
+	stand_kochen(2, 1, "Mehl.");
+	g.last = 5200;
+	warten(1.0);
+	PRUEFE_GLEICH(g.a.seite, SEITE_ZU_SCHWER);
+	g.last = 300;
+	warten(1.0);
+	PRUEFE_GLEICH(g.a.seite, SEITE_KOCHEN_ZIEL);
+}
+
+/* --- Schlafen ------------------------------------------------------------- */
+
+static void schlaeft_nach_drei_minuten(void)
+{
+	starten(false);
+	warten(179.0);
+	PRUEFE(!befehl_kam(BEFEHL_SCHLAFEN));
+	warten(2.0);
+	PRUEFE(befehl_kam(BEFEHL_SCHLAFEN));
+	PRUEFE(g.a.schlaeft);
+}
+
+static void laststaenderung_haelt_wach(void)
+{
+	starten(false);
+	warten(150.0);
+	g.last = 50;
+	warten(150.0);
+	PRUEFE(!befehl_kam(BEFEHL_SCHLAFEN));
+}
+
+static void kochen_haelt_wach(void)
+{
+	starten(true);
+	verbinden();
+	stand_kochen(2, 0, "Teig ruhen lassen.");
+	warten(600.0);
+	PRUEFE(!befehl_kam(BEFEHL_SCHLAFEN));
+}
+
+static void wacht_ab_20g_auf(void)
+{
+	starten(false);
+	warten(181.0);
+	PRUEFE(g.a.schlaeft);
+	befehle_vergessen();
+	g.last = 19.0;
+	warten(5.0);
+	PRUEFE(!befehl_kam(BEFEHL_WECKEN));
+	g.last = 20.5;
+	warten(1.0);
+	PRUEFE(befehl_kam(BEFEHL_WECKEN));
+	PRUEFE(!g.a.schlaeft);
+}
+
+static void knopf_weckt_ohne_tara(void)
+{
+	starten(false);
+	g.last = 300;
+	warten(181.0);
+	PRUEFE(g.a.schlaeft);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE(befehl_kam(BEFEHL_WECKEN));
+	PRUEFE(!g.w.tara_aktiv);
+}
+
+static void nach_zwoelf_stunden_aus(void)
+{
+	starten(false);
+	warten(181.0);
+	befehle_vergessen();
+	for (int i = 0; i < 12 * 3600; i++) {
+		g.jetzt += 1000;
+		ablauf_schlafmessung(&g.a, 0.0f, g.jetzt);
+		if (i == 11 * 3600) PRUEFE(!befehl_kam(BEFEHL_AUSSCHALTEN));
+	}
+	PRUEFE(befehl_kam(BEFEHL_AUSSCHALTEN));
+}
+
+/* --- Aktualisieren --------------------------------------------------------- */
+
+static void bereit_zum_aktualisieren(void)
+{
+	starten(true);
+	verbinden();
+	ablauf_zustand(&g.a, 80, false, -60);
+	stand_leer("1.0.1");
+	g.a.beruehrt_ms = g.jetzt;
+	warten(61.0);
+}
+
+static void aktualisieren_wenn_alles_stimmt(void)
+{
+	bereit_zum_aktualisieren();
+	PRUEFE(befehl_kam(BEFEHL_AKTUALISIEREN));
+	PRUEFE_GLEICH(g.a.seite, SEITE_AKTUALISIEREN);
+}
+
+static void aktualisieren_nicht_wenn(void)
+{
+	/* Je eine Bedingung verletzt, alles andere stimmt. */
+	bereit_zum_aktualisieren();
+	g.a.ota_laeuft = false;
+	PRUEFE(ablauf_aktualisieren_erlaubt(&g.a));
+
+	stand_leer("1.0.0");
+	PRUEFE(!ablauf_aktualisieren_erlaubt(&g.a)); /* gleiche Fassung */
+	stand_leer("1.0.1");
+	PRUEFE(ablauf_aktualisieren_erlaubt(&g.a));
+
+	stand_kochen(1, 0, "Pizzateig");
+	PRUEFE(!ablauf_aktualisieren_erlaubt(&g.a)); /* jemand kocht */
+	stand_leer("1.0.1");
+
+	g.last = 2.5;
+	warten(1.0);
+	g.a.ota_laeuft = false;
+	PRUEFE(!ablauf_aktualisieren_erlaubt(&g.a)); /* Platte nicht leer */
+	g.last = 0;
+	warten(1.0);
+	g.a.ota_laeuft = false;
+
+	ablauf_eingabe(&g.a, EINGABE_BERUEHRT, 0, NULL);
+	warten(59.0);
+	g.a.ota_laeuft = false;
+	PRUEFE(!ablauf_aktualisieren_erlaubt(&g.a)); /* vor 59 s berührt */
+	warten(1.5);
+	g.a.ota_laeuft = false;
+	PRUEFE(ablauf_aktualisieren_erlaubt(&g.a));
+
+	ablauf_zustand(&g.a, 30, false, -60);
+	PRUEFE(!ablauf_aktualisieren_erlaubt(&g.a)); /* Akku nur 30 % */
+	ablauf_zustand(&g.a, 30, true, -60);
+	PRUEFE(ablauf_aktualisieren_erlaubt(&g.a));  /* am Netzteil */
+	ablauf_zustand(&g.a, 31, false, -60);
+	PRUEFE(ablauf_aktualisieren_erlaubt(&g.a));
+
+	ablauf_kanal(&g.a, false);
+	PRUEFE(!ablauf_aktualisieren_erlaubt(&g.a)); /* kein Styr */
+}
+
+static void aktualisieren_bricht_ab(void)
+{
+	bereit_zum_aktualisieren();
+	PRUEFE(g.a.ota_laeuft);
+	g.last = 150;
+	warten(0.5);
+	PRUEFE(befehl_kam(BEFEHL_AKTUALISIEREN_ABBRECHEN));
+	PRUEFE(!g.a.ota_laeuft);
+
+	bereit_zum_aktualisieren();
+	PRUEFE(g.a.ota_laeuft);
+	befehle_vergessen();
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE(befehl_kam(BEFEHL_AKTUALISIEREN_ABBRECHEN));
+	PRUEFE(!g.w.tara_aktiv);
+}
+
+static void gescheiterte_fassung_erst_nach_24h(void)
+{
+	bereit_zum_aktualisieren();
+	ablauf_ota_gescheitert(&g.a, "1.0.1");
+	PRUEFE(!ablauf_aktualisieren_erlaubt(&g.a));
+	/* Die Waage war wach und unberührt, nur die Zeit ist vergangen. */
+	g.jetzt += 23u * 3600u * 1000u;
+	g.a.beruehrt_ms = g.jetzt - 61000u;
+	g.a.aktiv_ms = g.jetzt;
+	warten(1.0);
+	PRUEFE(!g.a.ota_laeuft);
+	g.jetzt += 3600u * 1000u;
+	g.a.beruehrt_ms = g.jetzt - 61000u;
+	g.a.aktiv_ms = g.jetzt;
+	warten(0.1);
+	PRUEFE(g.a.ota_laeuft);
+	/* Eine andere Fassung gleich. */
+	bereit_zum_aktualisieren();
+	ablauf_ota_gescheitert(&g.a, "1.0.1");
+	stand_leer("1.0.2");
+	PRUEFE(ablauf_aktualisieren_erlaubt(&g.a));
+}
+
+/* --- Einrichten und Abgleich ------------------------------------------------- */
+
+static void einrichten_am_geraet(void)
+{
+	starten(false);
+	warten(1.0);
+	ablauf_eingabe(&g.a, EINGABE_EINSTELLUNGEN, 0, NULL);
+	PRUEFE_GLEICH(g.a.seite, SEITE_EINSTELLUNGEN);
+	ablauf_eingabe(&g.a, EINGABE_ZEILE, 2, NULL);
+	PRUEFE_GLEICH(g.a.seite, SEITE_WLAN);
+	PRUEFE(befehl_kam(BEFEHL_WLAN_SUCHEN));
+	wlan_netz_t netze[2] = {{"Gast", -70, true}, {"Bamsebo", -55, false}};
+	ablauf_wlan_liste(&g.a, netze, 2);
+	ablauf_eingabe(&g.a, EINGABE_DREHEN, 1, NULL);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE_GLEICH(g.a.seite, SEITE_KENNWORT);
+	PRUEFE_TEXT(g.a.ssid, "Bamsebo");
+	ablauf_eingabe(&g.a, EINGABE_TEXT, 0, "geheim");
+	PRUEFE_GLEICH(g.a.seite, SEITE_VERBINDEN);
+	PRUEFE(befehl_kam(BEFEHL_WLAN_VERBINDEN));
+	ablauf_wlan_ergebnis(&g.a, false, "Kennwort falsch");
+	PRUEFE_GLEICH(g.a.seite, SEITE_KENNWORT);
+	PRUEFE_TEXT(g.a.fehler, "Kennwort falsch");
+	ablauf_eingabe(&g.a, EINGABE_TEXT, 0, "richtig");
+	ablauf_wlan_ergebnis(&g.a, true, NULL);
+	PRUEFE_GLEICH(g.a.seite, SEITE_ADRESSE);
+	ablauf_eingabe(&g.a, EINGABE_TEXT, 0, "styr.lan");
+	PRUEFE_GLEICH(g.a.seite, SEITE_ADRESSE);
+	PRUEFE(g.a.fehler[0] != '\0');
+	ablauf_eingabe(&g.a, EINGABE_TEXT, 0, "http://192.168.1.20:8080");
+	PRUEFE_GLEICH(g.a.seite, SEITE_KOPPELCODE);
+	ablauf_eingabe(&g.a, EINGABE_TEXT, 0, "ABC");
+	PRUEFE_TEXT(g.a.fehler, "Der Code hat zehn Zeichen");
+	befehle_vergessen();
+	ablauf_eingabe(&g.a, EINGABE_TEXT, 0, "abcde-fgh23");
+	PRUEFE(befehl_kam(BEFEHL_KOPPELN));
+	PRUEFE_TEXT(g.a.code, "ABCDEFGH23");
+	ablauf_koppel_ergebnis(&g.a, false, "Der Code gilt nicht mehr");
+	PRUEFE_TEXT(g.a.fehler, "Der Code gilt nicht mehr");
+	ablauf_eingabe(&g.a, EINGABE_TEXT, 0, "abcde-fgh23");
+	ablauf_koppel_ergebnis(&g.a, true, "K\xC3\xBC" "che");
+	PRUEFE_GLEICH(g.a.seite, SEITE_GEKOPPELT);
+	PRUEFE(g.a.gekoppelt);
+	warten(3.5);
+	PRUEFE_GLEICH(g.a.seite, SEITE_WIEGEN);
+}
+
+static void einstellungen_mit_knopf(void)
+{
+	starten(false);
+	ablauf_eingabe(&g.a, EINGABE_EINSTELLUNGEN, 0, NULL);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);       /* Helligkeit ändern */
+	ablauf_eingabe(&g.a, EINGABE_DREHEN, 2, NULL);
+	PRUEFE_GLEICH(g.a.einst.helligkeit, 80);
+	PRUEFE(befehl_kam(BEFEHL_HELLIGKEIT));
+	ablauf_eingabe(&g.a, EINGABE_DREHEN, 5, NULL);
+	PRUEFE_GLEICH(g.a.einst.helligkeit, 100);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);       /* fertig mit dem Wert */
+	ablauf_eingabe(&g.a, EINGABE_DREHEN, 1, NULL);      /* nächste Zeile */
+	ablauf_eingabe(&g.a, EINGABE_PLUS, 1, NULL);
+	PRUEFE_GLEICH(g.a.einst.schlaf_min, 4);
+	PRUEFE(befehl_kam(BEFEHL_SICHERN_EINSTELLUNGEN));
+	ablauf_eingabe(&g.a, EINGABE_SCHLIESSEN, 0, NULL);
+	PRUEFE_GLEICH(g.a.seite, SEITE_WIEGEN);
+}
+
+static void abgleich_am_geraet(void)
+{
+	starten(false);
+	g.faktor_wahr = 0.01 * 0.97;
+	warten(2.0);
+	ablauf_eingabe(&g.a, EINGABE_EINSTELLUNGEN, 0, NULL);
+	ablauf_eingabe(&g.a, EINGABE_ZEILE, 3, NULL);
+	PRUEFE_GLEICH(g.a.seite, SEITE_ABGLEICH_LEER);
+	ablauf_eingabe(&g.a, EINGABE_WEITER, 0, NULL);
+	PRUEFE_GLEICH(g.a.seite, SEITE_ABGLEICH_GEWICHT);
+	ablauf_eingabe(&g.a, EINGABE_DREHEN, 10, NULL); /* 1000 + 10 × 100 g */
+	PRUEFE_GLEICH(g.a.abgleich_g, 2000);
+	g.last = 2000;
+	warten(2.0);
+	ablauf_eingabe(&g.a, EINGABE_WEITER, 0, NULL);
+	PRUEFE_GLEICH(g.a.seite, SEITE_ABGLEICH_FERTIG);
+	PRUEFE(befehl_kam(BEFEHL_SICHERN_ABGLEICH));
+	g.last = 3000;
+	warten(1.5);
+	PRUEFE_GLEICH(g.w.gramm, 3000);
+}
+
+static void tipp_auf_die_zahl_ist_tara(void)
+{
+	starten(false);
+	g.last = 180;
+	warten(2.0);
+	ablauf_eingabe(&g.a, EINGABE_TARA, 0, NULL);
+	warten(0.2);
+	PRUEFE_GLEICH(g.w.gramm, 0);
+	PRUEFE(g.w.tara_aktiv);
+}
+
+int main(void)
+{
+	LAUF(kochschritt_zutat_fuer_zutat);
+	LAUF(kochschritt_drehen_waehlt_zutat);
+	LAUF(kochschritt_am_telefon_abgehakt);
+	LAUF(gewicht_nur_waehrend_gekocht_wird);
+	LAUF(vorrat_auftrag_wird_angeboten);
+	LAUF(vorrat_verfaellt);
+	LAUF(angebot_ohne_auftrag);
+	LAUF(ohne_styr_eine_kuechenwaage);
+	LAUF(nicht_mehr_gekoppelt);
+	LAUF(zu_schwer_vor_allem);
+	LAUF(schlaeft_nach_drei_minuten);
+	LAUF(laststaenderung_haelt_wach);
+	LAUF(kochen_haelt_wach);
+	LAUF(wacht_ab_20g_auf);
+	LAUF(knopf_weckt_ohne_tara);
+	LAUF(nach_zwoelf_stunden_aus);
+	LAUF(aktualisieren_wenn_alles_stimmt);
+	LAUF(aktualisieren_nicht_wenn);
+	LAUF(aktualisieren_bricht_ab);
+	LAUF(gescheiterte_fassung_erst_nach_24h);
+	LAUF(einrichten_am_geraet);
+	LAUF(einstellungen_mit_knopf);
+	LAUF(abgleich_am_geraet);
+	LAUF(tipp_auf_die_zahl_ist_tara);
+	return pruef_ende("test_ablauf");
+}

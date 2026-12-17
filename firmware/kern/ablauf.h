@@ -1,0 +1,302 @@
+/*
+ * Der Ablauf des Geräts als Zustandsmaschine, ohne Hardware.
+ *
+ * Die Plattform (ESP-IDF oder Test) füttert die Waage mit Messungen und
+ * ruft danach ablauf_takt(). Eingaben (Drehknopf, Berührung, Tastatur)
+ * gehen über ablauf_eingabe(), Nachrichten aus dem Netz über
+ * ablauf_stand() und die ablauf_netz_*-Aufrufe. Was die Plattform tun
+ * soll, liegt danach in der Befehlsliste (ablauf_befehl()). Was die
+ * Oberfläche zeigt, beschreibt ablauf_sicht().
+ *
+ * Seiten, wichtigste zuerst:
+ *   Zu schwer > Aktualisieren > Einstellungen, Einrichten, Abgleich
+ *   (vom Menschen geöffnet) > Vorratsauftrag > Kochschritt > Wiegen.
+ *
+ * Bedienung:
+ * - Knopf drücken: Tara, im Kochschritt "Weiter", im Vorrat
+ *   "Übernehmen". Lang drücken auf Wiegen: Gewicht an Styr anbieten.
+ * - Drehen wählt: die Zutat im Kochschritt, den Eintrag in Listen, den
+ *   Wert einer Einstellung.
+ * - Tipp auf die Zahl: Tara, auf jeder Seite mit Gewicht.
+ */
+#ifndef STYR_ABLAUF_H
+#define STYR_ABLAUF_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "protokoll.h"
+#include "stand.h"
+#include "waage.h"
+
+#define ABLAUF_BEFEHLE_MAX 16
+#define ABLAUF_WLAN_MAX 12
+#define ABLAUF_EINGABE_MAX 96
+
+#define SCHLAF_WECKEN_G 20.0f
+#define SCHLAF_AUS_MS (12u * 3600u * 1000u)
+#define AKTIVITAET_G 2.0f
+#define AKTUALISIEREN_RUHE_MS 60000u
+#define AKTUALISIEREN_LEER_G 2.0f
+#define AKTUALISIEREN_AKKU_MIN 30
+#define AKTUALISIEREN_SPERRE_MS (24u * 3600u * 1000u)
+#define KANAL_GNADE_MS 5000u
+#define ZIEL_TOLERANZ_ANTEIL 0.02f
+#define ZIEL_TOLERANZ_MIN_G 1.0f
+
+typedef enum {
+	SEITE_WIEGEN,
+	SEITE_KOCHEN_ZIEL,
+	SEITE_KOCHEN_TEXT,
+	SEITE_VORRAT,
+	SEITE_ZU_SCHWER,
+	SEITE_EINSTELLUNGEN,
+	SEITE_WLAN,
+	SEITE_KENNWORT,
+	SEITE_VERBINDEN,
+	SEITE_ADRESSE,
+	SEITE_KOPPELCODE,
+	SEITE_GEKOPPELT,
+	SEITE_ABGLEICH_LEER,
+	SEITE_ABGLEICH_GEWICHT,
+	SEITE_ABGLEICH_FERTIG,
+	SEITE_AKTUALISIEREN,
+	SEITE_ANZAHL,
+} seite_t;
+
+typedef enum {
+	MELDUNG_KEINE,
+	MELDUNG_STYR_ANTWORTET_NICHT,
+	MELDUNG_NICHT_GEKOPPELT,
+} meldung_t;
+
+typedef enum {
+	EINGABE_KNOPF,          /* kurz gedrückt */
+	EINGABE_KNOPF_LANG,
+	EINGABE_DREHEN,         /* wert: Rastungen, + im Uhrzeigersinn */
+	EINGABE_BERUEHRT,       /* irgendeine Berührung, hält wach */
+	EINGABE_WEITER,         /* der gefüllte Knopf der Seite */
+	EINGABE_ZURUECK,        /* "Zurück" im Kochschritt */
+	EINGABE_TARA,           /* Tipp auf die Zahl */
+	EINGABE_ANBIETEN,       /* "An Styr" auf Wiegen */
+	EINGABE_EINSTELLUNGEN,
+	EINGABE_SCHLIESSEN,     /* "Fertig" oder "Abbrechen" */
+	EINGABE_ZEILE,          /* wert: Zeile in einer Liste */
+	EINGABE_MINUS,          /* wert: Zeile */
+	EINGABE_PLUS,           /* wert: Zeile */
+	EINGABE_TEXT,           /* text: bestätigte Eingabe der Tastatur */
+	EINGABE_NEU_SUCHEN,     /* WLAN-Liste neu laden */
+} eingabe_t;
+
+typedef enum {
+	BEFEHL_SICHERN_EINSTELLUNGEN,
+	BEFEHL_SICHERN_ABGLEICH,
+	BEFEHL_SICHERN_NULLPUNKT,
+	BEFEHL_HELLIGKEIT,
+	BEFEHL_WLAN_SUCHEN,
+	BEFEHL_WLAN_VERBINDEN,      /* ssid, kennwort im ablauf */
+	BEFEHL_KOPPELN,             /* adresse, code im ablauf */
+	BEFEHL_SCHLAFEN,
+	BEFEHL_WECKEN,
+	BEFEHL_AUSSCHALTEN,
+	BEFEHL_AKTUALISIEREN,
+	BEFEHL_AKTUALISIEREN_ABBRECHEN,
+	BEFEHL_BILD_LADEN,          /* stand.kochen.bild, danach ablauf_bild() */
+} befehl_t;
+
+typedef struct {
+	uint8_t helligkeit;      /* Prozent, 10 bis 100 */
+	uint8_t schlaf_min;      /* 1 bis 30 */
+} einstellungen_t;
+
+typedef struct {
+	char ssid[33];
+	int8_t rssi;
+	bool offen;
+} wlan_netz_t;
+
+typedef struct {
+	waage_t *waage;
+	postausgang_t *post;
+	gewicht_drossel_t drossel;
+	einstellungen_t einst;
+	char fassung[STAND_FASSUNG_MAX];   /* eigene Firmware */
+	uint32_t jetzt_ms;
+
+	seite_t seite;              /* gezeigt */
+	seite_t menue;              /* offene Menüseite, sonst SEITE_WIEGEN */
+	int auswahl;                /* gewählte Zeile, Drehknopf */
+	bool wert_aendern;          /* Drehen ändert den Wert der Zeile */
+
+	/* Styr */
+	bool gekoppelt;             /* Schlüssel im NVS */
+	bool kanal_verbunden;
+	uint32_t kanal_weg_ms;
+	bool stand_da;
+	stand_t stand;
+	uint32_t stand_ms;          /* Empfang, für Restzeiten */
+	meldung_t meldung;
+
+	/* Kochschritt */
+	char koch_rezept[STAND_ID_MAX];
+	int koch_seite;
+	int zutat;                  /* aktive Zutat in stand.kochen.wiegen */
+	bool lokal_erledigt[STAND_WIEGEN_MAX];
+	bool seite_verlassen;       /* "weiter" gemeldet, warte auf neuen Stand */
+	uint32_t verlassen_ms;
+	char bild_geladen[STAND_BILD_MAX];
+	char bild_angefragt[STAND_BILD_MAX];
+
+	/* "gewicht" ohne id, geht am Postausgang vorbei */
+	char gewicht[96];
+	size_t gewicht_laenge;
+	uint32_t zustand_ms;
+	bool zustand_faellig;
+	int rssi;
+
+	/* Vorrat */
+	char vorrat_auftrag[STAND_ID_MAX];
+	bool angebot_wartet;
+	bool angebot_gesendet;
+	uint32_t angebot_ms;        /* Rückmeldung "An Styr" auf Wiegen */
+
+	/* Schlafen */
+	bool schlaeft;
+	uint32_t aktiv_ms;          /* letzte Eingabe oder Laständerung */
+	uint32_t beruehrt_ms;       /* letzte Eingabe */
+	float brutto_ref;
+	uint32_t schlaf_seit_ms;
+
+	/* Akku */
+	int akku;
+	bool usb;
+
+	/* Aktualisieren */
+	bool ota_laeuft;
+	int ota_prozent;
+	char ota_gesperrt[STAND_FASSUNG_MAX];
+	uint32_t ota_gesperrt_ms;
+
+	/* Einrichten */
+	wlan_netz_t netze[ABLAUF_WLAN_MAX];
+	int anzahl_netze;
+	bool suche_laeuft;
+	char ssid[33];
+	char kennwort[65];
+	char adresse[ABLAUF_EINGABE_MAX];
+	char code[11];
+	char fehler[96];
+	bool beschaeftigt;
+	char waage_name[STAND_NAME_MAX];
+	uint32_t fertig_ms;
+
+	/* Abgleich */
+	int abgleich_g;
+
+	befehl_t befehle[ABLAUF_BEFEHLE_MAX];
+	int anzahl_befehle;
+	int befehl_kopf;
+} ablauf_t;
+
+void ablauf_start(ablauf_t *a, waage_t *w, postausgang_t *p, const einstellungen_t *e, const char *fassung,
+                  bool gekoppelt, const char *adresse, uint32_t jetzt_ms);
+
+/* Nach jeder Messung (oder mindestens alle 50 ms). */
+void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms);
+
+void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text);
+
+/* Netz */
+void ablauf_stand(ablauf_t *a, const stand_t *s);
+void ablauf_kanal(ablauf_t *a, bool verbunden);
+void ablauf_wlan_liste(ablauf_t *a, const wlan_netz_t *netze, int anzahl);
+void ablauf_wlan_ergebnis(ablauf_t *a, bool verbunden, const char *fehler);
+void ablauf_koppel_ergebnis(ablauf_t *a, bool ok, const char *name_oder_fehler);
+/* Akku, Netzteil und Empfang, für die Anzeige und "zustand". */
+void ablauf_zustand(ablauf_t *a, int akku, bool usb, int rssi);
+/* Das Foto zur Adresse liegt dekodiert bereit (oder nicht). */
+void ablauf_bild(ablauf_t *a, const char *adresse, bool ok);
+/* "gewicht" zum Senden ohne Wiederholung. false, wenn nichts Neues da ist. */
+bool ablauf_gewicht_abholen(ablauf_t *a, char *aus, size_t groesse, size_t *laenge);
+
+/* Aktualisieren */
+bool ablauf_aktualisieren_erlaubt(const ablauf_t *a);
+void ablauf_ota_fortschritt(ablauf_t *a, int prozent);
+/* Gescheitert oder vom Bootloader zurückgerollt: dieselbe Fassung erst
+ * nach 24 h wieder. */
+void ablauf_ota_gescheitert(ablauf_t *a, const char *fassung);
+
+/* Im Schlaf, einmal je Sekunde: Bruttogewicht ohne Filter. */
+void ablauf_schlafmessung(ablauf_t *a, float brutto_g, uint32_t jetzt_ms);
+
+/* Nächster Befehl für die Plattform. false, wenn keiner wartet. */
+bool ablauf_befehl(ablauf_t *a, befehl_t *aus);
+
+/* --- Was die Oberfläche zeigt -------------------------------------- */
+
+typedef struct {
+	seite_t seite;
+	meldung_t meldung;
+
+	int32_t gramm;
+	bool stabil;
+	bool tara;
+	bool bereit;
+
+	/* Kochschritt */
+	const char *zutat;
+	float ziel_g;
+	int zutat_nr;          /* ab 1 */
+	int zutaten;
+	const char *text;
+	bool bild;             /* Foto geladen und gültig */
+	int seite_nr;
+	int seiten;
+	bool timer;
+	int32_t timer_rest_ms;
+	bool timer_laeuft;
+
+	/* Vorrat */
+	const char *vorrat_name;
+	float bisher_g;
+	bool angebot_gesendet;
+
+	/* Wiegen */
+	bool anbieten;         /* "An Styr" zeigen */
+	bool angeboten;        /* gerade gesendet */
+
+	/* Listen und Einstellungen */
+	int auswahl;
+	bool wert_aendern;
+	const einstellungen_t *einst;
+	const char *fassung;
+	const wlan_netz_t *netze;
+	int anzahl_netze;
+	bool suche_laeuft;
+	const char *ssid;
+	const char *eingabe;   /* Vorbelegung der Tastatur */
+	const char *fehler;
+	bool beschaeftigt;
+	const char *waage_name;
+	bool gekoppelt;
+
+	/* Abgleich */
+	int abgleich_g;
+
+	/* Aktualisieren */
+	int ota_prozent;
+	const char *ota_fassung;
+
+	int akku;
+	bool usb;
+} sicht_t;
+
+void ablauf_sicht(const ablauf_t *a, sicht_t *s);
+
+/* Wie weit die Zutat ist: 0 nichts, 1 Ziel. Darüber hinaus zu viel. */
+float ablauf_anteil(float gramm, float ziel_g);
+/* Innerhalb der Toleranz (2 %, mindestens 1 g)? -1 zu wenig, 0 getroffen,
+ * 1 zu viel. */
+int ablauf_ziel_lage(float gramm, float ziel_g);
+
+#endif
