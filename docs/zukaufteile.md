@@ -427,6 +427,42 @@ und vorher einige Spülgänge testen. Das ist eine Produktentscheidung.
   mit 0,2 mm Spiel wackelt. Besser ein Kegelsitz, der sich unter dem
   Gewicht der Platte selbst mittig setzt. Das ist mein Vorschlag.
 
+## Entscheidung zur Wiegezelle (2026-12-18)
+
+Gebaut wird für die Bauform 130 × 30 × 22 mm mit 4 × M6. In diese Bauform
+passen zwei Preisklassen, ohne dass sich am Gehäuse etwas ändert:
+
+| | CZL601 / YZC-1B, 5 kg | Sauter CP 5-3P1 oder Zemic L6D-C3 |
+|---|---|---|
+| Preis | etwa 6,60 $ einzeln (AliExpress), 3 bis 4,50 $ ab 100 (HLH bei Made-in-China) | 54 € netto |
+| Kennwert | 2,0 ± 0,1 mV/V | 2,0 mV/V |
+| Gesamtfehler | 0,02 % (C2) oder 0,017 % (C3), also 1,0 g bei 5 kg | C3, 2,0 g bei 5 kg in der Rechnung oben |
+| Kriechen in 30 min | unter 0,025 %, also 1,25 g | siehe oben |
+| Temperatur, Null und Kennwert | je unter 0,03 % je 10 °C, also 1,5 g je 10 °C | siehe oben |
+| Plattform | bis 250 × 350 mm | bis 250 × 350 mm |
+| Sichere Überlast | 120 % | 150 % |
+| Beleg | Händlerdatenblatt (`CZL601-standardloadcells.pdf`, `CZL-601-D.pdf`), kein Prüfschein | Herstellerdatenblatt, OIML-Klasse |
+
+**Standard ist die CZL601 / YZC-1B.** Nach ihrem Datenblatt erreicht sie
+die Forderung (±2 g bei 20 °C, ±5 g über 15 bis 35 °C) bei einem Achtel
+des Preises. Die Zahlen stammen von Händlern und sind nicht geprüft.
+Deshalb wird die erste Zelle am Testaufbau gemessen (Eckenlast, Kriechen,
+Drift), bevor die Platinen bestellt werden. Fällt sie durch, passt die
+Sauter CP 5-3P1 in dasselbe Gehäuse.
+
+Folgen für den Bau:
+
+- Der Überlastanschlag wird auf 120 % eingestellt, das ist die Grenze
+  der billigeren Zelle.
+- Platte und Träger wiegen etwa 170 g. Bei 5000 g netto trägt die Zelle
+  5170 g, also 103 % der Nennlast. Das liegt unter der sicheren
+  Überlast; die obersten 170 g des Bereichs liegen außerhalb der
+  Datenblattgenauigkeit. Die Nennlast bleibt bei 5 kg.
+- Der Kennwert ist 2,0 mV/V, doppelt so hoch wie bei den 80-mm-Balken.
+  Das halbiert das Rauschen in Gramm gegenüber der Rechnung mit 1 mV/V.
+- Das Lochbild wird an der gelieferten Zelle nachgemessen, bevor der
+  Boden gedruckt wird. Die Zeichnung der Zemic L6D dient als Ausgang.
+
 ## Offen
 
 - Eckenlastfehler der CP 5-3P1 und der 80-mm-Balken: am Muster messen.
