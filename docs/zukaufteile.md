@@ -13,11 +13,11 @@ im Repo. `docs/datenblaetter/LIESMICH.md` nennt jedes mit Quelle.
 
 | Teil | Wahl | Quelle 1 | Quelle 2 | Preis 1 / 5 / 100 Stück | Maße |
 |---|---|---|---|---|---|
-| Wiegezelle | Sauter CP 5-3P1, Single-Point 5 kg, OIML C3 | [kern-waagen.shop](https://kern-waagen.shop/guenstig-kaufen/messzelle-sauter-cp-5-3p1-68982/): 54,00 € netto, 64,26 € brutto | Zemic L6D-C3-5kg-0.4B, gleiche Bauform: [Essmann](https://www.essmann-shop.com/en/single-point-load-cell-zemic-l6d-c3-5kg-0.4b/1125049) 56,50 € netto; [WeightechUSA](https://weightechusa.com/zemic-l6d-single-point-load-cell) 47,00 $ | 54 € / 270 € / offen (keine Staffel genannt, Anfrage nötig) | 130 × 30 × 22 mm, 4 × M6, Platte bis 250 × 350 mm |
+| Wiegezelle | CZL601 / YZC-1B 5 kg (Entscheidung unten); Ersatz in derselben Bauform: Sauter CP 5-3P1, OIML C3 | CZL601: siehe Abschnitt Bezugsquellen | Sauter CP 5-3P1: [kern-waagen.shop](https://kern-waagen.shop/guenstig-kaufen/messzelle-sauter-cp-5-3p1-68982/) 54,00 € netto; Zemic L6D-C3-5kg-0.4B: [Essmann](https://www.essmann-shop.com/en/single-point-load-cell-zemic-l6d-c3-5kg-0.4b/1125049) 56,50 € netto | CZL601 siehe unten; Sauter 54 € / 270 € / offen | 130 × 30 × 22 mm, 4 × M6, Platte bis 250 × 350 mm |
 | Akku | PKNERGY LP103450, 2000 mAh, **mit Schutzplatine, Pflicht**, JST-PHR-2 | [Eckstein ZB07009](https://eckstein-shop.de/LiPo-Akku-Lithium-Ion-Polymer-Batterie-37V-2000mAh-mit-JST-PHR-2-Stecker-LP103450-EN): ab 8,75 € brutto | [Amazon.de B0CSSBXFTD](https://www.amazon.de/dp/B0CSSBXFTD) (Uxney): 9,99 € | 8,75 € / 43,75 € / offen | max. 52,5 × 34,5 × 10,3 mm neu |
 | Gewindeeinsatz M3 | ruthex RX-M3x5.7 | [ruthex](https://www.ruthex.de/en/products/ruthex-gewindeeinsatz-m3-100-stuck-rx-m3x5-7-messing-gewindebuchsen): 100 Stück ab 8,99 € | [reichelt](https://www.reichelt.com/de/en/shop/product/3d_printing_threaded_inserts_m3x5_7_pack_of_100-332213): 100 Stück 8,99 € | 100 Stück 8,99 € | L 5,7 mm, außen 4,6 mm, Loch 4,0 mm |
 | Schraube Gehäuse | ISO 14583 M3 × 8, A2, Torx T10 | [schraubenking](https://www.schraubenking-shop.de/M3-x-8mm-Linsenkopfschrauben-TX-ISO14583-Edelstahl-A2-P004281): 100 Stück 1,89 € | [WEMAG](https://www.wemag.de/de/item/iso-14583-edelstahl-a2-9011313.0330): 100 Stück 3,86 € brutto | 100 Stück 1,89 € | M3 × 8 |
-| Schraube Wiegezelle | M6, Festigkeitsklasse 8.8, 4 Stück | laut [Zemic-Datenblatt](https://www.zemiceurope.com/media/Documentation/L6D_Datasheet.pdf) | | Preis offen | Länge siehe unten |
+| Schraube Wiegezelle | ISO 10642 M6 × 16, 10.9 (Senkschraube), 4 Stück | siehe Abschnitt Bezugsquellen | | siehe unten | M6 × 16 |
 | Füße | 3M Bumpon SJ5744 schwarz, 4 Stück | [Newark](https://www.newark.com/3m/sj-5744-black/bumpon-protective-feet-bumpers/dp/95B2997): 40 Stück 9,56 $ | [eBay](https://www.ebay.com/itm/233202260034): 40 Stück 11,88 $ | Bogen zu 40 Stück | Ø 19,1 × 4,1 mm |
 | Lautsprecher | FUET FS3020MS0820-H4.7-P2.0-L150, 8 Ohm, 2 W, Litze 150 mm mit JST-PH-Stecker 2-polig | [LCSC C20613571](https://www.lcsc.com/product-detail/C20613571.html): 1,36 $ | ohne Litze: LCSC C782099, Kabel selbst anlöten | 1,36 $ / 6,80 $ / 0,83 $ je Stück | 30 × 20 × 4,7 mm |
 | Filament | Prusament PETG | [prusa3d.com](https://www.prusa3d.com/de/produkt/prusament-petg-prusa-galaxy-black-1kg/): 28,04 € je kg brutto | | | |
@@ -103,7 +103,9 @@ Schraubenkopf nicht dauerhaft. Das ist meine Folgerung, keine Herstellerangabe.
 (Zemic). Die Löcher gehen durch die 22 mm hohe Zelle. Die Schraube soll im
 Block enden und nicht auf der anderen Seite herausstehen. Mit 4 mm
 Aluminiumplatte passt etwa M6 × 16 (12 mm Einschraubtiefe). Das ist meine
-Rechnung; die Mindesteinschraubtiefe nennt das Datenblatt nicht.
+Rechnung; die Mindesteinschraubtiefe nennt das Datenblatt nicht. Gebaut wird
+mit ISO 10642 M6 × 16, 10.9 (Senkschraube, bündig in der Aluplatte), also
+fester als die verlangte 8.8.
 
 ### Rechnung: Fehler bei 20 °C, 5 kg
 
@@ -166,10 +168,8 @@ mit Eckenlastfehlern und Gefahr bleibender Verformung.
 
 ### Nennlast und Vorlast
 
-Platte und Träger wiegen nach den Konzeptmaßen voll gedruckt in PETG rund
-170 g (Platte 117 cm³, Träger 19 cm³, Dichte 1,27 g/cm³ laut
-Prusament-Datenblatt). Eine 5-kg-Zelle zeigt damit netto bis etwa 4,8 kg
-innerhalb ihrer Nennlast. Darüber ist sie bis 150 % sicher, aber die
+Platte und Träger wiegen laut Slicer zusammen etwa 340 g. Eine 5-kg-Zelle
+zeigt damit netto bis etwa 4,66 kg innerhalb ihrer Nennlast. Darüber ist sie bis 150 % sicher, aber die
 Genauigkeit gilt nur bis Nennlast. Soll die Waage volle 5,0 kg netto zeigen,
 passt die **Sauter CP 6-3P1** zum selben Preis (54 € netto, gleiche Datenblattwerte in %FS, `Sauter-CP-6-3P1.pdf`,
 [kern-waagen.shop](https://kern-waagen.shop/shop/waagen/zubehoer/messzellen/waegezellen)).
@@ -296,7 +296,8 @@ nicht veröffentlicht. Für flache Wände gibt es die kurze Form RX-M3Sx4.0
   100 Stück 1,89 € bei schraubenking.
 - Wiegezelle: 4 × ISO 10642 M6 × 16, 10.9, Senkschrauben bündig in den
   4 mm Aluplatten (gehaeuse/README.md). Preis nicht ermittelt.
-- Überlastanschlag: eine M3-Schraube mit Kontermutter, siehe Abschnitt 4.
+- Überlastanschlag: eine Madenschraube ISO 4026 M3 × 6 mit Polyamid-Klemmteil, von
+  unten im Boden verstellbar, siehe Abschnitt 4.
 
 ### Füße
 
@@ -401,8 +402,9 @@ und vorher einige Spülgänge testen. Das ist eine Produktentscheidung.
   150 %. Ein gedruckter fester Spalt hält das nicht: FDM-Drucker schaffen in
   XY etwa ± 0,2 mm
   ([get3dprints](https://www.get3dprints.com/guides/3d-printing-tolerances-and-accuracy)).
-  Deshalb eine M3-Schraube mit Kontermutter in einem Gewindeeinsatz im Boden,
-  unter dem Lastende der Zelle. Einstellen mit Gewichten: Bei Nennlast plus
+  Deshalb eine Madenschraube ISO 4026 M3 × 6 mit Polyamid-Klemmteil in einem
+  Gewindeeinsatz im Boden, unter dem Lastende der Zelle; das Klemmteil hält
+  die Einstellung (gehaeuse/README.md). Einstellen mit Gewichten: Bei Nennlast plus
   Platte muss Luft bleiben, bei etwa 120 % muss die Schraube tragen.
 - **Anschläge an den Ecken:** Gegen einen Schlag auf die Plattenecke. Spalt
   erst am Muster festlegen, weil sich die gedruckte Platte selbst biegt.
@@ -473,9 +475,9 @@ Folgen für den Bau:
 
 - Der Überlastanschlag wird auf 120 % eingestellt, das ist die Grenze
   der billigeren Zelle.
-- Platte und Träger wiegen etwa 170 g. Bei 5000 g netto trägt die Zelle
-  5170 g, also 103 % der Nennlast. Das liegt unter der sicheren
-  Überlast; die obersten 170 g des Bereichs liegen außerhalb der
+- Platte und Träger wiegen laut Slicer etwa 340 g. Bei 5000 g netto trägt
+  die Zelle 5340 g, also 107 % der Nennlast. Das liegt unter der sicheren
+  Überlast von 120 %; die obersten 340 g des Bereichs liegen außerhalb der
   Datenblattgenauigkeit. Die Nennlast bleibt bei 5 kg.
 - Der Kennwert ist 2,0 mV/V, doppelt so hoch wie bei den 80-mm-Balken.
   Das halbiert das Rauschen in Gramm gegenüber der Rechnung mit 1 mV/V.

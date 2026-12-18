@@ -21,7 +21,7 @@ Prüfläufe an diesem Stand (Commit 8d62fea, Arbeitskopie ohne Änderungen in pl
 - **Beleg:** J1 sitzt bei u = 82, v = 52, n ≈ 10, im Gerät bei (82; 98,0; 17,3) mm (Umrechnung `punkt()` aus gehaeuse/masse.py). J3 der Rückplatine sitzt bei x = 44, y = −101,4, z ≈ 14,6. Die Luftlinie ist 203 mm. Der Weg, den das Gehäusemodell für das Kabel vorsieht (zusammenbau.py, `kabel_rueck`, rechts an Zelle und Spinne vorbei), ist mit dem Stück von x = 44 nach x = 76 an der Rückplatine und dem Stück bis in J1 etwa 267 mm lang. Das Gehäusemodell beginnt das Kabel bei x = 76, nicht an J3 bei x = 44.
 - **Vorschlag:** Kabel mit 300 mm, Kontakte gleiche Seite (Typ A), 1,0 mm, 24 Kontakte, 0,3 mm dick. JLCPCB und LCSC führen diese Reihe nur bis 200 mm (Suche heute: C6936380 bis C6936425, dazu die "-B"-Varianten mit Kontakten gegenüber). Also anderswo kaufen, zum Beispiel ein Molex Premo-Flex 1,0 mm Typ A in 305 mm (Lieferbarkeit nicht geprüft). Danach den Kabelweg im Gehäusemodell mit dem echten Startpunkt x = 44 nachrechnen. An den Platinen ändert sich nichts.
 
-**Erledigt in b47ba99 und a026c4d:** Kaufteil jetzt Molex 0151670419 (Premo-Flex 15167, 24 Leiter, 1,0 mm, 305 mm, Typ A, DigiKey WM16432-ND). J3 der Rückplatine sitzt bei x = 64 statt 44 (masse.toml [rueckplatine] kabel_x); der Weg im Gehäusemodell ab J3 ist damit 246 mm, die Reserve 59 mm. Strom je Leiter und Spannungsabfall neu gerechnet (0,17 V bei 1,2 A). Für das Gehäusemodell: Kabelweg an J3 (x = 64, Vorderkante der Rückplatine) beginnen statt bei x_max − 4 und das Kabel als 25 mm breites Band führen.
+**Erledigt in b47ba99 und a026c4d:** Kaufteil jetzt Molex 0151670419 (Premo-Flex 15167, 24 Leiter, 1,0 mm, 305 mm, Typ A, DigiKey WM16432-ND). J3 der Rückplatine sitzt bei x = 64 statt 44 (masse.toml [rueckplatine] kabel_x); der Weg im Gehäusemodell ab J3 ist damit 276,5 mm ohne Schlaufe, die Reserve 21,3 mm. Strom je Leiter und Spannungsabfall neu gerechnet (0,20 V bei 1,2 A, mit den Steckkontakten). Für das Gehäusemodell: Kabelweg an J3 (x = 64, Vorderkante der Rückplatine) beginnen statt bei x_max − 4 und das Kabel als 25 mm breites Band führen.
 
 ## 2. Funktion eingeschränkt
 
@@ -128,7 +128,7 @@ Prüfläufe an diesem Stand (Commit 8d62fea, Arbeitskopie ohne Änderungen in pl
 - **docs/display.md und docs/bauteile.md** sind auf dem Stand ESP32-S3 (GPIO-Rechnung, NAU7802, MT9284, zwei RT9080, C77801). Als Verlauf kennzeichnen oder nachziehen.
   **Erledigt in 6f1552b:** beide auf den gebauten Stand gebracht (S31, zwei Platinen, TPS61169, TPS2116, C7464028); Abschnitte zum S3 gestrichen.
 - **Ruhestrom "Aus":** Die Summe im README (9,6 µA typisch, 18 µA höchstens) gilt bei 25 °C. Der Sperrstrom des SS210 steigt laut Bild 2 (S. 2) von etwa 1 µA bei 25 °C auf etwa 60 µA bei 75 °C; bei 35 °C Küche liegt die Summe an der Grenze von 20 µA.
-  **Erledigt in b47ba99 und a026c4d:** Die SS210 entfällt mit dem Power-Mux. Neue Summe im README: typisch 10 µA, Summe aller Höchstwerte 22 µA (meist bis 85 °C).
+  **Erledigt in b47ba99 und a026c4d:** Die SS210 entfällt mit dem Power-Mux. Neue Summe im README: typisch 11 µA, Summe aller Höchstwerte 23 µA (meist bis 85 °C), mit dem abgeschalteten Verstärker.
 - **Tiefentladung:** Die Anforderung "trennt unter 3,0 V" erfüllt die Platine nur sinngemäß: Unter etwa 3,3 V Akku unter Last setzt der TLV803S zurück und die Selbsthaltung fällt. Danach zieht die Platine weiter 10 bis 20 µA, bis der XB5353A bei 2,3 bis 2,5 V trennt (S. 3).
   **Nicht geändert, weil** die Schutzplatine im Akku bei 3,0 V trennt (docs/zukaufteile.md) und der neue Wächter (3,02 bis 3,14 V am 3,3-V-Ausgang) das Gerät unter etwa 3,3 bis 3,45 V Akku abschaltet; danach zieht die Platine etwa 10 µA, bis die Schutzplatine trennt.
 - **TLV803S:** 2,93 V liegt unter der Mindestversorgung des Moduls von 3,0 V (Moduldatenblatt S. 44). Zwischen 2,93 und 3,0 V läuft das Modul außerhalb der Angabe.
@@ -209,7 +209,7 @@ Herleitung aus der Newhaven-Zeichnung (PDF S. 4):
 - Pixeltakt 28,2 MHz über 13 bis 16 cm Bus mit 22 Ω, Übersprechen, Abstrahlung der Schaltknoten.
 - Rauschen und Drift der Waage, Einfluss von WLAN und Hintergrundlicht auf den CS1237.
 - Funkreichweite im Gehäuse.
-- USB-Enumeration über 20 cm FFC, Full Speed und High Speed.
+- USB-Enumeration über 305 mm FFC, Full Speed und High Speed.
 - Temperatur von TP4056, TLV62569 und TPS61169 im Gehäuse.
 - Ruhe- und Schlafströme.
 - Bestückungsvorschau bei JLCPCB (Pin 1 und Polung, vor allem U1, U9, D-Teile, J1/J2 der Rückplatine).

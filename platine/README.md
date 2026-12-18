@@ -82,9 +82,9 @@ Ergebnisse des letzten Laufs (2026-12-18, dritte Runde: Reset-Taster, Lautsprech
 | Druck | 0,15 mm Linie, 1,0 mm Schrift | 0,15 mm Linie, 1,0 mm Schrift |
 | Bahnbreiten | SYS 0,8 mm auf ganzer Länge, 3V3 0,5 mm, Lautsprecher 0,4 mm, Schaltknoten nur auf F.Cu | SYS, VBUS, VBAT 0,3 bis 0,6 mm |
 | Bestand für 5 (jlc_parts.py) | alles lieferbar; knappstes Teil das Modul C55371223 mit 12 Stück (abgefragt 2026-12-18), 6 nötig | alles lieferbar; knappstes Teil der FFC-Stecker C5123103 mit 2959 |
-| Pinprofil der Firmware (firmware/werkzeuge/pins-pruefen.py) | 45 Pins stimmen | |
+| Pinprofil der Firmware (firmware/werkzeuge/pins-pruefen.py) | 46 Pins stimmen | |
 
-Gerber, BOM und CPL in fab/jlcpcb-order und fab/jlcpcb-order-rueck sind aus genau den eingecheckten Platinendateien exportiert, zu denen die DRC-Berichte fab/drc.rpt und fab/drc-rueck.rpt gehören. Die Gerberlagen beider Zips wurden einzeln gerastert (gerber_view.py) und angesehen, ebenso alle Renderings. Die Kollisionsprüfung des Gehäuses (gehaeuse/pruefen.py) kennt Lautsprecherbuchse, Lautsprecher und Reset-Taster erst, wenn das Gehäuse die neuen Werte aus masse.toml liest; in dieser Runde nicht gerechnet.
+Gerber, BOM und CPL in fab/jlcpcb-order und fab/jlcpcb-order-rueck sind aus genau den eingecheckten Platinendateien exportiert, zu denen die DRC-Berichte fab/drc.rpt und fab/drc-rueck.rpt gehören. Die Gerberlagen beider Zips wurden einzeln gerastert (gerber_view.py) und angesehen, ebenso alle Renderings. Die Kollisionsprüfung des Gehäuses (gehaeuse/ausgabe/pruefung-blende.json) rechnet mit diesen Werten, auch mit Lautsprecher, Lautsprecherlitze, Reset-Taster und Nadelloch, und meldet weder Kollision noch Fehler. Die Litze des Lautsprechers braucht dort 150 mm Weg bei 150 mm Länge, also ohne Reserve.
 
 ![Hauptplatine von hinten](bilder/haupt-unten.png)
 ![Hauptplatine schräg](bilder/haupt-3d.png)
@@ -187,7 +187,7 @@ GPIO38, 56 und 57 tragen I2S zum Lautsprecher und stehen damit nicht mehr in .fr
 Für die Firmware:
 
 - GPIO33 und 34 haben nach dem Reset den USB-Pull-up an; der LCD-Treiber muss die Pins übernehmen.
-- GPIO54 und 55 sind JTAG-Pins; für I2C werden sie normal umgestellt.
+- GPIO54 bis 57 sind JTAG-Pins (MTDO, MTCK, MTDI, MTMS); für I2C (54, 55) und I2S (56, 57) werden sie als normale GPIOs umgestellt.
 - USB läuft über die OTG-Pads 40/41 und das Flachkabel. Full Speed reicht und ist sicherer, siehe "Nicht geprüft".
 - PWR_HOLD früh setzen: Die Selbsthaltung hält EN nach dem Loslassen 2,3 bis 5,2 s, davon gehen 200 ms Wächterverzögerung ab.
 - Lautsprecher: I2S nach Philips, 16 oder 32 bit, LRCLK nur 8, 16, 32, 44,1, 48, 88,2 oder 96 kHz (nicht 11,025, 12, 22,05, 24), BCLK das 32-, 48- oder 64-Fache. Ton auf dem linken Kanal (oder auf beiden). Vor dem Ton BAT_MESS_EN hoch und 10 ms warten (7,5 ms Einschaltzeit), danach die Daten auf null auslaufen lassen, BAT_MESS_EN tief, dann erst den Takt anhalten. LRCLK nie ohne BCLK abschalten. Töne mit höchstens −3 dBFS (siehe Lautsprecher). Im Tiefschlaf ist der Verstärker über die Pull-downs abgeschaltet; die drei I2S-Pins schwach treiben (kleinste Treiberstärke).
@@ -203,7 +203,7 @@ Frei für Erweiterungen bleiben GPIO52 und 53 (an der Stiftleiste der Rückplati
 
 **Kabel:** Molex 0151670419 (Premo-Flex 15167), 24 Leiter, Raster 1,0 mm, 304,8 mm lang, Typ A (Kontakte an beiden Enden auf derselben Seite), Enden 0,30 mm dick mit Versteifung. DigiKey WM16432-ND, 762 Stück auf Lager, 3,25 $ einzeln, 2,76 $ ab 10, 2,35 $ ab 100 (abgefragt 2026-12-18). Zukaufteil, nicht von JLCPCB: Dort und bei LCSC endet diese Reihe bei 200 mm.
 
-**Warum 305 mm:** Das Gehäusemodell führt das Kabel rechts an Wägezelle und Träger vorbei (gehaeuse/zusammenbau.py, kabel_rueck). Von J3 der Rückplatine bis J1 der Hauptplatine ist dieser Weg 246 mm lang, die Luftlinie 200 mm. 200 mm reichen also auf keinen Fall. 305 mm lassen 59 mm Reserve; sie liegen als flache Schlaufe am Boden.
+**Warum 305 mm:** Das Gehäusemodell führt das Kabel als 25 mm breites Band rechts an Wägezelle und Träger vorbei (gehaeuse/zusammenbau.py; Ergebnis in gehaeuse/ausgabe/pruefung-blende.json, Abschnitt band). Von J3 der Rückplatine bis J1 der Hauptplatine ist dieser Weg ohne Schlaufe 276,5 mm lang, die Luftlinie 200 mm. 200 mm reichen also auf keinen Fall. 305 mm lassen 21,3 mm Reserve; sie liegen als flache Schlaufe am Boden.
 
 **Stecker** an beiden Enden: Kinghelm KH-FPC1.0-H2.0SMT-24P-QCHF (C5123103), 2,0 mm hoch, Kontakte oben und unten, 0,5 A je Kontakt. Hauptplatine: J1 an der Unterkante bei u = 82, Öffnung nach unten. Rückplatine: J3 an der Vorderkante bei x = 64 (masse.toml kabel_x), Öffnung nach vorn; so weit rechts, wie der 31 mm breite Stecker auf die Rückplatine passt.
 
@@ -532,7 +532,7 @@ Alles hier beruht auf Datenblättern, Rechnung oder Annahmen und ist erst an ein
 - **CS1237 C7464028:** Die bisherige Nummer C77801 wird nicht mehr gefertigt. C7464028 ist derselbe CHIPSEA CS1237 im SOP-8, aber JLCPCB hat kein Datenblatt dazu hinterlegt. Pinbelegung aus dem Datenblatt von C77801; JLCPCBs Footprint passt Pad für Pad.
 - **Displaystecker C2856837:** Das Datenblatt bei LCSC ist beschädigt. Lage von Kontakten und Öffnung aus JLCPCBs Footprint und der Kinghelm-Zeichnung gleicher Bauart. Am Muster prüfen, bevor das Kabel gesteckt wird.
 - **Kabelrichtung:** Pin 1 der Displaykabel nach der Faltung ist hergeleitet, nicht am Muster gesehen. Ebenso die Lage des Flachkabels zur Rückplatine mit den beiden Falten.
-- **Kabelweg im Gehäuse:** 246 mm im Gehäusemodell, das das Kabel als 3-mm-Strang führt. Das echte Kabel ist 25 mm breit; ob der Weg rechts an Wägezelle und Träger vorbei dafür Platz hat, ist am Gehäusemodell mit einem Band dieser Breite und an Muster zu prüfen.
+- **Kabelweg im Gehäuse:** 276,5 mm ohne Schlaufe und 21,3 mm Reserve im Gehäusemodell, das das Kabel als 25 mm breites Band mit zwei Falten führt. Ob das echte Kabel so liegt und die Falten hält, am Muster prüfen.
 - **USB über das Flachkabel:** D+ und D− laufen 30 cm über ein ungeschirmtes FFC ohne definierte Impedanz. Full Speed (12 Mbit/s) sollte gehen, High Speed nicht sicher. In der Firmware auf Full Speed begrenzen; die erste Firmware über UART flashen.
 - **Umschalten des Power-Mux:** Die Rechnung nutzt die typische Umschaltzeit des TPS2116 mal zwei, einen Höchstwert nennt das Datenblatt nicht. Am Muster mit 1,2 A Last und niedrigem Akku das Anstecken und Abziehen messen.
 - **Strom im Tiefschlaf:** Standby-Strom des Panels steht nicht im Datenblatt. An R71 messen; Modul an R70, Wandler an R72.

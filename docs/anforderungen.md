@@ -42,7 +42,7 @@ Bericht der jeweiligen Baustufe, nicht hier.
 | Betrieb am Akku, Display an | mindestens 4 h bei 60 % Helligkeit | Der Akku hat 7,4 Wh. Display, Rechner und WLAN brauchen zusammen etwa 1,2 bis 1,5 W. 4 h sind rund acht Kochabende ohne Laden |
 | Schlafen (weckt durch Knopf oder Last) | mindestens 3 Monate | Mittlerer Strom unter 0,9 mA. Die Waage misst im Schlaf einmal je Sekunde kurz nach |
 | Aus (weckt nur der Knopf) | unter 20 µA aus dem Akku | Dann entlädt sich der Akku schneller selbst als die Platine ihn leert |
-| Laden | über USB-C mit 5 V, voll in höchstens 4 h, Betrieb dabei möglich | 2000 mAh mit 0,5 bis 1 A |
+| Laden | über USB-C mit 5 V, voll in etwa 4,5 bis 5,5 h, Betrieb dabei möglich | 2000 mAh mit 0,5 A, Rechnung unten |
 | Tiefentladung | Die Platine trennt den Akku unter 3,0 V. Der Akku hat zusätzlich seine eigene Schutzplatine | |
 
 Ladezeit, wie die Platine gebaut ist (platine/README.md): Der Lader TP4056
@@ -67,8 +67,9 @@ Kochsitzung läuft. Nach 12 Stunden Schlaf schaltet sie sich ganz aus.
   ab und wird von Hand gespült.
 - Alle Gehäuseteile aus dem FDM-Drucker, ohne Stützen, auf einem
   Druckbett ab 300 × 300 mm.
-- Eine Platine, einseitig bestückt, JLCPCB Economic, nur Teile aus dem
-  Bestand von JLCPCB. Von Hand gelötet wird nur, was in der Liste
+- Zwei Platinen, je einseitig bestückt, nur Teile aus dem Bestand von
+  JLCPCB: die Hauptplatine mit Standard-Bestückung (das Modul gibt es nur
+  dort), die Rückplatine mit Economic. Von Hand gelötet wird nur, was in der Liste
   "von Hand" steht.
 - Zusammenbau mit einer Schraubensorte, soweit die Wiegezelle es
   zulässt. Gewindeeinsätze nur dort, wo mehrfach geöffnet wird (Boden,

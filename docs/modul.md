@@ -503,7 +503,6 @@ dagegen (`firmware/werkzeuge/pins-pruefen.py`). Kurzfassung:
 | Erweiterung: IO1, IO2, I2C SDA, SCL | 52, 53, 54, 55 |
 | UART0 TX, RX | 58, 59 |
 | Strapping, BOOT | 60, 61 |
-| frei | 38, 56, 57 |
 
 Anmerkungen:
 

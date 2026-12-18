@@ -146,7 +146,7 @@ kabel_rueck_u = 82.0
 kabel_rueck_laenge = 305.0
 # Vom Platinenskript: Kabel Molex 0151670419 (Premo-Flex 15167, 24 Leiter,
 # 1,0 mm, 305 mm, Typ A, DigiKey). Der Weg im Gehäusemodell von J3 der
-# Rückplatine (kabel_x) bis J1 ist 246 mm, die Luftlinie 200 mm.
+# Rückplatine (kabel_x) bis J1 ist ohne Schlaufe 276,5 mm, die Luftlinie 200 mm.
 # Vom Gehäuseskript: Hier liegen Leisten des Klemmrahmens hinter dem
 # Display (die rechte trägt das Loch bei u = -44, die linke das bei
 # u = -71) und der versteifte Teil des 40-poligen Kabels. Je Zeile

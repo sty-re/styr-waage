@@ -167,8 +167,11 @@ alten Stand mit einer höheren Nummer bauen (`1.0.3` mit dem Code von
 `1.0.1`) und hochladen.
 
 Wenn alles schiefgeht (die Waage startet nicht mehr, kommt nicht an
-Styr), per USB flashen. Das NVS bleibt erhalten, WLAN, Kopplung und
-Abgleich auch:
+Styr), über UART flashen, wie beim ersten Flashen: Gerät öffnen, einen
+USB-UART-Wandler mit 3,3 V an TP7 (TX), TP8 (RX) und GND der
+Hauptplatine, BOOT (SW2) halten und RESET (SW1) drücken. Der Port unten
+ist der des Wandlers. USB-Download über den OTG-Port des S31 ist nicht
+geprüft. Das NVS bleibt erhalten, WLAN, Kopplung und Abgleich auch:
 
 ```sh
 cd firmware

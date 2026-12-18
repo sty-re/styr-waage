@@ -161,7 +161,7 @@ Die Rechnung der Ströme "Aus" und im Schlaf steht in `platine/README.md`.
 - **Flachkabel zwischen den Platinen:** Stecker Kinghelm KH-FPC1.0-H2.0SMT-24P (C5123103) auf beiden Platinen,
   SYS auf vier, GND auf drei Kontakten (0,4 A je Kontakt bei 1,2 A Spitze, Stecker 0,5 A), EN auf Kontakt 3,
   Kabel Molex 0151670419 (Premo-Flex 15167, 24 Leiter, 1,0 mm, 305 mm, Typ A), Zukaufteil bei DigiKey. JLCPCB
-  führt diese Reihe nur bis 200 mm; der Weg im Gerät ist rund 246 mm lang.
+  führt diese Reihe nur bis 200 mm; der Weg im Gerät ist ohne Schlaufe 276,5 mm lang (Gehäusemodell).
 - **Testpunkte:** Hauptplatine VSYS, 3V3, 3V3A, LED+, GND, TX, RX, EN, BOOT, SCLK, DOUT, E+, GNDA; Rückplatine
   VBUS, VBAT, SYS, GND.
 
