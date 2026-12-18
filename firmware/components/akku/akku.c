@@ -30,14 +30,30 @@ static bool laedt, netzteil;
 static akku_ladung_t ladung = LADUNG_AKKU;
 static int netzteil_ma;
 
-/* Leerlaufspannung eines LiPo zu Ladezustand, grob nach üblichen
- * Kennlinien. Unter Last liegt die Spannung tiefer; die Anzeige ist eine
- * Schätzung, für "noch genug" und "bald laden" reicht sie. */
+/*
+ * Akkuspannung zu Ladezustand, grob nach üblichen LiPo-Kennlinien. 0 %
+ * heißt hier: Die Waage muss aus (AKKU_LEER_MV), nicht der Akku ist leer.
+ *
+ * Grenze: Der Wächter TLV803EA30 setzt das Modul bei 3V3 unter 3,02 bis
+ * 3,14 V zurück. Unter etwa 3,6 V Akku läuft der Abwärtswandler mit 100 %
+ * Tastgrad und gibt VBAT minus etwa 0,3 V (Kabel, FET, Spule) weiter; der
+ * Wächter greift damit bei VBAT 3,32 bis 3,45 V unter Last
+ * (platine/README.md, Umschalten zwischen USB und Akku). Gemessen wird
+ * unter Last (Anzeige an). Dazu kommen der Einbruch, wenn das WLAN sendet
+ * (bis etwa 0,1 V mehr), und der Fehler des ADC samt Teiler (etwa
+ * 0,05 V). 3,65 V lässt dafür 0,2 V über der oberen Wächtergrenze. Der
+ * Ablauf schaltet erst nach drei Messungen in Folge auf 0 % ab
+ * (AKKU_LEER_FOLGE in kern/ablauf.h).
+ *
+ * Die Punkte darüber sind die alte Kennlinie (3,65 V = 20 %), auf den
+ * Bereich ab 3,65 V umgerechnet.
+ */
+#define AKKU_LEER_MV 3650
+
 static const struct {
 	int mv, prozent;
 } KENNLINIE[] = {
-	{3300, 0}, {3500, 5}, {3600, 12}, {3650, 20}, {3700, 30}, {3750, 40},
-	{3800, 50}, {3900, 65}, {4000, 80}, {4100, 90}, {4200, 100},
+	{AKKU_LEER_MV, 0}, {3700, 12}, {3750, 25}, {3800, 38}, {3900, 56}, {4000, 75}, {4100, 88}, {4200, 100},
 };
 
 static int prozent_aus_mv(int mv)
