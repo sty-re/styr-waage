@@ -20,8 +20,8 @@ breite = 208.0
 tiefe = 260.0
 hoehe = 60.0            # mit Füßen und Platte, Oberkante der Wiegeplatte
 # Vom Gehäuseskript auf 60 angehoben: Zwischen Deck und Platte liegen das
-# Labyrinth (Kragen 3 mm, Luft 1,5 mm darüber und darunter) und eine
-# 6,5 mm dicke Platte, die als Sandwich gedruckt steif genug ist.
+# Labyrinth (Kragenrahmen 2,5 mm über dem Deck, Luft 1,5 mm darüber und
+# darunter) und die 4 mm dicke Platte auf dem Rippenträger.
 deck_hoehe = 52.0       # Oberseite des Decks hinter dem Knick
 knick_y = 58.0          # hier beginnt die Schräge, Oberkante der Front
 boden_unterkante = 3.6  # Füße 4,1 mm in 0,5 mm tiefen Senkungen
@@ -182,8 +182,8 @@ mitte_y = -36.0         # unter der Mitte der Wiegeplatte
 breite = 192.0
 tiefe = 174.0
 eckradius = 15.0
-dicke = 6.5             # als Sandwich gedruckt, 5 Decklagen, 20 % Füllung
-spalt_rundum = 1.5      # Luft zwischen Plattenunterseite und Deck
+dicke = 4.0             # liegt flächig auf dem Rippenträger (Spinne) unter dem Deck
+spalt_rundum = 1.5      # Luft zwischen Schürze der Platte und Deck
 
 [akku]
 # LiPo 103450 mit Schutzplatine und JST-PH-Stecker.
@@ -212,5 +212,8 @@ aluplatte_dicke = 4.0
 schraube_zelle = "ISO 7380-1 M6x16 10.9"
 m6_kopf_durchmesser = 10.5
 m6_kopf_hoehe = 3.3
-anschlag_schraube = "ISO 4026 M3x10 mit Polyamid-Klemmteil"
+anschlag_schraube = "ISO 4026 M3x6 mit Polyamid-Klemmteil"
+magnet = "Scheibenmagnet NdFeB N42, 10 x 3 mm"   # 2 Stück im Rippenträger
+stahlscheibe = "Scheibe 1.4016 (ferritisch), 12 x 1 mm"   # 2 Stück in der Platte
+akku_polster = "Schaumstoff PE 30 x 20 x 2 mm, einseitig klebend"
 schaumband_dicke = 1.5             # PE geschlossenzellig, einseitig klebend
