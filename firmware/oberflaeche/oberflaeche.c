@@ -92,6 +92,7 @@ static void meldung_zeigen(const sicht_t *s)
 {
 	const char *t = s->meldung == MELDUNG_STYR_ANTWORTET_NICHT ? "Styr antwortet nicht"
 	                : s->meldung == MELDUNG_NICHT_GEKOPPELT     ? "Nicht mehr gekoppelt"
+	                : s->meldung == MELDUNG_ZERTIFIKAT          ? zertifikat_titel(s->zertifikat)
 	                                                            : "";
 	text_setzen(v.meldung, t);
 }
@@ -508,7 +509,9 @@ static void eingabe_bauen(lv_obj_t *s, const char *titel, tastatur_art_t art, co
 static void eingabe_zeigen(const sicht_t *s)
 {
 	if (s->beschaeftigt) {
-		text_setzen(v.fehler, s->seite == SEITE_KOPPELCODE ? "Koppelt" : "");
+		text_setzen(v.fehler, s->seite == SEITE_KOPPELCODE ? "Koppelt"
+		                      : s->seite == SEITE_ADRESSE  ? "Pr\xC3\xBC" "ft"
+		                                                   : "");
 		farbe_setzen(v.fehler, FARBE_DRITT);
 	} else {
 		text_setzen(v.fehler, s->fehler);
@@ -555,6 +558,40 @@ static void fertig_bauen(lv_obj_t *s, const char *was, const char *name)
 static void gekoppelt_bauen(lv_obj_t *s, const sicht_t *si)
 {
 	fertig_bauen(s, "Gekoppelt", si->waage_name);
+}
+
+/* Fingerabdruck der CA in vier Zeilen zu vier Gruppen, als Raster, damit
+ * die Gruppen untereinander stehen wie auf der Koppelseite in Styr. */
+#define ABDRUCK_SPALTE 150
+#define ABDRUCK_ZEILE 58
+#define ABDRUCK_OBEN 168
+
+static void zertifikat_bauen(lv_obj_t *s, const sicht_t *si)
+{
+	titel_neu(s, "Fingerabdruck", true);
+	const char *t = si->abdruck ? si->abdruck : "";
+	int32_t links_x = (BREITE - 3 * ABDRUCK_SPALTE - textbreite("DDDD", &styr_text_44)) / 2;
+	for (int z = 0; z < 4; z++) {
+		for (int g = 0; g < 4; g++) {
+			char gruppe[5] = "";
+			for (int k = 0; k < 4 && *t && *t != ' ' && *t != '\n'; k++) gruppe[k] = *t++;
+			if (*t == ' ' || *t == '\n') t++;
+			lv_obj_t *l = text_neu(s, &styr_text_44, FARBE_TEXT, gruppe);
+			links(l, links_x + g * ABDRUCK_SPALTE, ABDRUCK_OBEN + z * ABDRUCK_ZEILE);
+		}
+	}
+	knopf_unten_rechts(s, "Best\xC3\xA4tigen", EINGABE_WEITER);
+	text_unten_links(s, "Abbrechen", EINGABE_SCHLIESSEN);
+}
+
+static void zertifikat_fehler_bauen(lv_obj_t *s, const sicht_t *si)
+{
+	lv_obj_t *a = text_neu(s, &styr_titel_64, FARBE_WARNUNG, zertifikat_titel(si->zertifikat));
+	mittig(a, BREITE / 2, 214);
+	lv_obj_t *b = text_neu(s, &styr_text_44, FARBE_ZWEIT, zertifikat_grund(si->zertifikat));
+	mittig(b, BREITE / 2, 286);
+	knopf_unten_rechts(s, "Neu koppeln", EINGABE_WEITER);
+	text_unten_links(s, "Wiegen", EINGABE_SCHLIESSEN);
 }
 
 /* --- Abgleich ----------------------------------------------------------- */
@@ -666,6 +703,8 @@ static const seitenart_t SEITEN[SEITE_ANZAHL] = {
 	[SEITE_ADRESSE] = {adresse_bauen, eingabe_zeigen},
 	[SEITE_KOPPELCODE] = {code_bauen, eingabe_zeigen},
 	[SEITE_GEKOPPELT] = {gekoppelt_bauen, NULL},
+	[SEITE_ZERTIFIKAT] = {zertifikat_bauen, NULL},
+	[SEITE_ZERTIFIKAT_FEHLER] = {zertifikat_fehler_bauen, NULL},
 	[SEITE_ABGLEICH_LEER] = {abgleich_leer_bauen, abgleich_leer_zeigen},
 	[SEITE_ABGLEICH_GEWICHT] = {abgleich_gewicht_bauen, abgleich_gewicht_zeigen},
 	[SEITE_ABGLEICH_FERTIG] = {abgleich_fertig_bauen, NULL},

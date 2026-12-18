@@ -134,12 +134,34 @@ bool speicher_styr_lesen(char *adresse, size_t a_groesse, char *schluessel, size
 	return ok && adresse[0] && schluessel[0];
 }
 
-void speicher_styr_schreiben(const char *adresse, const char *schluessel)
+void speicher_styr_schreiben(const char *adresse, const char *schluessel, const char *ca_pem)
 {
 	nvs_handle_t h;
 	if (nvs_open(RAUM, NVS_READWRITE, &h) != ESP_OK) return;
 	nvs_set_str(h, "adresse", adresse);
 	nvs_set_str(h, "schluessel", schluessel);
-	nvs_commit(h);
+	if (ca_pem) nvs_set_blob(h, "ca", ca_pem, strlen(ca_pem) + 1);
+	else nvs_erase_key(h, "ca");
+	if (nvs_commit(h) != ESP_OK) ESP_LOGE(TAG, "Kopplung nicht gesichert");
 	nvs_close(h);
+}
+
+bool speicher_ca_lesen(char *pem, size_t groesse)
+{
+	nvs_handle_t h;
+	if (nvs_open(RAUM, NVS_READONLY, &h) != ESP_OK) return false;
+	size_t n = groesse;
+	bool ok = nvs_get_blob(h, "ca", pem, &n) == ESP_OK && n > 1 && pem[n - 1] == '\0';
+	nvs_close(h);
+	return ok;
+}
+
+bool speicher_ca_da(void)
+{
+	nvs_handle_t h;
+	if (nvs_open(RAUM, NVS_READONLY, &h) != ESP_OK) return false;
+	size_t n = 0;
+	bool ok = nvs_get_blob(h, "ca", NULL, &n) == ESP_OK && n > 1;
+	nvs_close(h);
+	return ok;
 }

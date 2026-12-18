@@ -2,7 +2,7 @@
 
 | Ordner | Inhalt |
 |---|---|
-| `kern/` | Filter, Tara, Nullpunkt, Abgleich, Protokoll zu Styr, Ablauf des Geräts. C11, ohne ESP-IDF, mit Tests |
+| `kern/` | Filter, Tara, Nullpunkt, Abgleich, Protokoll zu Styr, Vertrauen in die CA, Ablauf des Geräts. C11, ohne ESP-IDF, mit Tests |
 | `oberflaeche/` | Seiten in LVGL 9.6, 800 × 480, Schrift Nunito (`schriften/OFL.txt`) mit Symbolen aus Font Awesome 5 (SIL OFL 1.1, über LVGL) |
 | `oberflaeche/simulator/` | zeichnet jede Seite als PNG nach `bilder/` |
 | `main/`, `components/` | ESP-IDF-Projekt für den ESP32-S31: Wandler CS1237, Panel, Touch, Drehgeber, Akku, WLAN, Styr, NVS, OTA, Schlafen, Messprogramm |

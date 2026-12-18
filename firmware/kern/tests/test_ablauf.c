@@ -601,6 +601,158 @@ static void einrichten_am_geraet(void)
 	PRUEFE_GLEICH(g.a.seite, SEITE_WIEGEN);
 }
 
+/* --- Zertifikat ------------------------------------------------------------ */
+
+static const uint8_t ABDRUCK[ABDRUCK_LAENGE] = {
+	0x3f, 0x2a, 0x9c, 0x11, 0x07, 0xbe, 0xd4, 0xe0, 0x5b, 0x88, 0x61, 0xc3, 0xfa, 0x02, 0x4d, 0x97,
+	0x19, 0xe6, 0x70, 0xab, 0x33, 0xc8, 0x5e, 0x04, 0x8d, 0x21, 0xb7, 0x6f, 0x92, 0x0c, 0xe5, 0x4a,
+};
+
+/* Bis zur Adresse eingerichtet, dann eine https-Adresse eingegeben. */
+static void bis_zur_pruefung(void)
+{
+	starten(false);
+	warten(1.0);
+	ablauf_eingabe(&g.a, EINGABE_EINSTELLUNGEN, 0, NULL);
+	ablauf_eingabe(&g.a, EINGABE_ZEILE, 2, NULL);
+	wlan_netz_t netz = {"Bamsebo", -55, true};
+	ablauf_wlan_liste(&g.a, &netz, 1);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	ablauf_wlan_ergebnis(&g.a, true, NULL);
+	befehle_vergessen();
+	ablauf_eingabe(&g.a, EINGABE_TEXT, 0, "https://styr.lan:8443");
+}
+
+static void abdruck_in_gruppen(void)
+{
+	char t[ABDRUCK_TEXT];
+	abdruck_text(ABDRUCK, t, sizeof(t));
+	PRUEFE_TEXT(t, "3F2A 9C11 07BE D4E0\n5B88 61C3 FA02 4D97\n19E6 70AB 33C8 5E04\n8D21 B76F 920C E54A");
+}
+
+static void eigene_ca_bestaetigt(void)
+{
+	bis_zur_pruefung();
+	/* Erst prüfen, nichts koppeln. */
+	PRUEFE(befehl_kam(BEFEHL_ZERTIFIKAT_PRUEFEN));
+	PRUEFE(!befehl_kam(BEFEHL_KOPPELN));
+	PRUEFE_GLEICH(g.a.seite, SEITE_ADRESSE);
+	PRUEFE(g.a.beschaeftigt);
+	ablauf_zertifikat_geprueft(&g.a, PRUEFUNG_EIGENE_CA, ABDRUCK);
+	PRUEFE_GLEICH(g.a.seite, SEITE_ZERTIFIKAT);
+	sicht_t s;
+	ablauf_sicht(&g.a, &s);
+	PRUEFE(strncmp(s.abdruck, "3F2A 9C11", 9) == 0);
+	/* Der Knopf bestätigt. */
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE(befehl_kam(BEFEHL_ZERTIFIKAT_ANNEHMEN));
+	PRUEFE_GLEICH(g.a.seite, SEITE_KOPPELCODE);
+	PRUEFE(!g.a.ca_gespeichert);
+	ablauf_eingabe(&g.a, EINGABE_TEXT, 0, "abcde-fgh23");
+	PRUEFE(befehl_kam(BEFEHL_KOPPELN));
+	ablauf_koppel_ergebnis(&g.a, true, "K\xC3\xBC" "che");
+	/* Erst mit dem Schlüssel gilt die CA für alles Weitere. */
+	PRUEFE(g.a.ca_gespeichert);
+	PRUEFE_GLEICH(g.a.seite, SEITE_GEKOPPELT);
+}
+
+static void eigene_ca_abgelehnt(void)
+{
+	bis_zur_pruefung();
+	ablauf_zertifikat_geprueft(&g.a, PRUEFUNG_EIGENE_CA, ABDRUCK);
+	befehle_vergessen();
+	ablauf_eingabe(&g.a, EINGABE_SCHLIESSEN, 0, NULL);
+	PRUEFE(befehl_kam(BEFEHL_ZERTIFIKAT_VERWERFEN));
+	PRUEFE(!befehl_kam(BEFEHL_ZERTIFIKAT_ANNEHMEN));
+	PRUEFE_GLEICH(g.a.seite, SEITE_ADRESSE);
+	PRUEFE(!g.a.ca_bestaetigt);
+	PRUEFE(!g.a.ca_gespeichert);
+	/* Wer danach doch koppelt, muss neu prüfen lassen. */
+	befehle_vergessen();
+	ablauf_eingabe(&g.a, EINGABE_TEXT, 0, "https://styr.lan:8443");
+	PRUEFE(befehl_kam(BEFEHL_ZERTIFIKAT_PRUEFEN));
+	PRUEFE(!befehl_kam(BEFEHL_KOPPELN));
+}
+
+static void oeffentliches_zertifikat_ohne_frage(void)
+{
+	bis_zur_pruefung();
+	ablauf_zertifikat_geprueft(&g.a, PRUEFUNG_OEFFENTLICH, NULL);
+	PRUEFE_GLEICH(g.a.seite, SEITE_KOPPELCODE);
+	ablauf_eingabe(&g.a, EINGABE_TEXT, 0, "abcde-fgh23");
+	ablauf_koppel_ergebnis(&g.a, true, "K\xC3\xBC" "che");
+	PRUEFE(!g.a.ca_gespeichert);
+	/* http fragt gar nicht erst. */
+	starten(false);
+	ablauf_eingabe(&g.a, EINGABE_EINSTELLUNGEN, 0, NULL);
+	g.a.menue = SEITE_ADRESSE;
+	ablauf_eingabe(&g.a, EINGABE_TEXT, 0, "http://styr.lan:8080");
+	PRUEFE_GLEICH(g.a.seite, SEITE_KOPPELCODE);
+	PRUEFE(!befehl_kam(BEFEHL_ZERTIFIKAT_PRUEFEN));
+}
+
+static void zertifikat_nicht_pruefbar(void)
+{
+	bis_zur_pruefung();
+	ablauf_zertifikat_geprueft(&g.a, PRUEFUNG_OHNE_CA, NULL);
+	PRUEFE_GLEICH(g.a.seite, SEITE_ADRESSE);
+	PRUEFE_TEXT(g.a.fehler, "Zertifikat nicht pr\xC3\xBC" "fbar");
+	PRUEFE(!g.a.beschaeftigt);
+	/* Eine eigene CA ohne Fingerabdruck gibt es nicht. */
+	ablauf_eingabe(&g.a, EINGABE_TEXT, 0, "https://styr.lan:8443");
+	ablauf_zertifikat_geprueft(&g.a, PRUEFUNG_EIGENE_CA, NULL);
+	PRUEFE_GLEICH(g.a.seite, SEITE_ADRESSE);
+	ablauf_eingabe(&g.a, EINGABE_TEXT, 0, "https://styr.lan:8443");
+	ablauf_zertifikat_geprueft(&g.a, PRUEFUNG_KEINE_VERBINDUNG, NULL);
+	PRUEFE_TEXT(g.a.fehler, "Styr antwortet nicht");
+}
+
+static void gewechseltes_zertifikat(void)
+{
+	starten(true);
+	ablauf_ca_gespeichert(&g.a, true);
+	verbinden();
+	g.last = 100;
+	warten(2.0);
+	/* Styr zeigt plötzlich eine andere CA: der Kanal kommt nicht durch. */
+	ablauf_kanal(&g.a, false);
+	ablauf_zertifikat_abgelehnt(&g.a);
+	PRUEFE_GLEICH(g.a.seite, SEITE_ZERTIFIKAT_FEHLER);
+	sicht_t s;
+	ablauf_sicht(&g.a, &s);
+	PRUEFE_GLEICH(s.zertifikat, ZERTIFIKAT_GEAENDERT);
+	/* Nichts geht mehr an Styr, auch nicht nach erneutem Verbinden des
+	 * Kanals im Ablauf ohne Erfolg. */
+	ablauf_eingabe(&g.a, EINGABE_SCHLIESSEN, 0, NULL);
+	PRUEFE_GLEICH(g.a.seite, SEITE_WIEGEN);
+	warten(0.2);
+	PRUEFE_GLEICH(g.a.meldung, MELDUNG_ZERTIFIKAT);
+	ablauf_eingabe(&g.a, EINGABE_ANBIETEN, 0, NULL);
+	char m[4][MELDUNG_MAX];
+	PRUEFE_GLEICH(post_abholen(m, 4), 0);
+	/* Der nächste Versuch des Kanals scheitert genauso: die Seite kommt
+	 * nicht bei jedem Versuch wieder. */
+	ablauf_zertifikat_abgelehnt(&g.a);
+	PRUEFE_GLEICH(g.a.seite, SEITE_WIEGEN);
+	/* Der Weg zum neuen Koppeln. */
+	g.a.menue = SEITE_ZERTIFIKAT_FEHLER;
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE_GLEICH(g.a.seite, SEITE_ADRESSE);
+
+	/* Ohne gespeicherte CA heißt dieselbe Ablehnung: ungültig. */
+	starten(true);
+	verbinden();
+	ablauf_kanal(&g.a, false);
+	ablauf_zertifikat_abgelehnt(&g.a);
+	ablauf_sicht(&g.a, &s);
+	PRUEFE_GLEICH(s.zertifikat, ZERTIFIKAT_UNGUELTIG);
+	/* Kommt der Kanal wieder durch, passt das Zertifikat wieder. */
+	ablauf_kanal(&g.a, true);
+	warten(0.1);
+	PRUEFE_GLEICH(g.a.seite, SEITE_WIEGEN);
+	PRUEFE_GLEICH(g.a.meldung, MELDUNG_KEINE);
+}
+
 static void einstellungen_mit_knopf(void)
 {
 	starten(false);
@@ -676,6 +828,12 @@ int main(void)
 	LAUF(aktualisieren_bricht_ab);
 	LAUF(gescheiterte_fassung_erst_nach_24h);
 	LAUF(einrichten_am_geraet);
+	LAUF(abdruck_in_gruppen);
+	LAUF(eigene_ca_bestaetigt);
+	LAUF(eigene_ca_abgelehnt);
+	LAUF(oeffentliches_zertifikat_ohne_frage);
+	LAUF(zertifikat_nicht_pruefbar);
+	LAUF(gewechseltes_zertifikat);
 	LAUF(einstellungen_mit_knopf);
 	LAUF(abgleich_am_geraet);
 	LAUF(tipp_auf_die_zahl_ist_tara);

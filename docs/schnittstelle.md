@@ -37,9 +37,10 @@ aus dem LAN nichts erreichbar außer dieser Schnittstelle, und die
 verlangt den Geräteschlüssel.
 
 - Mit TLS: Caddy stellt ein Zertifikat seiner eigenen CA aus. Die Waage
-  merkt sich beim Koppeln den Fingerabdruck der CA und prüft ihn danach
-  bei jeder Verbindung. Der Schlüssel der Waage ist so im WLAN nicht
-  mitzulesen. Das ist der Vorschlag.
+  lässt sich die CA beim Einrichten von einem Menschen bestätigen und
+  verlangt sie danach bei jeder Verbindung (siehe Zertifikat). Der
+  Schlüssel der Waage ist so im WLAN nicht mitzulesen. Das ist der
+  Vorschlag.
 - Ohne TLS: einfacher, aber der Schlüssel geht im Klartext durchs WLAN.
 
 Voraussetzung ist, dass `docker-b` vom WLAN der Küche aus erreichbar
@@ -49,6 +50,74 @@ HomeLab-Repo, nicht dieses.
 
 Die Firmware nimmt jede Adresse der Form `http://host:port` oder
 `https://host:port`.
+
+## Zertifikat
+
+Gilt nur für `https://`. Eine Kette, die gegen den öffentlichen Bestand
+(ESP-IDF-Zertifikatsbündel) gilt, braucht nichts davon: Die Waage
+koppelt gleich und speichert keine CA.
+
+```
+GET /waage/v1/ca   → das Wurzelzertifikat der CA als PEM, ohne Schlüssel
+```
+
+Caddy schickt seine Wurzel nicht in der Kette mit, nur Blatt und
+Zwischenzertifikat. Das Zwischenzertifikat lebt bei `tls internal` nur
+sieben Tage, die Wurzel zehn Jahre. Deshalb hängt die Waage an der
+Wurzel und holt sie über diesen Weg. Das Tor beantwortet ihn selbst aus
+seinem PKI-Ordner (`pki/authorities/local/root.crt`), Styr ist daran
+nicht beteiligt. Genau ein Zertifikat, selbst signiert.
+
+Beim Einrichten, nach der Adresse und vor dem Koppelcode:
+
+1. Die Waage ruft `/waage/v1/ca` mit dem öffentlichen Bestand auf. Kommt
+   der Handschlag zustande, ist die Kette öffentlich: weiter zum
+   Koppelcode.
+2. Sonst holt sie `/waage/v1/ca` ohne Prüfung. Über diese Verbindung
+   geht nichts außer diesem Abruf, kein Schlüssel, kein Koppelcode.
+3. Sie ruft `/waage/v1/ca` noch einmal auf, jetzt mit der geholten
+   Wurzel als einziger CA und mit Prüfung des Namens aus der Adresse.
+   Scheitert das, zeigt sie "Zertifikat nicht prüfbar" und bleibt auf
+   der Adresse.
+4. Sie zeigt den Fingerabdruck der Wurzel: SHA-256 über die DER-Form,
+   64 Zeichen in Großbuchstaben, in 16 Gruppen zu vier, vier Zeilen zu
+   vier Gruppen:
+
+   ```
+   3F2A 9C11 07BE D4E0
+   5B88 61C3 FA02 4D97
+   19E6 70AB 33C8 5E04
+   8D21 B76F 920C E54A
+   ```
+
+5. Der Mensch vergleicht mit der Koppelseite in Styr. Der Knopf
+   bestätigt, "Abbrechen" verwirft die CA und führt zurück zur Adresse.
+6. Gekoppelt wird über eine Verbindung, die nur diese CA gelten lässt.
+   Gelingt das Koppeln, legt die Waage die CA zusammen mit dem
+   Schlüssel im NVS ab. Eine bestätigte CA ohne gelungenes Koppeln
+   ändert an einer bestehenden Kopplung nichts.
+
+Danach verlangt die Waage genau diese CA für jede Verbindung: Kanal,
+Melden, Fotos, Firmware. Der öffentliche Bestand zählt dann nicht mehr.
+Lehnt TLS das Zertifikat ab, zeigt die Waage einmal die Seite
+"Zertifikat geändert" mit "Neu koppeln" (führt zur Adresse) und
+"Wiegen". Danach steht "Zertifikat geändert" über der Zahl, bis eine
+Verbindung wieder durchkommt oder neu gekoppelt ist. An Styr geht in
+der Zeit nichts. Ohne eigene CA heißt dieselbe Lage "Zertifikat
+ungültig". Neues Koppeln über `http://` oder mit öffentlichem
+Zertifikat löscht die gespeicherte CA.
+
+Was Styr dafür zeigt: Auf der Koppelseite (Einstellungen › Waagen ›
+Koppeln) steht unter dem Code "Fingerabdruck" mit derselben
+Zeichenfolge in derselben Aufteilung, berechnet aus derselben Datei wie
+im Tor. Styr bekommt sie schreibgeschützt eingebunden, der Pfad steht
+in einer Umgebungsvariable (Vorschlag: `WAAGE_CA_DATEI`). Ohne die
+Variable zeigt Styr keinen Fingerabdruck. Das Zertifikat des Tors muss
+den Namen oder die IP aus der Adresse tragen, mit der die Waage
+eingerichtet wird.
+
+Erneuert Caddy seine Wurzel (alle zehn Jahre, oder wenn sein
+Datenordner verloren geht), muss jede Waage neu gekoppelt werden.
 
 ## Koppeln
 
@@ -60,7 +129,9 @@ Schlüssel statt Cookie.
 2. **Koppeln** zeigt einen Code aus zehn Zeichen in zwei Gruppen
    (`ABCDE-FGH23`), Alphabet `ABCDEFGHJKLMNPQRSTUVWX23456789`. Er gilt
    einmal und zehn Minuten. Gespeichert ist nur sein Hash.
-3. An der Waage: Einstellungen › Styr › Adresse eingeben, dann den Code.
+3. An der Waage: Einstellungen › WLAN, dann die Adresse, bei einer
+   eigenen CA den Fingerabdruck bestätigen (siehe Zertifikat), dann den
+   Code.
 4. Die Waage schickt:
 
    ```
@@ -243,7 +314,10 @@ Für den Pull Request im Styr-Repo:
   Handlung in die Kochsitzung, wie von einem Gerät.
 - Live-Bereich `waage` für die Telefone (nur das Signal, wie bisher).
 - Einstellungen › Waagen: anlegen, koppeln, entfernen, Firmware
-  hochladen, zuletzt gesehen, Akku.
+  hochladen, zuletzt gesehen, Akku. Die Koppelseite zeigt den
+  Fingerabdruck der CA aus `WAAGE_CA_DATEI` (siehe Zertifikat).
+- Im Tor (`styr-waage-tor`): `GET /waage/v1/ca` liefert
+  `pki/authorities/local/root.crt` aus dem Datenordner von Caddy.
 - Vorratsblatt: "Mit der Waage wiegen" und "Übernehmen".
 - Kochmodus: das Gewicht der Waage auf der Seite, die etwas zu wiegen
   hat.

@@ -8,8 +8,11 @@
  *   kern/protokoll.h (1 s, verdoppelt bis 30 s).
  * - Aufgabe "post": leert den Postausgang (POST /waage/v1/melden, eine
  *   Meldung je Aufruf, Keep-Alive) und schickt "gewicht" ohne Wiederholung.
- * - Aufgabe "netzarbeit": Koppeln, Foto laden, Aktualisieren, WLAN
- *   suchen und verbinden, eins nach dem anderen.
+ * - Aufgabe "netzarbeit": Zertifikat prüfen, Koppeln, Foto laden,
+ *   Aktualisieren, WLAN suchen und verbinden, eins nach dem anderen.
+ * - https: mit einer bestätigten CA (kern/vertrauen.h) gilt nur sie,
+ *   sonst der öffentliche Bestand. Lehnt TLS das Zertifikat ab, erfährt
+ *   es der Ablauf (ablauf_zertifikat_abgelehnt()), nie still.
  *
  * Ohne WLAN oder ohne Styr läuft die Waage weiter; nichts hier hält die
  * Messung oder die Anzeige auf.
@@ -26,6 +29,11 @@ esp_err_t netz_start(void);
 void netz_suchen(void);
 void netz_wlan_verbinden(const char *ssid, const char *kennwort);
 void netz_koppeln(const char *adresse, const char *code);
+/* Holt die CA unter /waage/v1/ca, wenn die Kette nicht öffentlich prüfbar
+ * ist, und meldet den Fingerabdruck an den Ablauf. */
+void netz_zertifikat_pruefen(const char *adresse);
+/* Der Mensch hat den Fingerabdruck bestätigt (true) oder abgelehnt. */
+void netz_zertifikat_annehmen(bool ja);
 void netz_bild_laden(const char *pfad);
 void netz_aktualisieren(const char *fassung);
 void netz_aktualisieren_abbrechen(void);

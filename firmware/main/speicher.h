@@ -1,6 +1,7 @@
 /*
  * Was die Waage sich merkt, im NVS unter dem Namensraum "styr":
- * WLAN, Styr-Adresse und Geräteschlüssel, Abgleich, Einstellungen.
+ * WLAN, Styr-Adresse und Geräteschlüssel, die bestätigte CA zur
+ * Kopplung, Abgleich, Einstellungen.
  *
  * Auf der eigenen Platine ist das NVS verschlüsselt (sdkconfig.platine):
  * HMAC-Verfahren, der Schlüssel liegt im eFuse-Block, den die Firmware
@@ -28,6 +29,11 @@ bool speicher_wlan_lesen(char ssid[33], char kennwort[65]);
 void speicher_wlan_schreiben(const char *ssid, const char *kennwort);
 
 bool speicher_styr_lesen(char *adresse, size_t a_groesse, char *schluessel, size_t s_groesse);
-void speicher_styr_schreiben(const char *adresse, const char *schluessel);
+/* ca_pem: die beim Einrichten bestätigte CA, gehört zu dieser Kopplung.
+ * NULL löscht eine alte. */
+void speicher_styr_schreiben(const char *adresse, const char *schluessel, const char *ca_pem);
+/* Die CA als PEM mit Ende, oder false, wenn keine gespeichert ist. */
+bool speicher_ca_lesen(char *pem, size_t groesse);
+bool speicher_ca_da(void);
 
 #endif

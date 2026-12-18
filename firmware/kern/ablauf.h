@@ -10,7 +10,14 @@
  *
  * Seiten, wichtigste zuerst:
  *   Zu schwer > Aktualisieren > Einstellungen, Einrichten, Abgleich
- *   (vom Menschen geöffnet) > Vorratsauftrag > Kochschritt > Wiegen.
+ *   (vom Menschen geöffnet), Zertifikat abgelehnt > Vorratsauftrag >
+ *   Kochschritt > Wiegen.
+ *
+ * Einrichten über https: Nach der Adresse prüft die Plattform das
+ * Zertifikat (BEFEHL_ZERTIFIKAT_PRUEFEN, Ergebnis über
+ * ablauf_zertifikat_geprueft()). Eine eigene CA zeigt ihren
+ * Fingerabdruck, erst nach dem Knopf geht es zum Koppelcode
+ * (kern/vertrauen.h).
  *
  * Bedienung:
  * - Knopf drücken: Tara, im Kochschritt "Weiter", im Vorrat
@@ -27,6 +34,7 @@
 
 #include "protokoll.h"
 #include "stand.h"
+#include "vertrauen.h"
 #include "waage.h"
 
 #define ABLAUF_BEFEHLE_MAX 16
@@ -57,6 +65,8 @@ typedef enum {
 	SEITE_ADRESSE,
 	SEITE_KOPPELCODE,
 	SEITE_GEKOPPELT,
+	SEITE_ZERTIFIKAT,           /* Fingerabdruck einer eigenen CA bestätigen */
+	SEITE_ZERTIFIKAT_FEHLER,    /* im Betrieb abgelehnt: Grund, neu koppeln */
 	SEITE_ABGLEICH_LEER,
 	SEITE_ABGLEICH_GEWICHT,
 	SEITE_ABGLEICH_FERTIG,
@@ -68,6 +78,7 @@ typedef enum {
 	MELDUNG_KEINE,
 	MELDUNG_STYR_ANTWORTET_NICHT,
 	MELDUNG_NICHT_GEKOPPELT,
+	MELDUNG_ZERTIFIKAT,         /* Text: zertifikat_titel() */
 } meldung_t;
 
 typedef enum {
@@ -102,6 +113,9 @@ typedef enum {
 	BEFEHL_AKTUALISIEREN,
 	BEFEHL_AKTUALISIEREN_ABBRECHEN,
 	BEFEHL_BILD_LADEN,          /* stand.kochen.bild, danach ablauf_bild() */
+	BEFEHL_ZERTIFIKAT_PRUEFEN,  /* adresse, danach ablauf_zertifikat_geprueft() */
+	BEFEHL_ZERTIFIKAT_ANNEHMEN, /* die geprüfte CA gilt fürs Koppeln */
+	BEFEHL_ZERTIFIKAT_VERWERFEN,
 } befehl_t;
 
 typedef struct {
@@ -136,6 +150,12 @@ typedef struct {
 	stand_t stand;
 	uint32_t stand_ms;          /* Empfang, für Restzeiten */
 	meldung_t meldung;
+
+	/* Zertifikat */
+	bool ca_gespeichert;        /* bestätigte CA im NVS, gilt für jede Verbindung */
+	bool ca_bestaetigt;         /* beim Einrichten bestätigt, noch nicht gekoppelt */
+	char abdruck[ABDRUCK_TEXT];
+	zertifikat_lage_t zertifikat;
 
 	/* Kochschritt */
 	char koch_rezept[STAND_ID_MAX];
@@ -212,6 +232,13 @@ void ablauf_kanal(ablauf_t *a, bool verbunden);
 void ablauf_wlan_liste(ablauf_t *a, const wlan_netz_t *netze, int anzahl);
 void ablauf_wlan_ergebnis(ablauf_t *a, bool verbunden, const char *fehler);
 void ablauf_koppel_ergebnis(ablauf_t *a, bool ok, const char *name_oder_fehler);
+/* Beim Start: Liegt eine bestätigte CA im NVS? */
+void ablauf_ca_gespeichert(ablauf_t *a, bool ja);
+/* Ergebnis von BEFEHL_ZERTIFIKAT_PRUEFEN. abdruck: SHA-256 der CA, nur
+ * bei PRUEFUNG_EIGENE_CA. */
+void ablauf_zertifikat_geprueft(ablauf_t *a, pruefung_t p, const uint8_t *abdruck);
+/* Im Betrieb hat TLS das Zertifikat von Styr abgelehnt. */
+void ablauf_zertifikat_abgelehnt(ablauf_t *a);
 /* Akku, Netzteil und Empfang, für die Anzeige und "zustand". */
 void ablauf_zustand(ablauf_t *a, int akku, bool usb, int rssi);
 /* Das Foto zur Adresse liegt dekodiert bereit (oder nicht). */
@@ -279,6 +306,8 @@ typedef struct {
 	bool beschaeftigt;
 	const char *waage_name;
 	bool gekoppelt;
+	const char *abdruck;   /* vier Zeilen, siehe abdruck_text() */
+	zertifikat_lage_t zertifikat;
 
 	/* Abgleich */
 	int abgleich_g;

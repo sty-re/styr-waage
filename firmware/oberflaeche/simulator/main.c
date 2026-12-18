@@ -267,6 +267,25 @@ int main(int argc, char **argv)
 	s.fehler = "Der Code gilt nicht mehr";
 	zeigen("einrichten-koppelcode", &s);
 
+	s = grund(SEITE_ZERTIFIKAT);
+	static const uint8_t ABDRUCK[ABDRUCK_LAENGE] = {
+		0x3f, 0x2a, 0x9c, 0x11, 0x07, 0xbe, 0xd4, 0xe0, 0x5b, 0x88, 0x61, 0xc3, 0xfa, 0x02, 0x4d, 0x97,
+		0x19, 0xe6, 0x70, 0xab, 0x33, 0xc8, 0x5e, 0x04, 0x8d, 0x21, 0xb7, 0x6f, 0x92, 0x0c, 0xe5, 0x4a,
+	};
+	char abdruck[ABDRUCK_TEXT];
+	abdruck_text(ABDRUCK, abdruck, sizeof(abdruck));
+	s.abdruck = abdruck;
+	zeigen("einrichten-zertifikat", &s);
+
+	s = grund(SEITE_ZERTIFIKAT_FEHLER);
+	s.zertifikat = ZERTIFIKAT_GEAENDERT;
+	zeigen("zertifikat-geaendert", &s);
+
+	s = grund(SEITE_WIEGEN);
+	s.meldung = MELDUNG_ZERTIFIKAT;
+	s.zertifikat = ZERTIFIKAT_GEAENDERT;
+	zeigen("wiegen-zertifikat-geaendert", &s);
+
 	s = grund(SEITE_GEKOPPELT);
 	s.waage_name = "Küche";
 	zeigen("einrichten-gekoppelt", &s);

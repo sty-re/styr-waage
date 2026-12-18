@@ -102,6 +102,9 @@ void geraet_befehle(void)
 		case BEFEHL_BILD_LADEN: netz_bild_laden(bild); break;
 		case BEFEHL_AKTUALISIEREN: netz_aktualisieren(fassung); break;
 		case BEFEHL_AKTUALISIEREN_ABBRECHEN: netz_aktualisieren_abbrechen(); break;
+		case BEFEHL_ZERTIFIKAT_PRUEFEN: netz_zertifikat_pruefen(adresse); break;
+		case BEFEHL_ZERTIFIKAT_ANNEHMEN: netz_zertifikat_annehmen(true); break;
+		case BEFEHL_ZERTIFIKAT_VERWERFEN: netz_zertifikat_annehmen(false); break;
 		case BEFEHL_SCHLAFEN:
 			/* Die Schleife selbst läuft in der Aufgabe "messen". */
 			bildschirm_aus();
@@ -202,11 +205,13 @@ esp_err_t geraet_start(void)
 	speicher_einstellungen_lesen(&e);
 	char adresse[ABLAUF_EINGABE_MAX] = "", schluessel[64] = "";
 	bool gekoppelt = speicher_styr_lesen(adresse, sizeof(adresse), schluessel, sizeof(schluessel));
+	bool ca = gekoppelt && speicher_ca_da();
 
 	esp_err_t w = wandler_start(board.wandler_dout, board.wandler_sclk, board.wandler_bruecke, WANDLER_40HZ);
 	waage_start(&waage, &a, wandler_takt_hz());
 	post_start(&postausgang, zufall, NULL);
 	ablauf_start(&ablauf, &waage, &postausgang, &e, esp_app_get_description()->version, gekoppelt, adresse, geraet_ms());
+	ablauf_ca_gespeichert(&ablauf, ca);
 	aktualisieren_beim_start();
 	drehgeber_start(board.dreh_a, board.dreh_b, board.taster, board.zaehler_je_raste);
 

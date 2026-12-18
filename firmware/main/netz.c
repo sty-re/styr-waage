@@ -8,6 +8,8 @@
 #include "driver/jpeg_decode.h"
 #include "esp_app_desc.h"
 #include "esp_crt_bundle.h"
+#include "mbedtls/ssl.h"
+#include "mbedtls/x509_crt.h"
 #include "esp_event.h"
 #include "esp_heap_caps.h"
 #include "esp_http_client.h"
@@ -28,6 +30,7 @@
 #include "speicher.h"
 #include "sse.h"
 #include "stand.h"
+#include "vertrauen.h"
 
 static const char *TAG = "netz";
 
@@ -45,6 +48,9 @@ typedef enum {
 	ARBEIT_KOPPELN,
 	ARBEIT_BILD,
 	ARBEIT_OTA,
+	ARBEIT_ZERTIFIKAT,
+	ARBEIT_ZERTIFIKAT_ANNEHMEN,
+	ARBEIT_ZERTIFIKAT_VERWERFEN,
 } arbeit_art_t;
 
 typedef struct {
@@ -91,7 +97,70 @@ static bool bereit_fuer_styr(void)
 	return gekoppelt && (b & WLAN_DA) && !(b & RUHE);
 }
 
-static esp_http_client_handle_t http_neu(const char *url, int warte_ms)
+/* --- Vertrauen (kern/vertrauen.h) ------------------------------------------
+ *
+ * Die bestätigte CA liegt in einem von zwei Puffern: Eine Verbindung, die
+ * gerade aufgebaut wird, behält ihren, während das Koppeln den anderen
+ * füllt. Die Prüfung beim Einrichten hält ihren Fund im "vorschlag", bis
+ * der Mensch entschieden hat. */
+
+#define CA_MAX 4096
+
+static char ca_puffer[2][CA_MAX];
+static int ca_jetzt = -1;            /* -1: keine CA, öffentlicher Bestand */
+static char vorschlag[CA_MAX];
+static char vorschlag_basis[ABLAUF_EINGABE_MAX];
+static bool vorschlag_da, vorschlag_bestaetigt;
+static mbedtls_x509_crt leerer_anker;
+
+typedef enum {
+	TLS_BETRIEB,      /* bestätigte CA, sonst öffentlicher Bestand */
+	TLS_OEFFENTLICH,
+	TLS_ANKER,        /* genau die übergebene CA */
+	TLS_UNGEPRUEFT,   /* nur, um beim Einrichten die CA zu holen */
+} tls_art_t;
+
+static void ca_setzen(const char *pem)
+{
+	xSemaphoreTake(zugang_sperre, portMAX_DELAY);
+	if (pem && pem[0]) {
+		int frei = ca_jetzt == 0 ? 1 : 0;
+		strlcpy(ca_puffer[frei], pem, CA_MAX);
+		ca_jetzt = frei;
+	} else {
+		ca_jetzt = -1;
+	}
+	xSemaphoreGive(zugang_sperre);
+}
+
+static const char *ca_holen(void)
+{
+	xSemaphoreTake(zugang_sperre, portMAX_DELAY);
+	const char *p = ca_jetzt >= 0 ? ca_puffer[ca_jetzt] : NULL;
+	xSemaphoreGive(zugang_sperre);
+	return p;
+}
+
+/* Jede Kette annehmen: nur für GET /waage/v1/ca beim Einrichten, ohne
+ * Schlüssel und ohne Koppelcode. Was dort kommt, gilt erst, wenn der
+ * Mensch den Fingerabdruck bestätigt. */
+static int alles_annehmen(void *ctx, mbedtls_x509_crt *crt, int tiefe, uint32_t *flags)
+{
+	(void)ctx;
+	(void)crt;
+	(void)tiefe;
+	*flags = 0;
+	return 0;
+}
+
+static esp_err_t ungeprueft_anhaengen(void *conf)
+{
+	mbedtls_ssl_conf_ca_chain(conf, &leerer_anker, NULL);
+	mbedtls_ssl_conf_verify(conf, alles_annehmen, NULL);
+	return ESP_OK;
+}
+
+static esp_http_client_handle_t http_mit(const char *url, int warte_ms, tls_art_t art, const char *anker)
 {
 	esp_http_client_config_t c = {
 		.url = url,
@@ -100,17 +169,125 @@ static esp_http_client_handle_t http_neu(const char *url, int warte_ms)
 		.buffer_size = 2048,
 		.buffer_size_tx = 1024,
 	};
-	/* https geht heute nur mit einem Zertifikat einer öffentlichen
-	 * Stelle; der Fingerabdruck der Caddy-CA ist offen (schnittstelle.md). */
-	if (strncmp(url, "https://", 8) == 0) c.crt_bundle_attach = esp_crt_bundle_attach;
+	if (strncmp(url, "https://", 8) == 0) {
+		if (art == TLS_BETRIEB) anker = ca_holen();
+		if (art == TLS_UNGEPRUEFT) c.crt_bundle_attach = ungeprueft_anhaengen;
+		else if ((art == TLS_BETRIEB || art == TLS_ANKER) && anker) {
+			c.cert_pem = anker;
+			c.cert_len = strlen(anker) + 1;
+		} else c.crt_bundle_attach = esp_crt_bundle_attach;
+	}
 	return esp_http_client_init(&c);
 }
 
-/* POST mit JSON, Antwort in "antwort". Gibt den HTTP-Status zurück, 0 ohne
- * Antwort. */
-static int http_post(const char *url, const char *auth, const char *koerper, char *antwort, size_t groesse)
+static esp_http_client_handle_t http_neu(const char *url, int warte_ms)
 {
-	esp_http_client_handle_t h = http_neu(url, HTTP_WARTE_MS);
+	return http_mit(url, warte_ms, TLS_BETRIEB, NULL);
+}
+
+/* Nach einem gescheiterten Aufruf: Hat TLS das Zertifikat abgelehnt? */
+static bool zertifikat_abgelehnt(esp_http_client_handle_t h)
+{
+	int code = 0, flags = 0;
+	esp_http_client_get_and_clear_last_tls_error(h, &code, &flags);
+	return flags != 0;
+}
+
+/* Im Betrieb an den Ablauf: Fehlerseite statt still weiter. */
+static void zertifikat_pruefen_nach(esp_http_client_handle_t h)
+{
+	if (!zertifikat_abgelehnt(h)) return;
+	ESP_LOGW(TAG, "Zertifikat von Styr abgelehnt");
+	geraet_sperren();
+	ablauf.jetzt_ms = geraet_ms();
+	ablauf_zertifikat_abgelehnt(&ablauf);
+	geraet_freigeben();
+}
+
+/* Genau ein selbst signiertes Zertifikat (die Wurzel), mit seinem
+ * SHA-256 über die DER-Form. */
+static bool wurzel_lesen(const char *pem, uint8_t abdruck[ABDRUCK_LAENGE])
+{
+	mbedtls_x509_crt c;
+	mbedtls_x509_crt_init(&c);
+	bool ok = mbedtls_x509_crt_parse(&c, (const unsigned char *)pem, strlen(pem) + 1) == 0 && c.next == NULL &&
+	          c.subject_raw.len == c.issuer_raw.len &&
+	          memcmp(c.subject_raw.p, c.issuer_raw.p, c.subject_raw.len) == 0;
+	size_t n = 0;
+	if (ok) {
+		psa_crypto_init();
+		ok = psa_hash_compute(PSA_ALG_SHA_256, c.raw.p, c.raw.len, abdruck, ABDRUCK_LAENGE, &n) == PSA_SUCCESS &&
+		     n == ABDRUCK_LAENGE;
+	}
+	mbedtls_x509_crt_free(&c);
+	return ok;
+}
+
+/* GET, Körper in "aus" (mit Ende). Status, 0 ohne Antwort. */
+static int http_holen(esp_http_client_handle_t h, char *aus, size_t groesse)
+{
+	int status = 0;
+	if (!h) return 0;
+	if (esp_http_client_open(h, 0) == ESP_OK && esp_http_client_fetch_headers(h) >= 0) {
+		status = esp_http_client_get_status_code(h);
+		if (aus && groesse > 1) {
+			int n = 0, r;
+			while (n < (int)groesse - 1 && (r = esp_http_client_read(h, aus + n, (int)groesse - 1 - n)) > 0) n += r;
+			aus[n] = '\0';
+		}
+	}
+	esp_http_client_close(h);
+	esp_http_client_cleanup(h);
+	return status;
+}
+
+static void basis_aus(const char *adresse, char *ziel, size_t groesse)
+{
+	strlcpy(ziel, adresse, groesse);
+	size_t n = strlen(ziel);
+	if (n > 0 && ziel[n - 1] == '/') ziel[n - 1] = '\0';
+}
+
+static void zertifikat_pruefen(const char *adresse)
+{
+	char ziel[ABLAUF_EINGABE_MAX], url[ABLAUF_EINGABE_MAX + 16];
+	basis_aus(adresse, ziel, sizeof(ziel));
+	snprintf(url, sizeof(url), "%s/waage/v1/ca", ziel);
+	vorschlag_da = vorschlag_bestaetigt = false;
+
+	pruefung_t p;
+	uint8_t abdruck[ABDRUCK_LAENGE];
+	if (!(xEventGroupGetBits(zustand) & WLAN_DA)) {
+		p = PRUEFUNG_KEINE_VERBINDUNG;
+	} else if (http_holen(http_mit(url, HTTP_WARTE_MS, TLS_OEFFENTLICH, NULL), NULL, 0) > 0) {
+		/* Der Handschlag gelang mit dem öffentlichen Bestand. */
+		p = PRUEFUNG_OEFFENTLICH;
+	} else {
+		int s = http_holen(http_mit(url, HTTP_WARTE_MS, TLS_UNGEPRUEFT, NULL), vorschlag, sizeof(vorschlag));
+		if (s == 0) p = PRUEFUNG_KEINE_VERBINDUNG;
+		else if (s != 200 || !wurzel_lesen(vorschlag, abdruck)) p = PRUEFUNG_OHNE_CA;
+		/* Die Kette muss unter dieser CA gelten, mit dem Namen der Adresse. */
+		else if (http_holen(http_mit(url, HTTP_WARTE_MS, TLS_ANKER, vorschlag), NULL, 0) == 0) p = PRUEFUNG_OHNE_CA;
+		else {
+			p = PRUEFUNG_EIGENE_CA;
+			vorschlag_da = true;
+			strlcpy(vorschlag_basis, ziel, sizeof(vorschlag_basis));
+		}
+	}
+	ESP_LOGI(TAG, "Zertifikat von %s: %d", ziel, p);
+	geraet_sperren();
+	ablauf.jetzt_ms = geraet_ms();
+	ablauf_zertifikat_geprueft(&ablauf, p, p == PRUEFUNG_EIGENE_CA ? abdruck : NULL);
+	geraet_freigeben();
+}
+
+/* POST mit JSON, Antwort in "antwort". Gibt den HTTP-Status zurück, 0 ohne
+ * Antwort, -1, wenn TLS das Zertifikat abgelehnt hat. anker: CA für TLS,
+ * NULL für den öffentlichen Bestand. */
+static int http_post(const char *url, const char *anker, const char *auth, const char *koerper, char *antwort,
+                     size_t groesse)
+{
+	esp_http_client_handle_t h = http_mit(url, HTTP_WARTE_MS, TLS_ANKER, anker);
 	if (!h) return 0;
 	esp_http_client_set_method(h, HTTP_METHOD_POST);
 	esp_http_client_set_header(h, "Content-Type", "application/json");
@@ -126,6 +303,8 @@ static int http_post(const char *url, const char *auth, const char *koerper, cha
 				gelesen += r;
 			antwort[gelesen] = '\0';
 		}
+	} else if (zertifikat_abgelehnt(h)) {
+		status = -1;
 	}
 	esp_http_client_close(h);
 	esp_http_client_cleanup(h);
@@ -233,23 +412,28 @@ static void koppeln(const char *adresse, const char *code)
 	snprintf(geraet_id, sizeof(geraet_id), "%02x%02x%02x%02x%02x%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 	meldung_koppeln(koerper, sizeof(koerper), code, esp_app_get_description()->version, geraet_id);
 	char ziel[ABLAUF_EINGABE_MAX];
-	strlcpy(ziel, adresse, sizeof(ziel));
-	size_t n = strlen(ziel);
-	if (n > 0 && ziel[n - 1] == '/') ziel[n - 1] = '\0';
+	basis_aus(adresse, ziel, sizeof(ziel));
 	snprintf(url, sizeof(url), "%s/waage/v1/koppeln", ziel);
+	/* Über https mit eigener CA nur, wenn der Mensch ihren Fingerabdruck
+	 * für genau diese Adresse bestätigt hat. */
+	const char *anker = vorschlag_da && vorschlag_bestaetigt && strcmp(vorschlag_basis, ziel) == 0 ? vorschlag : NULL;
 
 	bool ok = false;
 	char text[96] = "";
 	if (!(xEventGroupGetBits(zustand) & WLAN_DA)) {
 		strlcpy(text, "Kein WLAN", sizeof(text));
 	} else {
-		int status = http_post(url, NULL, koerper, antwort, sizeof(antwort));
+		int status = http_post(url, anker, NULL, koerper, antwort, sizeof(antwort));
 		char s[64];
 		if (status == 200 && antwort_koppeln(antwort, strlen(antwort), s, sizeof(s), text, sizeof(text))) {
-			speicher_styr_schreiben(ziel, s);
+			speicher_styr_schreiben(ziel, s, anker);
+			ca_setzen(anker);
 			zugang_setzen(ziel, s);
 			kanal_start(&kanal);
+			vorschlag_da = vorschlag_bestaetigt = false;
 			ok = true;
+		} else if (status == -1) {
+			strlcpy(text, "Zertifikat nicht pr\xC3\xBC" "fbar", sizeof(text));
 		} else if (status == 0) {
 			strlcpy(text, "Styr antwortet nicht", sizeof(text));
 		} else if (status == 429) {
@@ -327,6 +511,7 @@ static void bild_laden(const char *pfad)
 			while (n < BILD_MAX && (r = esp_http_client_read(h, (char *)daten + n, BILD_MAX - n)) > 0) n += r;
 			if (n > 0 && n < BILD_MAX) ok = bild_dekodieren(daten, (size_t)n);
 		}
+		zertifikat_pruefen_nach(h);
 		esp_http_client_close(h);
 		esp_http_client_cleanup(h);
 	}
@@ -381,6 +566,7 @@ static void aktualisieren(const char *fassung)
 			antwort[n] = '\0';
 			info_ok = antwort_firmware(antwort, (size_t)n, &info) && strcmp(info.fassung, fassung) == 0;
 		}
+		zertifikat_pruefen_nach(h);
 		esp_http_client_close(h);
 		esp_http_client_cleanup(h);
 	}
@@ -420,6 +606,7 @@ static void aktualisieren(const char *fassung)
 		}
 	}
 	if (h) {
+		zertifikat_pruefen_nach(h);
 		esp_http_client_close(h);
 		esp_http_client_cleanup(h);
 	}
@@ -492,6 +679,8 @@ static void kanal_aufgabe(void *arg)
 			esp_http_client_set_header(h, "Accept", "text/event-stream");
 			if (esp_http_client_open(h, 0) == ESP_OK && esp_http_client_fetch_headers(h) >= 0)
 				status = esp_http_client_get_status_code(h);
+			else
+				zertifikat_pruefen_nach(h);
 		}
 		if (status == 200) {
 			kanal_verbunden(&kanal, geraet_ms());
@@ -548,6 +737,7 @@ static int melden(const char *koerper, size_t n)
 	esp_http_client_set_header(melder, "Authorization", auth);
 	esp_http_client_set_post_field(melder, koerper, (int)n);
 	if (esp_http_client_perform(melder) != ESP_OK) {
+		zertifikat_pruefen_nach(melder);
 		esp_http_client_cleanup(melder);
 		melder = NULL;
 		return 0;
@@ -614,6 +804,9 @@ static void arbeit_aufgabe(void *arg)
 		case ARBEIT_KOPPELN: koppeln(a.a, a.b); break;
 		case ARBEIT_BILD: bild_laden(a.a); break;
 		case ARBEIT_OTA: aktualisieren(a.a); break;
+		case ARBEIT_ZERTIFIKAT: zertifikat_pruefen(a.a); break;
+		case ARBEIT_ZERTIFIKAT_ANNEHMEN: vorschlag_bestaetigt = vorschlag_da; break;
+		case ARBEIT_ZERTIFIKAT_VERWERFEN: vorschlag_da = vorschlag_bestaetigt = false; break;
 		}
 	}
 }
@@ -632,6 +825,8 @@ void netz_koppeln(const char *adresse, const char *code) { auftrag(ARBEIT_KOPPEL
 void netz_bild_laden(const char *pfad) { auftrag(ARBEIT_BILD, pfad, NULL); }
 void netz_aktualisieren(const char *fassung) { auftrag(ARBEIT_OTA, fassung, NULL); }
 void netz_aktualisieren_abbrechen(void) { ota_abbrechen = true; }
+void netz_zertifikat_pruefen(const char *adresse) { auftrag(ARBEIT_ZERTIFIKAT, adresse, NULL); }
+void netz_zertifikat_annehmen(bool ja) { auftrag(ja ? ARBEIT_ZERTIFIKAT_ANNEHMEN : ARBEIT_ZERTIFIKAT_VERWERFEN, NULL, NULL); }
 
 void netz_ruhe(bool an)
 {
@@ -658,8 +853,13 @@ esp_err_t netz_start(void)
 	arbeiten = xQueueCreate(6, sizeof(arbeit_t));
 	kanal_start(&kanal);
 
+	mbedtls_x509_crt_init(&leerer_anker);
 	char adresse[ABLAUF_EINGABE_MAX] = "", s[64] = "";
-	if (speicher_styr_lesen(adresse, sizeof(adresse), s, sizeof(s))) zugang_setzen(adresse, s);
+	if (speicher_styr_lesen(adresse, sizeof(adresse), s, sizeof(s))) {
+		zugang_setzen(adresse, s);
+		if (speicher_ca_lesen(vorschlag, sizeof(vorschlag))) ca_setzen(vorschlag);
+		vorschlag[0] = 0;
+	}
 
 	ESP_ERROR_CHECK(esp_netif_init());
 	ESP_ERROR_CHECK(esp_event_loop_create_default());

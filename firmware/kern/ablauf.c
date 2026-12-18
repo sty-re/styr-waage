@@ -116,7 +116,7 @@ static void melden(ablauf_t *a, size_t (*bau)(char *, size_t, const char *, int)
 
 static bool verbunden_mit_styr(const ablauf_t *a)
 {
-	return a->gekoppelt && a->kanal_verbunden && !a->post->nicht_gekoppelt;
+	return a->gekoppelt && a->kanal_verbunden && !a->post->nicht_gekoppelt && a->zertifikat == ZERTIFIKAT_GUT;
 }
 
 static void angebot_senden(ablauf_t *a, const char *auftrag)
@@ -250,6 +250,13 @@ static void abgleich_aendern(ablauf_t *a, int schritte)
 	a->fehler[0] = '\0';
 }
 
+static void zertifikat_vergessen(ablauf_t *a)
+{
+	if (a->ca_bestaetigt || a->abdruck[0]) befehl(a, BEFEHL_ZERTIFIKAT_VERWERFEN);
+	a->ca_bestaetigt = false;
+	a->abdruck[0] = '\0';
+}
+
 static void menue_schliessen(ablauf_t *a)
 {
 	switch (a->menue) {
@@ -259,7 +266,10 @@ static void menue_schliessen(ablauf_t *a)
 	case SEITE_ABGLEICH_GEWICHT: menue_oeffnen(a, SEITE_EINSTELLUNGEN); break;
 	case SEITE_KENNWORT:
 	case SEITE_VERBINDEN: menue_oeffnen(a, SEITE_WLAN); break;
-	case SEITE_KOPPELCODE: menue_oeffnen(a, SEITE_ADRESSE); break;
+	case SEITE_KOPPELCODE:
+		zertifikat_vergessen(a);
+		menue_oeffnen(a, SEITE_ADRESSE);
+		break;
 	default: a->menue = SEITE_WIEGEN; break;
 	}
 }
@@ -362,9 +372,18 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 	case SEITE_ADRESSE:
 		if (e == EINGABE_TEXT && text) {
 			adresse_t ad;
-			if (adresse_lesen(text, &ad)) {
+			if (a->beschaeftigt) {
+				/* Die Prüfung läuft noch. */
+			} else if (adresse_lesen(text, &ad)) {
 				kopieren(a->adresse, sizeof(a->adresse), text);
-				menue_oeffnen(a, SEITE_KOPPELCODE);
+				zertifikat_vergessen(a);
+				if (ad.tls) {
+					a->beschaeftigt = true;
+					a->fehler[0] = '\0';
+					befehl(a, BEFEHL_ZERTIFIKAT_PRUEFEN);
+				} else {
+					menue_oeffnen(a, SEITE_KOPPELCODE);
+				}
 			} else {
 				kopieren(a->fehler, sizeof(a->fehler), "Beginnt mit http:// oder https://");
 			}
@@ -381,6 +400,22 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 				kopieren(a->fehler, sizeof(a->fehler), "Der Code hat zehn Zeichen");
 			}
 		} else if (e == EINGABE_SCHLIESSEN) menue_schliessen(a);
+		break;
+
+	case SEITE_ZERTIFIKAT:
+		if (e == EINGABE_KNOPF || e == EINGABE_WEITER) {
+			a->ca_bestaetigt = true;
+			befehl(a, BEFEHL_ZERTIFIKAT_ANNEHMEN);
+			menue_oeffnen(a, SEITE_KOPPELCODE);
+		} else if (e == EINGABE_SCHLIESSEN) {
+			zertifikat_vergessen(a);
+			menue_oeffnen(a, SEITE_ADRESSE);
+		}
+		break;
+
+	case SEITE_ZERTIFIKAT_FEHLER:
+		if (e == EINGABE_KNOPF || e == EINGABE_WEITER) menue_oeffnen(a, SEITE_ADRESSE);
+		else if (e == EINGABE_SCHLIESSEN) a->menue = SEITE_WIEGEN;
 		break;
 
 	case SEITE_GEKOPPELT:
@@ -469,6 +504,11 @@ void ablauf_stand(ablauf_t *a, const stand_t *s)
 void ablauf_kanal(ablauf_t *a, bool verbunden)
 {
 	if (verbunden && !a->kanal_verbunden) a->zustand_faellig = true;
+	if (verbunden) {
+		/* Die Verbindung kam durch: das Zertifikat passt wieder. */
+		a->zertifikat = ZERTIFIKAT_GUT;
+		if (a->menue == SEITE_ZERTIFIKAT_FEHLER) a->menue = SEITE_WIEGEN;
+	}
 	if (!verbunden && a->kanal_verbunden) a->kanal_weg_ms = a->jetzt_ms;
 	a->kanal_verbunden = verbunden;
 	if (verbunden) a->post->antwortet_nicht = false;
@@ -506,11 +546,50 @@ void ablauf_koppel_ergebnis(ablauf_t *a, bool ok, const char *text)
 	if (ok) {
 		a->gekoppelt = true;
 		a->post->nicht_gekoppelt = false;
+		a->ca_gespeichert = a->ca_bestaetigt;
+		a->ca_bestaetigt = false;
+		a->zertifikat = ZERTIFIKAT_GUT;
 		kopieren(a->waage_name, sizeof(a->waage_name), text);
 		menue_oeffnen(a, SEITE_GEKOPPELT);
 	} else {
 		kopieren(a->fehler, sizeof(a->fehler), text && text[0] ? text : "Styr antwortet nicht");
 	}
+	a->seite = bestimmen(a);
+}
+
+void ablauf_ca_gespeichert(ablauf_t *a, bool ja)
+{
+	a->ca_gespeichert = ja;
+}
+
+void ablauf_zertifikat_geprueft(ablauf_t *a, pruefung_t p, const uint8_t *abdruck)
+{
+	if (a->menue != SEITE_ADRESSE || !a->beschaeftigt) return;
+	a->beschaeftigt = false;
+	const char *grund;
+	einrichten_urteil_t u = vertrauen_einrichten(p, &grund);
+	if (u == EINRICHTEN_FRAGEN && !abdruck) {
+		u = EINRICHTEN_FEHLER;
+		grund = "Zertifikat nicht pr\xC3\xBC" "fbar";
+	}
+	switch (u) {
+	case EINRICHTEN_KOPPELN: menue_oeffnen(a, SEITE_KOPPELCODE); break;
+	case EINRICHTEN_FRAGEN:
+		menue_oeffnen(a, SEITE_ZERTIFIKAT);
+		abdruck_text(abdruck, a->abdruck, sizeof(a->abdruck));
+		break;
+	case EINRICHTEN_FEHLER: kopieren(a->fehler, sizeof(a->fehler), grund); break;
+	}
+	a->seite = bestimmen(a);
+}
+
+void ablauf_zertifikat_abgelehnt(ablauf_t *a)
+{
+	if (!a->gekoppelt || a->zertifikat != ZERTIFIKAT_GUT) return;
+	a->zertifikat = vertrauen_abgelehnt(a->ca_gespeichert);
+	/* Einmal zeigen, nicht bei jedem neuen Versuch des Kanals. Wer gerade
+	 * ein Menü offen hat, sieht danach die Meldung über der Zahl. */
+	if (a->menue == SEITE_WIEGEN) menue_oeffnen(a, SEITE_ZERTIFIKAT_FEHLER);
 	a->seite = bestimmen(a);
 }
 
@@ -571,6 +650,7 @@ static meldung_t meldung_bestimmen(const ablauf_t *a)
 {
 	if (a->post->nicht_gekoppelt) return MELDUNG_NICHT_GEKOPPELT;
 	if (!a->gekoppelt) return MELDUNG_KEINE;
+	if (a->zertifikat != ZERTIFIKAT_GUT) return MELDUNG_ZERTIFIKAT;
 	if (a->post->antwortet_nicht) return MELDUNG_STYR_ANTWORTET_NICHT;
 	if (!a->kanal_verbunden && vorbei(a->jetzt_ms, a->kanal_weg_ms, MELDUNG_NACH_MS))
 		return MELDUNG_STYR_ANTWORTET_NICHT;
@@ -694,6 +774,8 @@ void ablauf_sicht(const ablauf_t *a, sicht_t *s)
 	s->suche_laeuft = a->suche_laeuft;
 	s->ssid = a->ssid;
 	s->waage_name = a->waage_name;
+	s->abdruck = a->abdruck;
+	s->zertifikat = a->zertifikat;
 	s->abgleich_g = a->abgleich_g;
 	s->ota_prozent = a->ota_prozent;
 	s->ota_fassung = a->stand.fassung;
