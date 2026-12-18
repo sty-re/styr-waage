@@ -61,7 +61,7 @@ static void starten(bool gekoppelt)
 	post_start(&g.p, zufall, &g.zufall);
 	zufall_start(&g.z, 42);
 	einstellungen_t e = {.helligkeit = 60, .schlaf_min = 3};
-	ablauf_start(&g.a, &g.w, &g.p, &e, "1.0.0", gekoppelt, "http://styr.lan:8080", 0);
+	ablauf_start(&g.a, &g.w, &g.p, &e, "1.0.0", "testboard", gekoppelt, "http://styr.lan:8080", 0);
 	ablauf_zustand(&g.a, 80, false, -60);
 }
 

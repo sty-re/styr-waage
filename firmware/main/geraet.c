@@ -10,6 +10,7 @@
 #include "esp_app_desc.h"
 #include "esp_log.h"
 #include "esp_random.h"
+#include "protokoll.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
@@ -209,7 +210,9 @@ esp_err_t geraet_start(void)
 	esp_err_t w = wandler_start(board.wandler_dout, board.wandler_sclk, board.wandler_bruecke, WANDLER_40HZ);
 	waage_start(&waage, &a, wandler_takt_hz());
 	post_start(&postausgang, zufall, NULL);
-	ablauf_start(&ablauf, &waage, &postausgang, &e, esp_app_get_description()->version, gekoppelt, adresse, geraet_ms());
+	const esp_app_desc_t *abbild = esp_app_get_description();
+	ablauf_start(&ablauf, &waage, &postausgang, &e, abbild->version, platine_aus_projekt(abbild->project_name), gekoppelt,
+	             adresse, geraet_ms());
 	ablauf_ca_gespeichert(&ablauf, ca);
 	aktualisieren_beim_start();
 	if (aktualisieren_neu()) ablauf_neue_fassung(&ablauf);

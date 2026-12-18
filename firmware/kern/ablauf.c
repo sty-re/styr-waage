@@ -47,13 +47,14 @@ static void kopieren(char *ziel, size_t groesse, const char *quelle)
 }
 
 void ablauf_start(ablauf_t *a, waage_t *w, postausgang_t *p, const einstellungen_t *e, const char *fassung,
-                  bool gekoppelt, const char *adresse, uint32_t jetzt_ms)
+                  const char *platine, bool gekoppelt, const char *adresse, uint32_t jetzt_ms)
 {
 	memset(a, 0, sizeof(*a));
 	a->waage = w;
 	a->post = p;
 	a->einst = *e;
 	kopieren(a->fassung, sizeof(a->fassung), fassung);
+	kopieren(a->platine, sizeof(a->platine), platine);
 	a->gekoppelt = gekoppelt;
 	kopieren(a->adresse, sizeof(a->adresse), adresse && adresse[0] ? adresse : "http://");
 	a->jetzt_ms = jetzt_ms;
@@ -141,7 +142,7 @@ static void angebot_senden(ablauf_t *a, const char *auftrag)
 static void zustand_senden(ablauf_t *a)
 {
 	char m[MELDUNG_MAX];
-	size_t n = meldung_zustand(m, sizeof(m), a->akku, a->usb, a->fassung, a->rssi);
+	size_t n = meldung_zustand(m, sizeof(m), a->akku, a->usb, a->fassung, a->platine, a->rssi);
 	post_anhaengen(a->post, "", m, n, a->jetzt_ms);
 	a->zustand_ms = a->jetzt_ms;
 	a->zustand_faellig = false;

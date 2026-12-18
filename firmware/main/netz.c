@@ -449,7 +449,8 @@ static void koppeln(const char *adresse, const char *code)
 	char geraet_id[13], koerper[160], antwort[512], url[160];
 	esp_read_mac(mac, ESP_MAC_WIFI_STA);
 	snprintf(geraet_id, sizeof(geraet_id), "%02x%02x%02x%02x%02x%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
-	meldung_koppeln(koerper, sizeof(koerper), code, esp_app_get_description()->version, geraet_id);
+	const esp_app_desc_t *abbild = esp_app_get_description();
+	meldung_koppeln(koerper, sizeof(koerper), code, abbild->version, platine_aus_projekt(abbild->project_name), geraet_id);
 	char ziel[ABLAUF_EINGABE_MAX];
 	basis_aus(adresse, ziel, sizeof(ziel));
 	snprintf(url, sizeof(url), "%s/waage/v1/koppeln", ziel);
@@ -686,8 +687,9 @@ static void aktualisieren(const char *fassung)
 	zugang_holen(b, sizeof(b), o.auth, sizeof(o.auth));
 	ota_abbrechen = false;
 
-	/* Was Styr bereithält, mit Größe und Prüfsumme. */
-	snprintf(o.url, sizeof(o.url), "%s/waage/v1/firmware", b);
+	/* Was Styr für diese Platine bereithält, mit Größe und Prüfsumme. */
+	const char *platine = platine_aus_projekt(esp_app_get_description()->project_name);
+	snprintf(o.url, sizeof(o.url), "%s/waage/v1/firmware/%s", b, platine);
 	firmware_info_t info;
 	esp_http_client_handle_t h = http_neu(o.url, HTTP_WARTE_MS);
 	int status = 0;
@@ -724,7 +726,7 @@ static void aktualisieren(const char *fassung)
 	o.summe = psa_hash_operation_init();
 	psa_hash_setup(&o.summe, PSA_ALG_SHA_256);
 
-	snprintf(o.url, sizeof(o.url), "%s/waage/v1/firmware/%s.bin", b, fassung);
+	snprintf(o.url, sizeof(o.url), "%s/waage/v1/firmware/%s/%s.bin", b, platine, fassung);
 	const ota_io_t io = {
 		&o, o_oeffnen, o_lesen, o_schliessen, o_schreiben, o_summe, o_summe_ende, o_abbrechen, o_fortschritt, o_warten,
 	};
@@ -759,7 +761,7 @@ static void bei_ereignis(void *ctx, const char *art, const char *daten, size_t n
 {
 	(void)ctx;
 	if (strcmp(art, "stand") != 0) return;
-	if (stand_lesen(daten, n, &neuer_stand) != STAND_OK) {
+	if (stand_lesen(daten, n, platine_aus_projekt(esp_app_get_description()->project_name), &neuer_stand) != STAND_OK) {
 		ESP_LOGW(TAG, "Stand nicht lesbar");
 		return;
 	}

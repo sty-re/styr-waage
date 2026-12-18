@@ -138,6 +138,7 @@ typedef struct {
 	gewicht_drossel_t drossel;
 	einstellungen_t einst;
 	char fassung[STAND_FASSUNG_MAX];   /* eigene Firmware */
+	char platine[STAND_PLATINE_MAX];   /* Kennzeichen, "testboard" */
 	uint32_t jetzt_ms;
 
 	seite_t seite;              /* gezeigt */
@@ -237,7 +238,7 @@ typedef struct {
 } ablauf_t;
 
 void ablauf_start(ablauf_t *a, waage_t *w, postausgang_t *p, const einstellungen_t *e, const char *fassung,
-                  bool gekoppelt, const char *adresse, uint32_t jetzt_ms);
+                  const char *platine, bool gekoppelt, const char *adresse, uint32_t jetzt_ms);
 
 /* Nach jeder Messung (oder mindestens alle 50 ms). */
 void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms);

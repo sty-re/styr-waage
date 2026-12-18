@@ -1,8 +1,9 @@
 """Prüft den Download einer neuen Fassung von Ende zu Ende auf dem PC.
 
-Startet einen kleinen HTTP-Server, der /waage/v1/firmware so beantwortet wie
-Styr (app/src/routes/waage/v1/firmware im Styr-Repo: Range mit 206 und
-Content-Range, 416 außerhalb, ETag mit dem SHA-256), und streut Fehler ein:
+Startet einen kleinen HTTP-Server, der /waage/v1/firmware/testboard so
+beantwortet wie Styr (app/src/routes/waage/v1/firmware im Styr-Repo: Range
+mit 206 und Content-Range, 416 außerhalb, ETag mit dem SHA-256), und streut
+Fehler ein:
 Abrisse mitten im Abbild, kein Range, falsche Größe, falsche Prüfsumme, zu
 groß für die Partition, ein anderes Abbild zwischen zwei Teilen. Dagegen
 läuft firmware/pc/ota_holen, das denselben Kern benutzt wie die Waage.
@@ -71,7 +72,7 @@ class Styr(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        m = re.match(r"^/([a-z_]+)(/waage/v1/firmware(?:/(\d+\.\d+\.\d+)\.bin)?)$", self.path)
+        m = re.match(r"^/([a-z_]+)(/waage/v1/firmware/testboard(?:/(\d+\.\d+\.\d+)\.bin)?)$", self.path)
         if not m or m.group(1) not in FAELLE:
             self.send_error(404)
             return
@@ -149,7 +150,7 @@ def main():
     with tempfile.TemporaryDirectory() as ordner:
         for name in FAELLE:
             datei = os.path.join(ordner, name + ".bin")
-            befehl = [programm, "http://127.0.0.1:%d/%s" % (port, name), "1.0.1", str(PARTITION), datei]
+            befehl = [programm, "http://127.0.0.1:%d/%s" % (port, name), "testboard", "1.0.1", str(PARTITION), datei]
             if name == "abbrechen":
                 befehl.append("300000")
             p = subprocess.run(befehl, capture_output=True, text=True, timeout=60)

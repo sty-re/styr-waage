@@ -139,12 +139,12 @@ static const char *BEISPIEL =
 	"{\"id\":\"z-ohne\",\"name\":\"Wasser\",\"ziel_g\":null,\"erledigt\":false}],"
 	"\"timer\":[{\"id\":\"t1\",\"rest_ms\":532000,\"laeuft\":true}]},"
 	"\"vorrat\":{\"auftrag\":\"a-9\",\"name\":\"Mehl Type 405\",\"bisher_g\":1000,\"rest_ms\":110000},"
-	"\"fassung\":\"1.0.1\"}";
+	"\"fassungen\":{\"platine-a\":\"1.1.0\",\"testboard\":\"1.0.1\"}}";
 
 static void stand_wie_in_der_schnittstelle(void)
 {
 	stand_t s;
-	PRUEFE_GLEICH(stand_lesen(BEISPIEL, strlen(BEISPIEL), &s), STAND_OK);
+	PRUEFE_GLEICH(stand_lesen(BEISPIEL, strlen(BEISPIEL), "testboard", &s), STAND_OK);
 	PRUEFE_GLEICH(s.nr, 418);
 	PRUEFE(s.kochen_da);
 	PRUEFE_TEXT(s.kochen.rezept_id, "r-1");
@@ -171,15 +171,34 @@ static void stand_wie_in_der_schnittstelle(void)
 	PRUEFE_TEXT(s.fassung, "1.0.1");
 }
 
+/* Jede Waage liest nur die Fassung ihrer Platine. */
+static void stand_fassung_je_platine(void)
+{
+	stand_t s;
+	PRUEFE_GLEICH(stand_lesen(BEISPIEL, strlen(BEISPIEL), "platine-a", &s), STAND_OK);
+	PRUEFE_TEXT(s.fassung, "1.1.0");
+	PRUEFE_GLEICH(stand_lesen(BEISPIEL, strlen(BEISPIEL), "platine-b", &s), STAND_OK);
+	PRUEFE_TEXT(s.fassung, "");
+	PRUEFE_GLEICH(stand_lesen(BEISPIEL, strlen(BEISPIEL), "", &s), STAND_OK);
+	PRUEFE_TEXT(s.fassung, "");
+	/* Die alte Form mit einer Fassung für alle gilt nicht mehr. */
+	const char *alt = "{\"nr\":5,\"fassung\":\"1.0.0\"}";
+	PRUEFE_GLEICH(stand_lesen(alt, strlen(alt), "testboard", &s), STAND_OK);
+	PRUEFE_TEXT(s.fassung, "");
+	PRUEFE_TEXT(platine_aus_projekt("styr-waage-testboard"), "testboard");
+	PRUEFE_TEXT(platine_aus_projekt("styr-waage"), "");
+	PRUEFE_TEXT(platine_aus_projekt("anderes"), "");
+}
+
 static void stand_ohne_kochen_und_vorrat(void)
 {
-	const char *t = "{\"nr\":5,\"kochen\":null,\"vorrat\":null,\"fassung\":\"1.0.0\"}";
+	const char *t = "{\"nr\":5,\"kochen\":null,\"vorrat\":null,\"fassungen\":{}}";
 	stand_t s;
-	PRUEFE_GLEICH(stand_lesen(t, strlen(t), &s), STAND_OK);
+	PRUEFE_GLEICH(stand_lesen(t, strlen(t), "testboard", &s), STAND_OK);
 	PRUEFE(!s.kochen_da);
 	PRUEFE(!s.vorrat_da);
-	PRUEFE_GLEICH(stand_lesen("{\"kochen\":null}", 15, &s), STAND_OHNE_NR);
-	PRUEFE_GLEICH(stand_lesen("{\"nr\":", 6, &s), STAND_KEIN_JSON);
+	PRUEFE_GLEICH(stand_lesen("{\"kochen\":null}", 15, "testboard", &s), STAND_OHNE_NR);
+	PRUEFE_GLEICH(stand_lesen("{\"nr\":", 6, "testboard", &s), STAND_KEIN_JSON);
 }
 
 /* --- Meldungen ------------------------------------------------------- */
@@ -199,16 +218,16 @@ static void meldungen_wie_in_der_schnittstelle(void)
 	PRUEFE_TEXT(m, "{\"art\":\"angebot\",\"id\":\"0123456789abcdef\",\"g\":412}");
 	meldung_angebot(m, sizeof(m), "0123456789abcdef", 1412, "a-9");
 	PRUEFE_TEXT(m, "{\"art\":\"angebot\",\"id\":\"0123456789abcdef\",\"g\":1412,\"auftrag\":\"a-9\"}");
-	meldung_zustand(m, sizeof(m), 87, true, "1.0.0", -61);
-	PRUEFE_TEXT(m, "{\"art\":\"zustand\",\"akku\":87,\"laedt\":true,\"fassung\":\"1.0.0\",\"rssi\":-61}");
+	meldung_zustand(m, sizeof(m), 87, true, "1.0.0", "testboard", -61);
+	PRUEFE_TEXT(m, "{\"art\":\"zustand\",\"akku\":87,\"laedt\":true,\"fassung\":\"1.0.0\",\"platine\":\"testboard\",\"rssi\":-61}");
 	/* Akku unbekannt: das Feld fehlt; rssi bleibt im Bereich von Styr. */
-	meldung_zustand(m, sizeof(m), -1, false, "1.0.0", 3);
-	PRUEFE_TEXT(m, "{\"art\":\"zustand\",\"laedt\":false,\"fassung\":\"1.0.0\",\"rssi\":0}");
+	meldung_zustand(m, sizeof(m), -1, false, "1.0.0", "testboard", 3);
+	PRUEFE_TEXT(m, "{\"art\":\"zustand\",\"laedt\":false,\"fassung\":\"1.0.0\",\"platine\":\"testboard\",\"rssi\":0}");
 	/* Styr nimmt beim Angebot nur g ab 0. */
 	meldung_angebot(m, sizeof(m), "0123456789abcdef", -12, "a-9");
 	PRUEFE_TEXT(m, "{\"art\":\"angebot\",\"id\":\"0123456789abcdef\",\"g\":0,\"auftrag\":\"a-9\"}");
-	meldung_koppeln(m, sizeof(m), "ABCDEFGH23", "1.0.0", "a1b2c3d4e5f6");
-	PRUEFE_TEXT(m, "{\"code\":\"ABCDEFGH23\",\"fassung\":\"1.0.0\",\"geraet\":\"a1b2c3d4e5f6\"}");
+	meldung_koppeln(m, sizeof(m), "ABCDEFGH23", "1.0.0", "testboard", "a1b2c3d4e5f6");
+	PRUEFE_TEXT(m, "{\"code\":\"ABCDEFGH23\",\"fassung\":\"1.0.0\",\"platine\":\"testboard\",\"geraet\":\"a1b2c3d4e5f6\"}");
 	/* Zu kleiner Puffer: nichts Halbes. */
 	PRUEFE_GLEICH(meldung_gewicht(m, 20, 412, true, false), 0);
 }
@@ -474,6 +493,7 @@ int main(void)
 	LAUF(json_kuerzt_an_zeichengrenze);
 	LAUF(json_kaputt);
 	LAUF(stand_wie_in_der_schnittstelle);
+	LAUF(stand_fassung_je_platine);
 	LAUF(stand_ohne_kochen_und_vorrat);
 	LAUF(meldungen_wie_in_der_schnittstelle);
 	LAUF(meldung_maskiert_text);

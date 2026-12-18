@@ -60,7 +60,7 @@ static void vorrat_lesen(const json_t *j, int v, stand_vorrat_t *aus)
 	aus->rest_ms = rest < 0 ? 0 : rest > 864e5 ? 86400000 : (int32_t)rest;
 }
 
-int stand_lesen(const char *text, size_t laenge, stand_t *aus)
+int stand_lesen(const char *text, size_t laenge, const char *platine, stand_t *aus)
 {
 	json_t *j = &arbeit;
 	if (json_lesen(j, text, laenge) != 0 || !json_ist(j, 0, JSON_OBJEKT)) return STAND_KEIN_JSON;
@@ -78,6 +78,9 @@ int stand_lesen(const char *text, size_t laenge, stand_t *aus)
 		vorrat_lesen(j, v, &aus->vorrat);
 		if (!aus->vorrat.auftrag[0]) aus->vorrat_da = false;
 	}
-	json_feld_text(j, 0, "fassung", aus->fassung, sizeof(aus->fassung));
+	/* Je Platine eine Fassung: { "testboard": "1.0.2", "platine-a": "1.1.0" }. */
+	int f = json_feld(j, 0, "fassungen");
+	if (platine && platine[0] && json_ist(j, f, JSON_OBJEKT))
+		json_feld_text(j, f, platine, aus->fassung, sizeof(aus->fassung));
 	return STAND_OK;
 }

@@ -16,6 +16,9 @@
 #define STAND_TEXT_MAX 768
 #define STAND_BILD_MAX 192
 #define STAND_FASSUNG_MAX 24
+/* Kennzeichen der Platine, "testboard": der Projektname im Abbild ohne
+ * "styr-waage-" (32 Byte in esp_app_desc_t, also höchstens 20 Zeichen). */
+#define STAND_PLATINE_MAX 24
 #define STAND_WIEGEN_MAX 12
 #define STAND_TIMER_MAX 6
 
@@ -59,6 +62,8 @@ typedef struct {
 	stand_kochen_t kochen;
 	bool vorrat_da;
 	stand_vorrat_t vorrat;
+	/* Die Fassung, die Styr für diese Platine bereithält, aus "fassungen";
+	 * leer, wenn es keine gibt. */
 	char fassung[STAND_FASSUNG_MAX];
 } stand_t;
 
@@ -68,6 +73,7 @@ typedef enum {
 	STAND_OHNE_NR = -2,
 } stand_fehler_t;
 
-int stand_lesen(const char *json, size_t laenge, stand_t *aus);
+/* platine: das eigene Kennzeichen, für "fassungen". */
+int stand_lesen(const char *json, size_t laenge, const char *platine, stand_t *aus);
 
 #endif

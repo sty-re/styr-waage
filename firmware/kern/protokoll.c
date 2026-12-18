@@ -70,7 +70,7 @@ size_t meldung_angebot(char *aus, size_t n, const char *id, int32_t g, const cha
 	return json_schreiben_ende(&s);
 }
 
-size_t meldung_zustand(char *aus, size_t n, int akku, bool laedt, const char *fassung, int rssi)
+size_t meldung_zustand(char *aus, size_t n, int akku, bool laedt, const char *fassung, const char *platine, int rssi)
 {
 	if (akku > 100) akku = 100;
 	if (rssi > 0) rssi = 0;
@@ -82,21 +82,31 @@ size_t meldung_zustand(char *aus, size_t n, int akku, bool laedt, const char *fa
 	if (akku >= 0) json_feld_ganz_schreiben(&s, "akku", akku);
 	json_feld_bool_schreiben(&s, "laedt", laedt);
 	json_feld_text_schreiben(&s, "fassung", fassung);
+	json_feld_text_schreiben(&s, "platine", platine);
 	json_feld_ganz_schreiben(&s, "rssi", rssi);
 	json_objekt_zu(&s);
 	return json_schreiben_ende(&s);
 }
 
-size_t meldung_koppeln(char *aus, size_t n, const char *code, const char *fassung, const char *geraet)
+size_t meldung_koppeln(char *aus, size_t n, const char *code, const char *fassung, const char *platine,
+                       const char *geraet)
 {
 	json_schreiber_t s;
 	json_schreiben_start(&s, aus, n);
 	json_objekt_auf(&s);
 	json_feld_text_schreiben(&s, "code", code);
 	json_feld_text_schreiben(&s, "fassung", fassung);
+	json_feld_text_schreiben(&s, "platine", platine);
 	json_feld_text_schreiben(&s, "geraet", geraet);
 	json_objekt_zu(&s);
 	return json_schreiben_ende(&s);
+}
+
+const char *platine_aus_projekt(const char *projekt)
+{
+	size_t n = strlen(PLATINE_VORSATZ);
+	if (!projekt || strncmp(projekt, PLATINE_VORSATZ, n) != 0) return "";
+	return projekt + n;
 }
 
 static const char KOPPEL_ALPHABET[] = "ABCDEFGHJKLMNPQRSTUVWX23456789";

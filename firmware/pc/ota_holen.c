@@ -4,9 +4,11 @@
  * HTTP-Client über Sockets, statt esp_ota eine Datei, statt PSA eine
  * eigene SHA-256. Für firmware/werkzeuge/ota-pruefen.py.
  *
- *   ota_holen <basis> <fassung> <partition-bytes> <datei> [abbrechen-nach-bytes]
+ *   ota_holen <basis> <platine> <fassung> <partition-bytes> <datei> [abbrechen-nach-bytes]
  *
- * basis ist http://host:port[/pfad], ohne https. Ausgabe: eine Zeile mit
+ * basis ist http://host:port[/pfad], ohne https. Den Schlüssel nimmt es aus
+ * STYR_SCHLUESSEL, sonst einen Platzhalter für den Testserver; so läuft es
+ * auch gegen einen echten Styr (app/werkzeuge/waage-spielen.mjs). Ausgabe: eine Zeile mit
  * dem Ergebnis, Rückgabe 0 bei "gut", sonst die Nummer aus ota_ergebnis_t
  * (10, wenn schon die Auskunft scheitert).
  */
@@ -136,7 +138,9 @@ typedef struct {
 
 typedef struct {
 	basis_t basis;
+	char platine[24];
 	char fassung[24];
+	char auth[96];
 	sock_t s;
 	uint8_t rest[8192];  /* nach den Köpfen schon gelesener Körper */
 	size_t rest_n, rest_pos;
@@ -205,8 +209,8 @@ static int get(pc_t *pc, const char *pfad, uint32_t ab, int64_t *bereich_ab, cha
 	char anfrage[600], range[48] = "";
 	if (ab > 0) snprintf(range, sizeof(range), "Range: bytes=%lu-\r\n", (unsigned long)ab);
 	int n = snprintf(anfrage, sizeof(anfrage),
-	                 "GET %s%s HTTP/1.1\r\nHost: %s\r\nAuthorization: Bearer styrw_pruefen\r\n%sConnection: close\r\n\r\n",
-	                 pc->basis.pfad, pfad, pc->basis.host, range);
+	                 "GET %s%s HTTP/1.1\r\nHost: %s\r\nAuthorization: Bearer %s\r\n%sConnection: close\r\n\r\n",
+	                 pc->basis.pfad, pfad, pc->basis.host, pc->auth, range);
 	if (send(pc->s, anfrage, n, 0) != n) return 0;
 	/* Köpfe bis zur Leerzeile. */
 	char kopf[4096];
@@ -282,8 +286,8 @@ static void zu(pc_t *pc)
 static int p_oeffnen(void *c, uint32_t ab, int64_t *bereich_ab, char *etag, size_t n)
 {
 	pc_t *pc = c;
-	char pfad[64];
-	snprintf(pfad, sizeof(pfad), "/waage/v1/firmware/%s.bin", pc->fassung);
+	char pfad[96];
+	snprintf(pfad, sizeof(pfad), "/waage/v1/firmware/%s/%s.bin", pc->platine, pc->fassung);
 	return get(pc, pfad, ab, bereich_ab, etag, n);
 }
 
@@ -317,8 +321,8 @@ static void p_warten(void *c, uint32_t ms)
 
 int main(int argc, char **argv)
 {
-	if (argc < 5) {
-		fprintf(stderr, "ota_holen <basis> <fassung> <partition-bytes> <datei> [abbrechen-nach]\n");
+	if (argc < 6) {
+		fprintf(stderr, "ota_holen <basis> <platine> <fassung> <partition-bytes> <datei> [abbrechen-nach]\n");
 		return 2;
 	}
 #ifdef _WIN32
@@ -328,14 +332,18 @@ int main(int argc, char **argv)
 	static pc_t pc;
 	pc.s = SOCK_UNGUELTIG;
 	if (!basis_lesen(argv[1], &pc.basis)) return 2;
-	snprintf(pc.fassung, sizeof(pc.fassung), "%s", argv[2]);
-	pc.partition = (uint32_t)strtoul(argv[3], NULL, 10);
-	pc.abbrechen_nach = argc > 5 ? atoll(argv[5]) : -1;
+	snprintf(pc.platine, sizeof(pc.platine), "%s", argv[2]);
+	snprintf(pc.fassung, sizeof(pc.fassung), "%s", argv[3]);
+	pc.partition = (uint32_t)strtoul(argv[4], NULL, 10);
+	pc.abbrechen_nach = argc > 6 ? atoll(argv[6]) : -1;
+	const char *schluessel = getenv("STYR_SCHLUESSEL");
+	snprintf(pc.auth, sizeof(pc.auth), "%s", schluessel && schluessel[0] ? schluessel : "styrw_pruefen");
 
 	/* Auskunft wie auf der Waage. */
 	static uint8_t puffer[4096];
-	char antwort[512];
-	int status = get(&pc, "/waage/v1/firmware", 0, NULL, NULL, 0);
+	char antwort[512], auskunft[64];
+	snprintf(auskunft, sizeof(auskunft), "/waage/v1/firmware/%s", pc.platine);
+	int status = get(&pc, auskunft, 0, NULL, NULL, 0);
 	int n = 0, r;
 	while (status == 200 && n < (int)sizeof(antwort) - 1 &&
 	       (r = koerper_lesen(&pc, (uint8_t *)antwort + n, sizeof(antwort) - 1 - (size_t)n)) > 0)
@@ -348,7 +356,7 @@ int main(int argc, char **argv)
 		return 10;
 	}
 
-	pc.datei = fopen(argv[4], "wb");
+	pc.datei = fopen(argv[5], "wb");
 	if (!pc.datei) return 2;
 	sha_start(&pc.sha);
 	const ota_io_t io = {&pc,         p_oeffnen, p_lesen,     p_schliessen,  p_schreiben,

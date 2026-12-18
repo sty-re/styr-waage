@@ -2,7 +2,7 @@
 # Styr nimmt höchstens 4 MB an; darüber bricht der Bau ab, ab der Warnschwelle
 # meldet er sich.
 #
-#   cmake -DDATEI=build/styr-waage.bin -DGRENZE=4194304 -DWARNUNG=3670016 -P abbild-groesse.cmake
+#   cmake -DDATEI=build/styr-waage-testboard.bin -DGRENZE=4194304 -DWARNUNG=3670016 -P abbild-groesse.cmake
 if(NOT EXISTS "${DATEI}")
 	message(FATAL_ERROR "Abbild fehlt: ${DATEI}")
 endif()

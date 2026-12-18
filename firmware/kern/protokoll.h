@@ -34,10 +34,17 @@ size_t meldung_gewogen(char *aus, size_t n, const char *id, const char *zutat, i
 size_t meldung_angebot(char *aus, size_t n, const char *id, int32_t g, const char *auftrag);
 /* Ohne id: Styr merkt sich nur den letzten Zustand. akku < 0: unbekannt,
  * das Feld fehlt dann. */
-size_t meldung_zustand(char *aus, size_t n, int akku, bool laedt, const char *fassung, int rssi);
+size_t meldung_zustand(char *aus, size_t n, int akku, bool laedt, const char *fassung, const char *platine, int rssi);
 
 /* POST /waage/v1/koppeln */
-size_t meldung_koppeln(char *aus, size_t n, const char *code, const char *fassung, const char *geraet);
+size_t meldung_koppeln(char *aus, size_t n, const char *code, const char *fassung, const char *platine,
+                       const char *geraet);
+
+/* Kennzeichen der Platine aus dem Projektnamen im Abbild
+ * ("styr-waage-testboard" → "testboard", firmware/CMakeLists.txt). Leer,
+ * wenn der Name nicht so beginnt. */
+#define PLATINE_VORSATZ "styr-waage-"
+const char *platine_aus_projekt(const char *projekt);
 
 /* Koppelcode wie getippt ("abcde-fgh23") in die Form für die Leitung
  * ("ABCDEFGH23"). false, wenn er nicht aus zehn Zeichen des Alphabets
@@ -49,7 +56,7 @@ bool koppelcode_zeichen_gueltig(char c);
 bool antwort_koppeln(const char *json, size_t n, char *schluessel, size_t s_groesse, char *name, size_t n_groesse);
 /* { "fehler": "..." } */
 bool antwort_fehler(const char *json, size_t n, char *text, size_t groesse);
-/* GET /waage/v1/firmware */
+/* GET /waage/v1/firmware/<platine> */
 typedef struct {
 	char fassung[24];
 	uint32_t groesse;
