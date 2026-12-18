@@ -20,6 +20,8 @@ cmake --build firmware/pc/build --config Release
 ctest --test-dir firmware/pc/build -C Release --output-on-failure
 ```
 
+Der Download einer neuen Fassung läuft dabei als ctest `ota_http` gegen einen Testserver (`werkzeuge/ota-pruefen.py`, braucht Python 3).
+
 Bilder aller Seiten nach `firmware/bilder/`:
 
 ```sh
@@ -49,6 +51,47 @@ idf.py -B build-testboard -p COM5 flash monitor
 ```
 
 `sdkconfig.platine` schaltet die NVS-Verschlüsselung ein. Beim ersten Start brennt die Firmware dafür einen Schlüssel in ein eFuse, das lässt sich nicht zurücknehmen. Auf dem Testboard bleibt sie aus.
+
+## Neue Fassung ausliefern
+
+1. Fassung hochzählen: `PROJECT_VER` in `firmware/CMakeLists.txt`, drei
+   Zahlen (`1.0.2`). Die Waage lädt nur eine höhere Fassung als ihre.
+2. Bauen: `sh werkzeuge/esp-bauen.sh platine` (oder `testboard`). Das
+   Abbild ist `build-platine/styr-waage.bin`. Über 4 MB bricht der Bau
+   ab, ab 3,5 MB warnt er; mehr nimmt Styr nicht an.
+3. Hochladen: in Styr Einstellungen › Waagen › Firmware › "Neue Fassung
+   hochladen …", die `.bin` wählen und die Fassung aus Schritt 1
+   bestätigen. Styr hält genau eine Fassung für alle Waagen bereit, also
+   nur das Abbild der Platine hochladen, die im Haus steht.
+
+Danach zeigt jede Waage unter Einstellungen › Fassung "1.0.2 laden". Ein
+Tipp lädt sie, sobald die Platte leer ist und niemand kocht; sonst holt
+sie sie nachts zwischen 2 und 5 Uhr selbst. Nach dem Neustart läuft die
+Fassung auf Probe, bis Anzeige, Wandler und Styr gelaufen sind. Klappt
+das nicht binnen 5 min, startet die Waage die alte Fassung und lässt die
+neue 24 h liegen. Die Regeln im Einzelnen: `docs/schnittstelle.md` ›
+Aktualisieren.
+
+Zurückziehen: Styr kann eine Fassung nicht löschen, nur ersetzen. Den
+alten Stand mit einer höheren Nummer bauen (`1.0.3` mit dem Code von
+`1.0.1`) und hochladen. Waagen, die die schlechte Fassung noch nicht
+haben, laden dann gleich die neue.
+
+Wenn alles schiefgeht (die Waage startet nicht mehr, kommt nicht an
+Styr), per USB flashen. Das NVS bleibt erhalten, WLAN, Kopplung und
+Abgleich auch:
+
+```sh
+cd firmware
+idf.py -B build-platine -p COM5 flash
+# ohne lokales ESP-IDF, mit den Dateien aus dem Bau:
+python -m esptool --chip esp32s31 -p COM5 -b 460800 write-flash 0x2000 build-platine/bootloader/bootloader.bin \
+  0x8000 build-platine/partition_table/partition-table.bin 0xf000 build-platine/ota_data_initial.bin \
+  0x20000 build-platine/styr-waage.bin
+```
+
+`ota_data_initial.bin` stellt die Waage auf die erste Partition zurück.
+Erst `erase-flash` löscht auch das NVS.
 
 ## Messen am Testboard
 

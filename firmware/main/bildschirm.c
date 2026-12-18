@@ -1,6 +1,7 @@
 #include "bildschirm.h"
 
 #include "ablauf.h"
+#include "aktualisieren.h"
 #include "beruehrung.h"
 #include "board.h"
 #include "driver/gpio.h"
@@ -114,7 +115,9 @@ static void bildschirm_aufgabe(void *arg)
 {
 	(void)arg;
 	sicht_t s;
+	bool gezeichnet = false;
 	for (;;) {
+		aktualisieren_wachhund();
 		if (an) {
 			geraet_sperren();
 			ablauf_sicht(&ablauf, &s);
@@ -126,6 +129,14 @@ static void bildschirm_aufgabe(void *arg)
 		bildschirm_sperren(portMAX_DELAY);
 		uint32_t warte = lv_timer_handler();
 		bildschirm_freigeben();
+		if (an && !gezeichnet) {
+			/* Das erste Bild ist draußen: zählt für das Bestätigen einer
+			 * neuen Fassung (aktualisieren.h). */
+			gezeichnet = true;
+			geraet_sperren();
+			ablauf_anzeige_laeuft(&ablauf);
+			geraet_freigeben();
+		}
 		if (warte < 5) warte = 5;
 		if (warte > 15) warte = 15;
 		vTaskDelay(pdMS_TO_TICKS(warte));

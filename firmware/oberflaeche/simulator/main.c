@@ -240,6 +240,10 @@ int main(int argc, char **argv)
 	s.gekoppelt = true;
 	s.waage_name = "Küche";
 	zeigen("einstellungen", &s);
+	s.auswahl = 4;
+	s.wert_aendern = false;
+	s.ota_angebot = "1.0.1";
+	zeigen("einstellungen-neue-fassung", &s);
 
 	s = grund(SEITE_WLAN);
 	s.netze = NETZE;

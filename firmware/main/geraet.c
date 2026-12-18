@@ -29,7 +29,6 @@ postausgang_t postausgang;
 static SemaphoreHandle_t sperre;
 static QueueHandle_t eingaben;
 static int32_t null_gesichert;
-static bool bestaetigt;
 
 typedef struct {
 	eingabe_t e;
@@ -105,6 +104,9 @@ void geraet_befehle(void)
 		case BEFEHL_ZERTIFIKAT_PRUEFEN: netz_zertifikat_pruefen(adresse); break;
 		case BEFEHL_ZERTIFIKAT_ANNEHMEN: netz_zertifikat_annehmen(true); break;
 		case BEFEHL_ZERTIFIKAT_VERWERFEN: netz_zertifikat_annehmen(false); break;
+		case BEFEHL_NACHTS_WECKEN: netz_ruhe(false); break; /* die Anzeige bleibt aus */
+		case BEFEHL_FASSUNG_BESTAETIGEN: aktualisieren_bestaetigen(); break;
+		case BEFEHL_NEUSTART: aktualisieren_zurueck(); break;
 		case BEFEHL_SCHLAFEN:
 			/* Die Schleife selbst läuft in der Aufgabe "messen". */
 			bildschirm_aus();
@@ -123,6 +125,7 @@ static void messen(void *arg)
 {
 	(void)arg;
 	for (;;) {
+		aktualisieren_wachhund();
 		int32_t roh;
 		bool voll;
 		esp_err_t e = wandler_lesen(&roh, &voll, 500);
@@ -146,11 +149,6 @@ static void messen(void *arg)
 			speicher_abgleich_schreiben(&a);
 			null_gesichert = null_jetzt;
 		}
-		/* Die neue Fassung hat bis zum ersten Gewicht durchgehalten. */
-		if (bereit && !bestaetigt) {
-			aktualisieren_bestaetigen();
-			bestaetigt = true;
-		}
 		if (schlaeft) {
 			geraet_befehle();
 			schlafen_schleife();
@@ -163,6 +161,7 @@ static void bedienung(void *arg)
 	(void)arg;
 	uint32_t akku_ms = 0;
 	for (;;) {
+		aktualisieren_wachhund();
 		int wert;
 		dreh_ereignis_t d = drehgeber_abfragen(&wert);
 		if (d != DREH_NICHTS) {
@@ -213,6 +212,7 @@ esp_err_t geraet_start(void)
 	ablauf_start(&ablauf, &waage, &postausgang, &e, esp_app_get_description()->version, gekoppelt, adresse, geraet_ms());
 	ablauf_ca_gespeichert(&ablauf, ca);
 	aktualisieren_beim_start();
+	if (aktualisieren_neu()) ablauf_neue_fassung(&ablauf);
 	drehgeber_start(board.dreh_a, board.dreh_b, board.taster, board.zaehler_je_raste);
 
 	if (w == ESP_OK) xTaskCreate(messen, "messen", 6144, NULL, 10, NULL);

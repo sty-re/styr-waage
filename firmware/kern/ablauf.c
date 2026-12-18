@@ -10,7 +10,15 @@
 #define ZUSTAND_ABSTAND_MS 60000u
 #define ANGEBOT_RUECKMELDUNG_MS 2000u
 
-enum { ZEILE_HELLIGKEIT, ZEILE_SCHLAFEN, ZEILE_WLAN, ZEILE_ABGLEICH, ZEILEN_EINSTELLUNGEN };
+enum { ZEILE_HELLIGKEIT, ZEILE_SCHLAFEN, ZEILE_WLAN, ZEILE_ABGLEICH, ZEILE_FASSUNG };
+
+static bool ota_angebot_neuer(const ablauf_t *a);
+
+/* Die Zeile "Fassung" ist nur wählbar, wenn eine neuere bereitliegt. */
+static int zeilen_einstellungen(const ablauf_t *a)
+{
+	return ota_angebot_neuer(a) ? ZEILE_FASSUNG + 1 : ZEILE_FASSUNG;
+}
 
 static bool vorbei(uint32_t jetzt, uint32_t seit, uint32_t dauer)
 {
@@ -210,7 +218,13 @@ static void einstellungen_zeile(ablauf_t *a, int zeile)
 	a->auswahl = zeile;
 	if (zeile == ZEILE_WLAN) menue_oeffnen(a, SEITE_WLAN);
 	else if (zeile == ZEILE_ABGLEICH) menue_oeffnen(a, SEITE_ABGLEICH_LEER);
-	else a->wert_aendern = !a->wert_aendern;
+	else if (zeile == ZEILE_FASSUNG) {
+		/* Bestätigt: laden, sobald die Platte leer ist und niemand kocht. */
+		if (!ota_angebot_neuer(a)) return;
+		a->ota_gewuenscht = true;
+		a->ota_spaeter = false;
+		a->menue = SEITE_WIEGEN;
+	} else a->wert_aendern = !a->wert_aendern;
 }
 
 static void netz_waehlen(ablauf_t *a, int i)
@@ -280,14 +294,23 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 {
 	a->aktiv_ms = a->jetzt_ms;
 	a->beruehrt_ms = a->jetzt_ms;
-	if (a->schlaeft) {
-		/* Wer die Waage weckt, will nicht zugleich Tara drücken. */
+	if (a->schlaeft || a->nachts_wach) {
+		/* Wer die Waage weckt, will nicht zugleich Tara drücken. Nachts
+		 * zum Aktualisieren geweckt, ist die Anzeige noch aus. */
 		a->schlaeft = false;
+		a->nachts_wach = false;
 		befehl(a, BEFEHL_WECKEN);
+		if (a->ota_laeuft) {
+			a->ota_laeuft = false;
+			befehl(a, BEFEHL_AKTUALISIEREN_ABBRECHEN);
+		}
 		return;
 	}
 	if (a->ota_laeuft) {
+		/* Wer während des Ladens drückt, will wiegen: abbrechen, und der
+		 * Wunsch vom Gerät gilt nicht mehr. */
 		a->ota_laeuft = false;
+		a->ota_gewuenscht = false;
 		befehl(a, BEFEHL_AKTUALISIEREN_ABBRECHEN);
 		return;
 	}
@@ -333,7 +356,8 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 			if (a->wert_aendern) wert_aendern(a, a->auswahl, wert);
 			else {
 				int z = a->auswahl + wert;
-				a->auswahl = z < 0 ? 0 : z >= ZEILEN_EINSTELLUNGEN ? ZEILEN_EINSTELLUNGEN - 1 : z;
+				int n = zeilen_einstellungen(a);
+				a->auswahl = z < 0 ? 0 : z >= n ? n - 1 : z;
 			}
 		} else if (e == EINGABE_KNOPF) einstellungen_zeile(a, a->auswahl);
 		else if (e == EINGABE_ZEILE) {
@@ -467,6 +491,12 @@ void ablauf_stand(ablauf_t *a, const stand_t *s)
 	                        !zutat_erledigt(a, alte_zutat);
 
 	a->stand = *s;
+	if (strcmp(a->ota_angebot, s->fassung) != 0) {
+		/* Eine andere Fassung braucht einen neuen Wunsch. */
+		kopieren(a->ota_angebot, sizeof(a->ota_angebot), s->fassung);
+		a->ota_gewuenscht = false;
+		a->ota_spaeter = false;
+	}
 	a->stand_da = true;
 	a->stand_ms = a->jetzt_ms;
 
@@ -616,19 +646,50 @@ bool ablauf_gewicht_abholen(ablauf_t *a, char *aus, size_t groesse, size_t *laen
 
 /* --- Aktualisieren ---------------------------------------------------- */
 
+static bool uhr_nacht(const ablauf_t *a)
+{
+	if (!a->uhr_da) return false;
+	int64_t jetzt = a->uhr_s + (int64_t)((uint32_t)(a->jetzt_ms - a->uhr_ms) / 1000u);
+	return ota_nacht(ortszeit_stunde(jetzt));
+}
+
+static bool platte_leer(const ablauf_t *a)
+{
+	return fabsf(a->waage->brutto_g) < OTA_LEER_G && !a->waage->ueberlast;
+}
+
+static ota_urteil_t ota_lage(const ablauf_t *a, ota_grund_t *grund)
+{
+	ota_lage_t l = {
+		.eigen = a->fassung,
+		.angebot = a->ota_angebot,
+		.gesperrt = a->ota_gesperrt,
+		.gesperrt_ms = a->ota_gesperrt_ms,
+		.jetzt_ms = a->jetzt_ms,
+		.verbunden = verbunden_mit_styr(a),
+		.gewuenscht = a->ota_gewuenscht,
+		.nacht = uhr_nacht(a),
+		.kocht = kochen_aktiv(a) || vorrat_aktiv(a),
+		.platte_leer = platte_leer(a),
+		.unberuehrt = a->menue == SEITE_WIEGEN && vorbei(a->jetzt_ms, a->beruehrt_ms, OTA_RUHE_MS),
+		.usb = a->usb,
+		.akku = a->akku,
+	};
+	return ota_entscheiden(&l, grund);
+}
+
+static bool ota_angebot_neuer(const ablauf_t *a)
+{
+	ota_grund_t g;
+	return ota_lage(a, &g) != OTA_NICHTS;
+}
+
 bool ablauf_aktualisieren_erlaubt(const ablauf_t *a)
 {
-	if (!a->stand_da || !a->stand.fassung[0] || strcmp(a->stand.fassung, a->fassung) == 0) return false;
-	if (a->ota_gesperrt[0] && strcmp(a->ota_gesperrt, a->stand.fassung) == 0 &&
-	    !vorbei(a->jetzt_ms, a->ota_gesperrt_ms, AKTUALISIEREN_SPERRE_MS))
-		return false;
-	if (!verbunden_mit_styr(a) || a->schlaeft) return false;
-	if (kochen_aktiv(a) || vorrat_aktiv(a)) return false;
-	if (a->menue != SEITE_WIEGEN) return false;
-	if (fabsf(a->waage->brutto_g) >= AKTUALISIEREN_LEER_G || a->waage->ueberlast) return false;
-	if (!vorbei(a->jetzt_ms, a->beruehrt_ms, AKTUALISIEREN_RUHE_MS)) return false;
-	if (!a->usb && a->akku <= AKTUALISIEREN_AKKU_MIN) return false;
-	return true;
+	ota_grund_t g;
+	if (a->schlaeft || a->menue != SEITE_WIEGEN || a->probe.offen) return false;
+	if (a->ota_spaeter && !vorbei(a->jetzt_ms, a->ota_spaeter_ms, AKTUALISIEREN_SPAETER_MS)) return false;
+	return ota_lage(a, &g) == OTA_LADEN;
 }
 
 void ablauf_ota_fortschritt(ablauf_t *a, int prozent)
@@ -639,9 +700,37 @@ void ablauf_ota_fortschritt(ablauf_t *a, int prozent)
 void ablauf_ota_gescheitert(ablauf_t *a, const char *fassung)
 {
 	a->ota_laeuft = false;
+	a->ota_gewuenscht = false;
 	kopieren(a->ota_gesperrt, sizeof(a->ota_gesperrt), fassung);
 	a->ota_gesperrt_ms = a->jetzt_ms;
 	a->seite = bestimmen(a);
+}
+
+void ablauf_ota_spaeter(ablauf_t *a)
+{
+	a->ota_laeuft = false;
+	a->ota_spaeter = true;
+	a->ota_spaeter_ms = a->jetzt_ms;
+	a->seite = bestimmen(a);
+}
+
+void ablauf_uhr(ablauf_t *a, int64_t sekunden)
+{
+	a->uhr_da = true;
+	a->uhr_s = sekunden;
+	a->uhr_ms = a->jetzt_ms;
+}
+
+void ablauf_neue_fassung(ablauf_t *a)
+{
+	memset(&a->probe, 0, sizeof(a->probe));
+	a->probe.offen = true;
+	a->probe.start_ms = a->jetzt_ms;
+}
+
+void ablauf_anzeige_laeuft(ablauf_t *a)
+{
+	a->probe.anzeige = true;
 }
 
 /* --- Takt -------------------------------------------------------------- */
@@ -693,12 +782,31 @@ void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms)
 	if (verbunden_mit_styr(a) && (a->zustand_faellig || vorbei(jetzt_ms, a->zustand_ms, ZUSTAND_ABSTAND_MS)))
 		zustand_senden(a);
 
-	/* Aktualisieren: anfangen, wenn alles stimmt, abbrechen bei Last. */
-	if (a->ota_laeuft && (fabsf(w->brutto_g) >= AKTUALISIEREN_LEER_G || w->ueberlast)) {
+	/* Neue Fassung: erst bestätigen, wenn Anzeige, Wandler und Styr
+	 * liefen, sonst nach OTA_BESTAETIGEN_MS zurück zur alten. */
+	if (a->probe.offen) {
+		if (waage_bereit(w)) a->probe.wandler = true;
+		if (verbunden_mit_styr(a)) a->probe.styr = true;
+		probe_urteil_t p = ota_probe(&a->probe, jetzt_ms);
+		if (p == PROBE_BESTAETIGEN) {
+			a->probe.offen = false;
+			befehl(a, BEFEHL_FASSUNG_BESTAETIGEN);
+		} else if (p == PROBE_ZURUECK) {
+			a->probe.offen = false;
+			befehl(a, BEFEHL_NEUSTART);
+		}
+	}
+
+	/* Aktualisieren: anfangen, wenn alles stimmt, abbrechen bei Last oder
+	 * wenn jemand zu kochen anfängt. */
+	a->ota_urteil = ota_lage(a, &a->ota_grund);
+	if (a->ota_urteil == OTA_NICHTS) a->ota_gewuenscht = false;
+	if (a->ota_laeuft && (!platte_leer(a) || kochen_aktiv(a) || vorrat_aktiv(a))) {
 		a->ota_laeuft = false;
 		befehl(a, BEFEHL_AKTUALISIEREN_ABBRECHEN);
 	} else if (!a->ota_laeuft && ablauf_aktualisieren_erlaubt(a)) {
 		a->ota_laeuft = true;
+		a->ota_spaeter = false;
 		a->ota_prozent = 0;
 		befehl(a, BEFEHL_AKTUALISIEREN);
 	}
@@ -707,8 +815,12 @@ void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms)
 	    vorbei(jetzt_ms, a->fertig_ms, ANZEIGE_FERTIG_MS))
 		a->menue = SEITE_WIEGEN;
 
-	/* Einschlafen nach der eingestellten Zeit ohne Eingabe und Last. */
-	if (!a->ota_laeuft && vorbei(jetzt_ms, a->aktiv_ms, (uint32_t)a->einst.schlaf_min * 60000u)) {
+	/* Einschlafen nach der eingestellten Zeit ohne Eingabe und Last. Nachts
+	 * geweckt: nach drei Minuten wieder, wenn nichts zu laden war. Eine
+	 * neue Fassung schläft nicht vor ihrer Bestätigung. */
+	uint32_t schlaf_ms = a->nachts_wach ? NACHTS_WACH_MS : (uint32_t)a->einst.schlaf_min * 60000u;
+	if (!a->ota_laeuft && !a->probe.offen && vorbei(jetzt_ms, a->aktiv_ms, schlaf_ms)) {
+		a->nachts_wach = false;
 		a->schlaeft = true;
 		a->schlaf_seit_ms = jetzt_ms;
 		a->brutto_ref = w->brutto_g;
@@ -729,6 +841,19 @@ void ablauf_schlafmessung(ablauf_t *a, float brutto_g, uint32_t jetzt_ms)
 		befehl(a, BEFEHL_WECKEN);
 	} else if (vorbei(jetzt_ms, a->schlaf_seit_ms, SCHLAF_AUS_MS)) {
 		befehl(a, BEFEHL_AUSSCHALTEN);
+	} else if (uhr_nacht(a) && ota_neuer(a->ota_angebot, a->fassung) &&
+	           !(a->ota_gesperrt[0] && strcmp(a->ota_gesperrt, a->ota_angebot) == 0 &&
+	             !vorbei(jetzt_ms, a->ota_gesperrt_ms, OTA_SPERRE_MS)) &&
+	           (a->usb || a->akku >= OTA_AKKU_MIN) &&
+	           (!a->nachts_versucht || vorbei(jetzt_ms, a->nachts_ms, NACHTS_ABSTAND_MS))) {
+		/* Nachts liegt eine neue Fassung bereit: WLAN an, Anzeige aus. Ob
+		 * geladen wird, entscheidet danach der Takt wie am Tag. */
+		a->schlaeft = false;
+		a->nachts_wach = true;
+		a->nachts_versucht = true;
+		a->nachts_ms = jetzt_ms;
+		a->aktiv_ms = jetzt_ms;
+		befehl(a, BEFEHL_NACHTS_WECKEN);
 	}
 }
 
@@ -778,7 +903,10 @@ void ablauf_sicht(const ablauf_t *a, sicht_t *s)
 	s->zertifikat = a->zertifikat;
 	s->abgleich_g = a->abgleich_g;
 	s->ota_prozent = a->ota_prozent;
-	s->ota_fassung = a->stand.fassung;
+	s->ota_fassung = a->ota_angebot;
+	s->ota_angebot = ota_angebot_neuer(a) ? a->ota_angebot : NULL;
+	s->ota_gewuenscht = a->ota_gewuenscht;
+	s->ota_grund = a->ota_grund;
 
 	if (a->seite == SEITE_ADRESSE) s->eingabe = a->adresse;
 	else s->eingabe = "";

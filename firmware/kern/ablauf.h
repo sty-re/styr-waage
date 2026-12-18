@@ -34,6 +34,7 @@
 
 #include "protokoll.h"
 #include "stand.h"
+#include "ota.h"
 #include "vertrauen.h"
 #include "waage.h"
 
@@ -44,10 +45,9 @@
 #define SCHLAF_WECKEN_G 20.0f
 #define SCHLAF_AUS_MS (12u * 3600u * 1000u)
 #define AKTIVITAET_G 2.0f
-#define AKTUALISIEREN_RUHE_MS 60000u
-#define AKTUALISIEREN_LEER_G 2.0f
-#define AKTUALISIEREN_AKKU_MIN 30
-#define AKTUALISIEREN_SPERRE_MS (24u * 3600u * 1000u)
+#define AKTUALISIEREN_SPAETER_MS (10u * 60u * 1000u) /* nach einem Abriss */
+#define NACHTS_WACH_MS (3u * 60u * 1000u)
+#define NACHTS_ABSTAND_MS (3u * 3600u * 1000u)
 #define KANAL_GNADE_MS 5000u
 #define ZIEL_TOLERANZ_ANTEIL 0.02f
 #define ZIEL_TOLERANZ_MIN_G 1.0f
@@ -116,6 +116,9 @@ typedef enum {
 	BEFEHL_ZERTIFIKAT_PRUEFEN,  /* adresse, danach ablauf_zertifikat_geprueft() */
 	BEFEHL_ZERTIFIKAT_ANNEHMEN, /* die geprüfte CA gilt fürs Koppeln */
 	BEFEHL_ZERTIFIKAT_VERWERFEN,
+	BEFEHL_NACHTS_WECKEN,       /* WLAN an, Anzeige bleibt aus */
+	BEFEHL_FASSUNG_BESTAETIGEN, /* die neue Fassung läuft: Rückfall abschalten */
+	BEFEHL_NEUSTART,            /* die neue Fassung kam nicht durch: Rückfall */
 } befehl_t;
 
 typedef struct {
@@ -196,6 +199,21 @@ typedef struct {
 	int ota_prozent;
 	char ota_gesperrt[STAND_FASSUNG_MAX];
 	uint32_t ota_gesperrt_ms;
+	char ota_angebot[STAND_FASSUNG_MAX];  /* aus dem letzten Stand, bleibt ohne Kanal */
+	bool ota_gewuenscht;        /* am Gerät bestätigt */
+	ota_urteil_t ota_urteil;
+	ota_grund_t ota_grund;
+	uint32_t ota_spaeter_ms;    /* nach einem Abriss erst wieder ab hier */
+	bool ota_spaeter;
+	ota_probe_t probe;          /* neue Fassung, noch nicht bestätigt */
+
+	/* Uhr aus dem Date-Kopf von Styr, nur für "nachts" */
+	bool uhr_da;
+	int64_t uhr_s;
+	uint32_t uhr_ms;
+	bool nachts_wach;           /* zum Aktualisieren geweckt, Anzeige aus */
+	bool nachts_versucht;
+	uint32_t nachts_ms;
 
 	/* Einrichten */
 	wlan_netz_t netze[ABLAUF_WLAN_MAX];
@@ -252,6 +270,14 @@ void ablauf_ota_fortschritt(ablauf_t *a, int prozent);
 /* Gescheitert oder vom Bootloader zurückgerollt: dieselbe Fassung erst
  * nach 24 h wieder. */
 void ablauf_ota_gescheitert(ablauf_t *a, const char *fassung);
+/* Abriss ohne Fehler im Abbild: in 10 min wieder, ohne Sperre. */
+void ablauf_ota_spaeter(ablauf_t *a);
+/* Uhrzeit aus dem Date-Kopf einer Antwort von Styr (Sekunden seit 1970). */
+void ablauf_uhr(ablauf_t *a, int64_t sekunden);
+/* Beim Start: Die laufende Fassung ist neu und noch nicht bestätigt. */
+void ablauf_neue_fassung(ablauf_t *a);
+/* Die Anzeige hat das erste Bild gezeichnet. */
+void ablauf_anzeige_laeuft(ablauf_t *a);
 
 /* Im Schlaf, einmal je Sekunde: Bruttogewicht ohne Filter. */
 void ablauf_schlafmessung(ablauf_t *a, float brutto_g, uint32_t jetzt_ms);
@@ -315,6 +341,9 @@ typedef struct {
 	/* Aktualisieren */
 	int ota_prozent;
 	const char *ota_fassung;
+	const char *ota_angebot;   /* neuere Fassung bei Styr, sonst NULL */
+	bool ota_gewuenscht;
+	ota_grund_t ota_grund;
 
 	int akku;
 	bool usb;

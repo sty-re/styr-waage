@@ -1,6 +1,7 @@
 #include "netz.h"
 
 #include <stdio.h>
+#include <strings.h>
 #include <string.h>
 
 #include "aktualisieren.h"
@@ -30,6 +31,7 @@
 #include "speicher.h"
 #include "sse.h"
 #include "stand.h"
+#include "ota.h"
 #include "vertrauen.h"
 
 static const char *TAG = "netz";
@@ -160,6 +162,42 @@ static esp_err_t ungeprueft_anhaengen(void *conf)
 	return ESP_OK;
 }
 
+/* Köpfe der Antwort: Date stellt die Uhr des Ablaufs (nur für "nachts"),
+ * ETag und Content-Range braucht das Aktualisieren. */
+typedef struct {
+	char etag[80];
+	int64_t bereich_ab;
+} koepfe_t;
+
+static esp_err_t kopf_gelesen(esp_http_client_event_t *e)
+{
+	if (e->event_id != HTTP_EVENT_ON_HEADER || !e->header_key || !e->header_value) return ESP_OK;
+	if (strcasecmp(e->header_key, "Date") == 0) {
+		int64_t s;
+		if (http_datum_lesen(e->header_value, &s)) {
+			geraet_sperren();
+			ablauf.jetzt_ms = geraet_ms();
+			ablauf_uhr(&ablauf, s);
+			geraet_freigeben();
+		}
+		return ESP_OK;
+	}
+	koepfe_t *k = e->user_data;
+	if (!k) return ESP_OK;
+	if (strcasecmp(e->header_key, "ETag") == 0) {
+		const char *v = e->header_value;
+		if (strncmp(v, "W/", 2) == 0) v += 2;
+		if (*v == '"') v++;
+		strlcpy(k->etag, v, sizeof(k->etag));
+		size_t n = strlen(k->etag);
+		if (n > 0 && k->etag[n - 1] == '"') k->etag[n - 1] = '\0';
+	} else if (strcasecmp(e->header_key, "Content-Range") == 0) {
+		unsigned long long von;
+		if (sscanf(e->header_value, "bytes %llu-", &von) == 1) k->bereich_ab = (int64_t)von;
+	}
+	return ESP_OK;
+}
+
 static esp_http_client_handle_t http_mit(const char *url, int warte_ms, tls_art_t art, const char *anker)
 {
 	esp_http_client_config_t c = {
@@ -168,6 +206,7 @@ static esp_http_client_handle_t http_mit(const char *url, int warte_ms, tls_art_
 		.keep_alive_enable = true,
 		.buffer_size = 2048,
 		.buffer_size_tx = 1024,
+		.event_handler = kopf_gelesen,
 	};
 	if (strncmp(url, "https://", 8) == 0) {
 		if (art == TLS_BETRIEB) anker = ca_holen();
@@ -522,7 +561,12 @@ static void bild_laden(const char *pfad)
 	geraet_freigeben();
 }
 
-/* --- Aktualisieren ---------------------------------------------------------- */
+/* --- Aktualisieren ----------------------------------------------------------
+ *
+ * Der Ablauf des Downloads steht im Kern (ota_holen() in kern/ota.c), hier
+ * nur die Anbindung an esp_http_client, esp_ota und PSA. Es gilt dieselbe
+ * TLS-Prüfung wie für alles andere (http_neu(): bestätigte CA oder der
+ * öffentliche Bestand). */
 
 static void fortschritt(int prozent)
 {
@@ -531,6 +575,7 @@ static void fortschritt(int prozent)
 	geraet_freigeben();
 }
 
+/* Mit dem Abbild stimmt etwas nicht: diese Fassung 24 h nicht mehr. */
 static void gescheitert(const char *fassung, const char *grund)
 {
 	ESP_LOGW(TAG, "Aktualisieren auf %s: %s", fassung, grund);
@@ -539,93 +584,165 @@ static void gescheitert(const char *fassung, const char *grund)
 	geraet_freigeben();
 }
 
-static bool hex_gleich(const uint8_t *summe, const char *hex)
+/* Netz weg: in zehn Minuten noch einmal, ohne Sperre. */
+static void spaeter(const char *fassung, const char *grund)
 {
-	char eigen[65];
-	for (int i = 0; i < 32; i++) snprintf(eigen + 2 * i, 3, "%02x", summe[i]);
-	return strcmp(eigen, hex) == 0;
+	ESP_LOGW(TAG, "Aktualisieren auf %s: %s, später wieder", fassung, grund);
+	geraet_sperren();
+	if (ablauf.ota_laeuft) ablauf_ota_spaeter(&ablauf);
+	geraet_freigeben();
+}
+
+typedef struct {
+	char url[ABLAUF_EINGABE_MAX + STAND_BILD_MAX + 32];
+	char auth[80];
+	esp_http_client_handle_t h;
+	koepfe_t k;
+	esp_ota_handle_t ota;
+	psa_hash_operation_t summe;
+} ota_ctx_t;
+
+static int o_oeffnen(void *c, uint32_t ab, int64_t *bereich_ab, char *etag, size_t n)
+{
+	ota_ctx_t *o = c;
+	o->h = http_neu(o->url, 10000);
+	if (!o->h) return 0;
+	memset(&o->k, 0, sizeof(o->k));
+	o->k.bereich_ab = -1;
+	esp_http_client_set_user_data(o->h, &o->k);
+	esp_http_client_set_header(o->h, "Authorization", o->auth);
+	if (ab > 0) {
+		char r[32];
+		snprintf(r, sizeof(r), "bytes=%lu-", (unsigned long)ab);
+		esp_http_client_set_header(o->h, "Range", r);
+	}
+	if (esp_http_client_open(o->h, 0) != ESP_OK || esp_http_client_fetch_headers(o->h) < 0) {
+		zertifikat_pruefen_nach(o->h);
+		return 0;
+	}
+	*bereich_ab = o->k.bereich_ab;
+	strlcpy(etag, o->k.etag, n);
+	return esp_http_client_get_status_code(o->h);
+}
+
+static int o_lesen(void *c, uint8_t *p, size_t n)
+{
+	ota_ctx_t *o = c;
+	int r = esp_http_client_read(o->h, (char *)p, (int)n);
+	if (r < 0) return -1;
+	/* 0 heißt Ende. Kam nicht alles, was angekündigt war, ist es ein Abriss. */
+	if (r == 0 && !esp_http_client_is_complete_data_received(o->h)) return -1;
+	return r;
+}
+
+static void o_schliessen(void *c)
+{
+	ota_ctx_t *o = c;
+	if (!o->h) return;
+	esp_http_client_close(o->h);
+	esp_http_client_cleanup(o->h);
+	o->h = NULL;
+}
+
+static bool o_schreiben(void *c, const uint8_t *d, size_t n)
+{
+	return esp_ota_write(((ota_ctx_t *)c)->ota, d, n) == ESP_OK;
+}
+
+static void o_summe(void *c, const uint8_t *d, size_t n)
+{
+	psa_hash_update(&((ota_ctx_t *)c)->summe, d, n);
+}
+
+static void o_summe_ende(void *c, uint8_t aus[32])
+{
+	size_t laenge = 0;
+	if (psa_hash_finish(&((ota_ctx_t *)c)->summe, aus, 32, &laenge) != PSA_SUCCESS || laenge != 32) memset(aus, 0, 32);
+}
+
+static bool o_abbrechen(void *c)
+{
+	(void)c;
+	return ota_abbrechen;
+}
+
+static void o_fortschritt(void *c, int p)
+{
+	(void)c;
+	fortschritt(p);
+}
+
+static void o_warten(void *c, uint32_t ms)
+{
+	(void)c;
+	vTaskDelay(pdMS_TO_TICKS(ms));
 }
 
 static void aktualisieren(const char *fassung)
 {
-	char b[ABLAUF_EINGABE_MAX], auth[80], url[ABLAUF_EINGABE_MAX + STAND_BILD_MAX + 32], antwort[256];
-	zugang_holen(b, sizeof(b), auth, sizeof(auth));
+	static ota_ctx_t o;
+	char b[ABLAUF_EINGABE_MAX], antwort[256];
+	memset(&o, 0, sizeof(o));
+	zugang_holen(b, sizeof(b), o.auth, sizeof(o.auth));
 	ota_abbrechen = false;
 
 	/* Was Styr bereithält, mit Größe und Prüfsumme. */
-	snprintf(url, sizeof(url), "%s/waage/v1/firmware", b);
+	snprintf(o.url, sizeof(o.url), "%s/waage/v1/firmware", b);
 	firmware_info_t info;
-	esp_http_client_handle_t h = http_neu(url, HTTP_WARTE_MS);
+	esp_http_client_handle_t h = http_neu(o.url, HTTP_WARTE_MS);
+	int status = 0;
 	bool info_ok = false;
 	if (h) {
-		esp_http_client_set_header(h, "Authorization", auth);
-		if (esp_http_client_open(h, 0) == ESP_OK && esp_http_client_fetch_headers(h) >= 0 &&
-		    esp_http_client_get_status_code(h) == 200) {
+		esp_http_client_set_header(h, "Authorization", o.auth);
+		if (esp_http_client_open(h, 0) == ESP_OK && esp_http_client_fetch_headers(h) >= 0) {
+			status = esp_http_client_get_status_code(h);
 			int n = 0, r;
 			while (n < (int)sizeof(antwort) - 1 && (r = esp_http_client_read(h, antwort + n, (int)sizeof(antwort) - 1 - n)) > 0) n += r;
 			antwort[n] = '\0';
-			info_ok = antwort_firmware(antwort, (size_t)n, &info) && strcmp(info.fassung, fassung) == 0;
+			info_ok = status == 200 && antwort_firmware(antwort, (size_t)n, &info) && strcmp(info.fassung, fassung) == 0;
+		} else {
+			zertifikat_pruefen_nach(h);
 		}
-		zertifikat_pruefen_nach(h);
 		esp_http_client_close(h);
 		esp_http_client_cleanup(h);
 	}
-	if (!info_ok) {
+	if (status == 0) {
+		spaeter(fassung, "keine Auskunft");
+		return;
+	}
+	if (!info_ok || !ota_neuer(info.fassung, esp_app_get_description()->version)) {
 		gescheitert(fassung, "keine passende Auskunft");
 		return;
 	}
 
 	const esp_partition_t *ziel = esp_ota_get_next_update_partition(NULL);
-	esp_ota_handle_t ota = 0;
-	if (!ziel || info.groesse > ziel->size || esp_ota_begin(ziel, OTA_WITH_SEQUENTIAL_WRITES, &ota) != ESP_OK) {
+	if (!ziel || esp_ota_begin(ziel, OTA_WITH_SEQUENTIAL_WRITES, &o.ota) != ESP_OK) {
 		gescheitert(fassung, "keine freie Partition");
 		return;
 	}
 	psa_crypto_init();
-	psa_hash_operation_t summe = PSA_HASH_OPERATION_INIT;
-	psa_hash_setup(&summe, PSA_ALG_SHA_256);
+	o.summe = psa_hash_operation_init();
+	psa_hash_setup(&o.summe, PSA_ALG_SHA_256);
 
-	snprintf(url, sizeof(url), "%s/waage/v1/firmware/%s.bin", b, fassung);
-	h = http_neu(url, 10000);
-	bool ok = false;
-	uint32_t geladen = 0;
-	char *puffer = malloc(4096);
-	if (h && puffer) {
-		esp_http_client_set_header(h, "Authorization", auth);
-		if (esp_http_client_open(h, 0) == ESP_OK && esp_http_client_fetch_headers(h) >= 0 &&
-		    esp_http_client_get_status_code(h) == 200) {
-			int r, zuletzt = -1;
-			while (!ota_abbrechen && (r = esp_http_client_read(h, puffer, 4096)) > 0) {
-				if (esp_ota_write(ota, puffer, (size_t)r) != ESP_OK) break;
-				psa_hash_update(&summe, (const uint8_t *)puffer, (size_t)r);
-				geladen += (uint32_t)r;
-				int p = (int)((uint64_t)geladen * 100 / info.groesse);
-				if (p != zuletzt) fortschritt(zuletzt = p);
-			}
-			ok = !ota_abbrechen && geladen == info.groesse;
-		}
-	}
-	if (h) {
-		zertifikat_pruefen_nach(h);
-		esp_http_client_close(h);
-		esp_http_client_cleanup(h);
-	}
+	snprintf(o.url, sizeof(o.url), "%s/waage/v1/firmware/%s.bin", b, fassung);
+	const ota_io_t io = {
+		&o, o_oeffnen, o_lesen, o_schliessen, o_schreiben, o_summe, o_summe_ende, o_abbrechen, o_fortschritt, o_warten,
+	};
+	uint8_t *puffer = malloc(4096);
+	ota_ergebnis_t e = puffer ? ota_holen(&io, &info, ziel->size, puffer, 4096) : OTA_SCHREIBFEHLER;
 	free(puffer);
-
-	uint8_t ergebnis[32];
-	size_t laenge = 0;
-	psa_hash_finish(&summe, ergebnis, sizeof(ergebnis), &laenge);
-	if (ota_abbrechen) {
-		/* Abgebrochen, weil jemand wiegt: kein Fehler, beim nächsten Mal wieder. */
-		esp_ota_abort(ota);
+	o_schliessen(&o);
+	if (e != OTA_GUT) {
+		psa_hash_abort(&o.summe);
+		esp_ota_abort(o.ota);
+		if (e == OTA_ABGEBROCHEN) return; /* jemand wiegt: kein Fehler */
+		if (e == OTA_KEINE_VERBINDUNG) spaeter(fassung, ota_ergebnis_text(e));
+		else gescheitert(fassung, ota_ergebnis_text(e));
 		return;
 	}
-	if (!ok || laenge != 32 || !hex_gleich(ergebnis, info.sha256)) {
-		esp_ota_abort(ota);
-		gescheitert(fassung, ok ? "Prüfsumme falsch" : "Laden abgebrochen");
-		return;
-	}
-	if (esp_ota_end(ota) != ESP_OK || esp_ota_set_boot_partition(ziel) != ESP_OK) {
+	/* esp_ota_end prüft das Abbild selbst noch einmal (Kopf, Segmente,
+	 * angehängter SHA-256). Erst danach wird die Startpartition umgestellt. */
+	if (esp_ota_end(o.ota) != ESP_OK || esp_ota_set_boot_partition(ziel) != ESP_OK) {
 		gescheitert(fassung, "Abbild ungültig");
 		return;
 	}

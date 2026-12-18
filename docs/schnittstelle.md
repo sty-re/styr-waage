@@ -17,7 +17,8 @@ für die Firmware (`firmware/`) und für die Serverseite im Styr-Repo
   Ein Gewicht von vor fünf Minuten ist wertlos.
 - Zeiten gehen als Rest in Millisekunden über die Leitung, nie als
   Uhrzeit, wie im Mitkochen (`lib/server/kochen.ts`). Die Waage hat
-  keine gestellte Uhr.
+  keine gestellte Uhr; nur um nachts zu aktualisieren, liest sie den
+  `Date`-Kopf der Antworten (siehe Aktualisieren).
 - Styr rechnet keine Einheiten um. Ein Ziel bekommt die Waage nur für
   Zutaten in g oder kg (kg wird als g übertragen, das ist dieselbe
   Größe). Für "2 EL" oder "200 ml" gibt es kein Ziel.
@@ -280,21 +281,58 @@ GET /waage/v1/firmware/1.0.1.bin  → das Abbild, application/octet-stream, mit 
 
 Die Firmware lädt eine angemeldete Person unter Einstellungen › Waagen
 hoch. Sie liegt in der Datenbank, wie die Rezeptbilder, damit sie im
-täglichen Dump steckt. Styr hält genau eine Fassung bereit.
+täglichen Dump steckt. Styr hält genau eine Fassung bereit, höchstens
+4 MB.
 
-Die Waage holt eine neue Fassung nur, wenn alles davon stimmt:
+Das Abbild antwortet mit `ETag: "<sha256>"` und versteht
+`Range: bytes=<von>-` (206 mit `Content-Range`, 416 außerhalb). Das Tor
+darf diesen Weg nicht komprimieren, sonst passen Größe und Bereiche
+nicht mehr.
 
-- Die Fassung im Stand weicht von der eigenen ab.
-- Niemand kocht, kein Auftrag ist offen, die Platte ist leer (weniger
-  als 2 g) und seit 60 s hat niemand etwas berührt.
-- Sie hängt am USB-Netzteil oder der Akku hat mehr als 30 %.
+### Wann die Waage lädt
 
-Sie schreibt in die zweite OTA-Partition, prüft SHA-256 und startet neu.
-Wird während des Ladens etwas aufgelegt oder der Knopf gedrückt, bricht
-sie ab und wiegt. Startet die neue Fassung nicht bis zum ersten
-gemessenen Gewicht durch, startet der Bootloader die alte (Rollback von
-ESP-IDF). Dieselbe Fassung versucht die Waage danach erst nach 24 h
-wieder.
+Nur eine neuere Fassung als die eigene (drei Zahlen, `1.0.10` nach
+`1.0.9`). Eine gleiche oder ältere lädt sie nie. Danach entweder:
+
+- Jemand bestätigt es am Gerät: Einstellungen › Fassung zeigt
+  "1.0.1 laden", ein Tipp lädt, sobald es passt.
+- Oder es ist Nacht (2 bis 5 Uhr Ortszeit, Mitteleuropa mit Sommerzeit)
+  und seit 60 s hat niemand die Waage berührt. Die Uhrzeit nimmt die
+  Waage aus dem `Date`-Kopf der Antworten von Styr, für nichts anderes.
+  Schläft sie, weckt sie nachts nur das WLAN (die Anzeige bleibt aus),
+  höchstens alle drei Stunden, und schläft nach drei Minuten wieder,
+  wenn es nichts zu laden gab.
+
+Und immer: Kanal zu Styr steht, niemand kocht, kein Vorratsauftrag ist
+offen, die Platte ist leer (unter 2 g), kein Menü ist offen, und sie
+hängt am USB-Netzteil oder der Akku hat mindestens 30 %. Fehlt etwas
+davon nach einer Bestätigung, steht der Grund in der Zeile "Fassung".
+
+### Laden
+
+Sie schreibt der Reihe nach in die freie OTA-Partition und rechnet
+dabei SHA-256. Reißt die Verbindung ab, setzt sie bis zu dreimal ab dem
+letzten Byte mit `Range` fort; der ETag muss gleich bleiben, sonst
+bricht sie ab. Antwortet der Server ohne Range mit 200, überliest sie
+den schon geschriebenen Teil. Ein abgebrochenes Laden fängt beim
+nächsten Mal von vorn an.
+
+| Was passiert | Was die Waage tut |
+|---|---|
+| Etwas wird aufgelegt, jemand drückt, jemand fängt zu kochen an | bricht ab, wiegt. Der Wunsch vom Gerät gilt nicht mehr |
+| Viermal Abriss, oder keine Auskunft | in 10 min wieder, keine Sperre |
+| Größe größer als die Partition (5 MB), mehr oder weniger Bytes als angekündigt, SHA-256 falsch, ETag oder Bereich passen nicht, `esp_ota_end` lehnt das Abbild ab | diese Fassung 24 h gesperrt |
+
+### Nach dem Neustart
+
+Die neue Fassung läuft auf Probe. Sie gilt erst, wenn die Anzeige das
+erste Bild gezeichnet, der Wandler Werte geliefert und der Kanal zu
+Styr gestanden hat. Bis dahin schläft die Waage nicht, und der
+Task-Watchdog startet sie neu, wenn eine Aufgabe 10 s hängt. Kommt
+nicht alles innerhalb von 5 min zusammen, startet sie selbst neu. Jeder
+Neustart vor dem Bestätigen, auch ein Stromausfall, lässt den
+Bootloader die alte Fassung nehmen (Rollback von ESP-IDF), und die alte
+sperrt die neue für 24 h.
 
 ## Was die Serverseite braucht
 

@@ -23,6 +23,7 @@ typedef struct {
 	seite_t seite;
 	bool gebaut;
 	bool mit_bild;
+	bool mit_angebot;    /* Einstellungen: Zeile "Fassung" lädt */
 	int anzahl_netze;
 	int wlan_erste;      /* oberste gezeigte Zeile der WLAN-Liste */
 	char zahl_text[24];
@@ -432,6 +433,20 @@ static void einstellungen_bauen(lv_obj_t *s, const sicht_t *si)
 	zeile_neu(s, 2, "WLAN und Styr", false, true);
 	zeile_neu(s, 3, "Abgleich", false, true);
 	zeile_neu(s, 4, "Fassung", false, false);
+	/* Liegt bei Styr eine neuere bereit, lädt ein Tipp sie. */
+	v.mit_angebot = si->ota_angebot != NULL;
+	if (v.mit_angebot) antippbar(v.zeilen[4], EINGABE_ZEILE, 4);
+}
+
+static const char *ota_grund_text(ota_grund_t g)
+{
+	switch (g) {
+	case OTA_GRUND_STYR: return "Styr fehlt";
+	case OTA_GRUND_AKKU: return "Akku unter 30 %";
+	case OTA_GRUND_KOCHT: return "Nach dem Kochen";
+	case OTA_GRUND_PLATTE: return "Platte leeren";
+	default: return "";
+	}
 }
 
 static void einstellungen_zeigen(const sicht_t *s)
@@ -442,10 +457,18 @@ static void einstellungen_zeigen(const sicht_t *s)
 	snprintf(t, sizeof(t), "%u min", (unsigned)s->einst->schlaf_min);
 	wert_rechts(1, t, 64);
 	wert_rechts(2, s->gekoppelt && s->waage_name ? s->waage_name : "", 44);
-	wert_rechts(4, s->fassung, 0);
+	char fassung[48];
+	if (s->ota_angebot && s->ota_gewuenscht && s->ota_grund != OTA_GRUND_KEINER)
+		snprintf(fassung, sizeof(fassung), "%s", ota_grund_text(s->ota_grund));
+	else if (s->ota_angebot) snprintf(fassung, sizeof(fassung), "%s laden", s->ota_angebot);
+	else snprintf(fassung, sizeof(fassung), "%s", s->fassung);
+	wert_rechts(4, fassung, 0);
 	for (int i = 0; i < 5; i++) {
 		farbe_setzen(v.namen[i], i == s->auswahl ? FARBE_AKZENT : FARBE_TEXT);
-		farbe_setzen(v.werte[i], i == s->auswahl && s->wert_aendern ? FARBE_AKZENT : i == 4 ? FARBE_DRITT : FARBE_ZWEIT);
+		farbe_setzen(v.werte[i], i == s->auswahl && s->wert_aendern ? FARBE_AKZENT
+		                         : i == 4 && s->ota_angebot     ? FARBE_AKZENT
+		                         : i == 4                       ? FARBE_DRITT
+		                                                        : FARBE_ZWEIT);
 	}
 }
 
@@ -734,6 +757,7 @@ static bool neu_bauen(const sicht_t *s)
 	if (!v.gebaut || s->seite != v.seite) return true;
 	if (s->seite == SEITE_KOCHEN_TEXT && v.mit_bild != (s->bild && bild_dsc)) return true;
 	if (s->seite == SEITE_WLAN && s->anzahl_netze != v.anzahl_netze) return true;
+	if (s->seite == SEITE_EINSTELLUNGEN && (s->ota_angebot != NULL) != v.mit_angebot) return true;
 	return false;
 }
 

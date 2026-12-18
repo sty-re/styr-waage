@@ -454,7 +454,8 @@ static void nach_zwoelf_stunden_aus(void)
 
 /* --- Aktualisieren --------------------------------------------------------- */
 
-static void bereit_zum_aktualisieren(void)
+/* Verbunden, Styr hält 1.0.1 bereit, seit 61 s hat niemand gedrückt. */
+static void neue_fassung_bereit(void)
 {
 	starten(true);
 	verbinden();
@@ -464,51 +465,102 @@ static void bereit_zum_aktualisieren(void)
 	warten(61.0);
 }
 
-static void aktualisieren_wenn_alles_stimmt(void)
+/* Einstellungen › Fassung antippen. */
+static void am_geraet_bestaetigen(void)
 {
-	bereit_zum_aktualisieren();
+	ablauf_eingabe(&g.a, EINGABE_EINSTELLUNGEN, 0, NULL);
+	ablauf_eingabe(&g.a, EINGABE_ZEILE, 4, NULL);
+	warten(0.1);
+}
+
+/* 02:30 Uhr in Mitteleuropa, im Winter. */
+static void nachts(void)
+{
+	int64_t s;
+	http_datum_lesen("Fri, 18 Dec 2026 01:30:00 GMT", &s);
+	ablauf_uhr(&g.a, s);
+}
+
+static void tagsueber(void)
+{
+	int64_t s;
+	http_datum_lesen("Fri, 18 Dec 2026 11:30:00 GMT", &s);
+	ablauf_uhr(&g.a, s);
+}
+
+static void aktualisieren_nur_auf_wunsch(void)
+{
+	neue_fassung_bereit();
+	tagsueber();
+	warten(5.0);
+	/* Tagsüber lädt die Waage nicht von selbst, sie bietet an. */
+	PRUEFE(!befehl_kam(BEFEHL_AKTUALISIEREN));
+	sicht_t s;
+	ablauf_sicht(&g.a, &s);
+	PRUEFE(s.ota_angebot != NULL && strcmp(s.ota_angebot, "1.0.1") == 0);
+	am_geraet_bestaetigen();
 	PRUEFE(befehl_kam(BEFEHL_AKTUALISIEREN));
 	PRUEFE_GLEICH(g.a.seite, SEITE_AKTUALISIEREN);
 }
 
+static void aktualisieren_nachts_im_leerlauf(void)
+{
+	neue_fassung_bereit();
+	nachts();
+	warten(0.1);
+	PRUEFE(befehl_kam(BEFEHL_AKTUALISIEREN));
+	/* Nachts, aber jemand hat eben gedrückt. */
+	neue_fassung_bereit();
+	nachts();
+	ablauf_eingabe(&g.a, EINGABE_BERUEHRT, 0, NULL);
+	warten(30.0);
+	PRUEFE(!g.a.ota_laeuft);
+	warten(31.0);
+	PRUEFE(g.a.ota_laeuft);
+}
+
 static void aktualisieren_nicht_wenn(void)
 {
-	/* Je eine Bedingung verletzt, alles andere stimmt. */
-	bereit_zum_aktualisieren();
-	g.a.ota_laeuft = false;
+	/* Gewünscht, je eine Bedingung verletzt. */
+	neue_fassung_bereit();
+	g.a.ota_gewuenscht = true;
 	PRUEFE(ablauf_aktualisieren_erlaubt(&g.a));
 
 	stand_leer("1.0.0");
+	warten(0.1);
 	PRUEFE(!ablauf_aktualisieren_erlaubt(&g.a)); /* gleiche Fassung */
+	PRUEFE(!g.a.ota_gewuenscht);
+	stand_leer("0.9.9");
+	g.a.ota_gewuenscht = true;
+	PRUEFE(!ablauf_aktualisieren_erlaubt(&g.a)); /* ältere Fassung */
 	stand_leer("1.0.1");
+	g.a.ota_gewuenscht = true;
 	PRUEFE(ablauf_aktualisieren_erlaubt(&g.a));
 
 	stand_kochen(1, 0, "Pizzateig");
 	PRUEFE(!ablauf_aktualisieren_erlaubt(&g.a)); /* jemand kocht */
 	stand_leer("1.0.1");
+	g.a.ota_gewuenscht = true;
 
 	g.last = 2.5;
 	warten(1.0);
 	g.a.ota_laeuft = false;
 	PRUEFE(!ablauf_aktualisieren_erlaubt(&g.a)); /* Platte nicht leer */
+	PRUEFE_GLEICH(g.a.ota_grund, OTA_GRUND_PLATTE);
 	g.last = 0;
 	warten(1.0);
 	g.a.ota_laeuft = false;
 
-	ablauf_eingabe(&g.a, EINGABE_BERUEHRT, 0, NULL);
-	warten(59.0);
-	g.a.ota_laeuft = false;
-	PRUEFE(!ablauf_aktualisieren_erlaubt(&g.a)); /* vor 59 s berührt */
-	warten(1.5);
-	g.a.ota_laeuft = false;
+	ablauf_zustand(&g.a, OTA_AKKU_MIN - 1, false, -60);
+	PRUEFE(!ablauf_aktualisieren_erlaubt(&g.a)); /* Akku zu schwach */
+	ablauf_zustand(&g.a, OTA_AKKU_MIN - 1, true, -60);
+	PRUEFE(ablauf_aktualisieren_erlaubt(&g.a)); /* am Netzteil */
+	ablauf_zustand(&g.a, OTA_AKKU_MIN, false, -60);
 	PRUEFE(ablauf_aktualisieren_erlaubt(&g.a));
 
-	ablauf_zustand(&g.a, 30, false, -60);
-	PRUEFE(!ablauf_aktualisieren_erlaubt(&g.a)); /* Akku nur 30 % */
-	ablauf_zustand(&g.a, 30, true, -60);
-	PRUEFE(ablauf_aktualisieren_erlaubt(&g.a));  /* am Netzteil */
-	ablauf_zustand(&g.a, 31, false, -60);
-	PRUEFE(ablauf_aktualisieren_erlaubt(&g.a));
+	ablauf_eingabe(&g.a, EINGABE_EINSTELLUNGEN, 0, NULL);
+	PRUEFE(!ablauf_aktualisieren_erlaubt(&g.a)); /* ein Menü ist offen */
+	ablauf_eingabe(&g.a, EINGABE_SCHLIESSEN, 0, NULL);
 
 	ablauf_kanal(&g.a, false);
 	PRUEFE(!ablauf_aktualisieren_erlaubt(&g.a)); /* kein Styr */
@@ -516,42 +568,152 @@ static void aktualisieren_nicht_wenn(void)
 
 static void aktualisieren_bricht_ab(void)
 {
-	bereit_zum_aktualisieren();
+	neue_fassung_bereit();
+	am_geraet_bestaetigen();
 	PRUEFE(g.a.ota_laeuft);
 	g.last = 150;
 	warten(0.5);
 	PRUEFE(befehl_kam(BEFEHL_AKTUALISIEREN_ABBRECHEN));
 	PRUEFE(!g.a.ota_laeuft);
 
-	bereit_zum_aktualisieren();
+	neue_fassung_bereit();
+	am_geraet_bestaetigen();
 	PRUEFE(g.a.ota_laeuft);
 	befehle_vergessen();
 	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
 	PRUEFE(befehl_kam(BEFEHL_AKTUALISIEREN_ABBRECHEN));
 	PRUEFE(!g.w.tara_aktiv);
+	/* Wer abbricht, will nicht gleich wieder. */
+	warten(70.0);
+	PRUEFE(!g.a.ota_laeuft);
+
+	/* Jemand fängt am Telefon zu kochen an. */
+	neue_fassung_bereit();
+	am_geraet_bestaetigen();
+	befehle_vergessen();
+	stand_kochen(1, 0, "Pizzateig");
+	warten(0.1);
+	PRUEFE(befehl_kam(BEFEHL_AKTUALISIEREN_ABBRECHEN));
+}
+
+static void abriss_spaeter_wieder(void)
+{
+	neue_fassung_bereit();
+	am_geraet_bestaetigen();
+	ablauf_ota_spaeter(&g.a);
+	befehle_vergessen();
+	/* Jemand benutzt die Waage weiter, sie schläft nicht ein. */
+	for (int i = 0; i < 9; i++) {
+		warten(60.0);
+		ablauf_eingabe(&g.a, EINGABE_BERUEHRT, 0, NULL);
+	}
+	PRUEFE(!befehl_kam(BEFEHL_AKTUALISIEREN));
+	warten(61.0);
+	PRUEFE(befehl_kam(BEFEHL_AKTUALISIEREN));
 }
 
 static void gescheiterte_fassung_erst_nach_24h(void)
 {
-	bereit_zum_aktualisieren();
+	neue_fassung_bereit();
+	nachts();
 	ablauf_ota_gescheitert(&g.a, "1.0.1");
 	PRUEFE(!ablauf_aktualisieren_erlaubt(&g.a));
 	/* Die Waage war wach und unberührt, nur die Zeit ist vergangen. */
 	g.jetzt += 23u * 3600u * 1000u;
+	nachts();
 	g.a.beruehrt_ms = g.jetzt - 61000u;
 	g.a.aktiv_ms = g.jetzt;
 	warten(1.0);
 	PRUEFE(!g.a.ota_laeuft);
 	g.jetzt += 3600u * 1000u;
+	nachts();
 	g.a.beruehrt_ms = g.jetzt - 61000u;
 	g.a.aktiv_ms = g.jetzt;
 	warten(0.1);
 	PRUEFE(g.a.ota_laeuft);
-	/* Eine andere Fassung gleich. */
-	bereit_zum_aktualisieren();
+	/* Eine neuere Fassung gleich. */
+	neue_fassung_bereit();
 	ablauf_ota_gescheitert(&g.a, "1.0.1");
 	stand_leer("1.0.2");
+	g.a.ota_gewuenscht = true;
 	PRUEFE(ablauf_aktualisieren_erlaubt(&g.a));
+}
+
+static void nachts_aus_dem_schlaf(void)
+{
+	neue_fassung_bereit();
+	tagsueber();
+	ablauf_kanal(&g.a, false);
+	warten(3 * 60.0);
+	PRUEFE(g.a.schlaeft);
+	befehle_vergessen();
+	/* Am Tag weckt die neue Fassung niemanden. */
+	for (int i = 0; i < 10; i++) {
+		g.jetzt += 1000;
+		ablauf_schlafmessung(&g.a, 0.0f, g.jetzt);
+	}
+	PRUEFE(!befehl_kam(BEFEHL_NACHTS_WECKEN));
+	nachts();
+	g.jetzt += 1000;
+	ablauf_schlafmessung(&g.a, 0.0f, g.jetzt);
+	PRUEFE(befehl_kam(BEFEHL_NACHTS_WECKEN));
+	PRUEFE(!befehl_kam(BEFEHL_WECKEN)); /* Anzeige bleibt aus */
+	PRUEFE(!g.a.schlaeft);
+	/* Styr kommt, die Fassung wird geladen. */
+	verbinden();
+	stand_leer("1.0.1");
+	warten(0.1);
+	PRUEFE(g.a.ota_laeuft);
+	/* Ein Druck weckt die Anzeige und bricht ab. */
+	befehle_vergessen();
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE(befehl_kam(BEFEHL_WECKEN));
+	PRUEFE(befehl_kam(BEFEHL_AKTUALISIEREN_ABBRECHEN));
+
+	/* Ohne Styr schläft sie nach drei Minuten wieder ein und versucht es
+	 * frühestens drei Stunden später noch einmal. */
+	neue_fassung_bereit();
+	ablauf_kanal(&g.a, false);
+	nachts();
+	warten(3 * 60.0);
+	g.jetzt += 1000;
+	ablauf_schlafmessung(&g.a, 0.0f, g.jetzt);
+	PRUEFE(g.a.nachts_wach);
+	warten(3 * 60.0 + 1);
+	PRUEFE(g.a.schlaeft);
+	befehle_vergessen();
+	for (int i = 0; i < 60; i++) {
+		g.jetzt += 1000;
+		ablauf_schlafmessung(&g.a, 0.0f, g.jetzt);
+	}
+	PRUEFE(!befehl_kam(BEFEHL_NACHTS_WECKEN));
+}
+
+static void neue_fassung_erst_bestaetigen_wenn_alles_laeuft(void)
+{
+	starten(true);
+	ablauf_neue_fassung(&g.a);
+	warten(1.0);
+	PRUEFE(!befehl_kam(BEFEHL_FASSUNG_BESTAETIGEN));
+	ablauf_anzeige_laeuft(&g.a);
+	warten(1.0);
+	PRUEFE(!befehl_kam(BEFEHL_FASSUNG_BESTAETIGEN)); /* Wandler ja, Styr fehlt */
+	verbinden();
+	warten(0.1);
+	PRUEFE(befehl_kam(BEFEHL_FASSUNG_BESTAETIGEN));
+	PRUEFE(!befehl_kam(BEFEHL_NEUSTART));
+
+	/* Styr kommt nicht: nach fünf Minuten Neustart, der Bootloader nimmt
+	 * die alte. Bis dahin schläft die Waage nicht ein. */
+	starten(true);
+	ablauf_neue_fassung(&g.a);
+	ablauf_anzeige_laeuft(&g.a);
+	warten(4 * 60.0);
+	PRUEFE(!g.a.schlaeft);
+	PRUEFE(!befehl_kam(BEFEHL_NEUSTART));
+	warten(61.0);
+	PRUEFE(befehl_kam(BEFEHL_NEUSTART));
+	PRUEFE(!befehl_kam(BEFEHL_FASSUNG_BESTAETIGEN));
 }
 
 /* --- Einrichten und Abgleich ------------------------------------------------- */
@@ -823,10 +985,14 @@ int main(void)
 	LAUF(wacht_ab_20g_auf);
 	LAUF(knopf_weckt_ohne_tara);
 	LAUF(nach_zwoelf_stunden_aus);
-	LAUF(aktualisieren_wenn_alles_stimmt);
+	LAUF(aktualisieren_nur_auf_wunsch);
+	LAUF(aktualisieren_nachts_im_leerlauf);
 	LAUF(aktualisieren_nicht_wenn);
 	LAUF(aktualisieren_bricht_ab);
+	LAUF(abriss_spaeter_wieder);
 	LAUF(gescheiterte_fassung_erst_nach_24h);
+	LAUF(nachts_aus_dem_schlaf);
+	LAUF(neue_fassung_erst_bestaetigen_wenn_alles_laeuft);
 	LAUF(einrichten_am_geraet);
 	LAUF(abdruck_in_gruppen);
 	LAUF(eigene_ca_bestaetigt);
