@@ -2,7 +2,7 @@
 Erzeugt alle fotorealistischen Bilder der Styr-Waage in einem Zug neu:
 1. Laedt fehlende CC0-Assets (Poly Haven) nach renderings\assets\.
 2. Exportiert die aktuelle Geometrie aus gehaeuse\ nach renderings\build\.
-3. Rendert alle 23 Studio-, Nah-, Explosions- und Kuechenbilder nach renderings\bilder\.
+3. Rendert alle 24 Studio-, Nah-, Explosions- und Kuechenbilder nach renderings\bilder\.
 
 Aufruf:
     .\renderings\alle.ps1
@@ -35,35 +35,36 @@ if (-not $OhneExport) {
     if ($LASTEXITCODE -ne 0) { throw "export.py fehlgeschlagen (Exit $LASTEXITCODE)" }
 }
 
-# 3. Alle 23 Bilder rendern
+# 3. Alle 24 Bilder rendern
 $Auftraege = @(
-    # Produktbilder auf neutralem Studiohintergrund (Graphit und Weiss, je 2400x1600)
-    @{ Szene = "studio-dreiviertel";  Schema = "graphit"; Bild = "wiegen.png";           Bild2 = "vorrat.png";      Res = "2400x1600"; Datei = "studio-dreiviertel-graphit.png" },
-    @{ Szene = "studio-dreiviertel";  Schema = "weiss";   Bild = "wiegen.png";           Bild2 = "vorrat.png";      Res = "2400x1600"; Datei = "studio-dreiviertel-weiss.png" },
-    @{ Szene = "studio-vorn";         Schema = "graphit"; Bild = "kochen-ziel.png";      Bild2 = "vorrat.png";      Res = "2400x1600"; Datei = "studio-vorn-graphit.png" },
-    @{ Szene = "studio-vorn";         Schema = "weiss";   Bild = "kochen-ziel.png";      Bild2 = "vorrat.png";      Res = "2400x1600"; Datei = "studio-vorn-weiss.png" },
-    @{ Szene = "studio-seite";        Schema = "graphit"; Bild = "wiegen.png";           Bild2 = "vorrat.png";      Res = "2400x1600"; Datei = "studio-seite-graphit.png" },
-    @{ Szene = "studio-seite";        Schema = "weiss";   Bild = "wiegen.png";           Bild2 = "vorrat.png";      Res = "2400x1600"; Datei = "studio-seite-weiss.png" },
-    @{ Szene = "studio-oben";         Schema = "graphit"; Bild = "wiegen.png";           Bild2 = "vorrat.png";      Res = "2400x1600"; Datei = "studio-oben-graphit.png" },
-    @{ Szene = "studio-oben";         Schema = "weiss";   Bild = "wiegen.png";           Bild2 = "vorrat.png";      Res = "2400x1600"; Datei = "studio-oben-weiss.png" },
-    @{ Szene = "studio-hinten-unten"; Schema = "graphit"; Bild = "wiegen.png";           Bild2 = "vorrat.png";      Res = "2400x1600"; Datei = "studio-hinten-unten-graphit.png" },
-    @{ Szene = "studio-hinten-unten"; Schema = "weiss";   Bild = "wiegen.png";           Bild2 = "vorrat.png";      Res = "2400x1600"; Datei = "studio-hinten-unten-weiss.png" },
-    @{ Szene = "studio-unten";        Schema = "graphit"; Bild = "wiegen.png";           Bild2 = "vorrat.png";      Res = "2400x1600"; Datei = "studio-unten-graphit.png" },
+    # Produktbilder auf neutralem Studiohintergrund (Graphit und Weiss, je 2400x1600, durchgehend scharf)
+    @{ Szene = "studio-dreiviertel";  Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "studio-dreiviertel-graphit.png" },
+    @{ Szene = "studio-dreiviertel";  Schema = "weiss";   Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "studio-dreiviertel-weiss.png" },
+    @{ Szene = "studio-vorn";         Schema = "graphit"; Bild = "kochen-ziel.png";           Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "studio-vorn-graphit.png" },
+    @{ Szene = "studio-vorn";         Schema = "weiss";   Bild = "kochen-ziel.png";           Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "studio-vorn-weiss.png" },
+    @{ Szene = "studio-seite";        Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "studio-seite-graphit.png" },
+    @{ Szene = "studio-seite";        Schema = "weiss";   Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "studio-seite-weiss.png" },
+    @{ Szene = "studio-oben";         Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "studio-oben-graphit.png" },
+    @{ Szene = "studio-oben";         Schema = "weiss";   Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "studio-oben-weiss.png" },
+    @{ Szene = "studio-hinten-unten"; Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "studio-hinten-unten-graphit.png" },
+    @{ Szene = "studio-hinten-unten"; Schema = "weiss";   Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "studio-hinten-unten-weiss.png" },
+    @{ Szene = "studio-unten";        Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "studio-unten-graphit.png" },
     # Nahaufnahmen (2400x1600)
-    @{ Szene = "nah-display-knopf";   Schema = "graphit"; Bild = "wiegen.png";           Bild2 = "vorrat.png";      Res = "2400x1600"; Datei = "nah-display-knopf.png" },
-    @{ Szene = "nah-fuge-platte";     Schema = "graphit"; Bild = "wiegen.png";           Bild2 = "vorrat.png";      Res = "2400x1600"; Datei = "nah-fuge-platte.png" },
-    @{ Szene = "nah-fuge-front";      Schema = "graphit"; Bild = "wiegen.png";           Bild2 = "vorrat.png";      Res = "2400x1600"; Datei = "nah-fuge-front.png" },
-    @{ Szene = "nah-drehknopf";       Schema = "graphit"; Bild = "wiegen.png";           Bild2 = "vorrat.png";      Res = "2400x1600"; Datei = "nah-drehknopf.png" },
-    @{ Szene = "nah-usb-offen";       Schema = "graphit"; Bild = "wiegen.png";           Bild2 = "vorrat.png";      Res = "2400x1600"; Datei = "nah-usb-offen.png" },
-    @{ Szene = "nah-usb-kabel";       Schema = "graphit"; Bild = "wiegen.png";           Bild2 = "vorrat.png";      Res = "2400x1600"; Datei = "nah-usb-kabel.png" },
-    # Explosionsbild (2600x1800, zwei klare Achsen, einfarbiger Hintergrund)
-    @{ Szene = "explosion";           Schema = "graphit"; Bild = "wiegen.png";           Bild2 = "vorrat.png";      Res = "2600x1800"; Datei = "explosion.png" },
-    # Marketingbilder in ruhiger moderner Kueche
-    @{ Szene = "kueche-abwiegen";     Schema = "graphit"; Bild = "kochen-ziel.png";      Bild2 = "vorrat.png";      Res = "2400x1600"; Datei = "kueche-abwiegen.png" },
-    @{ Szene = "kueche-schraeg-oben"; Schema = "graphit"; Bild = "kochen-text-foto.png"; Bild2 = "vorrat.png";      Res = "2400x1600"; Datei = "kueche-schraeg-oben.png" },
-    @{ Szene = "kueche-beide-farben"; Schema = "graphit"; Bild = "wiegen.png";           Bild2 = "vorrat.png";      Res = "2400x1600"; Datei = "kueche-beide-farben.png" },
-    @{ Szene = "kueche-hochformat";   Schema = "graphit"; Bild = "kochen-ziel.png";      Bild2 = "vorrat.png";      Res = "1500x2666"; Datei = "kueche-hochformat.png" },
-    @{ Szene = "kueche-breit-16x9";   Schema = "graphit"; Bild = "wiegen.png";           Bild2 = "vorrat.png";      Res = "2560x1440"; Datei = "kueche-breit-16x9.png" }
+    @{ Szene = "nah-display-knopf";   Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "nah-display-knopf.png" },
+    @{ Szene = "nah-fuge-platte";     Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "nah-fuge-platte.png" },
+    @{ Szene = "nah-fuge-front";      Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "nah-fuge-front.png" },
+    @{ Szene = "nah-drehknopf";       Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "nah-drehknopf.png" },
+    @{ Szene = "nah-usb-offen";       Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "nah-usb-offen.png" },
+    @{ Szene = "nah-usb-kabel";       Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "nah-usb-kabel.png" },
+    # Explosionsbild (2400x2400 quadratisch, formatfuellend, heller Grund, Hilfslinien)
+    @{ Szene = "explosion";           Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x2400"; Datei = "explosion.png" },
+    # Marketingbilder in moderner Kueche
+    @{ Szene = "kueche-abwiegen";     Schema = "graphit"; Bild = "kochen-ziel.png";           Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "kueche-abwiegen.png" },
+    @{ Szene = "kueche-rezept";       Schema = "graphit"; Bild = "kochen-ziel-getroffen.png"; Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "kueche-rezept.png" },
+    @{ Szene = "kueche-schraeg-oben"; Schema = "graphit"; Bild = "kochen-text-foto.png";      Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "kueche-schraeg-oben.png" },
+    @{ Szene = "kueche-beide-farben"; Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "kueche-beide-farben.png" },
+    @{ Szene = "kueche-hochformat";   Schema = "graphit"; Bild = "kochen-ziel.png";           Bild2 = "vorrat.png"; Res = "1500x2666"; Datei = "kueche-hochformat.png" },
+    @{ Szene = "kueche-breit-16x9";   Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2560x1440"; Datei = "kueche-breit-16x9.png" }
 )
 
 # Alte, nicht mehr definierte Bilder aus renderings\bilder\ entfernen

@@ -9,6 +9,7 @@ import argparse
 import json
 import math
 import pathlib
+import random
 import sys
 import time
 
@@ -240,10 +241,11 @@ def mat_petg(
     bsdf.inputs["Base Color"].default_value = col
     bsdf.inputs["Metallic"].default_value = 0.0
     bsdf.inputs["IOR"].default_value = 1.49
-    # Gedaempfter Glanz fuer echtes mattes PETG, damit Jet Black (#161618) und Anthrazit (#3a3a3e) satt bleiben
-    bsdf.inputs["Specular IOR Level"].default_value = 0.20 if helligkeit < 0.15 else (0.26 if helligkeit < 0.5 else 0.38)
-    bsdf.inputs["Coat Weight"].default_value = 0.008
-    bsdf.inputs["Coat Roughness"].default_value = 0.42
+    # Seidig-mattes PETG: dunkle diffuse Werte (#161618 / #3a3a3e) bleiben satt,
+    # aber Fasen und Kanten fangen unter Streiflicht feine durchgehende Glanzlinien auf
+    bsdf.inputs["Specular IOR Level"].default_value = 0.30 if helligkeit < 0.15 else (0.36 if helligkeit < 0.5 else 0.42)
+    bsdf.inputs["Coat Weight"].default_value = 0.035 if helligkeit < 0.5 else 0.015
+    bsdf.inputs["Coat Roughness"].default_value = 0.24
 
     bevel = nt.nodes.new("ShaderNodeBevel")
     bevel.samples = 4
@@ -753,15 +755,15 @@ def material_fuer_teil(
     # Front/Knopf Jet Black (#161618), Graphit Anthracite (#3a3a3e), Weiss Signalweiss RAL 9003 (#ececef)
     if info["gruppe"] == "druck":
         if rolle in ("front", "knopf") and srgb[0] < 0.15:
-            # #161618 Zielwert nach AgX (leichte Kompensation fuer AgX-Schattenkurve -> landet exakt bei ~#161618)
-            return mat_petg(mat_name, [0.105, 0.105, 0.114], info["druck_achse"], schicht_staerke=0.34, rauheit=0.56, bevel_mm=0.16)
+            # #161618 Zielwert nach AgX, leicht niedrigere Rauheit fuer feine Kantenreflexe unter Streiflicht
+            return mat_petg(mat_name, [0.102, 0.102, 0.111], info["druck_achse"], schicht_staerke=0.34, rauheit=0.49, bevel_mm=0.20)
         if schema == "weiss" and rolle in ("koerper", "platte"):
             # RAL 9003 Signalweiss
-            return mat_petg(mat_name, [0.92, 0.925, 0.935], info["druck_achse"], schicht_staerke=0.30, rauheit=0.46, bevel_mm=0.18)
+            return mat_petg(mat_name, [0.92, 0.925, 0.935], info["druck_achse"], schicht_staerke=0.30, rauheit=0.44, bevel_mm=0.20)
         if schema == "graphit" and rolle in ("koerper", "platte"):
             # #3a3a3e = (0.227, 0.227, 0.243) sRGB
-            return mat_petg(mat_name, [0.227, 0.227, 0.243], info["druck_achse"], schicht_staerke=0.34, rauheit=0.54, bevel_mm=0.18)
-        return mat_petg(mat_name, srgb, info["druck_achse"], schicht_staerke=0.32, rauheit=0.55, bevel_mm=0.18)
+            return mat_petg(mat_name, [0.224, 0.224, 0.240], info["druck_achse"], schicht_staerke=0.34, rauheit=0.47, bevel_mm=0.22)
+        return mat_petg(mat_name, srgb, info["druck_achse"], schicht_staerke=0.32, rauheit=0.50, bevel_mm=0.20)
 
     if teil_name == "display":
         return mat_display_koerper(mat_name)
@@ -925,6 +927,7 @@ def flaechenlicht(
     groesse_y: float,
     farbe: tuple[float, float, float] = (1.0, 1.0, 1.0),
     spread_deg: float = 100.0,
+    verlauf_y: bool = False,
 ) -> bpy.types.Object:
     ldata = bpy.data.lights.new(name, type="AREA")
     ldata.shape = "RECTANGLE"
@@ -933,6 +936,27 @@ def flaechenlicht(
     ldata.energy = leistung_w
     ldata.color = farbe
     ldata.spread = math.radians(spread_deg)
+
+    if verlauf_y:
+        # Sanfter Diffusor-Verlauf auf der Flaechenleuchte (wie echte Verlauf-Softbox ueber Glas & Front)
+        ldata.use_nodes = True
+        nt = ldata.node_tree
+        nt.nodes.clear()
+        out = nt.nodes.new("ShaderNodeOutputLight")
+        em = nt.nodes.new("ShaderNodeEmission")
+        em.inputs["Color"].default_value = (farbe[0], farbe[1], farbe[2], 1.0)
+        geom = nt.nodes.new("ShaderNodeNewGeometry")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        ramp = nt.nodes.new("ShaderNodeValToRGB")
+        ramp.color_ramp.interpolation = "EASE"
+        ramp.color_ramp.elements[0].position = 0.08
+        ramp.color_ramp.elements[0].color = (0.0, 0.0, 0.0, 1.0)
+        ramp.color_ramp.elements[1].position = 0.88
+        ramp.color_ramp.elements[1].color = (1.0, 1.0, 1.0, 1.0)
+        nt.links.new(geom.outputs["Parametric"], sep.inputs["Vector"])
+        nt.links.new(sep.outputs["Y"], ramp.inputs["Fac"])
+        nt.links.new(ramp.outputs["Color"], em.inputs["Strength"])
+        nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
 
     lobj = bpy.data.objects.new(name, ldata)
     bpy.context.collection.objects.link(lobj)
@@ -1026,23 +1050,26 @@ def baue_studio(
     fuer_explosion: bool = False,
 ) -> None:
     if fuer_explosion:
-        # Ruhiger, absolut einfarbiger Hintergrund ohne Verlauf (helles Neutralgrau ~#e4e5e8 nach AgX)
-        srgb_bg = [0.93, 0.935, 0.942]
+        # Heller, absolut einfarbiger Hintergrund ohne Verlauf (~#eceef0) + klares Kantenlicht fuer dunkle Teile
+        srgb_bg = [0.955, 0.96, 0.968]
         welt_hdri(
             "studio_small_09_2k.hdr",
-            staerke=0.08,
+            staerke=0.09,
             rotation_z_deg=115.0,
             hintergrund_rgb=srgb_bg,
-            hintergrund_staerke=1.55,
+            hintergrund_staerke=2.15,
         )
-        flaechenlicht("ExpKey", (-1.20, -1.10, 0.90), (0.0, -0.05, 0.22), 14.5, 1.1, 0.8, (1.0, 0.995, 0.985), 88.0)
-        flaechenlicht("ExpFill", (1.25, -0.75, 0.65), (0.0, -0.05, 0.22), 6.0, 1.1, 0.8, (0.96, 0.98, 1.0), 110.0)
-        flaechenlicht("ExpRim", (0.25, 1.15, 0.88), (0.0, 0.0, 0.22), 7.0, 1.1, 0.35, (1.0, 1.0, 1.0), 75.0)
+        flaechenlicht("ExpKey", (-1.15, -1.05, 0.85), (0.0, -0.04, 0.22), 14.5, 1.15, 0.85, (1.0, 0.995, 0.985), 88.0)
+        flaechenlicht("ExpFill", (1.25, -0.70, 0.58), (0.0, -0.04, 0.22), 5.8, 1.10, 0.80, (0.96, 0.98, 1.0), 110.0)
+        # Langes, weiches Kanten-Streiflicht von hinten oben -> zeichnet alle Fasen und Kanten sauber nach
+        flaechenlicht("ExpStripOben", (0.05, 0.95, 1.05), (0.0, -0.02, 0.22), 16.0, 2.20, 0.24, (1.0, 1.0, 1.0), 62.0)
+        # Seitliches Kantenlicht rechts fuer Boden, Traeger, Gehaeuse und Knopf
+        flaechenlicht("ExpStripRechts", (1.35, 0.40, 0.55), (0.0, 0.0, 0.20), 9.5, 0.30, 1.50, (0.97, 0.985, 1.0), 65.0)
         return
 
-    # Studio-Hohlkehle: fuer Kamera-Strahlen helles, ruhiges Studiograu (mit Kontrast auch fuer Weiss);
-    # fuer Glanz- und Diffus-Reflexionen stark gedaempft -> kein Aufhellen von #161618 und #3a3a3e!
-    srgb_grund = [0.74, 0.75, 0.765] if schema == "weiss" else [0.89, 0.895, 0.905]
+    # Studio-Hohlkehle: fuer Graphit helles ruhiges Studiograu, fuer Weiss klares Mittelhellgrau zur Kontur-Trennung;
+    # indirekte Reflexionen gedaempft, damit Jet Black (#161618) und Anthrazit (#3a3a3e) satt bleiben.
+    srgb_grund = [0.68, 0.69, 0.705] if schema == "weiss" else [0.91, 0.915, 0.922]
 
     mat = bpy.data.materials.new("mat_studio_hohlkehle")
     nt = mat.node_tree
@@ -1054,12 +1081,11 @@ def baue_studio(
     bsdf_vis.inputs["Base Color"].default_value = rgb_linear(srgb_grund)
     bsdf_vis.inputs["Roughness"].default_value = 0.96
     bsdf_vis.inputs["Specular IOR Level"].default_value = 0.02
-    # Leichte Eigenhelligkeit nur fuer Kamera-Strahlen haelt die Hohlkehle ruhig-hell, ohne Licht auf das Geraet zu werfen
     bsdf_vis.inputs["Emission Color"].default_value = rgb_linear(srgb_grund)
-    bsdf_vis.inputs["Emission Strength"].default_value = 0.22 if schema == "weiss" else 0.58
+    bsdf_vis.inputs["Emission Strength"].default_value = 0.16 if schema == "weiss" else 0.64
 
     bsdf_refl = nt.nodes.new("ShaderNodeBsdfDiffuse")
-    bsdf_refl.inputs["Color"].default_value = rgb_linear([0.22, 0.225, 0.235])
+    bsdf_refl.inputs["Color"].default_value = rgb_linear([0.20, 0.205, 0.215])
 
     mix = nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(lp.outputs["Is Camera Ray"], mix.inputs["Fac"])
@@ -1069,56 +1095,69 @@ def baue_studio(
 
     _erstelle_hohlkehle("StudioHohlkehle", mat, boden_z=boden_z, rot_z_deg=hohlkehle_rot_z)
 
-    # Sehr dezentes Studio-HDRI -> saubere Tiefen, kein Grauschleier
     welt_hdri(
         "studio_small_09_2k.hdr",
-        staerke=0.048,
+        staerke=0.045,
         rotation_z_deg=118.0,
         hintergrund_rgb=srgb_grund,
-        hintergrund_staerke=1.25 if schema == "graphit" else 0.88,
+        hintergrund_staerke=1.35 if schema == "graphit" else 0.78,
     )
 
-    # Kalibrierte Studio-Softboxen: Graphit ~#3a3a3e, Front ~#161618, Signalweiss RAL 9003 ~#e0e2e5 ohne Ausbrennen
+    # 1. Weiches Hauptlicht von schraeg links-vorn (haelt die Flaechenwerte exakt bei ~#3a3a3e und ~#161618)
     flaechenlicht(
         "StudioKey",
-        ort_m=(-1.05, -0.78, 0.58),
+        ort_m=(-1.08, -0.82, 0.56),
         ziel_m=(0.0, 0.0, 0.03),
-        leistung_w=5.1 if schema == "graphit" else 7.2,
-        groesse_x=0.72,
-        groesse_y=0.52,
-        farbe=(1.0, 0.992, 0.985),
-        spread_deg=78.0,
-    )
-    flaechenlicht(
-        "StudioFill",
-        ort_m=(1.05, -0.52, 0.44),
-        ziel_m=(0.0, 0.0, 0.03),
-        leistung_w=2.0 if schema == "graphit" else 2.8,
+        leistung_w=2.8 if schema == "graphit" else 6.6,
         groesse_x=0.80,
         groesse_y=0.55,
-        farbe=(0.97, 0.985, 1.0),
-        spread_deg=105.0,
+        farbe=(1.0, 0.992, 0.985),
+        spread_deg=74.0,
     )
+    # 2. Langes, schmales Streiflicht von hinten oben -> durchgehende feine Glanzlinien auf Fasen, Platte, Knick & Knopf
     flaechenlicht(
-        "StudioRim",
-        ort_m=(0.15, 0.98, 0.56),
-        ziel_m=(0.0, 0.0, 0.03),
-        leistung_w=2.9 if schema == "graphit" else 3.4,
-        groesse_x=0.92,
-        groesse_y=0.20,
+        "StudioStripOben",
+        ort_m=(0.08, 0.66, 0.58),
+        ziel_m=(0.0, -0.02, 0.034),
+        leistung_w=4.4 if schema == "graphit" else 3.6,
+        groesse_x=1.95,
+        groesse_y=0.08,
         farbe=(1.0, 1.0, 1.0),
-        spread_deg=68.0,
+        spread_deg=38.0,
     )
-    # Zarte, sehr weiche Glas-Reflexionskarte (0.055 W -> feiner Schimmer auf dem Glas, Inhalt 100 % klar!)
+    # 3. Seitlich-hinteres Kantenlicht rechts -> trennt Gehaeuseflanke, Frontfuge, Plattenkante und Knopfraendelung
     flaechenlicht(
-        "GlasGlanz",
-        ort_m=(-0.58, 0.06, 1.18),
-        ziel_m=(-0.03, -0.09, 0.03),
-        leistung_w=0.055,
-        groesse_x=0.35,
-        groesse_y=0.85,
-        farbe=(0.96, 0.98, 1.0),
-        spread_deg=55.0,
+        "StudioStripRechts",
+        ort_m=(1.14, 0.16, 0.24),
+        ziel_m=(0.02, -0.02, 0.03),
+        leistung_w=2.5 if schema == "graphit" else 2.2,
+        groesse_x=0.14,
+        groesse_y=1.15,
+        farbe=(0.96, 0.985, 1.0),
+        spread_deg=44.0,
+    )
+    # 4. Weiches Aufhelllicht von rechts-vorn fuer feine Schattenzeichnung an Frontfuge und Spalt unter der Platte
+    flaechenlicht(
+        "StudioFill",
+        ort_m=(0.98, -0.78, 0.36),
+        ziel_m=(0.0, -0.02, 0.03),
+        leistung_w=0.95 if schema == "graphit" else 2.1,
+        groesse_x=0.82,
+        groesse_y=0.52,
+        farbe=(0.97, 0.985, 1.0),
+        spread_deg=90.0,
+    )
+    # 5. Grosse weiche Verlaufsflaeche von vorn-oben -> ruhiger, fliessender Glanzverlauf ueber Displayglas und Front
+    flaechenlicht(
+        "FrontSweep",
+        ort_m=(-0.28, -0.28, 1.08),
+        ziel_m=(-0.01, -0.08, 0.028),
+        leistung_w=0.45 if schema == "graphit" else 0.45,
+        groesse_x=1.10,
+        groesse_y=0.90,
+        farbe=(0.97, 0.985, 1.0),
+        spread_deg=56.0,
+        verlauf_y=True,
     )
 
 
@@ -1279,74 +1318,180 @@ def mat_pbr_polyhaven(
 
 
 def mat_steinplatte(name: str = "mat_steinplatte") -> bpy.types.Material:
-    """Ruhige, matte helle Naturstein-/Quarz-Arbeitsplatte (feines Mineralbild, lenkt nicht vom Geraet ab)."""
+    """Realistische matte Kalkstein-/Terrazzo-Arbeitsplatte mit sichtbarer mineralischer Textur und Poren."""
     mat, nt, bsdf, _ = _neues_material(name)
-    bsdf.inputs["Specular IOR Level"].default_value = 0.42
-    bsdf.inputs["Coat Weight"].default_value = 0.06
-    bsdf.inputs["Coat Roughness"].default_value = 0.32
+    bsdf.inputs["Specular IOR Level"].default_value = 0.38
+    bsdf.inputs["Coat Weight"].default_value = 0.04
+    bsdf.inputs["Coat Roughness"].default_value = 0.36
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
-    # Sehr ruhige, grosse Mineralwolken
+
+    # 1. Natuerliche Kalkstein-Wolken im realistischen Massstab (~20 cm)
     n_gross = nt.nodes.new("ShaderNodeTexNoise")
-    n_gross.inputs["Scale"].default_value = 5.5
-    n_gross.inputs["Detail"].default_value = 6.0
-    n_gross.inputs["Roughness"].default_value = 0.62
+    n_gross.inputs["Scale"].default_value = 6.5
+    n_gross.inputs["Detail"].default_value = 8.0
+    n_gross.inputs["Roughness"].default_value = 0.65
     nt.links.new(tc.outputs["Object"], n_gross.inputs["Vector"])
 
-    # Feines Quarz-Korn
-    n_fein = nt.nodes.new("ShaderNodeTexNoise")
-    n_fein.inputs["Scale"].default_value = 260.0
-    n_fein.inputs["Detail"].default_value = 4.0
-    nt.links.new(tc.outputs["Object"], n_fein.inputs["Vector"])
+    # 2. Mittlere mineralische Adern / Einschluesse (~3 cm)
+    n_mittel = nt.nodes.new("ShaderNodeTexNoise")
+    n_mittel.inputs["Scale"].default_value = 34.0
+    n_mittel.inputs["Detail"].default_value = 7.0
+    n_mittel.inputs["Roughness"].default_value = 0.68
+    nt.links.new(tc.outputs["Object"], n_mittel.inputs["Vector"])
+
+    # 3. Feine Quarz- und Kalkkoernung (Voronoi) -> sichtbar im Vordergrund neben der Waage!
+    vor_korn = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor_korn.inputs["Scale"].default_value = 210.0
+    vor_korn.inputs["Randomness"].default_value = 0.95
+    nt.links.new(tc.outputs["Object"], vor_korn.inputs["Vector"])
+
+    ramp_fleck = nt.nodes.new("ShaderNodeValToRGB")
+    ramp_fleck.color_ramp.elements[0].position = 0.0
+    ramp_fleck.color_ramp.elements[0].color = (1.0, 1.0, 1.0, 1.0)
+    ramp_fleck.color_ramp.elements[1].position = 0.28
+    ramp_fleck.color_ramp.elements[1].color = (0.0, 0.0, 0.0, 1.0)
+    nt.links.new(vor_korn.outputs["Distance"], ramp_fleck.inputs["Fac"])
 
     mix_col = nt.nodes.new("ShaderNodeMix")
     mix_col.data_type = "RGBA"
-    mix_col.inputs["A"].default_value = rgb_linear((0.56, 0.545, 0.52))
-    mix_col.inputs["B"].default_value = rgb_linear((0.66, 0.645, 0.618))
+    mix_col.inputs["A"].default_value = rgb_linear((0.54, 0.525, 0.495))
+    mix_col.inputs["B"].default_value = rgb_linear((0.68, 0.665, 0.632))
     nt.links.new(n_gross.outputs["Fac"], mix_col.inputs["Factor"])
 
-    mix_fein = nt.nodes.new("ShaderNodeMix")
-    mix_fein.data_type = "RGBA"
-    mix_fein.inputs["Factor"].default_value = 0.16
-    mix_fein.inputs["B"].default_value = rgb_linear((0.48, 0.468, 0.448))
-    nt.links.new(mix_col.outputs["Result"], mix_fein.inputs["A"])
-    nt.links.new(mix_fein.outputs["Result"], bsdf.inputs["Base Color"])
+    mix_mit = nt.nodes.new("ShaderNodeMix")
+    mix_mit.data_type = "RGBA"
+    mix_mit.inputs["B"].default_value = rgb_linear((0.46, 0.445, 0.420))
+    mul_m = nt.nodes.new("ShaderNodeMath")
+    mul_m.operation = "MULTIPLY"
+    mul_m.inputs[1].default_value = 0.24
+    nt.links.new(n_mittel.outputs["Fac"], mul_m.inputs[0])
+    nt.links.new(mul_m.outputs["Value"], mix_mit.inputs["Factor"])
+    nt.links.new(mix_col.outputs["Result"], mix_mit.inputs["A"])
+
+    mix_korn = nt.nodes.new("ShaderNodeMix")
+    mix_korn.data_type = "RGBA"
+    mix_korn.inputs["B"].default_value = rgb_linear((0.39, 0.378, 0.358))
+    mul_k = nt.nodes.new("ShaderNodeMath")
+    mul_k.operation = "MULTIPLY"
+    mul_k.inputs[1].default_value = 0.36
+    nt.links.new(ramp_fleck.outputs["Color"], mul_k.inputs[0])
+    nt.links.new(mul_k.outputs["Value"], mix_korn.inputs["Factor"])
+    nt.links.new(mix_mit.outputs["Result"], mix_korn.inputs["A"])
+    nt.links.new(mix_korn.outputs["Result"], bsdf.inputs["Base Color"])
 
     mr = nt.nodes.new("ShaderNodeMapRange")
     mr.inputs["From Min"].default_value = 0.25
     mr.inputs["From Max"].default_value = 0.75
     mr.inputs["To Min"].default_value = 0.38
-    mr.inputs["To Max"].default_value = 0.50
-    nt.links.new(n_gross.outputs["Fac"], mr.inputs["Value"])
+    mr.inputs["To Max"].default_value = 0.56
+    nt.links.new(n_mittel.outputs["Fac"], mr.inputs["Value"])
     nt.links.new(mr.outputs["Result"], bsdf.inputs["Roughness"])
 
+    add_b = nt.nodes.new("ShaderNodeMath")
+    add_b.operation = "MULTIPLY_ADD"
+    add_b.inputs[1].default_value = 0.45
+    nt.links.new(vor_korn.outputs["Distance"], add_b.inputs[0])
+    nt.links.new(n_mittel.outputs["Fac"], add_b.inputs[2])
+
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.08
-    bump.inputs["Distance"].default_value = 0.00025
-    nt.links.new(n_fein.outputs["Fac"], bump.inputs["Height"])
+    bump.inputs["Strength"].default_value = 0.16
+    bump.inputs["Distance"].default_value = 0.00045
+    nt.links.new(add_b.outputs["Value"], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
 
 
-def mat_keramik(name: str, srgb: tuple[float, float, float], rauheit: float = 0.30) -> bpy.types.Material:
+def mat_keramik(
+    name: str,
+    srgb: tuple[float, float, float],
+    rauheit: float = 0.34,
+    mit_mehlstaub_z: float | None = None,
+) -> bpy.types.Material:
     mat, nt, bsdf, _ = _neues_material(name)
-    bsdf.inputs["Base Color"].default_value = rgb_linear(srgb)
     bsdf.inputs["Roughness"].default_value = rauheit
-    bsdf.inputs["Specular IOR Level"].default_value = 0.48
-    bsdf.inputs["Coat Weight"].default_value = 0.18
-    bsdf.inputs["Coat Roughness"].default_value = 0.20
+    bsdf.inputs["Specular IOR Level"].default_value = 0.44
+    bsdf.inputs["Coat Weight"].default_value = 0.12
+    bsdf.inputs["Coat Roughness"].default_value = 0.26
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
     noise = nt.nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = 180.0
-    noise.inputs["Detail"].default_value = 4.0
+    noise.inputs["Scale"].default_value = 210.0
+    noise.inputs["Detail"].default_value = 5.0
     nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
+
+    # Feine mineralische Steingut-Sprenkel (wirkt echt handgetoepfert)
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor.inputs["Scale"].default_value = 420.0
+    nt.links.new(tc.outputs["Object"], vor.inputs["Vector"])
+
+    sprenkel_r = nt.nodes.new("ShaderNodeValToRGB")
+    sprenkel_r.color_ramp.elements[0].position = 0.0
+    sprenkel_r.color_ramp.elements[0].color = (1.0, 1.0, 1.0, 1.0)
+    sprenkel_r.color_ramp.elements[1].position = 0.14
+    sprenkel_r.color_ramp.elements[1].color = (0.0, 0.0, 0.0, 1.0)
+    nt.links.new(vor.outputs["Distance"], sprenkel_r.inputs["Fac"])
+
+    mix_ton = nt.nodes.new("ShaderNodeMix")
+    mix_ton.data_type = "RGBA"
+    mix_ton.inputs["A"].default_value = rgb_linear(srgb)
+    mix_ton.inputs["B"].default_value = rgb_linear((srgb[0] * 0.62, srgb[1] * 0.58, srgb[2] * 0.54))
+    mul_sp = nt.nodes.new("ShaderNodeMath")
+    mul_sp.operation = "MULTIPLY"
+    mul_sp.inputs[1].default_value = 0.42
+    nt.links.new(sprenkel_r.outputs["Color"], mul_sp.inputs[0])
+    nt.links.new(mul_sp.outputs["Value"], mix_ton.inputs["Factor"])
 
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["Object"], sep.inputs["Vector"])
+
+    if mit_mehlstaub_z is not None:
+        # Subtiler Mehlstaub am oberen Rand/Innenbereich der Schuessel (mit unregelmaessigem Noise)
+        n_staub = nt.nodes.new("ShaderNodeTexNoise")
+        n_staub.inputs["Scale"].default_value = 68.0
+        n_staub.inputs["Detail"].default_value = 6.0
+        n_staub.inputs["Roughness"].default_value = 0.72
+        nt.links.new(tc.outputs["Object"], n_staub.inputs["Vector"])
+
+        band_lo = nt.nodes.new("ShaderNodeMapRange")
+        band_lo.clamp = True
+        band_lo.inputs["From Min"].default_value = mit_mehlstaub_z * 0.52
+        band_lo.inputs["From Max"].default_value = mit_mehlstaub_z * 0.96
+        band_lo.inputs["To Min"].default_value = 0.0
+        band_lo.inputs["To Max"].default_value = 1.0
+        nt.links.new(sep.outputs["Z"], band_lo.inputs["Value"])
+
+        ramp_st = nt.nodes.new("ShaderNodeValToRGB")
+        ramp_st.color_ramp.elements[0].position = 0.48
+        ramp_st.color_ramp.elements[0].color = (0.0, 0.0, 0.0, 1.0)
+        ramp_st.color_ramp.elements[1].position = 0.76
+        ramp_st.color_ramp.elements[1].color = (0.62, 0.62, 0.62, 1.0)
+        nt.links.new(n_staub.outputs["Fac"], ramp_st.inputs["Fac"])
+
+        mul_st = nt.nodes.new("ShaderNodeMath")
+        mul_st.operation = "MULTIPLY"
+        nt.links.new(band_lo.outputs["Result"], mul_st.inputs[0])
+        nt.links.new(ramp_st.outputs["Color"], mul_st.inputs[1])
+
+        mix_st = nt.nodes.new("ShaderNodeMix")
+        mix_st.data_type = "RGBA"
+        mix_st.inputs["B"].default_value = rgb_linear((0.96, 0.945, 0.905))
+        nt.links.new(mul_st.outputs["Value"], mix_st.inputs["Factor"])
+        nt.links.new(mix_ton.outputs["Result"], mix_st.inputs["A"])
+        nt.links.new(mix_st.outputs["Result"], bsdf.inputs["Base Color"])
+
+        mix_r = nt.nodes.new("ShaderNodeMix")
+        mix_r.data_type = "FLOAT"
+        mix_r.inputs["A"].default_value = rauheit
+        mix_r.inputs["B"].default_value = 0.98
+        nt.links.new(mul_st.outputs["Value"], mix_r.inputs["Factor"])
+        nt.links.new(mix_r.outputs["Result"], bsdf.inputs["Roughness"])
+    else:
+        nt.links.new(mix_ton.outputs["Result"], bsdf.inputs["Base Color"])
+
     mul = nt.nodes.new("ShaderNodeMath")
     mul.operation = "MULTIPLY"
-    mul.inputs[1].default_value = 1800.0
+    mul.inputs[1].default_value = 1650.0
     nt.links.new(sep.outputs["Z"], mul.inputs[0])
     sin = nt.nodes.new("ShaderNodeMath")
     sin.operation = "SINE"
@@ -1354,48 +1499,74 @@ def mat_keramik(name: str, srgb: tuple[float, float, float], rauheit: float = 0.
 
     mix = nt.nodes.new("ShaderNodeMath")
     mix.operation = "MULTIPLY_ADD"
-    mix.inputs[1].default_value = 0.22
+    mix.inputs[1].default_value = 0.26
     nt.links.new(sin.outputs["Value"], mix.inputs[0])
     nt.links.new(noise.outputs["Fac"], mix.inputs[2])
 
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.07
-    bump.inputs["Distance"].default_value = 0.00022
+    bump.inputs["Strength"].default_value = 0.08
+    bump.inputs["Distance"].default_value = 0.00025
     nt.links.new(mix.outputs["Value"], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
 
 
 def mat_mehl(name: str = "mat_mehl") -> bpy.types.Material:
+    """Trockenes, pudrig-mattes Weizenmehl mit feiner Koernung, kleinen Kluempchen und samtigem Streulicht-Sheen."""
     mat, nt, bsdf, _ = _neues_material(name)
-    bsdf.inputs["Base Color"].default_value = rgb_linear((0.945, 0.922, 0.868))
-    bsdf.inputs["Roughness"].default_value = 0.96
-    bsdf.inputs["Specular IOR Level"].default_value = 0.12
-    bsdf.inputs["Subsurface Weight"].default_value = 0.20
-    bsdf.inputs["Subsurface Scale"].default_value = 0.0035
+    bsdf.inputs["Roughness"].default_value = 1.0
+    bsdf.inputs["Specular IOR Level"].default_value = 0.03
+    bsdf.inputs["Sheen Weight"].default_value = 0.72
+    bsdf.inputs["Sheen Roughness"].default_value = 0.88
+    bsdf.inputs["Subsurface Weight"].default_value = 0.14
+    bsdf.inputs["Subsurface Scale"].default_value = 0.0022
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
+
+    # 1. Mittlere pudrige Wellen/Kluempchen (~6 mm)
     n1 = nt.nodes.new("ShaderNodeTexNoise")
-    n1.inputs["Scale"].default_value = 75.0
-    n1.inputs["Detail"].default_value = 8.0
-    n1.inputs["Roughness"].default_value = 0.72
+    n1.inputs["Scale"].default_value = 95.0
+    n1.inputs["Detail"].default_value = 10.0
+    n1.inputs["Roughness"].default_value = 0.78
     nt.links.new(tc.outputs["Object"], n1.inputs["Vector"])
 
+    # 2. Feine Mehlkruemel (~1.2 mm)
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor.inputs["Scale"].default_value = 780.0
+    vor.inputs["Randomness"].default_value = 0.96
+    nt.links.new(tc.outputs["Object"], vor.inputs["Vector"])
+
+    # 3. Ultrafeine Puderkoernung (~0.25 mm)
     n2 = nt.nodes.new("ShaderNodeTexNoise")
-    n2.inputs["Scale"].default_value = 580.0
-    n2.inputs["Detail"].default_value = 6.0
+    n2.inputs["Scale"].default_value = 2800.0
+    n2.inputs["Detail"].default_value = 8.0
+    n2.inputs["Roughness"].default_value = 0.75
     nt.links.new(tc.outputs["Object"], n2.inputs["Vector"])
 
-    add = nt.nodes.new("ShaderNodeMath")
-    add.operation = "MULTIPLY_ADD"
-    add.inputs[1].default_value = 0.35
-    nt.links.new(n2.outputs["Fac"], add.inputs[0])
-    nt.links.new(n1.outputs["Fac"], add.inputs[2])
+    # Leichte natuerliche Farbnuance (tiefere Mulden leicht waermer/schattiger)
+    mix_col = nt.nodes.new("ShaderNodeMix")
+    mix_col.data_type = "RGBA"
+    mix_col.inputs["A"].default_value = rgb_linear((0.915, 0.888, 0.832))
+    mix_col.inputs["B"].default_value = rgb_linear((0.968, 0.952, 0.912))
+    nt.links.new(n1.outputs["Fac"], mix_col.inputs["Factor"])
+    nt.links.new(mix_col.outputs["Result"], bsdf.inputs["Base Color"])
+
+    m1 = nt.nodes.new("ShaderNodeMath")
+    m1.operation = "MULTIPLY_ADD"
+    m1.inputs[1].default_value = 0.42
+    nt.links.new(vor.outputs["Distance"], m1.inputs[0])
+    nt.links.new(n1.outputs["Fac"], m1.inputs[2])
+
+    m2 = nt.nodes.new("ShaderNodeMath")
+    m2.operation = "MULTIPLY_ADD"
+    m2.inputs[1].default_value = 0.35
+    nt.links.new(n2.outputs["Fac"], m2.inputs[0])
+    nt.links.new(m1.outputs["Value"], m2.inputs[2])
 
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.65
-    bump.inputs["Distance"].default_value = 0.0014
-    nt.links.new(add.outputs["Value"], bump.inputs["Height"])
+    bump.inputs["Strength"].default_value = 0.92
+    bump.inputs["Distance"].default_value = 0.0022
+    nt.links.new(m2.outputs["Value"], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
 
@@ -1482,16 +1653,18 @@ def erstelle_schuessel_mit_mehl(
     ort_m: tuple[float, float, float],
     mit_mehl: bool = True,
     skalierung: float = 1.0,
-    farbe_srgb: tuple[float, float, float] = (0.28, 0.27, 0.26),
+    farbe_srgb: tuple[float, float, float] = (0.85, 0.83, 0.79),
     flaches_mehl: bool = True,
+    fuellgrad: float = 1.0,
     name_prefix: str = "Schuessel",
 ) -> bpy.types.Object:
-    """Schlichte matte Steinzeug-Schuessel (Boden z=0 lokal) mit realistischer flacher 320-g-Mehlmenge."""
+    """Helle matte Steingut-Schuessel (hebt sich vom dunklen Geraet ab) mit realistischem,
+    pudrigem Mehlhuegel inkl. kleiner Abbruchkante und feinem Mehlstaub am Schuesselrand."""
     root = bpy.data.objects.new(name_prefix, None)
     bpy.context.collection.objects.link(root)
     root.location = Vector(ort_m)
 
-    # Offene, flachere Ruehrschuessel (oben Ø ~162 mm, unten Ø ~104 mm, Hoehe ~60 mm -> man sieht das Mehl sofort!)
+    # Offene, flachere Steingut-Schuessel (oben Ø ~164 mm, unten Ø ~104 mm, Hoehe ~60 mm)
     s = skalierung
     profil = [
         (0.000 * s, 0.000 * s),
@@ -1511,19 +1684,63 @@ def erstelle_schuessel_mit_mehl(
     ]
     schuessel = _drehkoerper(f"{name_prefix}_Keramik", profil, segmente=96)
     schuessel.parent = root
-    schuessel.data.materials.append(mat_keramik(f"mat_{name_prefix}", farbe_srgb, rauheit=0.34))
+    schuessel.data.materials.append(
+        mat_keramik(
+            f"mat_{name_prefix}",
+            farbe_srgb,
+            rauheit=0.38,
+            mit_mehlstaub_z=(0.060 * s if mit_mehl else None),
+        )
+    )
 
     if mit_mehl:
         bm = bmesh.new()
-        ringe_n = 28
-        seg_n = 72
-        # 320 g Mehl = flache, leicht unebene Schicht in der mittleren Schuessel
-        # Innenradius der Schuessel bei z=0.036*s ist 0.0715*s; r_max=0.0675*s bleibt sicher innerhalb der Wand!
-        r_max = 0.0675 * s
-        z_rand = (0.035 if flaches_mehl else 0.041) * s
-        z_gipfel = (0.047 if flaches_mehl else 0.053) * s
+        ringe_n = 44
+        seg_n = 112
+        # Innenradius bei z=0.034*s ist 0.071*s; r_max=0.0665*s bleibt sicher innerhalb der Wand!
+        r_max = 0.0665 * s
+        fg = max(0.75, min(1.25, fuellgrad))
+        z_rand = ((0.030 if flaches_mehl else 0.036) * fg) * s
+        z_gipfel = ((0.044 if flaches_mehl else 0.051) * fg) * s
 
-        zentrum = bm.verts.new((0.0, 0.0, z_gipfel))
+        # Asymmetrischer, unregelmaessiger Mehlhuegel mit kleiner Abbruchkante auf einer Seite
+        # (Gipfel leicht aussermittig bei (-0.010, +0.006), Abbruch bei Winkel ~-0.65 rad)
+        cx_g = -0.011 * s
+        cy_g = 0.007 * s
+
+        def _mehl_hoehe(x: float, y: float, t: float, a: float) -> float:
+            dx = x - cx_g
+            dy = y - cy_g
+            dist_g = math.hypot(dx, dy) / (r_max * 1.15)
+            # Flacher, leicht geschuetteter Kegel statt runder Teigkugel
+            huegel = z_rand + (z_gipfel - z_rand) * max(0.0, 1.0 - (dist_g ** 1.15))
+
+            # Kleiner Abbruch / Loefel-Rutschkante auf der vorderen-rechten Seite (a ~ -0.65 rad)
+            da = math.atan2(math.sin(a + 0.65), math.cos(a + 0.65))
+            sektor = math.exp(-((da / 0.58) ** 2))
+            # Scharfe Stufe (Sigmoid) bei t ~ 0.42 -> echter Mehl-Abbruch mit feinem Schatten!
+            stufe = 1.0 / (1.0 + math.exp(-(t - 0.38) * 14.0))
+            abbruch = -0.0115 * s * sektor * stufe * (1.0 - 0.35 * max(0.0, t - 0.80) / 0.20)
+
+            # Natuerliche pudrige Schuettwellen ohne radiale Sternfalten im Zentrum
+            daempf = (t ** 1.35) * (1.0 - (t ** 3.2))
+            # Ortsabhaengige sanfte Huegeligkeit (kartesisch -> keine polaren Artefakte im Gipfel!)
+            kart = (1.0 - t * t) * s * (
+                0.0022 * math.sin(x * 78.0 + 0.6) * math.cos(y * 72.0 - 0.4)
+                + 0.0014 * math.sin((x + y) * 140.0 + 1.1)
+                + 0.0008 * math.cos((x - y) * 230.0 - 0.7)
+            )
+            unruhe = daempf * s * (
+                0.0022 * math.sin(a * 3.0 + t * 4.0)
+                + 0.0012 * math.cos(a * 5.0 - t * 6.5 + 1.2)
+            )
+            z = huegel + abbruch + kart + unruhe
+            # Am aeussersten Rand ganz sanft absinken (sauber an der Innenwand, null Durchdringung)
+            if t > 0.88:
+                z -= 0.0032 * s * ((t - 0.88) / 0.12)
+            return max(0.014 * s, z)
+
+        zentrum = bm.verts.new((0.0, 0.0, _mehl_hoehe(0.0, 0.0, 0.0, 0.0)))
         ringe = []
         for ir in range(1, ringe_n + 1):
             t = ir / ringe_n
@@ -1531,18 +1748,10 @@ def erstelle_schuessel_mit_mehl(
             ring = []
             for j in range(seg_n):
                 a = 2.0 * math.pi * j / seg_n
-                basis = z_rand + (z_gipfel - z_rand) * (math.cos(t * math.pi * 0.5) ** 1.45)
-                daempf = (t * t) * ((1.0 - t) ** 0.75)
-                asym = (
-                    0.0085 * s * daempf * math.sin(a * 2.0 + 0.7)
-                    + 0.0055 * s * daempf * math.cos(a * 3.0 - 0.8)
-                    + 0.0032 * s * daempf * math.sin(a * 5.0 + t * 4.0)
-                )
-                z = basis + asym
-                # Am aeussersten Rand sanft an die Innenwand anschmiegen (niemals durchdringen!)
-                if t > 0.88:
-                    z -= 0.003 * s * ((t - 0.88) / 0.12)
-                ring.append(bm.verts.new((r * math.cos(a), r * math.sin(a), z)))
+                x = r * math.cos(a)
+                y = r * math.sin(a)
+                z = _mehl_hoehe(x, y, t, a)
+                ring.append(bm.verts.new((x, y, z)))
             ringe.append(ring)
 
         for j in range(seg_n):
@@ -1562,8 +1771,238 @@ def erstelle_schuessel_mit_mehl(
         mehl_obj = bpy.data.objects.new(f"{name_prefix}_Mehl", mmesh)
         bpy.context.collection.objects.link(mehl_obj)
         mehl_obj.parent = root
-        mehl_obj.data.materials.append(mat_mehl())
+        mehl_obj.data.materials.append(mat_mehl(f"mat_{name_prefix}_mehl"))
 
+    return root
+
+
+def erstelle_mehlstaub(
+    zentrum_m: tuple[float, float, float],
+    r_innen: float,
+    r_aussen: float,
+    anzahl: int = 16,
+    seed: int = 42,
+    name: str = "Mehlstaub",
+) -> bpy.types.Object:
+    """Feiner, sparsamer pudriger Mehlstaub-Hauch + wenige ultrafeine Puderkoernchen (keine groben Kugeln!)."""
+    root = bpy.data.objects.new(name, None)
+    bpy.context.collection.objects.link(root)
+    cx, cy, cz = zentrum_m
+
+    # 1. Hauchduenne transparente Puderschicht (wirkt echt gestaeubt, nicht wie weisse Punkte)
+    bpy.ops.mesh.primitive_plane_add(size=r_aussen * 2.1, location=(cx, cy, cz + 0.00014))
+    ebene = bpy.context.active_object
+    ebene.name = f"{name}_Hauch"
+    ebene.parent = root
+
+    mat_p, nt, bsdf, _ = _neues_material(f"mat_{name}_hauch")
+    bsdf.inputs["Base Color"].default_value = rgb_linear((0.955, 0.935, 0.892))
+    bsdf.inputs["Roughness"].default_value = 1.0
+    bsdf.inputs["Specular IOR Level"].default_value = 0.02
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    # Abstand vom Zentrum (Generated UV 0..1 -> -1..1)
+    mp_c = nt.nodes.new("ShaderNodeMapping")
+    mp_c.inputs["Location"].default_value = (-0.5, -0.5, 0.0)
+    mp_c.inputs["Scale"].default_value = (2.0, 2.0, 1.0)
+    nt.links.new(tc.outputs["Generated"], mp_c.inputs["Vector"])
+
+    vlen = nt.nodes.new("ShaderNodeVectorMath")
+    vlen.operation = "LENGTH"
+    nt.links.new(mp_c.outputs["Vector"], vlen.inputs[0])
+
+    # Ringmaske (ausserhalb des Schuesselbodens sanft ausblendend)
+    r_rel_in = min(0.85, r_innen / max(1e-4, r_aussen * 1.05))
+    fade_out = nt.nodes.new("ShaderNodeMapRange")
+    fade_out.clamp = True
+    fade_out.inputs["From Min"].default_value = r_rel_in
+    fade_out.inputs["From Max"].default_value = 0.96
+    fade_out.inputs["To Min"].default_value = 1.0
+    fade_out.inputs["To Max"].default_value = 0.0
+    nt.links.new(vlen.outputs["Value"], fade_out.inputs["Value"])
+
+    # Einseitiger Staub-Fleck (nicht symmetrisch rundherum, sondern natuerlich nur an einer Seite verstreut!)
+    n_wolke = nt.nodes.new("ShaderNodeTexNoise")
+    n_wolke.inputs["Scale"].default_value = 3.2
+    n_wolke.inputs["Detail"].default_value = 6.0
+    n_wolke.inputs["Roughness"].default_value = 0.72
+    nt.links.new(tc.outputs["Generated"], n_wolke.inputs["Vector"])
+
+    ramp_w = nt.nodes.new("ShaderNodeValToRGB")
+    ramp_w.color_ramp.elements[0].position = 0.56
+    ramp_w.color_ramp.elements[0].color = (0.0, 0.0, 0.0, 1.0)
+    ramp_w.color_ramp.elements[1].position = 0.80
+    ramp_w.color_ramp.elements[1].color = (0.34, 0.34, 0.34, 1.0)
+    nt.links.new(n_wolke.outputs["Fac"], ramp_w.inputs["Fac"])
+
+    # Feines Puder-Korn innerhalb des Staubhauchs
+    n_puder = nt.nodes.new("ShaderNodeTexNoise")
+    n_puder.inputs["Scale"].default_value = 85.0
+    n_puder.inputs["Detail"].default_value = 8.0
+    n_puder.inputs["Roughness"].default_value = 0.80
+    nt.links.new(tc.outputs["Generated"], n_puder.inputs["Vector"])
+
+    ramp_p = nt.nodes.new("ShaderNodeValToRGB")
+    ramp_p.color_ramp.elements[0].position = 0.50
+    ramp_p.color_ramp.elements[0].color = (0.0, 0.0, 0.0, 1.0)
+    ramp_p.color_ramp.elements[1].position = 0.78
+    ramp_p.color_ramp.elements[1].color = (0.65, 0.65, 0.65, 1.0)
+    nt.links.new(n_puder.outputs["Fac"], ramp_p.inputs["Fac"])
+
+    mul_a1 = nt.nodes.new("ShaderNodeMath")
+    mul_a1.operation = "MULTIPLY"
+    nt.links.new(fade_out.outputs["Result"], mul_a1.inputs[0])
+    nt.links.new(ramp_w.outputs["Color"], mul_a1.inputs[1])
+
+    mul_a2 = nt.nodes.new("ShaderNodeMath")
+    mul_a2.operation = "MULTIPLY"
+    nt.links.new(mul_a1.outputs["Value"], mul_a2.inputs[0])
+    nt.links.new(ramp_p.outputs["Color"], mul_a2.inputs[1])
+
+    nt.links.new(mul_a2.outputs["Value"], bsdf.inputs["Alpha"])
+    ebene.data.materials.append(mat_p)
+
+    # 2. Nur ganz wenige winzige Mehl-Puderkoernchen (0.25..0.55 mm)
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    winkel_mitte = rng.uniform(-1.1, 0.9)
+    for _ in range(max(6, anzahl // 2)):
+        a = winkel_mitte + rng.gauss(0.0, 0.65)
+        r = rng.uniform(r_innen, r_aussen * 0.92)
+        px = cx + r * math.cos(a)
+        py = cy + r * math.sin(a)
+        rad = rng.uniform(0.00024, 0.00058)
+        h = rad * rng.uniform(0.20, 0.38)
+        m = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=rad)
+        for v in m["verts"]:
+            v.co.x *= rng.uniform(0.75, 1.45)
+            v.co.y *= rng.uniform(0.75, 1.45)
+            v.co.z = max(0.0, (v.co.z + rad) * (h / (2.0 * rad)))
+            v.co.x += px
+            v.co.y += py
+            v.co.z += cz + 0.00004
+    for f in bm.faces:
+        f.smooth = True
+    mesh = bpy.data.meshes.new(f"{name}_Koernchen")
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(f"{name}_Koernchen", mesh)
+    bpy.context.collection.objects.link(obj)
+    obj.data.materials.append(mat_mehl(f"mat_{name}_korn"))
+    obj.parent = root
+    return root
+
+
+def erstelle_zutatenschale(
+    ort_m: tuple[float, float, float],
+    fuellung: str = "salz",
+    schale_srgb: tuple[float, float, float] = (0.84, 0.82, 0.78),
+    skalierung: float = 0.48,
+    name_prefix: str = "Zutatenschale",
+) -> bpy.types.Object:
+    """Kleine abgewogene Zutatenschale (fuer Salz, braunen Zucker, Haferflocken oder Oel/Wasser)."""
+    root = bpy.data.objects.new(name_prefix, None)
+    bpy.context.collection.objects.link(root)
+    root.location = Vector(ort_m)
+
+    s = skalierung
+    profil = [
+        (0.000 * s, 0.000 * s),
+        (0.044 * s, 0.000 * s),
+        (0.052 * s, 0.006 * s),
+        (0.064 * s, 0.022 * s),
+        (0.072 * s, 0.044 * s),
+        (0.073 * s, 0.052 * s),
+        (0.070 * s, 0.053 * s),
+        (0.068 * s, 0.049 * s),
+        (0.063 * s, 0.032 * s),
+        (0.052 * s, 0.016 * s),
+        (0.040 * s, 0.009 * s),
+        (0.000 * s, 0.008 * s),
+    ]
+    schale = _drehkoerper(f"{name_prefix}_Gef", profil, segmente=72)
+    schale.parent = root
+
+    if fuellung == "wasser_glas":
+        # Klares dickwandiges Glasschaelchen mit Wasser/Oel
+        mat_glas, _, bsdf_g, _ = _neues_material(f"mat_{name_prefix}_glas")
+        bsdf_g.inputs["Base Color"].default_value = (0.96, 0.98, 0.97, 1.0)
+        bsdf_g.inputs["Roughness"].default_value = 0.04
+        bsdf_g.inputs["IOR"].default_value = 1.51
+        bsdf_g.inputs["Transmission Weight"].default_value = 0.92
+        schale.data.materials.append(mat_glas)
+
+        # Fluessigkeit (z. B. Olivenoel goldgruen)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=0.061 * s, depth=0.020 * s, location=(0.0, 0.0, 0.022 * s))
+        fl = bpy.context.active_object
+        fl.name = f"{name_prefix}_Oel"
+        fl.parent = root
+        mat_oel, _, bsdf_o, _ = _neues_material(f"mat_{name_prefix}_oel")
+        bsdf_o.inputs["Base Color"].default_value = rgb_linear((0.72, 0.62, 0.18))
+        bsdf_o.inputs["Roughness"].default_value = 0.02
+        bsdf_o.inputs["IOR"].default_value = 1.47
+        bsdf_o.inputs["Transmission Weight"].default_value = 0.85
+        fl.data.materials.append(mat_oel)
+        return root
+
+    schale.data.materials.append(mat_keramik(f"mat_{name_prefix}", schale_srgb, rauheit=0.38))
+
+    # Koernige Fuellung (flacher kleiner Huegel mit Koernung)
+    bm = bmesh.new()
+    r_max = 0.060 * s
+    z_r = 0.029 * s
+    z_g = 0.041 * s
+    ringe_n, seg_n = 24, 64
+    c0 = bm.verts.new((0.0, 0.0, z_g))
+    ringe = []
+    for ir in range(1, ringe_n + 1):
+        t = ir / ringe_n
+        r = r_max * t
+        ring = []
+        for j in range(seg_n):
+            a = 2.0 * math.pi * j / seg_n
+            z = z_r + (z_g - z_r) * (1.0 - t ** 1.3) + 0.0022 * s * (1.0 - t * t) * math.sin(a * 5.0 + t * 9.0)
+            ring.append(bm.verts.new((r * math.cos(a), r * math.sin(a), z)))
+        ringe.append(ring)
+    for j in range(seg_n):
+        bm.faces.new((c0, ringe[0][j], ringe[0][(j + 1) % seg_n]))
+    for r0, r1 in zip(ringe, ringe[1:]):
+        for j in range(seg_n):
+            jn = (j + 1) % seg_n
+            bm.faces.new((r0[j], r1[j], r1[jn], r0[jn]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for f in bm.faces:
+        f.smooth = True
+    fmesh = bpy.data.meshes.new(f"{name_prefix}_Inhalt")
+    bm.to_mesh(fmesh)
+    bm.free()
+    fobj = bpy.data.objects.new(f"{name_prefix}_Inhalt", fmesh)
+    bpy.context.collection.objects.link(fobj)
+    fobj.parent = root
+
+    mat_f, nt, bsdf_f, _ = _neues_material(f"mat_{name_prefix}_{fuellung}")
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")
+    if fuellung == "salz":
+        bsdf_f.inputs["Base Color"].default_value = rgb_linear((0.94, 0.94, 0.95))
+        bsdf_f.inputs["Roughness"].default_value = 0.42
+        bsdf_f.inputs["Specular IOR Level"].default_value = 0.52
+        vor.inputs["Scale"].default_value = 1100.0
+    elif fuellung == "zucker_braun":
+        bsdf_f.inputs["Base Color"].default_value = rgb_linear((0.52, 0.34, 0.18))
+        bsdf_f.inputs["Roughness"].default_value = 0.56
+        vor.inputs["Scale"].default_value = 950.0
+    else:  # hafer / koerner
+        bsdf_f.inputs["Base Color"].default_value = rgb_linear((0.76, 0.67, 0.50))
+        bsdf_f.inputs["Roughness"].default_value = 0.88
+        vor.inputs["Scale"].default_value = 340.0
+    nt.links.new(tc.outputs["Object"], vor.inputs["Vector"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.85
+    bump.inputs["Distance"].default_value = 0.0018
+    nt.links.new(vor.outputs["Distance"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf_f.inputs["Normal"])
+    fobj.data.materials.append(mat_f)
     return root
 
 
@@ -1693,9 +2132,9 @@ def _erstelle_keramik_flasche(ort_m: tuple[float, float, float], hoehe: float, r
     obj.data.materials.append(mat_keramik(f"mat_{name}", srgb, rauheit=0.45))
 
 
-def _erstelle_stehendes_brett(ort_m: tuple[float, float, float], rot_z_deg: float = -5.0) -> None:
+def _erstelle_stehendes_brett(ort_m: tuple[float, float, float], rot_z_deg: float = -5.0, name: str = "Stehbrett") -> None:
     mat = mat_pbr_polyhaven(
-        "mat_stehbrett",
+        f"mat_{name}",
         "oak_veneer_01",
         scale=(3.0, 3.0, 3.0),
         rot_deg=(0.0, 0.0, 0.0),
@@ -1704,28 +2143,245 @@ def _erstelle_stehendes_brett(ort_m: tuple[float, float, float], rot_z_deg: floa
         color_gain=0.72,
         color_sat=0.74,
     )
-    root = bpy.data.objects.new("Stehbrett", None)
+    root = bpy.data.objects.new(name, None)
     bpy.context.collection.objects.link(root)
     root.location = Vector(ort_m)
     root.rotation_euler = (math.radians(-8.5), 0.0, math.radians(rot_z_deg))
-    b = _quader("Stehbrett_Platte", -0.09, 0.09, -0.008, 0.008, 0.0, 0.25, mat, bevel_w=0.004)
+    b = _quader(f"{name}_Platte", -0.095, 0.095, -0.008, 0.008, 0.0, 0.25, mat, bevel_w=0.004)
     b.parent = root
-    g = _quader("Stehbrett_Griff", -0.019, 0.019, -0.007, 0.007, 0.244, 0.32, mat, bevel_w=0.004)
+    g = _quader(f"{name}_Griff", -0.019, 0.019, -0.007, 0.007, 0.244, 0.32, mat, bevel_w=0.004)
     g.parent = root
 
 
+def _erstelle_loeffeltopf(ort_m: tuple[float, float, float], name: str = "Loeffeltopf") -> None:
+    """Schlichtes mattes Steingutgefaess mit 3 hoelzernen Kochloeffeln fuer den unscharfen Kuechenhintergrund."""
+    root = bpy.data.objects.new(name, None)
+    bpy.context.collection.objects.link(root)
+    root.location = Vector(ort_m)
+
+    profil = [
+        (0.0, 0.0), (0.044, 0.0), (0.050, 0.014), (0.052, 0.128),
+        (0.050, 0.135), (0.044, 0.135), (0.042, 0.122), (0.040, 0.014), (0.0, 0.014),
+    ]
+    topf = _drehkoerper(f"{name}_Gef", profil, segmente=48)
+    topf.parent = root
+    topf.data.materials.append(mat_keramik(f"mat_{name}_gef", (0.76, 0.74, 0.70), rauheit=0.44))
+
+    mat_holz = mat_pbr_polyhaven(
+        f"mat_{name}_holz",
+        "oak_veneer_01",
+        scale=(4.0, 4.0, 4.0),
+        normal_staerke=0.18,
+        rough_mult=1.0,
+        color_gain=0.76,
+        color_sat=0.76,
+    )
+    # 3 leicht schraeg stehende Kochloeffel / Pfannenwender
+    for i, (dx, dy, rx, ry, rz, laenge) in enumerate([
+        (-0.014, 0.006, 9.0, -11.0, 20.0, 0.255),
+        (0.012, -0.005, -8.0, 12.0, -35.0, 0.275),
+        (0.002, 0.010, -10.0, 4.0, 75.0, 0.235),
+    ]):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.0042, depth=laenge, location=(dx, dy, 0.016 + laenge * 0.5))
+        st = bpy.context.active_object
+        st.name = f"{name}_Stiel_{i}"
+        st.rotation_euler = (math.radians(rx), math.radians(ry), math.radians(rz))
+        for p in st.data.polygons:
+            p.use_smooth = True
+        st.data.materials.append(mat_holz)
+        st.parent = root
+
+        # Laffe oben am Ende
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=1.0)
+        lf = bpy.context.active_object
+        lf.name = f"{name}_Kopf_{i}"
+        lf.scale = (0.020, 0.006, 0.032) if i != 1 else (0.024, 0.004, 0.036)
+        bpy.ops.object.transform_apply(scale=True)
+        lf.location = (dx + math.sin(math.radians(ry)) * laenge * 0.52, dy - math.sin(math.radians(rx)) * laenge * 0.52, 0.016 + laenge)
+        lf.rotation_euler = (math.radians(rx), math.radians(ry), math.radians(rz))
+        for p in lf.data.polygons:
+            p.use_smooth = True
+        lf.data.materials.append(mat_holz)
+        lf.parent = root
+
+
+def _erstelle_oelflasche(ort_m: tuple[float, float, float], name: str = "Oelflasche") -> None:
+    """Dunkle gruenbraune Glas-Oelflasche mit schlichtem Etikett (ohne Text) und Metall-Ausgiesser."""
+    root = bpy.data.objects.new(name, None)
+    bpy.context.collection.objects.link(root)
+    root.location = Vector(ort_m)
+
+    h, r = 0.235, 0.031
+    profil = [
+        (0.0, 0.0), (r * 0.92, 0.0), (r, 0.012), (r, 0.145),
+        (r * 0.88, 0.168), (r * 0.36, 0.190), (r * 0.35, h), (r * 0.27, h), (0.0, h),
+    ]
+    flasche = _drehkoerper(f"{name}_Glas", profil, segmente=48)
+    flasche.parent = root
+    mat_g, _, bsdf_g, _ = _neues_material(f"mat_{name}_glas")
+    bsdf_g.inputs["Base Color"].default_value = rgb_linear((0.10, 0.14, 0.06))
+    bsdf_g.inputs["Roughness"].default_value = 0.06
+    bsdf_g.inputs["IOR"].default_value = 1.52
+    bsdf_g.inputs["Transmission Weight"].default_value = 0.72
+    bsdf_g.inputs["Coat Weight"].default_value = 0.8
+    bsdf_g.inputs["Coat Roughness"].default_value = 0.04
+    flasche.data.materials.append(mat_g)
+
+    # Schlichtes mattes cremefarbenes Papieretikett (kein Text, kein Logo)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=r + 0.0005, depth=0.072, location=(0.0, 0.0, 0.082))
+    et = bpy.context.active_object
+    et.name = f"{name}_Etikett"
+    for p in et.data.polygons:
+        p.use_smooth = True
+    et.data.materials.append(_mat_einfach(f"mat_{name}_etikett", (0.86, 0.84, 0.79), rauheit=0.82))
+    et.parent = root
+
+    # Dunkler Korken / Metall-Ausgiesser
+    bpy.ops.mesh.primitive_cylinder_add(vertices=28, radius=0.0095, depth=0.022, location=(0.0, 0.0, h + 0.010))
+    kr = bpy.context.active_object
+    kr.name = f"{name}_Kappe"
+    kr.data.materials.append(_mat_einfach(f"mat_{name}_kappe", (0.12, 0.12, 0.125), rauheit=0.45))
+    kr.parent = root
+
+    bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.0032, depth=0.028, location=(0.003, 0.0, h + 0.030))
+    aus = bpy.context.active_object
+    aus.name = f"{name}_Ausgiesser"
+    aus.rotation_euler = (0.0, math.radians(14.0), 0.0)
+    aus.data.materials.append(mat_metall(f"mat_{name}_metall", [0.76, 0.77, 0.79], rauheit=0.22, bevel_mm=0.08))
+    aus.parent = root
+
+
+def _erstelle_fliesenspiegel(x0: float, x1: float, y_wand: float, z0: float, z1: float) -> None:
+    """Ruhiger moderner Fliesenspiegel aus matten rechteckigen Steingutfliesen (19 x 6,2 cm) mit feiner Fuge."""
+    mat_fuge = _mat_einfach("mat_fliese_fuge", (0.64, 0.63, 0.60), rauheit=0.92)
+    _quader("Fliesenspiegel_Fuge", x0, x1, y_wand + 0.002, y_wand + 0.022, z0, z1, mat_fuge, bevel_w=0.0)
+
+    # 3 leicht unterschiedliche matte Steingut-Toene fuer natuerliches Handwerksbild (sehr ruhig!)
+    fl_mats = [
+        _mat_einfach(f"mat_fliese_{k}", col, rauheit=0.42, coat=0.14, coat_rough=0.28)
+        for k, col in enumerate(((0.80, 0.785, 0.755), (0.78, 0.765, 0.738), (0.815, 0.80, 0.772)))
+    ]
+
+    bm_list = [bmesh.new() for _ in fl_mats]
+    rng = random.Random(107)
+    fw, fh, fuge = 0.190, 0.062, 0.0024
+    dicke = 0.006
+    z = z0 + fuge
+    reihe = 0
+    while z < z1 - 0.005:
+        z_top = min(z + fh, z1)
+        x_off = (fw * 0.5) if (reihe % 2 == 1) else 0.0
+        x = x0 - x_off
+        while x < x1:
+            xa = max(x0, x + fuge * 0.5)
+            xb = min(x1, x + fw - fuge * 0.5)
+            if xb - xa > 0.012:
+                idx = rng.randrange(len(fl_mats))
+                bm = bm_list[idx]
+                # Leicht abgefaste Fliese als Box
+                v0 = bm.verts.new((xa, y_wand + 0.002, z))
+                v1 = bm.verts.new((xb, y_wand + 0.002, z))
+                v2 = bm.verts.new((xb, y_wand + 0.002, z_top))
+                v3 = bm.verts.new((xa, y_wand + 0.002, z_top))
+                ins = 0.0014
+                v4 = bm.verts.new((xa + ins, y_wand - dicke, z + ins))
+                v5 = bm.verts.new((xb - ins, y_wand - dicke, z + ins))
+                v6 = bm.verts.new((xb - ins, y_wand - dicke, z_top - ins))
+                v7 = bm.verts.new((xa + ins, y_wand - dicke, z_top - ins))
+                bm.faces.new((v4, v5, v6, v7))
+                bm.faces.new((v0, v1, v5, v4))
+                bm.faces.new((v1, v2, v6, v5))
+                bm.faces.new((v2, v3, v7, v6))
+                bm.faces.new((v3, v0, v4, v7))
+            x += fw
+        z += fh + fuge
+        reihe += 1
+
+    for k, (bm, mat) in enumerate(zip(bm_list, fl_mats)):
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        mesh = bpy.data.meshes.new(f"Fliesenspiegel_{k}")
+        bm.to_mesh(mesh)
+        bm.free()
+        obj = bpy.data.objects.new(f"Fliesenspiegel_{k}", mesh)
+        bpy.context.collection.objects.link(obj)
+        obj.data.materials.append(mat)
+
+
+def erstelle_explosions_hilfslinien(meta: dict, z_geh: float) -> bpy.types.Object:
+    """Duenne, helle gestrichelte Hilfslinien entlang der senkrechten Hauptachse (+Z) und der
+    schraegen Frontnormalen (+fn), damit die Zuordnung beider Baugruppen sofort klar ist."""
+    root = bpy.data.objects.new("ExplosionsHilfslinien", None)
+    bpy.context.collection.objects.link(root)
+
+    mat_linie = _mat_einfach("mat_hilfslinie", (0.58, 0.60, 0.64), rauheit=0.85)
+    bm = bmesh.new()
+
+    def _gestrichelte_linie(p0: Vector, p1: Vector, strich: float = 0.0085, luecke: float = 0.0055, radius: float = 0.00055):
+        v = p1 - p0
+        ges = v.length
+        if ges < 1e-4:
+            return
+        d = v.normalized()
+        s = 0.0
+        while s < ges:
+            s_end = min(ges, s + strich)
+            seg_len = s_end - s
+            if seg_len > 0.001:
+                mitte = p0 + d * (s + seg_len * 0.5)
+                rot = d.to_track_quat("Z", "Y").to_matrix().to_4x4()
+                rot.translation = mitte
+                bmesh.ops.create_cone(
+                    bm,
+                    cap_ends=True,
+                    cap_tris=False,
+                    segments=8,
+                    radius1=radius,
+                    radius2=radius,
+                    depth=seg_len,
+                    matrix=rot,
+                )
+            s += strich + luecke
+
+    fn = Vector(meta["geraet"]["front_normale_aussen"]).normalized()
+    p_platte = Vector(meta["geraet"]["platte_mitte"]) * MM
+    p_disp = Vector(meta["display"]["glas_mitte"]) * MM
+    p_knopf = Vector(meta["geraet"]["knopf_mitte_front"]) * MM
+
+    # 1. Senkrechte Achse durch Platten-/Gehaeusemitte (von den Fuessen bis ueber die Platte)
+    _gestrichelte_linie(Vector((p_platte.x, p_platte.y, -0.025)), Vector((p_platte.x, p_platte.y, 0.375)))
+
+    # 2. Frontnormale durch die Displaymitte (unterbrochen am Displayglas, damit '248 g' frei bleibt!)
+    d_base = p_disp + Vector((0.0, 0.0, z_geh))
+    _gestrichelte_linie(d_base + fn * 0.008, d_base + fn * 0.140)
+    _gestrichelte_linie(d_base + fn * 0.184, d_base + fn * 0.242)
+
+    # 3. Frontnormale durch die Drehknopfachse (von Drehgeber/Gehaeuse bis zum Drehknopf)
+    k_start = p_knopf + Vector((0.0, 0.0, z_geh)) + fn * 0.008
+    k_ende = p_knopf + Vector((0.0, 0.0, z_geh)) + fn * 0.312
+    _gestrichelte_linie(k_start, k_ende)
+
+    mesh = bpy.data.meshes.new("Hilfslinien_Mesh")
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new("Hilfslinien_Mesh", mesh)
+    bpy.context.collection.objects.link(obj)
+    obj.data.materials.append(mat_linie)
+    obj.parent = root
+    return root
+
+
 def baue_kuechenumgebung() -> None:
-    """Moderne, ruhige L-Kueche: helle matte Naturstein-Arbeitsplatte, schlichte mineralische Rueckwand,
-    matt-anthrazite grifflose Schraenke, dezente warme Unterbau-LED, Induktionskochfeld und klares Tageslicht."""
+    """Moderne, ruhige L-Kueche: realistische matte Kalkstein-Arbeitsplatte, schlichter matter Fliesenspiegel,
+    matt-anthrazite grifflose Schraenke, Fenster mit warmem Seiten-Tageslicht und wenigen Requisiten im Bokeh."""
     mat_platte = mat_steinplatte("mat_arbeitsplatte")
     mat_rueckwand = mat_pbr_polyhaven(
         "mat_nische_putz",
         "beige_wall_001",
         scale=(1.2, 1.2, 1.2),
-        normal_staerke=0.18,
+        normal_staerke=0.22,
         rough_mult=1.12,
-        color_gain=0.72,
-        color_sat=0.35,
+        color_gain=0.76,
+        color_sat=0.32,
     )
     mat_schrank = _mat_einfach("mat_schrank_anthrazit", (0.11, 0.11, 0.115), rauheit=0.50)
     mat_fuge = _mat_einfach("mat_schrank_fuge", (0.022, 0.022, 0.024), rauheit=0.68)
@@ -1735,16 +2391,16 @@ def baue_kuechenumgebung() -> None:
     mat_ofen_glas = _mat_einfach("mat_ofen_glas", (0.014, 0.014, 0.016), rauheit=0.03, coat=1.0, coat_rough=0.018)
     mat_armatur = _mat_einfach("mat_armatur_schwarz", (0.04, 0.04, 0.042), rauheit=0.28, metall=0.85)
     mat_led_warm = _mat_einfach(
-        "mat_led_warm", (1.0, 0.88, 0.68), rauheit=0.2, emission_srgb=(1.0, 0.80, 0.50), emission_staerke=11.0
+        "mat_led_warm", (1.0, 0.88, 0.68), rauheit=0.2, emission_srgb=(1.0, 0.80, 0.50), emission_staerke=9.5
     )
 
-    # 1. Helle matte Naturstein-Arbeitsplatte (Oberkante exakt z = 0.0)
+    # 1. Strukturierte matte Kalkstein-Arbeitsplatte (Oberkante exakt z = 0.0)
     _quader("Arbeitsplatte_Haupt", -1.65, 0.92, -0.22, 0.44, -0.038, 0.000, mat_platte, bevel_w=0.0022)
     _quader("Arbeitsplatte_Links", -1.65, -0.98, -1.85, -0.219, -0.038, 0.000, mat_platte, bevel_w=0.0022)
 
-    # 2. Schlichte mineralische Nischenrueckwand (z = 0.0 .. 0.52 m)
-    _quader("Nische_Hinten", -1.65, 0.92, 0.422, 0.445, 0.000, 0.522, mat_rueckwand, bevel_w=0.001)
-    _quader("Nische_Links_Ecke", -1.65, -1.628, -0.45, 0.445, 0.000, 0.522, mat_rueckwand, bevel_w=0.001)
+    # 2. Ruhiger matter Keramik-Fliesenspiegel an der Nischenrueckwand (z = 0.0 .. 0.52 m)
+    _erstelle_fliesenspiegel(-1.62, 0.92, 0.422, 0.000, 0.520)
+    _quader("Nische_Links_Ecke", -1.65, -1.628, -0.35, 0.445, 0.000, 0.522, mat_rueckwand, bevel_w=0.001)
 
     # 3. Unterschraenke (grifflos matt-anthrazit)
     _quader("Unterschrank_Korpus", -1.62, 0.92, -0.19, 0.42, -0.88, -0.038, mat_fuge, bevel_w=0.0)
@@ -1766,8 +2422,8 @@ def baue_kuechenumgebung() -> None:
 
     # Dezente warme LED-Unterbau-Lichtleiste
     _quader("LED_Unterbau_Profil", -1.52, 0.90, 0.365, 0.382, 0.515, 0.520, mat_led_warm, bevel_w=0.0)
-    flaechenlicht("LED_Nische_L", (-0.55, 0.35, 0.506), (-0.55, 0.42, 0.14), 8.5, 1.25, 0.03, (1.0, 0.78, 0.48), 105.0)
-    flaechenlicht("LED_Nische_R", (0.45, 0.35, 0.506), (0.45, 0.42, 0.14), 8.5, 0.95, 0.03, (1.0, 0.78, 0.48), 105.0)
+    flaechenlicht("LED_Nische_L", (-0.55, 0.35, 0.506), (-0.55, 0.42, 0.14), 7.5, 1.25, 0.03, (1.0, 0.78, 0.48), 105.0)
+    flaechenlicht("LED_Nische_R", (0.45, 0.35, 0.506), (0.45, 0.42, 0.14), 7.5, 0.95, 0.03, (1.0, 0.78, 0.48), 105.0)
 
     # 5. Hochschrank rechts mit Backofen
     _quader("Hochschrank_Korpus", 0.92, 2.15, -0.19, 0.445, -0.88, 1.208, mat_fuge, bevel_w=0.0)
@@ -1777,8 +2433,8 @@ def baue_kuechenumgebung() -> None:
     _quader("Kuehlschrank_Tuer", 1.524, 2.146, -0.212, -0.190, -0.82, 0.60, mat_schrank, bevel_w=0.0012)
 
     # 6. Flaechenbuendiges schwarzes Induktionskochfeld rechts im Hintergrund
-    _quader("Induktionskochfeld", 0.16, 0.76, -0.10, 0.34, -0.002, 0.0010, mat_kochfeld, bevel_w=0.0008)
-    for i, (kx, ky, kr) in enumerate(((0.31, 0.03, 0.075), (0.31, 0.21, 0.065), (0.60, 0.04, 0.085), (0.60, 0.22, 0.065))):
+    _quader("Induktionskochfeld", 0.22, 0.80, -0.10, 0.34, -0.002, 0.0010, mat_kochfeld, bevel_w=0.0008)
+    for i, (kx, ky, kr) in enumerate(((0.36, 0.03, 0.075), (0.36, 0.21, 0.065), (0.65, 0.04, 0.085), (0.65, 0.22, 0.065))):
         bpy.ops.mesh.primitive_torus_add(
             major_radius=kr, minor_radius=0.0007, major_segments=48, minor_segments=8, location=(kx, ky, 0.0012)
         )
@@ -1788,45 +2444,61 @@ def baue_kuechenumgebung() -> None:
         bpy.ops.object.transform_apply(scale=True)
         kz.data.materials.append(mat_kochzone)
 
-    # 7. Wenige ruhige Akzente im Hintergrund (Holzbrett angelehnt, dunkle Keramikdose, kleine Pflanze)
-    _erstelle_stehendes_brett((0.83, 0.36, 0.0), rot_z_deg=-5.0)
-    _erstelle_keramik_flasche((0.85, 0.19, 0.0), hoehe=0.115, radius=0.036, srgb=(0.20, 0.20, 0.21), name="KaffeeDose")
-    _erstelle_keramik_flasche((-0.94, 0.31, 0.0), hoehe=0.140, radius=0.035, srgb=(0.24, 0.23, 0.22), name="EckenVase")
-    _erstelle_keramik_flasche((-0.85, 0.33, 0.0), hoehe=0.108, radius=0.027, srgb=(0.64, 0.61, 0.58), name="EckenFlasche")
-    _erstelle_pflanze((-1.03, 0.28, 0.0), skalierung=1.0, name="EckenPflanze")
+    # 7. Wenige ruhige, einzigartige Kuechen-Requisiten im unscharfen Hintergrund (keine Doppelungen!)
+    _erstelle_loeffeltopf((-0.09, 0.315, 0.0), name="Loeffeltopf_Mitte")
+    _erstelle_oelflasche((-0.24, 0.335, 0.0), name="Oelflasche_Mitte")
+    _erstelle_stehendes_brett((0.06, 0.360, 0.0), rot_z_deg=-6.0, name="Stehbrett_Mitte")
+    _erstelle_pflanze((-0.96, 0.29, 0.0), skalierung=1.0, name="EckenPflanze")
+    _erstelle_keramik_flasche((-0.82, 0.33, 0.0), hoehe=0.135, radius=0.036, srgb=(0.24, 0.23, 0.22), name="KeramikDose_Links")
+    _erstelle_keramik_flasche((-0.73, 0.34, 0.0), hoehe=0.098, radius=0.028, srgb=(0.74, 0.72, 0.68), name="Salztopf_Links")
 
-    # Decke & linke Wand
+    # Decke & linke Wand mit echtem Fensterausschnitt als seitliche Lichtquelle
     _quader("KuechenDecke", -2.2, 2.4, -2.8, 0.6, 1.46, 1.50, mat_decke, bevel_w=0.0)
-    _quader("Wand_Links", -1.68, -1.65, -2.10, 0.50, -0.88, 1.46, mat_rueckwand, bevel_w=0.0)
+    _quader("Wand_Links_Hinten", -1.68, -1.65, -0.35, 0.50, -0.88, 1.46, mat_rueckwand, bevel_w=0.0)
+    _quader("Wand_Links_Unten", -1.68, -1.65, -1.75, -0.35, -0.88, 0.08, mat_rueckwand, bevel_w=0.0)
+    _quader("Wand_Links_Oben", -1.68, -1.65, -1.75, -0.35, 1.18, 1.46, mat_rueckwand, bevel_w=0.0)
+    _quader("Fenster_Rahmen_U", -1.66, -1.61, -1.75, -0.35, 0.08, 0.13, mat_decke, bevel_w=0.002)
 
-    # 8. Kalibriertes natuerliches Kuechen-Tageslicht von links-vorn (kein Ausbrennen, sattes Graphit & Schwarz)
-    welt_hdri("lebombo_2k.hdr", staerke=0.14, rotation_z_deg=115.0)
+    # 8. Warmes natuerliches Tageslicht von der Seite (Fenster links) mit weichen, klaren Kontaktschatten!
+    welt_hdri("lebombo_2k.hdr", staerke=0.09, rotation_z_deg=115.0)
 
+    # Gerichtetes warmes Fenster-Seitenlicht (zeichnet Schatten nach rechts & Kanten auf der Waage)
     flaechenlicht(
         "FensterTageslicht",
-        ort_m=(-1.32, -0.88, 0.62),
-        ziel_m=(-0.38, 0.02, 0.04),
-        leistung_w=16.5,
-        groesse_x=1.05,
-        groesse_y=0.78,
-        farbe=(0.94, 0.97, 1.0),
-        spread_deg=85.0,
+        ort_m=(-1.42, -0.58, 0.56),
+        ziel_m=(-0.34, 0.04, 0.03),
+        leistung_w=20.0,
+        groesse_x=0.82,
+        groesse_y=0.68,
+        farbe=(1.0, 0.96, 0.89),
+        spread_deg=66.0,
     )
-    # Weiches Aufhelllicht schraeg vorn-rechts auf die Waage (haelt Graphit & Schwarz sauber differenziert)
+    # Feines Kantenlicht von schraeg hinten-oben auf das Geraet, damit Graphit & Front nicht absaufen
+    flaechenlicht(
+        "KuecheRim",
+        ort_m=(-0.22, 0.42, 0.46),
+        ziel_m=(-0.38, 0.02, 0.04),
+        leistung_w=2.4,
+        groesse_x=1.20,
+        groesse_y=0.10,
+        farbe=(1.0, 0.94, 0.85),
+        spread_deg=52.0,
+    )
+    # Sehr sanfte Aufhellung von rechts-vorn (erhaelt die Schattenrichtung von links nach rechts)
     flaechenlicht(
         "KuecheGeraetFill",
-        ort_m=(0.35, -0.85, 0.58),
+        ort_m=(0.55, -0.95, 0.46),
         ziel_m=(-0.38, 0.02, 0.04),
-        leistung_w=4.5,
-        groesse_x=0.95,
+        leistung_w=2.4,
+        groesse_x=1.05,
         groesse_y=0.65,
-        farbe=(1.0, 0.96, 0.90),
-        spread_deg=110.0,
+        farbe=(0.95, 0.98, 1.0),
+        spread_deg=100.0,
     )
 
 
 # ---------------------------------------------------------------------------
-# Szenen-Definitionen (alle 23 Bilder)
+# Szenen-Definitionen (alle 24 Bilder)
 # ---------------------------------------------------------------------------
 
 def richte_szene_ein(args: argparse.Namespace) -> None:
@@ -1836,32 +2508,32 @@ def richte_szene_ein(args: argparse.Namespace) -> None:
     bild1 = loese_bildschirm_pfad(args.bildschirm)
     bild2 = loese_bildschirm_pfad(args.bildschirm2)
 
-    # --- 1. STUDIO-PRODUKTBILDER ---
+    # --- 1. STUDIO-PRODUKTBILDER (gesamtes Geraet durchgehend scharf: blende=None!) ---
     if szene == "studio-dreiviertel":
         baue_studio(schema, hohlkehle_rot_z=30.0)
         lade_waage(variante, schema, bild1, emission_staerke=1.35)
-        setze_kamera(ort_m=(0.40, -0.68, 0.42), ziel_m=(0.0, 0.0, 0.028), brennweite_mm=85.0, blende=11.0)
+        setze_kamera(ort_m=(0.42, -0.72, 0.44), ziel_m=(0.0, 0.0, 0.028), brennweite_mm=90.0, blende=None)
 
     elif szene == "studio-vorn":
         baue_studio(schema, hohlkehle_rot_z=0.0)
-        # Rim-Licht daempfen, damit die flach gesehene Wiegeplatte von genau vorn nicht hell spiegelt
-        rim = bpy.data.objects.get("StudioRim")
-        if rim is not None and schema == "graphit":
-            rim.data.energy = 0.85
+        # Oberes Streiflicht daempfen, damit die flach gesehene Wiegeplatte von genau vorn satt dunkel bleibt
+        strip = bpy.data.objects.get("StudioStripOben")
+        if strip is not None and schema == "graphit":
+            strip.data.energy = 1.6
         lade_waage(variante, schema, bild1, emission_staerke=1.35)
-        setze_kamera(ort_m=(0.0, -0.71, 0.31), ziel_m=(0.0, -0.015, 0.030), brennweite_mm=90.0, blende=11.0)
+        setze_kamera(ort_m=(0.0, -0.74, 0.32), ziel_m=(0.0, -0.015, 0.030), brennweite_mm=95.0, blende=None)
 
     elif szene == "studio-seite":
-        # Waage um -90 Grad drehen und gerade von vorn fotografieren -> Hohlkehle liegt nahtlos beleuchtet dahinter!
+        # Waage um -90 Grad drehen und gerade von vorn fotografieren -> Hohlkehle liegt nahtlos beleuchtet dahinter
         baue_studio(schema, hohlkehle_rot_z=0.0)
         root, _, _ = lade_waage(variante, schema, bild1, emission_staerke=1.30)
         root.rotation_euler = (0.0, 0.0, math.radians(-90.0))
-        setze_kamera(ort_m=(-0.005, -1.02, 0.048), ziel_m=(0.0, 0.0, 0.028), brennweite_mm=105.0, blende=14.0)
+        setze_kamera(ort_m=(-0.005, -1.04, 0.048), ziel_m=(0.0, 0.0, 0.028), brennweite_mm=105.0, blende=None)
 
     elif szene == "studio-oben":
         baue_studio(schema, hohlkehle_rot_z=0.0)
         lade_waage(variante, schema, bild1, emission_staerke=1.35)
-        setze_kamera(ort_m=(0.0, -0.045, 1.24), ziel_m=(0.0, 0.0, 0.030), brennweite_mm=92.0, blende=14.0)
+        setze_kamera(ort_m=(0.0, -0.045, 1.24), ziel_m=(0.0, 0.0, 0.030), brennweite_mm=92.0, blende=None)
 
     elif szene == "studio-hinten-unten":
         baue_studio(schema, hohlkehle_rot_z=33.0)
@@ -1869,20 +2541,19 @@ def richte_szene_ein(args: argparse.Namespace) -> None:
         h_platte = meta["geraet"]["hoehe"] * MM
         root.rotation_euler = (math.radians(180.0), 0.0, math.radians(32.0))
         root.location = (0.0, 0.0, h_platte)
-        flaechenlicht("BodenAkzent", (0.55, -0.58, 0.45), (0.0, 0.0, 0.03), 2.2, 0.55, 0.45, spread_deg=90.0)
-        setze_kamera(ort_m=(0.43, -0.66, 0.37), ziel_m=(0.0, 0.005, 0.028), brennweite_mm=85.0, blende=11.0)
+        flaechenlicht("BodenAkzent", (0.55, -0.58, 0.45), (0.0, 0.0, 0.03), 2.4, 0.55, 0.45, spread_deg=85.0)
+        setze_kamera(ort_m=(0.45, -0.68, 0.38), ziel_m=(0.0, 0.005, 0.028), brennweite_mm=90.0, blende=None)
 
     elif szene == "studio-unten":
-        # Gerade von unten auf die aufgeraeumte Unterseite (vollstaendig im Bild mit ruhigem Rand)
         baue_studio(schema, hohlkehle_rot_z=0.0)
         root, _, meta = lade_waage(variante, schema, bild1, emission_staerke=1.20)
         h_platte = meta["geraet"]["hoehe"] * MM
         root.rotation_euler = (math.radians(180.0), 0.0, 0.0)
         root.location = (0.0, 0.0, h_platte)
-        flaechenlicht("UntenStreif", (-0.72, 0.45, 0.52), (0.0, 0.0, 0.05), 4.2, 0.78, 0.45, spread_deg=82.0)
-        setze_kamera(ort_m=(0.0, 0.0, 1.28), ziel_m=(0.0, 0.0, 0.056), brennweite_mm=92.0, blende=16.0)
+        flaechenlicht("UntenStreif", (-0.72, 0.45, 0.52), (0.0, 0.0, 0.05), 4.5, 0.78, 0.45, spread_deg=80.0)
+        setze_kamera(ort_m=(0.0, 0.0, 1.28), ziel_m=(0.0, 0.0, 0.056), brennweite_mm=92.0, blende=None)
 
-    # --- 2. NAHAUFNAHMEN ---
+    # --- 2. NAHAUFNAHMEN (bewusste Schaerfentiefe) ---
     elif szene == "nah-display-knopf":
         baue_studio(schema, hohlkehle_rot_z=15.0)
         _, _, meta = lade_waage(variante, schema, bild1, emission_staerke=1.45)
@@ -1901,7 +2572,6 @@ def richte_szene_ein(args: argparse.Namespace) -> None:
         setze_kamera(ort_m=(0.275, -0.260, 0.152), ziel_m=ziel, brennweite_mm=105.0, blende=8.0, fokus_punkt_m=ziel)
 
     elif szene == "nah-fuge-front":
-        # Nahaufnahme der buendigen 0,2-mm-Fuge zwischen schwarzer Front-Haube und Graphit-Gehaeuse
         baue_studio(schema, hohlkehle_rot_z=38.0)
         _, _, meta = lade_waage(variante, schema, bild1, emission_staerke=1.35)
         knick_y = meta["geraet"]["knick_y_gespiegelt"] * MM
@@ -1920,13 +2590,11 @@ def richte_szene_ein(args: argparse.Namespace) -> None:
         setze_kamera(ort_m=(0.195, -0.270, 0.155), ziel_m=tuple(ziel), brennweite_mm=105.0, blende=7.1, fokus_punkt_m=tuple(ziel))
 
     elif szene in ("nah-usb-offen", "nah-usb-kabel"):
-        # Nahaufnahme der Rueckwand mit engem waagerechtem USB-C-Langloch (ohne und mit eingestecktem Kabel)
         baue_studio(schema, hohlkehle_rot_z=180.0)
         _, _, meta = lade_waage(variante, schema, bild1, emission_staerke=1.20)
         usb_p = Vector(meta["geraet"]["usb_mitte"]) * MM
         ziel = (usb_p.x, 0.130, usb_p.z)
 
-        # Kalibriertes Licht auf die Rueckwand (dunkles Graphit #3a3a3e statt hellgrau!)
         flaechenlicht("UsbKey", (-0.42, 0.68, 0.48), ziel, 3.6, 0.65, 0.45, (1.0, 0.992, 0.985), 80.0)
         flaechenlicht("UsbFill", (0.58, 0.58, 0.34), ziel, 1.3, 0.60, 0.40, (0.96, 0.985, 1.0), 100.0)
 
@@ -1948,91 +2616,127 @@ def richte_szene_ein(args: argparse.Namespace) -> None:
                 fokus_punkt_m=ziel,
             )
 
-    # --- 3. EXPLOSIONSBILD (zwei klare Achsen, ruhiger einfarbiger Hintergrund ohne Verlauf) ---
+    # --- 3. EXPLOSIONSBILD (quadratisch 2400x2400, formatfuellend, heller Grund, Kantenlicht & Hilfslinien) ---
     elif szene == "explosion":
         baue_studio(schema, fuer_explosion=True)
         _, objekte, meta = lade_waage(variante, schema, bild1, alle_teile=True, emission_staerke=1.45)
 
-        # Achse 1: streng senkrecht (+Z)
-        # Achse 2: streng senkrecht zur 30°-Front (fn = front_normale_aussen = (0, -0.5, +0.866025))
         fn = Vector(meta["geraet"]["front_normale_aussen"]).normalized()
-        z_geh = 0.232
+        z_geh = 0.215
 
         versatz: dict[str, Vector] = {
-            # Senkrechte Hauptachse (exakt ueber dem Einbauort)
-            "fuesse": Vector((0.0, 0.0, -0.028)),
-            "kappen": Vector((0.0, 0.0, -0.015)),
-            "m6_fest": Vector((0.0, 0.0, -0.010)),
+            # Senkrechte Hauptachse (+Z, direkt ueber dem Einbauort)
+            "fuesse": Vector((0.0, 0.0, -0.026)),
+            "kappen": Vector((0.0, 0.0, -0.014)),
+            "m6_fest": Vector((0.0, 0.0, -0.009)),
             "boden": Vector((0.0, 0.0, 0.0)),
             "kabel_zelle": Vector((0.0, 0.0, 0.001)),
             "kabel_akku": Vector((0.0, 0.0, 0.001)),
             "kabel_rueck": Vector((0.0, 0.0, 0.001)),
             "anschlagschraube": Vector((0.0, 0.0, 0.014)),
             "fangbolzen": Vector((0.0, 0.0, 0.015)),
-            "alu_fest": Vector((0.0, 0.0, 0.025)),
-            # Rueckplatine und Akku an ihrem Ort ueber dem Boden
-            "rueckplatine": Vector((0.0, 0.0, 0.040)),
-            "usb_buchse": Vector((0.0, 0.0, 0.040)),
-            "akku": Vector((0.0, 0.0, 0.038)),
-            "akkupolster": Vector((0.0, 0.0, 0.056)),
-            "akkudeckel": Vector((0.0, 0.0, 0.070)),
-            # Wiegezelle -> Traeger -> Gehaeuse -> Knickdichtung -> Kragen -> Magnete -> Platte
-            "zelle_fest": Vector((0.0, 0.0, 0.086)),
-            "zelle_mitte": Vector((0.0, 0.0, 0.086)),
-            "zelle_last": Vector((0.0, 0.0, 0.086)),
-            "alu_last": Vector((0.0, 0.0, 0.120)),
-            "m6_last": Vector((0.0, 0.0, 0.134)),
-            "traeger": Vector((0.0, 0.0, 0.150)),
+            "alu_fest": Vector((0.0, 0.0, 0.024)),
+            "rueckplatine": Vector((0.0, 0.0, 0.038)),
+            "usb_buchse": Vector((0.0, 0.0, 0.038)),
+            "akku": Vector((0.0, 0.0, 0.036)),
+            "akkupolster": Vector((0.0, 0.0, 0.052)),
+            "akkudeckel": Vector((0.0, 0.0, 0.064)),
+            "zelle_fest": Vector((0.0, 0.0, 0.080)),
+            "zelle_mitte": Vector((0.0, 0.0, 0.080)),
+            "zelle_last": Vector((0.0, 0.0, 0.080)),
+            "alu_last": Vector((0.0, 0.0, 0.110)),
+            "m6_last": Vector((0.0, 0.0, 0.122)),
+            "traeger": Vector((0.0, 0.0, 0.136)),
             "gehaeuse": Vector((0.0, 0.0, z_geh)),
-            "knickdichtung": Vector((0.0, 0.0, z_geh + 0.032)),
-            "kragen": Vector((0.0, 0.0, 0.292)),
-            "magnete": Vector((0.0, 0.0, 0.318)),
-            "platte": Vector((0.0, 0.0, 0.344)),
-            # Zweite Achse: streng senkrecht zur 30°-Front (von innen nach aussen entlang +fn)
-            "platine": Vector((0.0, 0.0, z_geh)) + fn * 0.095,
-            "bauteile": Vector((0.0, 0.0, z_geh)) + fn * 0.095,
-            "loetseite": Vector((0.0, 0.0, z_geh)) + fn * 0.095,
-            "drehgeber": Vector((0.0, 0.0, z_geh)) + fn * 0.095,
-            "stecker_zelle": Vector((0.0, 0.0, z_geh)) + fn * 0.095,
-            "stecker_rueck": Vector((0.0, 0.0, z_geh)) + fn * 0.095,
-            "klemmrahmen": Vector((0.0, 0.0, z_geh)) + fn * 0.148,
-            "display": Vector((0.0, 0.0, z_geh)) + fn * 0.198,
-            "display_glas": Vector((0.0, 0.0, z_geh)) + fn * 0.198,
-            "displaykabel": Vector((0.0, 0.0, z_geh)) + fn * 0.198,
-            "dichtband": Vector((0.0, 0.0, z_geh)) + fn * 0.244,
-            "front": Vector((0.0, 0.0, z_geh)) + fn * 0.286,
-            "achsbund": Vector((0.0, 0.0, z_geh)) + fn * 0.326,
-            "drehknopf": Vector((0.0, 0.0, z_geh)) + fn * 0.366,
+            "knickdichtung": Vector((0.0, 0.0, z_geh + 0.029)),
+            "kragen": Vector((0.0, 0.0, 0.268)),
+            "magnete": Vector((0.0, 0.0, 0.292)),
+            "platte": Vector((0.0, 0.0, 0.316)),
+            # Frontgruppe exakt entlang der Frontnormalen (+fn) vor ihre Einbaustelle am Gehaeuse gezogen
+            "platine": Vector((0.0, 0.0, z_geh)) + fn * 0.070,
+            "bauteile": Vector((0.0, 0.0, z_geh)) + fn * 0.070,
+            "loetseite": Vector((0.0, 0.0, z_geh)) + fn * 0.070,
+            "drehgeber": Vector((0.0, 0.0, z_geh)) + fn * 0.070,
+            "stecker_zelle": Vector((0.0, 0.0, z_geh)) + fn * 0.070,
+            "stecker_rueck": Vector((0.0, 0.0, z_geh)) + fn * 0.070,
+            "klemmrahmen": Vector((0.0, 0.0, z_geh)) + fn * 0.118,
+            "display": Vector((0.0, 0.0, z_geh)) + fn * 0.162,
+            "display_glas": Vector((0.0, 0.0, z_geh)) + fn * 0.162,
+            "displaykabel": Vector((0.0, 0.0, z_geh)) + fn * 0.162,
+            "dichtband": Vector((0.0, 0.0, z_geh)) + fn * 0.200,
+            "front": Vector((0.0, 0.0, z_geh)) + fn * 0.238,
+            "achsbund": Vector((0.0, 0.0, z_geh)) + fn * 0.274,
+            "drehknopf": Vector((0.0, 0.0, z_geh)) + fn * 0.308,
         }
         for name, obj in objekte.items():
             if name in versatz:
                 obj.location += versatz[name]
 
-        setze_kamera(ort_m=(1.58, -1.65, 0.79), ziel_m=(-0.03, -0.095, 0.255), brennweite_mm=78.0, blende=16.0)
+        erstelle_explosions_hilfslinien(meta, z_geh)
 
-    # --- 4. MARKETINGBILDER IN DER RUHIGEN MODERNEN KUECHE (Waage nah & gross im Fokus!) ---
+        # Formatfuellend im quadratischen 2400x2400-Format, durchgehend scharf
+        setze_kamera(ort_m=(1.18, -1.24, 0.60), ziel_m=(-0.025, -0.068, 0.215), brennweite_mm=90.0, blende=None)
+
+    # --- 4. MARKETINGBILDER IN DER LEBENDIGEN, RUHIGEN MODERNEN KUECHE ---
     elif szene == "kueche-abwiegen":
         baue_kuechenumgebung()
         root, _, meta = lade_waage(variante, schema, bild1, emission_staerke=1.55)
-        root.rotation_euler = (0.0, 0.0, math.radians(-18.0))
-        root.location = (-0.42, 0.03, 0.0)
+        root.rotation_euler = (0.0, 0.0, math.radians(-16.0))
+        root.location = (-0.42, 0.01, 0.0)
 
         rot_m = Euler(root.rotation_euler).to_matrix().to_4x4()
         p_welt = rot_m @ (Vector(meta["geraet"]["platte_mitte"]) * MM) + root.location
         d_welt = rot_m @ (Vector(meta["display"]["glas_mitte"]) * MM) + root.location
-        # Dunkle Steinzeug-Schuessel mit flacher, deutlich sichtbarer 320-g-Mehlmenge!
-        erstelle_schuessel_mit_mehl(
-            tuple(p_welt), mit_mehl=True, skalierung=0.88, farbe_srgb=(0.18, 0.175, 0.17), flaches_mehl=True
-        )
-        erstelle_brett((-0.73, 0.10, 0.0), rot_z_deg=6.0, breite=0.20, tiefe=0.15, dicke=0.016)
-        erstelle_loeffel((-0.69, 0.06, 0.016), rot_z_deg=-18.0)
 
-        # Nah & etwas hoeher (48 mm f/3.2): Waage gross & scharf, Mehl in der Schuessel klar sichtbar!
+        # Helle matte Steingut-Schuessel (starker Kontrast zum dunklen Geraet) + pudriger 320-g-Mehlhuegel mit Abbruch
+        erstelle_schuessel_mit_mehl(
+            tuple(p_welt), mit_mehl=True, skalierung=0.88, farbe_srgb=(0.86, 0.84, 0.80), flaches_mehl=True, fuellgrad=0.95
+        )
+        # Sparsame feine Mehlstaeubchen neben der Schuessel auf der Wiegeplatte und der Arbeitsplatte
+        erstelle_mehlstaub(tuple(p_welt), r_innen=0.056, r_aussen=0.088, anzahl=32, seed=11, name="Mehlstaub_Platte")
+        erstelle_mehlstaub((-0.60, -0.04, 0.0), r_innen=0.008, r_aussen=0.055, anzahl=22, seed=23, name="Mehlstaub_Tisch")
+
+        erstelle_brett((-0.72, 0.09, 0.0), rot_z_deg=7.0, breite=0.20, tiefe=0.15, dicke=0.016)
+        erstelle_loeffel((-0.67, 0.04, 0.016), rot_z_deg=-20.0)
+
+        # Nah & plastisch (46 mm f/2.8): Waage + Display + Mehl knackscharf, Fliesenspiegel/Oelflasche/Loeffel im Bokeh!
         setze_kamera(
-            ort_m=(-0.60, -0.52, 0.34),
-            ziel_m=(-0.37, 0.04, 0.062),
-            brennweite_mm=48.0,
-            blende=3.2,
+            ort_m=(-0.58, -0.50, 0.30),
+            ziel_m=(-0.34, 0.04, 0.068),
+            brennweite_mm=46.0,
+            blende=2.8,
+            fokus_punkt_m=tuple(d_welt),
+        )
+
+    elif szene == "kueche-rezept":
+        # Neue Szene "Rezept folgen": Geraet vorn (kochen-ziel-getroffen.png = 498 g Mehl), daneben abgewogene Zutaten in Schaelchen
+        baue_kuechenumgebung()
+        root, _, meta = lade_waage(variante, schema, bild1, emission_staerke=1.55)
+        root.rotation_euler = (0.0, 0.0, math.radians(-14.0))
+        root.location = (-0.46, -0.01, 0.0)
+
+        rot_m = Euler(root.rotation_euler).to_matrix().to_4x4()
+        p_welt = rot_m @ (Vector(meta["geraet"]["platte_mitte"]) * MM) + root.location
+        d_welt = rot_m @ (Vector(meta["display"]["glas_mitte"]) * MM) + root.location
+
+        # Helle Steingut-Schuessel mit 498 g Mehl (etwas vollerer, pudriger Huegel mit Abbruch) + sparsame Staeubchen
+        erstelle_schuessel_mit_mehl(
+            tuple(p_welt), mit_mehl=True, skalierung=0.88, farbe_srgb=(0.86, 0.84, 0.80), flaches_mehl=False, fuellgrad=1.08
+        )
+        erstelle_mehlstaub(tuple(p_welt), r_innen=0.056, r_aussen=0.088, anzahl=26, seed=31, name="Mehlstaub_Rezept_P")
+        erstelle_mehlstaub((-0.26, -0.05, 0.0), r_innen=0.006, r_aussen=0.048, anzahl=18, seed=37, name="Mehlstaub_Rezept_T")
+
+        # Rechts daneben auf der Steinplatte: abgewogene Zutaten in 3 kleinen Schaelchen + Holzlöffel
+        erstelle_zutatenschale((-0.17, 0.06, 0.0), fuellung="salz", schale_srgb=(0.24, 0.24, 0.25), skalierung=0.44, name_prefix="Schale_Salz")
+        erstelle_zutatenschale((-0.07, 0.14, 0.0), fuellung="zucker_braun", schale_srgb=(0.84, 0.82, 0.78), skalierung=0.52, name_prefix="Schale_Zucker")
+        erstelle_zutatenschale((-0.13, -0.06, 0.0), fuellung="wasser_glas", skalierung=0.46, name_prefix="Schale_Oel")
+        erstelle_loeffel((-0.25, -0.10, 0.0), rot_z_deg=24.0, name="RezeptLoeffel")
+
+        setze_kamera(
+            ort_m=(-0.56, -0.58, 0.30),
+            ziel_m=(-0.31, 0.05, 0.064),
+            brennweite_mm=46.0,
+            blende=2.8,
             fokus_punkt_m=tuple(d_welt),
         )
 
@@ -2047,55 +2751,55 @@ def richte_szene_ein(args: argparse.Namespace) -> None:
 
         erstelle_brett((-0.11, 0.10, 0.0), rot_z_deg=-5.0, breite=0.22, tiefe=0.17, dicke=0.016)
         erstelle_schuessel_mit_mehl(
-            (-0.08, 0.135, 0.016), mit_mehl=True, skalierung=0.46, farbe_srgb=(0.18, 0.175, 0.17),
+            (-0.08, 0.135, 0.016), mit_mehl=True, skalierung=0.46, farbe_srgb=(0.86, 0.84, 0.80),
             flaches_mehl=False, name_prefix="KleineSchale",
         )
+        erstelle_mehlstaub((-0.08, 0.135, 0.016), r_innen=0.036, r_aussen=0.068, anzahl=18, seed=53, name="Mehlstaub_Brett")
         erstelle_loeffel((-0.14, 0.052, 0.016), rot_z_deg=14.0)
 
         setze_kamera(
             ort_m=(-0.54, -0.52, 0.46),
             ziel_m=(-0.29, 0.04, 0.030),
             brennweite_mm=45.0,
-            blende=3.5,
+            blende=3.2,
             fokus_punkt_m=tuple(d_welt),
         )
 
     elif szene == "kueche-beide-farben":
         baue_kuechenumgebung()
         r1, _, _ = lade_waage(variante, "graphit", bild1, emission_staerke=1.55, prefix="waage_graphit")
-        r1.location = (-0.44, 0.02, 0.0)
+        r1.location = (-0.45, 0.01, 0.0)
         r1.rotation_euler = (0.0, 0.0, math.radians(-4.0))
 
         r2, _, _ = lade_waage(variante, "weiss", bild2, emission_staerke=1.55, prefix="waage_weiss")
-        r2.location = (-0.16, 0.045, 0.0)
+        r2.location = (-0.17, 0.035, 0.0)
         r2.rotation_euler = (0.0, 0.0, math.radians(-16.0))
 
-        # Beide Waagen vollstaendig im Bild mit ruhigem Rand links und rechts
         setze_kamera(
-            ort_m=(-0.38, -0.78, 0.32),
-            ziel_m=(-0.30, 0.03, 0.045),
+            ort_m=(-0.38, -0.78, 0.30),
+            ziel_m=(-0.30, 0.04, 0.052),
             brennweite_mm=46.0,
-            blende=4.0,
+            blende=3.5,
             fokus_punkt_m=(-0.30, -0.04, 0.032),
         )
 
     elif szene == "kueche-hochformat":
         baue_kuechenumgebung()
         root, _, meta = lade_waage(variante, schema, bild1, emission_staerke=1.55)
-        root.location = (-0.44, 0.03, 0.0)
-        root.rotation_euler = (0.0, 0.0, math.radians(-18.0))
+        root.location = (-0.44, 0.02, 0.0)
+        root.rotation_euler = (0.0, 0.0, math.radians(-16.0))
 
         rot_m = Euler(root.rotation_euler).to_matrix().to_4x4()
         p_welt = rot_m @ (Vector(meta["geraet"]["platte_mitte"]) * MM) + root.location
         d_welt = rot_m @ (Vector(meta["display"]["glas_mitte"]) * MM) + root.location
         erstelle_schuessel_mit_mehl(
-            tuple(p_welt), mit_mehl=True, skalierung=0.86, farbe_srgb=(0.18, 0.175, 0.17), flaches_mehl=True
+            tuple(p_welt), mit_mehl=True, skalierung=0.86, farbe_srgb=(0.86, 0.84, 0.80), flaches_mehl=True, fuellgrad=0.95
         )
+        erstelle_mehlstaub(tuple(p_welt), r_innen=0.055, r_aussen=0.085, anzahl=26, seed=71, name="Mehlstaub_Hoch")
 
-        # Naeher an der Waage im Hochformat, Mehl klar sichtbar, darueber ruhige moderne Kueche mit Oberschrank & LED!
         setze_kamera(
-            ort_m=(-0.60, -0.64, 0.33),
-            ziel_m=(-0.41, 0.06, 0.16),
+            ort_m=(-0.58, -0.62, 0.31),
+            ziel_m=(-0.39, 0.06, 0.155),
             brennweite_mm=38.0,
             blende=2.8,
             fokus_punkt_m=tuple(d_welt),
@@ -2110,10 +2814,9 @@ def richte_szene_ein(args: argparse.Namespace) -> None:
         rot_m = Euler(root.rotation_euler).to_matrix().to_4x4()
         d_welt = rot_m @ (Vector(meta["display"]["glas_mitte"]) * MM) + root.location
 
-        # Waage deutlich groesser rechts im Bild, links ruhige freie Kuechenflaeche fuer Text
         setze_kamera(
             ort_m=(0.02, -0.60, 0.24),
-            ziel_m=(-0.38, 0.04, 0.075),
+            ziel_m=(-0.38, 0.05, 0.075),
             brennweite_mm=46.0,
             blende=2.8,
             fokus_punkt_m=tuple(d_welt),
@@ -2131,11 +2834,13 @@ def main() -> None:
     szene_leeren()
     # Physikalisch kalibrierte Belichtung fuer akkurate sRGB-Werte (#3a3a3e, #161618, RAL 9003)
     if args.szene.startswith("kueche-"):
-        exposure = -0.25
+        exposure = -0.30
+    elif args.szene == "explosion":
+        exposure = -0.32
     elif args.schema == "weiss":
         exposure = -0.18
     else:
-        exposure = -0.32
+        exposure = -0.44
     konfiguriere_cycles(breite, hoehe, args.samples, exposure=exposure)
     if args.szene.startswith("kueche-"):
         konfiguriere_objektiv_optik(verzeichnung=-0.0035, dispersion=0.0014)
