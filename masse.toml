@@ -217,8 +217,10 @@ einsatz_aussen = 4.6
 # Wiegezelle: Aluplatten zwischen Zelle und Druckteil (Zukaufteil,
 # AlMg3 4 mm, gesägt und gebohrt).
 aluplatte_dicke = 4.0
-schraube_zelle = "ISO 7380-1 M6x16 10.9"
-m6_kopf_durchmesser = 10.5
+# Senkschrauben, bündig in den Aluplatten (90° gesenkt): unter der Platte am
+# festen Ende läuft das Flachkabel zur Rückplatine.
+schraube_zelle = "ISO 10642 M6x16 10.9"
+m6_kopf_durchmesser = 12.0
 m6_kopf_hoehe = 3.3
 anschlag_schraube = "ISO 4026 M3x6 mit Polyamid-Klemmteil"
 magnet = "Scheibenmagnet NdFeB N42, 10 x 3 mm"   # 2 Stück im Rippenträger
