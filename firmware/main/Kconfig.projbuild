@@ -12,6 +12,17 @@ menu "Styr-Waage"
 			bool "Testboard Waveshare ESP32-S31-Touch-LCD-4.3C"
 	endchoice
 
+	config STYR_PANEL_STROMLOS
+		bool "Panel im Schlaf stromlos schalten (nur zum Messen)"
+		default n
+		help
+			Aus: Das Panel bleibt im Schlaf versorgt und geht über DISP in
+			den Standby (Voreinstellung, platine/README.md, Strom im
+			Tiefschlaf). An: Die Firmware schaltet die Panel-Logik über
+			GPIO4 (LCD_PWR_OFF) ab. Dann treibt der Pull-up an GPIO36 im
+			Modul bis 0,27 mA in das Panel. Zum Vergleich an der
+			Messbrücke R71; nur auf Platinen mit Panelschalter.
+
 	config STYR_MESSPROGRAMM
 		bool "Messprogramm statt Waage"
 		default n

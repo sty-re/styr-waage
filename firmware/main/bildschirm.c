@@ -16,6 +16,7 @@
 #include "freertos/task.h"
 #include "geraet.h"
 #include "oberflaeche.h"
+#include "sdkconfig.h"
 
 static const char *TAG = "anzeige";
 
@@ -70,29 +71,35 @@ static uint32_t bilder_ms(int n)
 
 /*
  * Ein- und Ausschalten nach dem Datenblatt des Panels (docs/display.md,
- * PDF-Seite 13, "Power ON/OFF" und "Enter/Exit Standby"):
+ * PDF-Seite 13, "Power ON/OFF" und "Enter/Exit Standby").
  *
- * Aus: Licht aus, DISP low, dann laufen PCLK und Sync noch 10 Bilder, bis
- * das Panel im Standby ist. Danach gibt der Treiber alle Panelpins frei
- * (hochohmig), erst dann fällt die Versorgung. So treibt kein Pin in ein
- * stromloses Panel.
+ * Voreinstellung: Das Panel bleibt versorgt. Aus: Licht aus, DISP low,
+ * dann laufen PCLK und Sync noch 10 Bilder, bis das Panel im Standby ist.
+ * An: DISP high, das Panel zeigt nach gut 10 Bildern das Bild, deshalb das
+ * Licht danach.
  *
- * An: Versorgung, VDD steigt in höchstens 20 ms, der interne Reset braucht
- * weitere 10 ms. Dann Signale und DISP high; das Panel zeigt erst nach gut
- * 10 Bildern das Bild, deshalb das Licht danach.
- *
- * Ohne schaltbare Versorgung (Testboard) bleibt das Panel versorgt und
- * geht nur über DISP in den Standby.
+ * Mit CONFIG_STYR_PANEL_STROMLOS (zum Messen an R71) zusätzlich: Nach dem
+ * Standby gibt der Treiber alle Panelpins frei (hochohmig), dann geht
+ * GPIO4 high und die Panel-Logik aus. An: GPIO4 low, das Gate-RC (R73,
+ * C38) lässt +3V3_LCD in etwa 1,5 bis 3 ms ansteigen, der interne Reset
+ * des Panels braucht weitere 10 ms (S. 13); danach Signale und DISP.
  */
+#if CONFIG_STYR_PANEL_STROMLOS
+#define PANEL_STROMLOS (board.anzeige_aus >= 0)
+#else
+#define PANEL_STROMLOS false
+#endif
+#define PANEL_ANLAUF_MS 20
+
 void bildschirm_aus(void)
 {
 	if (!an) return;
 	an = false;
 	licht_setzen(0);
-	if (!panel) return;
-	if (board.lcd_disp >= 0) esp_lcd_panel_disp_on_off(panel, false);
-	if (board.anzeige_aus < 0) return;
+	if (!panel || board.lcd_disp < 0) return;
+	esp_lcd_panel_disp_on_off(panel, false);
 	vTaskDelay(pdMS_TO_TICKS(bilder_ms(10) + 20));
+	if (!PANEL_STROMLOS) return;
 	bildschirm_sperren(portMAX_DELAY);
 	esp_lcd_panel_del(panel);
 	panel = NULL;
@@ -104,9 +111,9 @@ void bildschirm_an(void)
 {
 	if (an) return;
 	uint32_t licht_nach = 40;
-	if (board.anzeige_aus >= 0 && !panel) {
+	if (PANEL_STROMLOS && !panel) {
 		gpio_set_level(board.anzeige_aus, 0);
-		vTaskDelay(pdMS_TO_TICKS(20 + 10 + 10));
+		vTaskDelay(pdMS_TO_TICKS(PANEL_ANLAUF_MS));
 		bildschirm_sperren(portMAX_DELAY);
 		esp_err_t e = panel_start();
 		bildschirm_freigeben();
