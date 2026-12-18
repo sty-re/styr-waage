@@ -81,6 +81,11 @@
    ],
    [
     "traeger",
+    "kabel_akku",
+    4.74
+   ],
+   [
+    "traeger",
     "kappen",
     4.9
    ],
@@ -159,7 +164,7 @@
    {
     "fuge": "Front/Boden",
     "messung": "Lippe zur Schürze der Front",
-    "gemessen": 0.2,
+    "gemessen": 0.177,
     "soll_min": 0.15,
     "soll_max": 0.3,
     "lippe": "1.6 x 2.8 mm, Einführschräge 0.5 mm"
@@ -330,9 +335,9 @@
    {
     "teil": "gehaeuse",
     "flaeche": "Rückwand",
-    "oeffnungen": 1,
-    "soll": 1,
-    "gewollt": "USB-C"
+    "oeffnungen": 2,
+    "soll": 2,
+    "gewollt": "USB-C, Nadelloch für den Reset"
    },
    {
     "teil": "gehaeuse",
@@ -372,9 +377,9 @@
    {
     "teil": "boden",
     "flaeche": "Unterseite",
-    "oeffnungen": 27,
-    "soll": 27,
-    "gewollt": "Füße, Bodenschrauben, Zellenplatte, Anschlag, Kappen",
+    "oeffnungen": 32,
+    "soll": 32,
+    "gewollt": "Füße, Bodenschrauben, Zellenplatte, Anschlag, Kappen, Schallschlitze",
     "fremd": []
    }
   ],
@@ -418,19 +423,46 @@
   },
   "stegreste": {
    "gehaeuse": 1.8,
-   "boden": 3.93,
+   "boden": 3.58,
    "front": 3.6,
    "platte": 17.19,
    "traeger": 16.9,
-   "drehknopf": 12.0,
+   "drehknopf": 12.01,
    "kragen": 17.69,
    "klemmrahmen": 1.0,
-   "akkudeckel": 120.54,
-   "achsbund": 12.05,
+   "akkudeckel": 116.66,
+   "achsbund": 10.2,
    "kappen": 49.85,
    "displaykabel": 3.41,
    "kabel_rueck": 1.29,
-   "kabel_zelle": 4.7
+   "kabel_zelle": 16.01,
+   "litze": 5.15
+  },
+  "reset": {
+   "nadel_im_loch_mm3": 0.0,
+   "zunge_zum_stoessel": 0.1,
+   "hub": 0.2,
+   "anschlag_nach": 0.3,
+   "gedrueckt_zum_tastergehaeuse": 0.0,
+   "nadeltiefe_ab_aussen": 2.6,
+   "abstand_zur_usb_oeffnung": 12.3,
+   "achse_x_z": [
+    46.0,
+    15.3
+   ]
+  },
+  "lautsprecher": {
+   "ort_mitte": [
+    71.8,
+    114.2
+   ],
+   "litze_weg": 150.0,
+   "litze_teil": 150.0,
+   "litze_zum_zellkabel": 11.5,
+   "lautsprecher_zum_zellkabel": 15.3,
+   "schlitze_ueber_tisch": 3.6,
+   "schlitzflaeche_mm2": 93.3,
+   "ntc_zum_akku": 7.5
   },
   "fehler": [
    "Außenhaut front/Schräge: 3 Öffnungen, soll 2"

@@ -52,21 +52,21 @@ Stützen. Alle Teile passen auf ein Bett von 300 × 300 mm.
 
 | Teil | Drucklage | Druckzeit | Filament |
 |---|---|---|---|
-| `gehaeuse` | kopfüber, Deck auf dem Bett | 12 h 19 min | 136,1 g |
-| `boden` | Unterseite auf dem Bett | 21 h 46 min | 202,6 g |
-| `front` | Sichtfläche auf dem Bett | 4 h 38 min | 43,0 g |
+| `gehaeuse` | kopfüber, Deck auf dem Bett | 12 h 21 min | 135,8 g |
+| `boden` | Unterseite auf dem Bett | 21 h 46 min | 202,2 g |
+| `front` | Sichtfläche auf dem Bett | 4 h 37 min | 42,9 g |
 | `platte` | Oberseite auf dem Bett | 13 h 2 min | 121,4 g |
-| `traeger` | Haut auf dem Bett | 24 h 39 min | 218,8 g |
+| `traeger` | Haut auf dem Bett | 24 h 40 min | 218,8 g |
 | `kragen` | Flansch auf dem Bett | 1 h 2 min | 12,2 g |
-| `drehknopf` | Stirnseite auf dem Bett | 40 min | 5,4 g |
+| `drehknopf` | Stirnseite auf dem Bett | 40 min | 5,3 g |
 | `achsbund` | Flansch auf dem Bett | 7 min | 0,7 g |
 | `klemmrahmen` | Displayseite auf dem Bett | 20 min | 3,0 g |
 | `akkudeckel` | Oberseite auf dem Bett | 44 min | 6,2 g |
 | `kappen` | flach | 6 min | 0,7 g |
-| zusammen | | 79 h 22 min | 750 g |
+| zusammen | | 79 h 26 min | 749 g |
 
 Die Frontvarianten `front-tasche` (4 h 37 min, 42,9 g) und
-`front-fenster` (4 h 59 min, 44,8 g) liegen mit ihrem Klemmrahmen
+`front-fenster` (4 h 59 min, 44,7 g) liegen mit ihrem Klemmrahmen
 daneben in `ausgabe/`.
 
 Farben: Gehäuse, Boden und Platte in Graphit, wie im Konzept (#3a3a3e),
@@ -91,6 +91,8 @@ Für die weiße Fassung Signalweiß (RAL 9003).
 | 3M Bumpon, 19,1 × 4,1 mm | 4 | Füße |
 | Schaumband PE 1,5 mm, geschlossenzellig, einseitig klebend | ca. 0,5 m | ums Display, an der Lippe am Knick |
 | Schaumstoff PE 30 × 20 × 2 mm | 1 | auf dem Akku |
+| Akku LiPo 103450, 2000 mAh, **mit Schutzplatine (Pflicht)**, JST PH 2-polig | 1 | Fach links neben der Rückplatine |
+| Lautsprecher FUET FS3020MS0820-H4.7-P2.0-L150, 30 × 20 × 4,7 mm, Litze 150 mm mit JST-PH-Stecker | 1 | Tasche vorn rechts im Boden, an J6 der Hauptplatine |
 | Kabelbinder 2,5 mm | 3 | Brücken im Boden |
 | Flachkabel Molex 0151670419, 24 Leiter, 1,0 mm, 304,8 mm | 1 | Rückplatine zur Hauptplatine (steht in der Stückliste der Platinen) |
 
@@ -118,36 +120,45 @@ von 2,5 mm mit mindestens 6 mm tragender Länge, die Fangbolzen mit
    und stecken. Platine auflegen und mit drei M3x8 an der Haube
    festschrauben. Sie klemmt den Rahmen gegen die Rückseite des
    Displays, nicht das Glas.
-6. Rückplatine mit der Buchse nach hinten auf ihre vier Dome legen
+5. Rückplatine mit der Buchse nach hinten auf ihre vier Dome legen
    und mit vier M3x8 festschrauben. Die Rippe vor ihr nimmt die
    Steckkraft.
-7. Flachkabel vorbereiten und legen (Abschnitt Flachkabel): Falten
+6. Flachkabel vorbereiten und legen (Abschnitt Flachkabel): Falten
    vorformen, Ende mit "KONTAKTE OBEN" in J3 der Rückplatine stecken,
    Kontakte oben, Riegel schließen. Das Band liegt flach in der Rinne
    bei x = 64 unter den Haken; die Schlaufe steht über der niedrigen
    Stelle der vorderen Rippe, die Falten liegen davor.
-8. Zelle mit zwei M6-Senkschrauben auf die Aluplatte des festen Endes
+7. Zelle mit zwei M6-Senkschrauben auf die Aluplatte des festen Endes
    schrauben, die zweite Aluplatte mit zwei M6-Senkschrauben von oben
    auf das Lastende. Die Zelle mit Aluplatte in ihre Tasche im Boden
    setzen, über das Band. Vier M3x8 von unten durch den Boden in die
    Aluplatte.
-9. Akku mit dem Schaumstoff ins Fach, Kabel durch den Auslass nach
-   vorn, in die Rückplatine stecken, Deckel mit zwei M3x8.
-10. Kabel der Zelle an den drei Brücken mit Kabelbindern festlegen: am
+8. Akku mit dem Schaumstoff in sein Fach links neben der Rückplatine,
+   Kabel durch den Auslass rechts zur Akkubuchse J2 der Rückplatine.
+   Polung vorher mit dem Messgerät gegen den Druck auf der Platine
+   prüfen. Deckel mit zwei M3x8.
+9. Kabel der Zelle an den drei Brücken mit Kabelbindern festlegen: am
     festen Ende rechts, dann vor der Spinne quer über das Band nach
     links und durch das Loch in der vorderen Rippe nach vorn.
-11. Träger auf die Aluplatte am Lastende setzen, dabei greifen seine
+10. Träger auf die Aluplatte am Lastende setzen, dabei greifen seine
     vier Zapfen in die Löcher der Brücken im Boden. Mit zwei M3x8 von
     oben an die Aluplatte schrauben. Dann von unten in jeden Zapfen
     eine M3x8 mit großer Scheibe fest anziehen. Die Wege bis zum
     Anschlag legt der Druck fest, es gibt nichts einzustellen.
-12. Schaumband auf die Lippe am Knick kleben. Haube mit der
+11. Schaumband auf die Lippe am Knick kleben. Haube mit der
     Hauptplatine schräg vor den Boden halten, das Flachkabel mit
     "KONTAKTE ZUR PLATINE" zur Platine in J1 an ihrer Unterkante
     stecken und den Riegel schließen, dann das Kabel der Zelle in seine
     Buchse. Haube auf den Boden setzen; das Flachkabel legt sich dabei
     im Bogen unter die Unterkante der Platine. Die Schlaufe über der
     Rippe nimmt auf, was übrig ist.
+12. Lautsprecher mit der Membran nach unten in seine Tasche vorn rechts
+    im Boden drücken, bis er auf der Auflage liegt; die Klemmrippen der
+    vier Pfosten halten ihn. Seinen Stecker in J6 der Hauptplatine, die
+    Buchse rechts neben der Buchse der Wiegezelle. **Nie den Akku an J6
+    stecken und nie den Lautsprecher an J2:** Alle drei sind JST PH
+    2-polig. Die Litze läuft von J6 nach rechts auf den Lautsprecher und
+    in Reihen hin und her; die hinteren Reihen unter die beiden Haken.
 13. Gehäuse von oben über den Träger senken, die Zungen der
     Seitenwände greifen in die Schürzen der Haube. Vierzehn M3x8 von
     unten in Gehäuse und Haube schrauben. Die Schrauben ziehen die
@@ -161,6 +172,31 @@ von 2,5 mm mit mindestens 6 mm tragender Länge, die Fangbolzen mit
     Lage zu, die Magnete ziehen sie spürbar hinein.
 
 Fotos vom Zusammenbau gibt es nicht. Es ist noch kein Teil gedruckt.
+
+### Reset mit der Büroklammer
+
+Das Nadelloch (Ø 2 mm) sitzt in der Rückwand 18 mm links der USB-C-Buchse,
+von hinten gesehen rechts von ihr. Eine aufgebogene Büroklammer (1 mm)
+waagerecht hineinstecken und kurz drücken: Das Gerät startet neu.
+
+Hinter dem Loch hängt in einer Tasche der Wand eine Zunge, die mit dem
+Gehäuse gedruckt ist. Die Nadel drückt die Zunge, die Zunge den Stößel des
+Tasters; die Nadel muss den Stößel also nicht selbst treffen und kann nicht
+auf die Platine abrutschen. Die Zunge hat 0,1 mm Luft zum Stößel. Nach
+0,3 mm, also am Ende des Hubs von 0,2 mm, liegen zwei Stege der Zunge links
+und rechts des Stößels am Gehäuse des Tasters an. Mehr Kraft geht dorthin
+und über die Rückplatine in die Rippe des Bodens, nicht in den Stößel. Die
+Nadel steckt dann 2,6 mm tief. Die Zunge ist 1,0 mm dick und 6,6 mm lang;
+sie braucht etwa 2 N zusätzlich zu den 1,6 N des Tasters.
+
+### Endprüfung
+
+- [ ] Abgleich mit einem bekannten Gewicht, dann Überlastanschlag wie oben
+- [ ] Knopf: drehen in Rasten, Druck schaltet, Rand streift nicht
+- [ ] Touch: ganze Fläche bis in die Ecken
+- [ ] Ton aus dem Lautsprecher, ohne Schnarren
+- [ ] Akku lädt am USB-C, die Anzeige zeigt es
+- [ ] Reset mit der Büroklammer startet neu
 
 ### Überlastanschlag einstellen
 
@@ -238,6 +274,24 @@ Kollisionen, 1,5 mm Luft zu allen bewegten Teilen auch bei 120 % Last,
 die Reserve von mindestens 10 mm und den Radius. Der Gegentest
 (`--selbsttest band`) schiebt das Band 8 mm nach links und muss
 scheitern.
+
+### Lautsprecher
+
+![Lautsprecher in seiner Tasche, Schnitt quer](bilder/schnitt-lautsprecher.png)
+
+Der Lautsprecher liegt vorn rechts im Boden, die Membran nach unten, in
+einer Tasche von 1 mm Tiefe. Ihr Rand ist die Auflage ringsum: Er trennt
+die Vorderseite, die durch fünf Schlitze (1,6 × 12 mm, zusammen 93 mm²)
+nach unten abstrahlt, von der Rückseite, die ins Gehäuse abstrahlt. Vier
+Pfosten mit je einer oder zwei Klemmrippen (0,15 mm Übermaß) halten ihn
+ohne Kleber. Die Schlitze liegen 3,6 mm über der Arbeitsplatte; die Füße
+halten den Spalt frei, Schall kommt seitlich heraus. Von oben läuft nichts
+hinein, der Lautsprecher deckt sie ab.
+
+Die Litze geht von J6 nach rechts, weg vom Kabel der Wiegezelle (11,5 mm
+an der engsten Stelle, an den Buchsen), und liegt in vier Reihen auf dem
+Lautsprecher, die hinteren unter zwei Haken. So bleiben ihre 150 mm an
+einer Stelle, statt im Gerät zu liegen.
 
 ### Knopf
 
@@ -372,6 +426,11 @@ darüber, und alle Fugen haben innen eine Lippe ohne geraden Weg. Nicht
 geschützt ist das Gerät unter dem Wasserhahn oder in einer Pfütze: Die
 Fugen sind 0,2 mm offen und nicht gedichtet, nur Glas und Knick haben
 Schaumband. Die USB-Buchse ist offen, sie liegt 13,4 mm über dem Tisch.
+Das Nadelloch für den Reset liegt waagerecht in der Rückwand, Mitte
+15,3 mm über dem Tisch; Treffer darin zählt der Regentest als gewollte
+Öffnung, wie bei der Buchse. Die Schlitze des Lautsprechers liegen unten,
+3,6 mm über dem Tisch; Wasser, das unter das Gerät läuft, erreicht die
+Membran.
 
 Der Akku sitzt in einem Fach innen auf dem Boden. Um ihn zu tauschen,
 wird der Boden abgeschraubt. Ein Deckel in der Unterseite wäre schneller
@@ -384,8 +443,12 @@ der Arbeitsplatte steht.
   liegen und die Schlaufe stehen bleibt, ob die 3,5 mm im Stecker
   stimmen, und ob das Kabel beim Aufsetzen der Haube in den Bogen
   unter der Platine findet.
-- Nadelloch für den Reset-Taster der Rückplatine in der Rückwand: folgt,
-  sobald dessen Lage in `masse.toml` steht.
+- Reset am Muster: ob die Zunge den Stößel trifft und schaltet, bevor die
+  Stege anliegen. Ruheluft 0,1 mm und Hub 0,2 mm liegen in der
+  Größenordnung der Toleranzen von Druck, Domen und Lötlage. Mit
+  Büroklammer und SIM-Nadel probieren.
+- Lautsprecher am Muster: ob die Klemmrippen ihn ohne Schnarren halten,
+  ob die Auflage dicht ist und wie laut er durch die Schlitze ist.
 - Am gedruckten Teil zu prüfen: Maßhaltigkeit der 0,2-mm-Fugen,
   Haltekraft der Magnete, Sitz des Displays ohne Druck aufs Glas,
   Pressung der Schaumbänder, Durchbiegung an der Ecke, Verdrehen des
