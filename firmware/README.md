@@ -2,7 +2,7 @@
 
 | Ordner | Inhalt |
 |---|---|
-| `kern/` | Filter, Tara, Nullpunkt, Abgleich, Einheiten, Zuwiegen, Timer, Stückzählen, Bäckerprozente, Kürzel, Protokoll zu Styr, Vertrauen in die CA, Ablauf des Geräts. C11, ohne ESP-IDF, mit Tests |
+| `kern/` | Filter, Tara, Nullpunkt, Abgleich, Einheiten, Zuwiegen, Timer, Stückzählen, Bäckerprozente, Kürzel, Entdecken, Protokoll zu Styr, Vertrauen in die CA, Ablauf des Geräts. C11, ohne ESP-IDF, mit Tests |
 | `oberflaeche/` | Seiten in LVGL 9.6, 800 × 480, Gestaltungssystem auf 8-px-Raster, Schrift Nunito (`schriften/OFL.txt`) mit einheitlichem Symbolsatz aus Font Awesome 5 (SIL OFL 1.1, über LVGL) |
 | `oberflaeche/simulator/` | zeichnet jede Seite als PNG nach `bilder/` (optional `--kuerzel <datei>` für die Kürzel-Belegung) |
 | `main/`, `components/` | ESP-IDF-Projekt für den ESP32-S31: Wandler CS1237, Panel, Touch, Drehgeber, Akku, WLAN, Styr, NVS, OTA, Schlafen, Messprogramm |
@@ -73,7 +73,8 @@ Alle Seiten folgen einem gemeinsamen 8-px-Raster (32 px Rand, 736 px Inhaltsbrei
 
 ### Funktionen
 
-- **Wiegen (Ruhezustand)**: große Zahl (`200 px`), ruhiger Grund, Griff unten mittig öffnet das Werkzeugblatt (`bilder/wiegen.png`).
+- **Wiegen (Ruhezustand)**: große Zahl (`200 px`), ruhiger Grund, Einstieg *Entdecken* unten links, Griff unten mittig öffnet das Werkzeugblatt (`bilder/wiegen.png`).
+- **Entdecken**: Rezepte aus Styr direkt an der Waage durchblättern (Touch-Wischen oder Drehknopf), ansehen (Foto, Dauer, Portionen, Zutaten, scrollbare Zubereitungsschritte) und mit *Kochen* direkt starten (`bilder/entdecken-liste.png`, `bilder/entdecken-liste-ohne-foto.png`, `bilder/entdecken-liste-langer-titel.png`, `bilder/entdecken-rezept.png`, `bilder/entdecken-rezept-ohne-foto.png`, `bilder/entdecken-schritt.png`). Das Gewicht bleibt klein im Kopf sichtbar, sobald etwas auf der Waage liegt; *Wiegen* führt jederzeit mit einem Griff zurück. Ohne Verbindung bleibt die zuletzt geladene Liste nutzbar (`bilder/entdecken-offline-cache.png`), ohne Speicherstand oder Kopplung erscheint ein ruhiger Hinweis (`bilder/entdecken-offline.png`, `bilder/entdecken-nicht-gekoppelt.png`, `bilder/entdecken-leer.png`).
 - **Einheiten**: `g`, `kg`, `ml` (Wasser, 1,00 g/ml), `ml` (Milch, 1,03 g/ml), `oz` (`bilder/wiegen-einheit-timer.png`). Standardeinheit in den Einstellungen wählbar.
 - **Freies Zielgewicht**: Ziel 10 bis 5000 g mit Fortschrittsbalken und Restanzeige auch ohne Styr (`bilder/wiegen-ziel.png`, `bilder/ziel-stellen.png`).
 - **Zuwiegen mit Zwischensummen**: bis zu 12 Zutaten nacheinander in eine Schüssel, jede einzeln tariert, laufende Liste und Gesamtsumme (`bilder/zuwiegen.png`, `bilder/wiegen-zuwiegen.png`).
@@ -81,7 +82,7 @@ Alle Seiten folgen einem gemeinsamen 8-px-Raster (32 px Rand, 736 px Inhaltsbrei
 - **Bäckerprozente & Rezept-Skalierung**: Basisgewicht als 100 % setzen und Zutaten direkt in Prozent ablesen (`bilder/baecker.png`, `bilder/wiegen-baecker.png`). Im Styr-Kochmodus lassen sich Zielgewichte lokal von 50 % bis 200 % skalieren (`bilder/kochen-ziel-schokolade.png`).
 - **Stückzählen**: Referenzmenge (5, 10, 20 oder 50 Stück) einmessen und Stückzahl anzeigen (`bilder/stueck.png`, `bilder/wiegen-stueck.png`).
 - **Wert halten**: friert den angezeigten Messwert ein (`bilder/wiegen-halten.png`).
-- **Styr-Integration**: Kochschritte mit Ziel und Rezepttext/Foto (`bilder/kochen-ziel*.png`, `bilder/kochen-text*.png`), Vorratsaufträge (`bilder/vorrat*.png`), Gewicht an Styr anbieten (`bilder/wiegen-an-styr.png`), Einrichten mit CA-Fingerabdruck (`bilder/einrichten-*.png`, `bilder/zertifikat-geaendert.png`), Abgleich (`bilder/abgleich-*.png`) und Aktualisieren (`bilder/aktualisieren.png`).
+- **Styr-Integration**: Kochschritte mit Ziel und Rezepttext/Foto (`bilder/kochen-ziel*.png`, `bilder/kochen-text*.png`), Kochen direkt an der Waage beenden mit Rückfrage (`bilder/kochen-beenden.png`, zurück nach Entdecken oder Wiegen), Vorratsaufträge (`bilder/vorrat*.png`), Gewicht an Styr anbieten (`bilder/wiegen-an-styr.png`), Einrichten mit CA-Fingerabdruck (`bilder/einrichten-*.png`, `bilder/zertifikat-geaendert.png`), Abgleich (`bilder/abgleich-*.png`) und Aktualisieren (`bilder/aktualisieren.png`).
 
 ### Belegbare Kürzel und Gesten
 
@@ -98,7 +99,7 @@ Unter *Einstellungen › Kürzel und Gesten* (`bilder/kuerzel.png`, `bilder/kuer
 | Wischen oben | Werkzeuge |
 | Wischen unten | Küchentimer |
 
-Wählbare Aktionen: *Aus*, *Tara*, *Einheit*, *Wert halten*, *An Styr senden*, *Werkzeuge*, *Küchentimer*, *Zielgewicht*, *Zuwiegen*, *Stückzählen*, *Bäckerprozente*, *Einstellungen* sowie (nur beim Drehen) *Helligkeit*.
+Wählbare Aktionen: *Aus*, *Tara*, *Einheit*, *Wert halten*, *An Styr senden*, *Werkzeuge*, *Küchentimer*, *Zielgewicht*, *Zuwiegen*, *Stückzählen*, *Bäckerprozente*, *Entdecken*, *Einstellungen* sowie (nur beim Drehen) *Helligkeit*.
 
 ## Gerät
 

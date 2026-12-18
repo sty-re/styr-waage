@@ -22,4 +22,7 @@ add_subdirectory(.. oberflaeche)
 
 add_executable(simulator main.c)
 target_link_libraries(simulator styr_oberflaeche)
-target_compile_definitions(simulator PRIVATE STYR_BILDER="${CMAKE_CURRENT_LIST_DIR}/../../bilder")
+target_compile_definitions(simulator PRIVATE
+	STYR_BILDER="${CMAKE_CURRENT_LIST_DIR}/../../bilder"
+	STYR_BEISPIELE="${CMAKE_CURRENT_LIST_DIR}/beispiele"
+)

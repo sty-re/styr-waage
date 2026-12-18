@@ -25,12 +25,16 @@ typedef struct {
 	int anzahl_netze;
 	int liste_erste;
 	int tastatur_klicks;
+	int entdecken_modus;
+	int entdecken_schritt_nr;
+	bool entdecken_hat_schritte;
 	char zahl_text[32];
 	char einheit_text[16];
 
 	lv_obj_t *kopf_titel;
 	lv_obj_t *kopf_rechts;
 	lv_obj_t *kopf_timer;
+	lv_obj_t *kopf_gewicht;
 	lv_obj_t *meldung;
 	lv_obj_t *akku;
 	lv_obj_t *zahl;
@@ -40,15 +44,18 @@ typedef struct {
 	lv_obj_t *ziel_soll;
 	lv_obj_t *ziel_rest;
 	lv_obj_t *text;
+	lv_obj_t *text_box;
 	lv_obj_t *bild;
 	lv_obj_t *feld;
 	lv_obj_t *fehler;
 	lv_obj_t *knopf;
 	lv_obj_t *nebenknopf;
 	lv_obj_t *drittknopf;
+	lv_obj_t *viertknopf;
+	lv_obj_t *fuenftknopf;
 	lv_obj_t *scroll_daumen;
 	balken_t balken;
-	listen_zeile_t zeilen[WERKZEUG_ZEILEN];
+	listen_zeile_t zeilen[10];
 	lv_obj_t *wahl_knoepfe[5];
 } ansicht_t;
 
@@ -275,6 +282,10 @@ static void wiegen_bauen(lv_obj_t *s, const sicht_t *si)
 	lv_obj_set_ext_click_area(v.zusatz2, 16);
 	antippbar(v.zusatz2, EINGABE_AKTION, AKTION_ZUWIEGEN);
 
+	/* Einstieg "Entdecken" unten links: mit einem Griff erreichbar, auch für Kinder. */
+	v.drittknopf = knopf_sekundaer(s, LV_SYMBOL_IMAGE "  Entdecken", 216, FARBE_ZWEIT, EINGABE_ENTDECKEN, 0);
+	lv_obj_set_pos(v.drittknopf, RAND, FUSS_Y);
+
 	/* "An Styr" unten rechts, nur sichtbar wenn verbunden und Last >= 1 g. */
 	v.nebenknopf = knopf_sekundaer(s, LV_SYMBOL_UPLOAD "  An Styr", 200, FARBE_AKZENT, EINGABE_ANBIETEN, 0);
 	lv_obj_set_pos(v.nebenknopf, BREITE - RAND - lv_obj_get_style_width(v.nebenknopf, 0), FUSS_Y);
@@ -384,10 +395,10 @@ static void wiegen_zeigen(const sicht_t *s)
 	/* Zuwiegen-Zeile, wenn aktiv und nicht durch Ziel verdeckt */
 	if (s->zuwiegen_aktiv && !v.mit_ziel_frei) {
 		char zw[64];
-		snprintf(zw, sizeof(zw), LV_SYMBOL_LIST "  %d %s  " MITTELPUNKT "  Gesamt %ld g", s->zuwiegen_anzahl,
-		         s->zuwiegen_anzahl == 1 ? "Posten" : "Posten", (long)s->zuwiegen_gesamt_g);
+		snprintf(zw, sizeof(zw), LV_SYMBOL_LIST "  %d Posten  " MITTELPUNKT "  Gesamt %ld g", s->zuwiegen_anzahl,
+		         (long)s->zuwiegen_gesamt_g);
 		text_setzen(v.zusatz2, zw);
-		links(v.zusatz2, RAND, 434);
+		mittig(v.zusatz2, BREITE / 2, sub[0] ? 374 : 356);
 		sichtbar_setzen(v.zusatz2, true);
 	} else {
 		sichtbar_setzen(v.zusatz2, false);
@@ -429,10 +440,18 @@ static void ziel_bauen(lv_obj_t *s, const sicht_t *si)
 	v.meldung = text_neu(s, &styr_klein_28, FARBE_WARNUNG, "");
 	links(v.meldung, RAND, 356);
 
-	fuss_sekundaer(s, LV_SYMBOL_LEFT "  Zur\xC3\xBC" "ck", 188, FARBE_TEXT, EINGABE_ZURUECK, 0);
-	v.drittknopf = knopf_sekundaer(s, "Tara", 148, FARBE_ZWEIT, EINGABE_TARA, 0);
-	lv_obj_set_pos(v.drittknopf, RAND + lv_obj_get_style_width(v.nebenknopf, 0) + KNOPF_ABSTAND, FUSS_Y);
-	fuss_primaer(s, "Weiter  " LV_SYMBOL_RIGHT, 240, EINGABE_WEITER, 0);
+	v.nebenknopf = knopf_sekundaer(s, LV_SYMBOL_LEFT "  Zur\xC3\xBC" "ck", 172, FARBE_TEXT, EINGABE_ZURUECK, 0);
+	lv_obj_set_width(v.nebenknopf, 172);
+	lv_obj_set_pos(v.nebenknopf, RAND, FUSS_Y);
+	v.drittknopf = knopf_sekundaer(s, "Tara", 128, FARBE_ZWEIT, EINGABE_TARA, 0);
+	lv_obj_set_width(v.drittknopf, 128);
+	lv_obj_set_pos(v.drittknopf, RAND + 172 + KNOPF_ABSTAND, FUSS_Y);
+	v.viertknopf = knopf_sekundaer(s, "Beenden", 172, FARBE_ZWEIT, EINGABE_KOCHEN_BEENDEN, 0);
+	lv_obj_set_width(v.viertknopf, 172);
+	lv_obj_set_pos(v.viertknopf, RAND + 172 + KNOPF_ABSTAND + 128 + KNOPF_ABSTAND, FUSS_Y);
+	v.knopf = knopf_primaer(s, "Weiter  " LV_SYMBOL_RIGHT, 216, EINGABE_WEITER, 0);
+	lv_obj_set_width(v.knopf, 216);
+	lv_obj_set_pos(v.knopf, BREITE - RAND - 216, FUSS_Y);
 }
 
 static void ziel_zeigen(const sicht_t *s)
@@ -514,6 +533,8 @@ static void text_bauen(lv_obj_t *s, const sicht_t *si)
 	links(v.meldung, RAND, 366);
 
 	fuss_sekundaer(s, LV_SYMBOL_LEFT "  Zur\xC3\xBC" "ck", 188, FARBE_TEXT, EINGABE_ZURUECK, 0);
+	v.drittknopf = knopf_sekundaer(s, "Beenden", 176, FARBE_ZWEIT, EINGABE_KOCHEN_BEENDEN, 0);
+	lv_obj_set_pos(v.drittknopf, RAND + lv_obj_get_style_width(v.nebenknopf, 0) + KNOPF_ABSTAND, FUSS_Y);
 	fuss_primaer(s, "Weiter  " LV_SYMBOL_RIGHT, 240, EINGABE_WEITER, 0);
 }
 
@@ -1481,6 +1502,499 @@ static void ota_zeigen(const sicht_t *s)
 	balken_setzen(&v.balken, (float)s->ota_prozent / 100.0f, false);
 }
 
+/* --- 17. Entdecken (Übersicht, Rezept, Schritte) ------------------------- */
+
+static int entdecken_liste_modus(const sicht_t *s)
+{
+	if (!s->gekoppelt) return 0;
+	if (s->entdecken_laedt) return 2;
+	if (s->entdecken_offline) return 1;
+	if (s->entdecken_leer || !s->entdecken_eintrag) return 3;
+	return (s->bild && bild_dsc) ? 5 : 4;
+}
+
+static int entdecken_rezept_modus(const sicht_t *s)
+{
+	if (s->entdecken_laedt) return 0;
+	if (s->entdecken_offline || !s->entdecken_rezept) return 1;
+	return (s->bild && bild_dsc) ? 3 : 2;
+}
+
+static void rezept_meta_text(char *aus, size_t n, int16_t minuten, int16_t portionen, const char *trenner)
+{
+	if (minuten > 0 && portionen > 0)
+		snprintf(aus, n, "%d Min.%s%d %s", minuten, trenner, portionen, portionen == 1 ? "Portion" : "Portionen");
+	else if (minuten > 0)
+		snprintf(aus, n, "%d Min.", minuten);
+	else if (portionen > 0)
+		snprintf(aus, n, "%d %s", portionen, portionen == 1 ? "Portion" : "Portionen");
+	else
+		aus[0] = '\0';
+}
+
+static int32_t entdecken_kopf_gewicht(const sicht_t *s, int32_t rechts_x)
+{
+	if (!v.kopf_gewicht) return rechts_x;
+	if (s->bereit && (s->gramm >= 2 || s->gramm <= -2)) {
+		char g[24], t[32];
+		gramm_text(g, sizeof(g), s->gramm);
+		snprintf(t, sizeof(t), "%s g", g);
+		text_setzen(v.kopf_gewicht, t);
+		int32_t w = textbreite(t, &styr_aktion_34);
+		lv_obj_set_pos(v.kopf_gewicht, rechts_x - w, (KOPF_H - styr_aktion_34.line_height) / 2);
+		sichtbar_setzen(v.kopf_gewicht, true);
+		return rechts_x - w - 24;
+	}
+	sichtbar_setzen(v.kopf_gewicht, false);
+	return rechts_x;
+}
+
+static void entdecken_liste_bauen(lv_obj_t *s, const sicht_t *si)
+{
+	v.entdecken_modus = entdecken_liste_modus(si);
+	v.kopf_titel = kopf_titel(s, "Entdecken", 380, true);
+	v.kopf_rechts = text_neu(s, &styr_aktion_34, FARBE_ZWEIT, "");
+	v.kopf_gewicht = text_neu(s, &styr_aktion_34, FARBE_AKZENT, "");
+	lv_obj_set_ext_click_area(v.kopf_gewicht, 18);
+	antippbar(v.kopf_gewicht, EINGABE_WIEGEN, 0);
+	v.meldung = text_neu(s, &styr_klein_28, FARBE_WARNUNG, "");
+
+	if (v.entdecken_modus == 0) {
+		lv_obj_t *a = text_neu(s, &styr_titel_48, FARBE_TEXT, "Nicht gekoppelt");
+		lv_obj_set_pos(a, RAND, 152);
+		lv_obj_t *b = text_neu(s, &styr_text_36, FARBE_ZWEIT,
+		                       "Verbinde die Waage unter Einstellungen mit Styr.");
+		lv_label_set_long_mode(b, LV_LABEL_LONG_MODE_WRAP);
+		lv_obj_set_width(b, INHALT_B);
+		lv_obj_set_pos(b, RAND, 224);
+		fuss_sekundaer(s, LV_SYMBOL_LEFT "  Wiegen", 196, FARBE_TEXT, EINGABE_WIEGEN, 0);
+		fuss_primaer(s, "Einrichten", 240, EINGABE_WEITER, 0);
+	} else if (v.entdecken_modus == 1) {
+		lv_obj_t *a = text_neu(s, &styr_titel_48, FARBE_TEXT, "Styr nicht erreichbar");
+		lv_obj_set_pos(a, RAND, 152);
+		lv_obj_t *b = text_neu(s, &styr_text_36, FARBE_ZWEIT,
+		                       "Rezepte erscheinen, sobald Styr verbunden ist.");
+		lv_label_set_long_mode(b, LV_LABEL_LONG_MODE_WRAP);
+		lv_obj_set_width(b, INHALT_B);
+		lv_obj_set_pos(b, RAND, 224);
+		fuss_sekundaer(s, LV_SYMBOL_LEFT "  Wiegen", 196, FARBE_TEXT, EINGABE_WIEGEN, 0);
+		v.knopf = knopf_sekundaer(s, LV_SYMBOL_REFRESH "  Erneut", 220, FARBE_AKZENT, EINGABE_NEU_SUCHEN, 0);
+		lv_obj_set_pos(v.knopf, BREITE - RAND - lv_obj_get_style_width(v.knopf, 0), FUSS_Y);
+	} else if (v.entdecken_modus == 2) {
+		lv_obj_t *a = text_neu(s, &styr_text_36, FARBE_ZWEIT, "Rezepte werden geladen");
+		mittig(a, BREITE / 2, 240);
+		fuss_sekundaer(s, LV_SYMBOL_LEFT "  Wiegen", 196, FARBE_TEXT, EINGABE_WIEGEN, 0);
+	} else if (v.entdecken_modus == 3) {
+		lv_obj_t *a = text_neu(s, &styr_text_36, FARBE_ZWEIT, "Noch keine Rezepte in Styr.");
+		mittig(a, BREITE / 2, 240);
+		fuss_sekundaer(s, LV_SYMBOL_LEFT "  Wiegen", 196, FARBE_TEXT, EINGABE_WIEGEN, 0);
+	} else {
+		/* Rezept mit Foto (5) oder reine Typografie ohne Platzhalterbild (4). */
+		lv_obj_t *zone = flaeche_neu(s, RAND, 96, INHALT_B, 272, FARBE_GRUND, 0);
+		lv_obj_set_style_bg_opa(zone, LV_OPA_TRANSP, 0);
+		antippbar(zone, EINGABE_WEITER, 0);
+
+		if (v.entdecken_modus == 5) {
+			lv_obj_t *rahmen = flaeche_neu(s, RAND, 110, 400, 240, FARBE_GRUND, KNOPF_R);
+			lv_obj_set_style_clip_corner(rahmen, true, 0);
+			lv_obj_set_clickable(rahmen, false);
+			v.bild = lv_image_create(rahmen);
+			lv_image_set_src(v.bild, bild_dsc);
+			lv_obj_set_size(v.bild, 400, 240);
+			lv_image_set_inner_align(v.bild, LV_IMAGE_ALIGN_COVER);
+			lv_obj_set_clickable(v.bild, false);
+
+			v.text = text_neu(s, &styr_titel_48, FARBE_TEXT, "");
+			lv_label_set_long_mode(v.text, LV_LABEL_LONG_MODE_DOTS);
+			lv_obj_set_style_text_line_space(v.text, 6, 0);
+			lv_obj_set_pos(v.text, 460, 112);
+			lv_obj_set_size(v.text, 308, 176);
+			lv_obj_set_clickable(v.text, false);
+
+			v.zusatz = text_neu(s, &styr_text_36, FARBE_ZWEIT, "");
+			lv_obj_set_style_text_line_space(v.zusatz, 6, 0);
+			lv_obj_set_pos(v.zusatz, 460, 270);
+			lv_obj_set_clickable(v.zusatz, false);
+		} else {
+			/* Ohne Foto: klare, großzügige Typografie über volle Breite. */
+			v.text = text_neu(s, &styr_titel_48, FARBE_TEXT, "");
+			lv_label_set_long_mode(v.text, LV_LABEL_LONG_MODE_DOTS);
+			lv_obj_set_style_text_line_space(v.text, 8, 0);
+			lv_obj_set_pos(v.text, RAND, 134);
+			lv_obj_set_size(v.text, INHALT_B, 148);
+			lv_obj_set_clickable(v.text, false);
+
+			v.zusatz = text_neu(s, &styr_text_36, FARBE_ZWEIT, "");
+			lv_obj_set_pos(v.zusatz, RAND, 294);
+			lv_obj_set_clickable(v.zusatz, false);
+		}
+
+		fuss_sekundaer(s, LV_SYMBOL_LEFT "  Wiegen", 196, FARBE_TEXT, EINGABE_WIEGEN, 0);
+		v.drittknopf = knopf_sekundaer(s, LV_SYMBOL_LEFT, 84, FARBE_TEXT, EINGABE_MINUS, 0);
+		lv_obj_set_width(v.drittknopf, 84);
+		lv_obj_set_pos(v.drittknopf, 320, FUSS_Y);
+		v.viertknopf = knopf_sekundaer(s, LV_SYMBOL_RIGHT, 84, FARBE_TEXT, EINGABE_PLUS, 0);
+		lv_obj_set_width(v.viertknopf, 84);
+		lv_obj_set_pos(v.viertknopf, 420, FUSS_Y);
+		fuss_primaer(s, "Ansehen", 240, EINGABE_WEITER, 0);
+	}
+}
+
+static void entdecken_liste_zeigen(const sicht_t *s)
+{
+	int32_t rx = BREITE - RAND;
+	if (s->entdecken_eintrag && s->entdecken_anzahl > 0) {
+		char idx[24];
+		int gesamt = s->entdecken_gesamt > s->entdecken_anzahl ? s->entdecken_gesamt : s->entdecken_anzahl;
+		snprintf(idx, sizeof(idx), "%d / %d", s->entdecken_index, gesamt);
+		text_setzen(v.kopf_rechts, idx);
+		int32_t w = textbreite(idx, &styr_aktion_34);
+		lv_obj_set_pos(v.kopf_rechts, rx - w, (KOPF_H - styr_aktion_34.line_height) / 2);
+		sichtbar_setzen(v.kopf_rechts, true);
+		rx -= w + 24;
+	} else {
+		sichtbar_setzen(v.kopf_rechts, false);
+	}
+
+	rx = entdecken_kopf_gewicht(s, rx);
+
+	if (s->entdecken_cache) {
+		text_setzen(v.meldung, "Offline");
+		int32_t w = textbreite("Offline", &styr_klein_28);
+		lv_obj_set_pos(v.meldung, rx - w, (KOPF_H - styr_klein_28.line_height) / 2);
+		sichtbar_setzen(v.meldung, true);
+	} else {
+		sichtbar_setzen(v.meldung, false);
+	}
+
+	if (!s->entdecken_eintrag || !v.text) return;
+	const entdecken_eintrag_t *e = s->entdecken_eintrag;
+	if (v.entdecken_modus == 5) {
+		if (v.bild && bild_dsc) lv_image_set_src(v.bild, bild_dsc);
+		bool lang = textbreite(e->titel, &styr_titel_48) > 308 * 2 - 40;
+		lv_obj_set_style_text_font(v.text, lang ? &styr_text_36 : &styr_titel_48, 0);
+		lv_obj_set_style_text_line_space(v.text, lang ? 2 : 6, 0);
+		lv_obj_set_pos(v.text, 460, lang ? 104 : 122);
+		lv_obj_set_size(v.text, 308, lang ? 204 : 140);
+		text_setzen(v.text, e->titel);
+
+		char meta[48];
+		rezept_meta_text(meta, sizeof(meta), e->minuten, e->portionen, "\n");
+		if (lang) rezept_meta_text(meta, sizeof(meta), e->minuten, e->portionen, "  " MITTELPUNKT "  ");
+		lv_obj_set_style_text_font(v.zusatz, lang ? &styr_klein_28 : &styr_text_36, 0);
+		lv_obj_set_pos(v.zusatz, 460, lang ? 316 : (textbreite(e->titel, &styr_titel_48) > 308 ? 256 : 206));
+		text_setzen(v.zusatz, meta);
+		sichtbar_setzen(v.zusatz, meta[0] != '\0');
+	} else {
+		text_setzen(v.text, e->titel);
+		char meta[48];
+		rezept_meta_text(meta, sizeof(meta), e->minuten, e->portionen, "  " MITTELPUNKT "  ");
+		text_setzen(v.zusatz, meta);
+		sichtbar_setzen(v.zusatz, meta[0] != '\0');
+	}
+
+	if (v.drittknopf) knopf_aktiv(v.drittknopf, s->entdecken_index > 1);
+	if (v.viertknopf) knopf_aktiv(v.viertknopf, s->entdecken_index < s->entdecken_anzahl);
+}
+
+static void entdecken_rezept_bauen(lv_obj_t *s, const sicht_t *si)
+{
+	v.entdecken_modus = entdecken_rezept_modus(si);
+	v.entdecken_hat_schritte = si->entdecken_schritte > 0;
+	const char *titel = si->entdecken_rezept ? si->entdecken_rezept->titel : "Rezept";
+	v.kopf_titel = kopf_titel(s, titel, 480, true);
+	v.kopf_rechts = text_neu(s, &styr_klein_28, FARBE_ZWEIT, "");
+	v.kopf_gewicht = text_neu(s, &styr_aktion_34, FARBE_AKZENT, "");
+	lv_obj_set_ext_click_area(v.kopf_gewicht, 18);
+	antippbar(v.kopf_gewicht, EINGABE_WIEGEN, 0);
+
+	if (v.entdecken_modus == 0) {
+		lv_obj_t *a = text_neu(s, &styr_text_36, FARBE_ZWEIT, "Rezept wird geladen");
+		mittig(a, BREITE / 2, 240);
+		fuss_sekundaer(s, LV_SYMBOL_LEFT "  Liste", 184, FARBE_TEXT, EINGABE_SCHLIESSEN, 0);
+	} else if (v.entdecken_modus == 1) {
+		lv_obj_t *a = text_neu(s, &styr_titel_48, FARBE_TEXT, "Styr nicht erreichbar");
+		lv_obj_set_pos(a, RAND, 152);
+		lv_obj_t *b = text_neu(s, &styr_text_36, FARBE_ZWEIT, "Das Rezept konnte nicht geladen werden.");
+		lv_obj_set_pos(b, RAND, 224);
+		fuss_sekundaer(s, LV_SYMBOL_LEFT "  Liste", 184, FARBE_TEXT, EINGABE_SCHLIESSEN, 0);
+		v.drittknopf = knopf_sekundaer(s, "Wiegen", 156, FARBE_ZWEIT, EINGABE_WIEGEN, 0);
+		lv_obj_set_pos(v.drittknopf, RAND + 184 + KNOPF_ABSTAND, FUSS_Y);
+	} else {
+		bool mit_foto = (v.entdecken_modus == 3);
+		if (mit_foto) {
+			lv_obj_t *rahmen = flaeche_neu(s, RAND, 102, 300, 224, FARBE_GRUND, KNOPF_R);
+			lv_obj_set_style_clip_corner(rahmen, true, 0);
+			v.bild = lv_image_create(rahmen);
+			lv_image_set_src(v.bild, bild_dsc);
+			lv_obj_set_size(v.bild, 300, 224);
+			lv_image_set_inner_align(v.bild, LV_IMAGE_ALIGN_COVER);
+
+			v.zusatz = text_neu(s, &styr_klein_28, FARBE_ZWEIT, "");
+			lv_obj_set_pos(v.zusatz, RAND, 338);
+
+			/* Rechts: 5 Zutatenzeilen à 52 px */
+			for (int i = 0; i < 5; i++) {
+				int32_t y = 100 + i * 52;
+				lv_obj_t *z = flaeche_neu(s, 356, y, 412, 52, FARBE_GRUND, 0);
+				lv_obj_set_style_bg_opa(z, LV_OPA_TRANSP, 0);
+				v.zeilen[i].zeile = z;
+				v.zeilen[i].name = text_neu(z, &styr_klein_28, FARBE_TEXT, "");
+				lv_label_set_long_mode(v.zeilen[i].name, LV_LABEL_LONG_MODE_DOTS);
+				lv_obj_set_pos(v.zeilen[i].name, 0, (52 - styr_klein_28.line_height) / 2);
+				lv_obj_set_size(v.zeilen[i].name, 276, styr_klein_28.line_height);
+				v.zeilen[i].wert = text_neu(z, &styr_klein_28, FARBE_AKZENT, "");
+				lv_obj_align(v.zeilen[i].wert, LV_ALIGN_RIGHT_MID, 0, 0);
+				if (i < 4) linie_neu(z, 0, 51, 412, 1);
+				antippbar(z, EINGABE_PLUS, 0);
+			}
+			scroll_leiste_bauen(s);
+		} else {
+			/* Ohne Foto: 2 Spalten x 5 Zeilen = 10 Zutaten gleichzeitig sichtbar. */
+			linie_neu(s, BREITE / 2, 104, 1, 254);
+			for (int i = 0; i < 10; i++) {
+				int col = i / 5;
+				int row = i % 5;
+				int32_t x = col == 0 ? RAND : 420;
+				int32_t w = 348;
+				int32_t y = 100 + row * 52;
+				lv_obj_t *z = flaeche_neu(s, x, y, w, 52, FARBE_GRUND, 0);
+				lv_obj_set_style_bg_opa(z, LV_OPA_TRANSP, 0);
+				v.zeilen[i].zeile = z;
+				v.zeilen[i].name = text_neu(z, &styr_klein_28, FARBE_TEXT, "");
+				lv_label_set_long_mode(v.zeilen[i].name, LV_LABEL_LONG_MODE_DOTS);
+				lv_obj_set_pos(v.zeilen[i].name, 0, (52 - styr_klein_28.line_height) / 2);
+				lv_obj_set_size(v.zeilen[i].name, 232, styr_klein_28.line_height);
+				v.zeilen[i].wert = text_neu(z, &styr_klein_28, FARBE_AKZENT, "");
+				lv_obj_align(v.zeilen[i].wert, LV_ALIGN_RIGHT_MID, 0, 0);
+				if (row < 4) linie_neu(z, 0, 51, w, 1);
+				antippbar(z, EINGABE_PLUS, 0);
+			}
+			scroll_leiste_bauen(s);
+		}
+
+		v.fehler = text_neu(s, &styr_klein_28, FARBE_WARNUNG, "");
+
+		/* Fußzeile exakt 736 px: Liste (168) + Wiegen (148) + Schritte (180) + Kochen (192) */
+		v.nebenknopf = knopf_sekundaer(s, LV_SYMBOL_LEFT "  Liste", 168, FARBE_TEXT, EINGABE_SCHLIESSEN, 0);
+		lv_obj_set_width(v.nebenknopf, 168);
+		lv_obj_set_pos(v.nebenknopf, RAND, FUSS_Y);
+
+		v.viertknopf = knopf_sekundaer(s, "Wiegen", 148, FARBE_ZWEIT, EINGABE_WIEGEN, 0);
+		lv_obj_set_width(v.viertknopf, 148);
+		lv_obj_set_pos(v.viertknopf, RAND + 168 + KNOPF_ABSTAND, FUSS_Y);
+
+		if (v.entdecken_hat_schritte) {
+			v.drittknopf = knopf_sekundaer(s, "Schritte", 180, FARBE_TEXT, EINGABE_WEITER, 0);
+			lv_obj_set_width(v.drittknopf, 180);
+			lv_obj_set_pos(v.drittknopf, RAND + 168 + KNOPF_ABSTAND + 148 + KNOPF_ABSTAND, FUSS_Y);
+		}
+
+		v.knopf = knopf_primaer(s, "Kochen", 192, EINGABE_KOCHEN_STARTEN, 0);
+		lv_obj_set_width(v.knopf, 192);
+		lv_obj_set_pos(v.knopf, BREITE - RAND - 192, FUSS_Y);
+	}
+}
+
+static void entdecken_rezept_zeigen(const sicht_t *s)
+{
+	const entdecken_rezept_t *r = s->entdecken_rezept;
+	int32_t rx = BREITE - RAND;
+	if (r && v.entdecken_modus == 2) {
+		char meta[48];
+		rezept_meta_text(meta, sizeof(meta), r->minuten, r->portionen, " " MITTELPUNKT " ");
+		text_setzen(v.kopf_rechts, meta);
+		if (meta[0]) {
+			int32_t w = textbreite(meta, &styr_klein_28);
+			lv_obj_set_pos(v.kopf_rechts, rx - w, (KOPF_H - styr_klein_28.line_height) / 2);
+			sichtbar_setzen(v.kopf_rechts, true);
+			rx -= w + 24;
+		} else {
+			sichtbar_setzen(v.kopf_rechts, false);
+		}
+	} else {
+		sichtbar_setzen(v.kopf_rechts, false);
+	}
+	rx = entdecken_kopf_gewicht(s, rx);
+	if (r) {
+		int32_t tb = rx - RAND - 12;
+		if (tb < 240) tb = 240;
+		kopf_titel_setzen(v.kopf_titel, r->titel, tb);
+	}
+
+	if (!r || v.entdecken_modus < 2) return;
+
+	if (v.entdecken_modus == 3) {
+		if (v.bild && bild_dsc) lv_image_set_src(v.bild, bild_dsc);
+		char meta[48];
+		rezept_meta_text(meta, sizeof(meta), r->minuten, r->portionen, "  " MITTELPUNKT "  ");
+		text_setzen(v.zusatz, meta);
+		sichtbar_setzen(v.zusatz, meta[0] != '\0');
+	}
+
+	int sichtbar = v.entdecken_modus == 3 ? 5 : 10;
+	int32_t zeile_b = v.entdecken_modus == 3 ? 412 : 348;
+	for (int i = 0; i < sichtbar; i++) {
+		int idx = s->entdecken_zutat_ab + i;
+		if (idx < r->anzahl_zutaten) {
+			const char *menge = r->zutaten[idx].menge;
+			int32_t mw = menge[0] ? textbreite(menge, &styr_klein_28) + 16 : 0;
+			int32_t nw = zeile_b - mw;
+			if (nw < 120) nw = 120;
+			lv_obj_set_width(v.zeilen[i].name, nw);
+			text_setzen(v.zeilen[i].name, r->zutaten[idx].name);
+			text_setzen(v.zeilen[i].wert, menge);
+			sichtbar_setzen(v.zeilen[i].zeile, true);
+		} else {
+			sichtbar_setzen(v.zeilen[i].zeile, false);
+		}
+	}
+	scroll_leiste_setzen(s->entdecken_zutat_ab, sichtbar, r->anzahl_zutaten);
+
+	if (v.knopf) {
+		knopf_aktiv(v.knopf, s->verbunden && !s->entdecken_kochen_gesendet);
+		knopf_text_setzen(v.knopf, s->entdecken_kochen_gesendet ? "Startet..." : "Kochen");
+		knopf_fokus(v.knopf, s->fokus_knopf == 0 && s->verbunden, true);
+	}
+	if (v.drittknopf) knopf_fokus(v.drittknopf, s->fokus_knopf == 1 || (s->fokus_knopf == 0 && !s->verbunden), false);
+	if (v.nebenknopf) knopf_fokus(v.nebenknopf, s->fokus_knopf == (v.entdecken_hat_schritte ? 2 : 1), false);
+}
+
+static void entdecken_schritt_bauen(lv_obj_t *s, const sicht_t *si)
+{
+	v.mit_bild = si->bild && bild_dsc;
+	v.entdecken_schritt_nr = -1;
+	const char *titel = si->entdecken_rezept ? si->entdecken_rezept->titel : "Schritte";
+	v.kopf_titel = kopf_titel(s, titel, 400, true);
+	v.kopf_rechts = text_neu(s, &styr_aktion_34, FARBE_ZWEIT, "");
+	v.kopf_timer = text_neu(s, &styr_aktion_34, FARBE_AKZENT, "");
+	v.kopf_gewicht = text_neu(s, &styr_aktion_34, FARBE_AKZENT, "");
+	lv_obj_set_ext_click_area(v.kopf_gewicht, 18);
+	antippbar(v.kopf_gewicht, EINGABE_WIEGEN, 0);
+
+	int32_t tx = RAND, tb = INHALT_B;
+	if (v.mit_bild) {
+		lv_obj_t *rahmen = flaeche_neu(s, RAND, 108, BILD_B, BILD_H, FARBE_GRUND, KNOPF_R);
+		lv_obj_set_style_clip_corner(rahmen, true, 0);
+		v.bild = lv_image_create(rahmen);
+		lv_image_set_src(v.bild, bild_dsc);
+		lv_obj_set_size(v.bild, BILD_B, BILD_H);
+		lv_image_set_inner_align(v.bild, LV_IMAGE_ALIGN_COVER);
+		tx = RAND + BILD_B + 28;
+		tb = BREITE - RAND - tx;
+	}
+
+	/* Scrollbarer Textbereich für mehrzeilige Zubereitungsschritte. */
+	lv_obj_t *box = lv_obj_create(s);
+	lv_obj_remove_style_all(box);
+	lv_obj_set_pos(box, tx, 102);
+	lv_obj_set_size(box, tb, 262);
+	lv_obj_set_scrollable(box, true);
+	lv_obj_set_scroll_dir(box, LV_DIR_VER);
+	lv_obj_set_scrollbar_mode(box, LV_SCROLLBAR_MODE_AUTO);
+	lv_obj_set_style_bg_color(box, lv_color_hex(FARBE_AKZENT), LV_PART_SCROLLBAR);
+	lv_obj_set_style_bg_opa(box, LV_OPA_70, LV_PART_SCROLLBAR);
+	lv_obj_set_style_width(box, 4, LV_PART_SCROLLBAR);
+	lv_obj_set_style_radius(box, 2, LV_PART_SCROLLBAR);
+	v.text_box = box;
+
+	v.text = text_neu(box, &styr_text_36, FARBE_TEXT, "");
+	lv_label_set_long_mode(v.text, LV_LABEL_LONG_MODE_WRAP);
+	lv_obj_set_style_text_line_space(v.text, 8, 0);
+	lv_obj_set_width(v.text, tb - 14);
+	lv_obj_set_pos(v.text, 0, 2);
+
+	/* Fußzeile exakt 736 px: Rezept (176) + < (84) + > (84) + Wiegen (148) + Kochen (180) */
+	v.nebenknopf = knopf_sekundaer(s, LV_SYMBOL_LEFT "  Rezept", 176, FARBE_TEXT, EINGABE_SCHLIESSEN, 0);
+	lv_obj_set_width(v.nebenknopf, 176);
+	lv_obj_set_pos(v.nebenknopf, RAND, FUSS_Y);
+
+	v.drittknopf = knopf_sekundaer(s, LV_SYMBOL_LEFT, 84, FARBE_TEXT, EINGABE_ZURUECK, 0);
+	lv_obj_set_width(v.drittknopf, 84);
+	lv_obj_set_pos(v.drittknopf, RAND + 176 + KNOPF_ABSTAND, FUSS_Y);
+
+	v.viertknopf = knopf_sekundaer(s, LV_SYMBOL_RIGHT, 84, FARBE_TEXT, EINGABE_WEITER, 0);
+	lv_obj_set_width(v.viertknopf, 84);
+	lv_obj_set_pos(v.viertknopf, RAND + 176 + KNOPF_ABSTAND + 84 + KNOPF_ABSTAND, FUSS_Y);
+
+	v.fuenftknopf = knopf_sekundaer(s, "Wiegen", 148, FARBE_ZWEIT, EINGABE_WIEGEN, 0);
+	lv_obj_set_width(v.fuenftknopf, 148);
+	lv_obj_set_pos(v.fuenftknopf, RAND + 176 + KNOPF_ABSTAND + 84 + KNOPF_ABSTAND + 84 + KNOPF_ABSTAND, FUSS_Y);
+
+	v.knopf = knopf_primaer(s, "Kochen", 180, EINGABE_KOCHEN_STARTEN, 0);
+	lv_obj_set_width(v.knopf, 180);
+	lv_obj_set_pos(v.knopf, BREITE - RAND - 180, FUSS_Y);
+}
+
+static void entdecken_schritt_zeigen(const sicht_t *s)
+{
+	const entdecken_rezept_t *r = s->entdecken_rezept;
+	if (!r || s->entdecken_schritt < 1 || s->entdecken_schritt > r->anzahl_schritte) return;
+	const entdecken_schritt_t *st = &r->schritte[s->entdecken_schritt - 1];
+
+	int32_t rx = BREITE - RAND;
+	char idx[20];
+	snprintf(idx, sizeof(idx), "%d / %d", s->entdecken_schritt, r->anzahl_schritte);
+	text_setzen(v.kopf_rechts, idx);
+	int32_t wi = textbreite(idx, &styr_aktion_34);
+	lv_obj_set_pos(v.kopf_rechts, rx - wi, (KOPF_H - styr_aktion_34.line_height) / 2);
+	rx -= wi + 24;
+
+	if (st->minuten > 0) {
+		char m[24];
+		snprintf(m, sizeof(m), LV_SYMBOL_BELL " %d Min.", st->minuten);
+		text_setzen(v.kopf_timer, m);
+		int32_t wm = textbreite(m, &styr_aktion_34);
+		lv_obj_set_pos(v.kopf_timer, rx - wm, (KOPF_H - styr_aktion_34.line_height) / 2);
+		sichtbar_setzen(v.kopf_timer, true);
+		rx -= wm + 24;
+	} else {
+		sichtbar_setzen(v.kopf_timer, false);
+	}
+
+	rx = entdecken_kopf_gewicht(s, rx);
+	int32_t tb = rx - RAND - 12;
+	if (tb < 200) tb = 200;
+	kopf_titel_setzen(v.kopf_titel, r->titel, tb);
+
+	if (v.bild && bild_dsc) lv_image_set_src(v.bild, bild_dsc);
+	if (v.entdecken_schritt_nr != s->entdecken_schritt) {
+		v.entdecken_schritt_nr = s->entdecken_schritt;
+		text_setzen(v.text, st->text);
+		if (v.text_box) lv_obj_scroll_to_y(v.text_box, 0, LV_ANIM_OFF);
+	}
+	knopf_aktiv(v.viertknopf, s->entdecken_schritt < r->anzahl_schritte);
+	knopf_aktiv(v.knopf, s->verbunden && !s->entdecken_kochen_gesendet);
+	knopf_text_setzen(v.knopf, s->entdecken_kochen_gesendet ? "Startet..." : "Kochen");
+}
+
+/* --- 18. Kochen beenden (Rückfrage) -------------------------------------- */
+
+static void kochen_beenden_bauen(lv_obj_t *s, const sicht_t *si)
+{
+	(void)si;
+	v.kopf_titel = kopf_titel(s, "Kochen beenden?", 640, true);
+	v.text = text_neu(s, &styr_titel_48, FARBE_TEXT, "");
+	lv_label_set_long_mode(v.text, LV_LABEL_LONG_MODE_DOTS);
+	lv_obj_set_size(v.text, INHALT_B, styr_titel_48.line_height);
+	lv_obj_set_pos(v.text, RAND, 150);
+
+	lv_obj_t *hinw = text_neu(s, &styr_text_36, FARBE_ZWEIT, "Die Kochsitzung wird in Styr beendet.");
+	lv_obj_set_pos(hinw, RAND, 226);
+
+	v.nebenknopf = knopf_primaer(s, "Weiterkochen", 268, EINGABE_SCHLIESSEN, 0);
+	lv_obj_set_pos(v.nebenknopf, RAND, FUSS_Y);
+	v.knopf = knopf_sekundaer(s, "Beenden", 220, FARBE_WARNUNG, EINGABE_WEITER, 0);
+	lv_obj_set_pos(v.knopf, BREITE - RAND - lv_obj_get_style_width(v.knopf, 0), FUSS_Y);
+}
+
+static void kochen_beenden_zeigen(const sicht_t *s)
+{
+	text_setzen(v.text, s->rezept_titel && s->rezept_titel[0] ? s->rezept_titel : "Aktives Rezept");
+	knopf_fokus(v.nebenknopf, s->fokus_knopf == 0, true);
+	knopf_fokus(v.knopf, s->fokus_knopf == 1, false);
+}
+
 /* --- Seitenverteilung ---------------------------------------------------- */
 
 typedef struct {
@@ -1516,6 +2030,10 @@ static const seitenart_t SEITEN[SEITE_ANZAHL] = {
 	[SEITE_STUECK] = {stueck_bauen, stueck_zeigen},
 	[SEITE_BAECKER] = {baecker_bauen, baecker_zeigen},
 	[SEITE_KUERZEL] = {kuerzel_bauen, kuerzel_zeigen},
+	[SEITE_ENTDECKEN_LISTE] = {entdecken_liste_bauen, entdecken_liste_zeigen},
+	[SEITE_ENTDECKEN_REZEPT] = {entdecken_rezept_bauen, entdecken_rezept_zeigen},
+	[SEITE_ENTDECKEN_SCHRITT] = {entdecken_schritt_bauen, entdecken_schritt_zeigen},
+	[SEITE_KOCHEN_BEENDEN] = {kochen_beenden_bauen, kochen_beenden_zeigen},
 };
 
 void oberflaeche_start(oberflaeche_ereignis_fn fn, void *ctx)
@@ -1528,7 +2046,9 @@ void oberflaeche_start(oberflaeche_ereignis_fn fn, void *ctx)
 void oberflaeche_bild(const lv_image_dsc_t *bild)
 {
 	bild_dsc = bild;
-	if (v.seite == SEITE_KOCHEN_TEXT) v.gebaut = false;
+	if (v.seite == SEITE_KOCHEN_TEXT || v.seite == SEITE_ENTDECKEN_LISTE || v.seite == SEITE_ENTDECKEN_REZEPT ||
+	    v.seite == SEITE_ENTDECKEN_SCHRITT)
+		v.gebaut = false;
 }
 
 void oberflaeche_ueberblenden(bool an)
@@ -1550,6 +2070,11 @@ static bool neu_bauen(const sicht_t *s)
 	if (s->seite == SEITE_KUERZEL && s->wert_aendern != v.wert_modus) return true;
 	if (s->seite == SEITE_TIMER && s->timer_laeuft != v.mit_timer_laeuft) return true;
 	if (s->seite == SEITE_WERKZEUGE && s->kochen_aktiv != v.mit_kochen_skala) return true;
+	if (s->seite == SEITE_ENTDECKEN_LISTE && entdecken_liste_modus(s) != v.entdecken_modus) return true;
+	if (s->seite == SEITE_ENTDECKEN_REZEPT &&
+	    (entdecken_rezept_modus(s) != v.entdecken_modus || (s->entdecken_schritte > 0) != v.entdecken_hat_schritte))
+		return true;
+	if (s->seite == SEITE_ENTDECKEN_SCHRITT && v.mit_bild != (s->bild && bild_dsc)) return true;
 	return false;
 }
 

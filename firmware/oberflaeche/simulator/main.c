@@ -79,54 +79,155 @@ static void zeigen(const char *name, const sicht_t *s)
 	png_schreiben(name);
 }
 
-/* --- Probefoto: eine Schüssel Mehl auf Holz ------------------------------ */
+/* --- Beispielfotos aus PNG laden (RGB565 wie vom JPEG-Dekoder) ----------- */
 
-static uint16_t foto_px[400 * 300];
-static lv_image_dsc_t foto;
+typedef struct {
+	uint16_t *px;
+	lv_image_dsc_t dsc;
+} sim_foto_t;
 
-static uint16_t rgb565(double r, double g, double b)
+static sim_foto_t foto_pizza, foto_auberginen, foto_kneten;
+
+static bool foto_laden(const char *datei, sim_foto_t *ziel)
 {
-	int R = (int)(r < 0 ? 0 : r > 255 ? 255 : r);
-	int G = (int)(g < 0 ? 0 : g > 255 ? 255 : g);
-	int B = (int)(b < 0 ? 0 : b > 255 ? 255 : b);
-	return (uint16_t)(((R >> 3) << 11) | ((G >> 2) << 5) | (B >> 3));
-}
-
-static void foto_machen(void)
-{
-	const int w = 400, h = 300;
-	unsigned zufall = 7;
-	for (int y = 0; y < h; y++) {
-		for (int x = 0; x < w; x++) {
-			zufall = zufall * 1103515245u + 12345u;
-			double rausch = ((zufall >> 16) & 0xFF) / 255.0 - 0.5;
-			double maser = sin(y * 0.09 + sin(x * 0.013) * 3.0) * 0.5 + 0.5;
-			double r = 150 + 40 * maser + 14 * rausch, g = 100 + 28 * maser + 10 * rausch, b = 62 + 18 * maser + 8 * rausch;
-			double dx = (x - 200) / 150.0, dy = (y - 160) / 120.0, d = sqrt(dx * dx + dy * dy);
-			if (d < 1.0) {
-				double licht = 0.85 + 0.15 * (1.0 - (dx + dy) * 0.5);
-				if (d > 0.86) {
-					r = 214 * licht;
-					g = 208 * licht;
-					b = 200 * licht;
-				} else {
-					double mulde = 1.0 - 0.08 * exp(-d * d * 6.0);
-					r = 246 * mulde + 6 * rausch;
-					g = 240 * mulde + 6 * rausch;
-					b = 228 * mulde + 6 * rausch;
-				}
-			}
-			foto_px[y * w + x] = rgb565(r, g, b);
-		}
+	char pfad[512];
+	snprintf(pfad, sizeof(pfad), "%s/%s", STYR_BEISPIELE, datei);
+	FILE *f = fopen(pfad, "rb");
+	if (!f) {
+		fprintf(stderr, "Beispielfoto %s nicht gefunden\n", pfad);
+		fehler++;
+		return false;
 	}
-	foto.header.magic = LV_IMAGE_HEADER_MAGIC;
-	foto.header.cf = LV_COLOR_FORMAT_RGB565;
-	foto.header.w = (uint32_t)w;
-	foto.header.h = (uint32_t)h;
-	foto.header.stride = (uint32_t)(w * 2);
-	foto.data = (const uint8_t *)foto_px;
-	foto.data_size = sizeof(foto_px);
+	fseek(f, 0, SEEK_END);
+	long groesse = ftell(f);
+	fseek(f, 0, SEEK_SET);
+	unsigned char *roh = groesse > 0 ? malloc((size_t)groesse) : NULL;
+	if (!roh || fread(roh, 1, (size_t)groesse, f) != (size_t)groesse) {
+		fclose(f);
+		free(roh);
+		fprintf(stderr, "Beispielfoto %s nicht lesbar\n", pfad);
+		fehler++;
+		return false;
+	}
+	fclose(f);
+	unsigned char *buf_ptr = NULL;
+	unsigned w = 0, h = 0;
+	unsigned err = lodepng_decode24(&buf_ptr, &w, &h, roh, (size_t)groesse);
+	free(roh);
+	if (err != 0 || !buf_ptr || w == 0 || h == 0) {
+		fprintf(stderr, "Beispielfoto %s ungültig (%u)\n", pfad, err);
+		fehler++;
+		return false;
+	}
+	/* LVGLs angepasstes lodepng legt einen lv_draw_buf_t* in buf_ptr ab. */
+	lv_draw_buf_t *dec = (lv_draw_buf_t *)buf_ptr;
+	const unsigned char *rgb = dec->data;
+	ziel->px = malloc((size_t)w * (size_t)h * sizeof(uint16_t));
+	if (!ziel->px) {
+		lv_draw_buf_destroy(dec);
+		fehler++;
+		return false;
+	}
+	for (size_t i = 0; i < (size_t)w * (size_t)h; i++) {
+		unsigned r = rgb[i * 3 + 0];
+		unsigned g = rgb[i * 3 + 1];
+		unsigned b = rgb[i * 3 + 2];
+		ziel->px[i] = (uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
+	}
+	lv_draw_buf_destroy(dec);
+	memset(&ziel->dsc, 0, sizeof(ziel->dsc));
+	ziel->dsc.header.magic = LV_IMAGE_HEADER_MAGIC;
+	ziel->dsc.header.cf = LV_COLOR_FORMAT_RGB565;
+	ziel->dsc.header.w = w;
+	ziel->dsc.header.h = h;
+	ziel->dsc.header.stride = w * 2;
+	ziel->dsc.data = (const uint8_t *)ziel->px;
+	ziel->dsc.data_size = (uint32_t)((size_t)w * (size_t)h * 2);
+	return true;
 }
+
+/* Acht erfundene Beispielrezepte für Entdecken (zwei ohne Foto, eines mit sehr langem Titel). */
+static const entdecken_eintrag_t BEISPIEL_REZEPTE[8] = {
+	{"r-01", "Pizzateig", 45, 4, "/waage/v1/bild/rezept/f-101?b=400&h=240"},
+	{"r-02", "Haferbrei mit Apfel und Zimt", 15, 2, ""},
+	{"r-03", "Geschmorte Auberginen mit Tomaten, Kichererbsen und Kr\xC3\xA4uterjoghurt", 55, 4,
+	 "/waage/v1/bild/rezept/f-103?b=400&h=240"},
+	{"r-04", "Kartoffel-Lauch-Suppe", 35, 4, "/waage/v1/bild/rezept/f-104?b=400&h=240"},
+	{"r-05", "Sauerteigbrot im Topf", 180, 8, ""},
+	{"r-06", "Pfannkuchen mit Beeren", 25, 3, "/waage/v1/bild/rezept/f-106?b=400&h=240"},
+	{"r-07", "Linsen-Dal mit Kokosmilch", 40, 4, "/waage/v1/bild/rezept/f-107?b=400&h=240"},
+	{"r-08", "Ofengem\xC3\xBCse mit Rosmarinkartoffeln", 50, 4, "/waage/v1/bild/rezept/f-108?b=400&h=240"},
+};
+
+static const entdecken_rezept_t BEISPIEL_PIZZA = {
+	.id = "r-01",
+	.titel = "Pizzateig",
+	.minuten = 45,
+	.portionen = 4,
+	.bild = "/waage/v1/bild/rezept/f-101?b=800&h=480",
+	.zutaten = {
+		{"Weizenmehl Type 550", "500 g"},
+		{"Lauwarmes Wasser", "310 ml"},
+		{"Frische Hefe", "7 g"},
+		{"Meersalz", "12 g"},
+		{"Oliven\xC3\xB6l", "2 EL"},
+		{"Tomaten passiert", "400 g"},
+		{"Mozzarella", "250 g"},
+		{"Frisches Basilikum", ""},
+	},
+	.anzahl_zutaten = 8,
+	.schritte = {
+		{
+			.text = "Weizenmehl und Meersalz in einer gro\xC3\x9F" "en Sch\xC3\xBCssel mischen. Die Hefe im lauwarmen Wasser "
+			        "aufl\xC3\xB6sen, zusammen mit dem Oliven\xC3\xB6l zugeben und alles etwa 10 Minuten kr\xC3\xA4" "ftig zu einem "
+			        "glatten, geschmeidigen Teig kneten. Danach zu einer Kugel formen und zugedeckt an einem warmen Ort "
+			        "gehen lassen, bis sich das Volumen deutlich verdoppelt hat.",
+			.minuten = 10,
+			.bild = "/waage/v1/bild/schritt/f-201?b=800&h=480",
+		},
+		{
+			.text = "Den Teig in vier gleich gro\xC3\x9F" "e St\xC3\xBC" "cke teilen, locker rund wirken und noch einmal "
+			        "20 Minuten ruhen lassen. W\xC3\xA4hrenddessen den Backofen mit Pizzastein auf 250 Grad vorheizen.",
+			.minuten = 20,
+			.bild = "",
+		},
+		{
+			.text = "Jedes Teigst\xC3\xBC" "ck von Hand d\xC3\xBCnn ausziehen, mit Tomaten bestreichen, mit Mozzarella belegen "
+			        "und 8 Minuten goldbraun backen. Mit frischem Basilikum servieren.",
+			.minuten = 8,
+			.bild = "",
+		},
+	},
+	.anzahl_schritte = 3,
+	.geladen = true,
+};
+
+static const entdecken_rezept_t BEISPIEL_HAFER = {
+	.id = "r-02",
+	.titel = "Haferbrei mit Apfel und Zimt",
+	.minuten = 15,
+	.portionen = 2,
+	.bild = "",
+	.zutaten = {
+		{"Zarte Haferflocken", "120 g"},
+		{"Milch oder Haferdrink", "450 ml"},
+		{"Apfel", "1 St\xC3\xBC" "ck"},
+		{"Zimt", "1 TL"},
+		{"Honig", "1 EL"},
+		{"Salz", "1 Prise"},
+		{"Waln\xC3\xBCsse gehackt", "20 g"},
+	},
+	.anzahl_zutaten = 7,
+	.schritte = {
+		{
+			.text = "Haferflocken mit Milch und einer Prise Salz bei mittlerer Hitze 8 Minuten cremig r\xC3\xBChren.",
+			.minuten = 8,
+			.bild = "",
+		},
+	},
+	.anzahl_schritte = 1,
+	.geladen = true,
+};
 
 /* --- Seiten -------------------------------------------------------------- */
 
@@ -181,6 +282,7 @@ static sicht_t grund(seite_t seite)
 
 int main(int argc, char **argv)
 {
+	setvbuf(stdout, NULL, _IONBF, 0);
 	kuerzel_standard(einst.kuerzel);
 	einst.kuerzel_gesetzt = 1;
 
@@ -202,7 +304,9 @@ int main(int argc, char **argv)
 	lv_display_set_flush_cb(d, flush);
 	oberflaeche_start(eingabe, NULL);
 	oberflaeche_ueberblenden(false);
-	foto_machen();
+	foto_laden("pizzateig.png", &foto_pizza);
+	foto_laden("auberginen.png", &foto_auberginen);
+	foto_laden("teig_kneten.png", &foto_kneten);
 
 	/* --- Wiegen (Ruhezustand + Live-Modi) --- */
 	sicht_t s = grund(SEITE_WIEGEN);
@@ -365,11 +469,100 @@ int main(int argc, char **argv)
 	s.timer = false;
 	zeigen("kochen-text-lang", &s);
 
-	oberflaeche_bild(&foto);
+	oberflaeche_bild(&foto_kneten.dsc);
 	s.bild = true;
 	s.text = "Mehl und Salz in die Sch\xC3\xBCssel geben, in der Mitte eine Mulde dr\xC3\xBC" "cken.";
 	zeigen("kochen-text-foto", &s);
 	oberflaeche_bild(NULL);
+
+	s = grund(SEITE_KOCHEN_BEENDEN);
+	s.rezept_titel = "Pizzateig";
+	s.fokus_knopf = 0;
+	zeigen("kochen-beenden", &s);
+
+	/* --- Entdecken (Übersicht, Rezept, Schritt, Randzustände) --- */
+	s = grund(SEITE_ENTDECKEN_LISTE);
+	s.gekoppelt = true;
+	s.verbunden = true;
+	s.gramm = 248;
+	s.entdecken_eintrag = &BEISPIEL_REZEPTE[0];
+	s.entdecken_index = 1;
+	s.entdecken_anzahl = 8;
+	s.entdecken_gesamt = 8;
+	oberflaeche_bild(&foto_pizza.dsc);
+	s.bild = true;
+	zeigen("entdecken-liste", &s);
+
+	s.entdecken_eintrag = &BEISPIEL_REZEPTE[1];
+	s.entdecken_index = 2;
+	s.bild = false;
+	oberflaeche_bild(NULL);
+	zeigen("entdecken-liste-ohne-foto", &s);
+
+	s.entdecken_eintrag = &BEISPIEL_REZEPTE[2];
+	s.entdecken_index = 3;
+	oberflaeche_bild(&foto_auberginen.dsc);
+	s.bild = true;
+	zeigen("entdecken-liste-langer-titel", &s);
+
+	s.verbunden = false;
+	s.entdecken_cache = true;
+	s.entdecken_eintrag = &BEISPIEL_REZEPTE[0];
+	s.entdecken_index = 1;
+	oberflaeche_bild(&foto_pizza.dsc);
+	s.bild = true;
+	zeigen("entdecken-offline-cache", &s);
+	oberflaeche_bild(NULL);
+
+	s = grund(SEITE_ENTDECKEN_REZEPT);
+	s.gekoppelt = true;
+	s.verbunden = true;
+	s.gramm = 248;
+	s.entdecken_rezept = &BEISPIEL_PIZZA;
+	s.entdecken_schritte = BEISPIEL_PIZZA.anzahl_schritte;
+	oberflaeche_bild(&foto_pizza.dsc);
+	s.bild = true;
+	zeigen("entdecken-rezept", &s);
+	oberflaeche_bild(NULL);
+
+	s = grund(SEITE_ENTDECKEN_REZEPT);
+	s.gekoppelt = true;
+	s.verbunden = true;
+	s.gramm = 0;
+	s.entdecken_rezept = &BEISPIEL_HAFER;
+	s.entdecken_schritte = BEISPIEL_HAFER.anzahl_schritte;
+	s.bild = false;
+	zeigen("entdecken-rezept-ohne-foto", &s);
+
+	s = grund(SEITE_ENTDECKEN_SCHRITT);
+	s.gekoppelt = true;
+	s.verbunden = true;
+	s.gramm = 248;
+	s.entdecken_rezept = &BEISPIEL_PIZZA;
+	s.entdecken_schritt = 1;
+	s.entdecken_schritte = BEISPIEL_PIZZA.anzahl_schritte;
+	oberflaeche_bild(&foto_kneten.dsc);
+	s.bild = true;
+	zeigen("entdecken-schritt", &s);
+	oberflaeche_bild(NULL);
+
+	s = grund(SEITE_ENTDECKEN_LISTE);
+	s.gekoppelt = true;
+	s.verbunden = false;
+	s.entdecken_offline = true;
+	s.gramm = 0;
+	zeigen("entdecken-offline", &s);
+
+	s = grund(SEITE_ENTDECKEN_LISTE);
+	s.gekoppelt = false;
+	s.verbunden = false;
+	zeigen("entdecken-nicht-gekoppelt", &s);
+
+	s = grund(SEITE_ENTDECKEN_LISTE);
+	s.gekoppelt = true;
+	s.verbunden = true;
+	s.entdecken_leer = true;
+	zeigen("entdecken-leer", &s);
 
 	/* --- Vorrat & Überlast --- */
 	s = grund(SEITE_VORRAT);
