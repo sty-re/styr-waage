@@ -70,6 +70,30 @@ size_t meldung_angebot(char *aus, size_t n, const char *id, int32_t g, const cha
 	return json_schreiben_ende(&s);
 }
 
+size_t meldung_kochen(char *aus, size_t n, const char *id, const char *rezept)
+{
+	json_schreiber_t s;
+	json_schreiben_start(&s, aus, n);
+	json_objekt_auf(&s);
+	json_feld_text_schreiben(&s, "art", "kochen");
+	json_feld_text_schreiben(&s, "id", id);
+	json_feld_text_schreiben(&s, "rezept", rezept);
+	json_objekt_zu(&s);
+	return json_schreiben_ende(&s);
+}
+
+size_t meldung_beenden(char *aus, size_t n, const char *id, const char *rezept)
+{
+	json_schreiber_t s;
+	json_schreiben_start(&s, aus, n);
+	json_objekt_auf(&s);
+	json_feld_text_schreiben(&s, "art", "beenden");
+	json_feld_text_schreiben(&s, "id", id);
+	json_feld_text_schreiben(&s, "rezept", rezept);
+	json_objekt_zu(&s);
+	return json_schreiben_ende(&s);
+}
+
 size_t meldung_zustand(char *aus, size_t n, int akku, bool laedt, const char *fassung, const char *platine, int rssi)
 {
 	if (akku > 100) akku = 100;
@@ -128,36 +152,38 @@ bool koppelcode_normalisieren(const char *eingabe, char aus[11])
 	return n == 10;
 }
 
+static json_t protokoll_json;
+
 bool antwort_koppeln(const char *text, size_t n, char *schluessel, size_t s_groesse, char *name, size_t n_groesse)
 {
-	static json_t j;
-	if (json_lesen(&j, text, n) != 0) return false;
-	if (!json_feld_text(&j, 0, "schluessel", schluessel, s_groesse)) return false;
+	json_t *j = &protokoll_json;
+	if (json_lesen(j, text, n) != 0) return false;
+	if (!json_feld_text(j, 0, "schluessel", schluessel, s_groesse)) return false;
 	if (strncmp(schluessel, "styrw_", 6) != 0 || strlen(schluessel) < 16) return false;
-	json_feld_text(&j, json_feld(&j, 0, "waage"), "name", name, n_groesse);
+	json_feld_text(j, json_feld(j, 0, "waage"), "name", name, n_groesse);
 	return true;
 }
 
 bool antwort_fehler(const char *text, size_t n, char *aus, size_t groesse)
 {
-	static json_t j;
-	if (json_lesen(&j, text, n) != 0) {
+	json_t *j = &protokoll_json;
+	if (json_lesen(j, text, n) != 0) {
 		if (groesse) aus[0] = '\0';
 		return false;
 	}
-	return json_feld_text(&j, 0, "fehler", aus, groesse);
+	return json_feld_text(j, 0, "fehler", aus, groesse);
 }
 
 bool antwort_firmware(const char *text, size_t n, firmware_info_t *aus)
 {
-	static json_t j;
+	json_t *j = &protokoll_json;
 	memset(aus, 0, sizeof(*aus));
-	if (json_lesen(&j, text, n) != 0) return false;
-	if (!json_feld_text(&j, 0, "fassung", aus->fassung, sizeof(aus->fassung)) || !aus->fassung[0]) return false;
-	double g = json_feld_zahl(&j, 0, "groesse", 0);
+	if (json_lesen(j, text, n) != 0) return false;
+	if (!json_feld_text(j, 0, "fassung", aus->fassung, sizeof(aus->fassung)) || !aus->fassung[0]) return false;
+	double g = json_feld_zahl(j, 0, "groesse", 0);
 	if (!(g > 0 && g < 64.0 * 1024 * 1024)) return false;
 	aus->groesse = (uint32_t)g;
-	if (!json_feld_text(&j, 0, "sha256", aus->sha256, sizeof(aus->sha256))) return false;
+	if (!json_feld_text(j, 0, "sha256", aus->sha256, sizeof(aus->sha256))) return false;
 	if (strlen(aus->sha256) != 64) return false;
 	for (int i = 0; i < 64; i++) {
 		if (!isxdigit((unsigned char)aus->sha256[i])) return false;

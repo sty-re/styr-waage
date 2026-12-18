@@ -40,6 +40,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "entdecken.h"
 #include "funktionen.h"
 #include "protokoll.h"
 #include "stand.h"
@@ -92,6 +93,10 @@ typedef enum {
 	SEITE_STUECK,               /* Stückzählen einmessen */
 	SEITE_BAECKER,              /* Bäckerprozente (Basis 100 %) */
 	SEITE_KUERZEL,              /* Belegbare Kürzel und Gesten */
+	SEITE_ENTDECKEN_LISTE,      /* Rezepte aus Styr durchblättern */
+	SEITE_ENTDECKEN_REZEPT,     /* Rezeptansicht mit Zutaten */
+	SEITE_ENTDECKEN_SCHRITT,    /* Schritte in Entdecken blättern */
+	SEITE_KOCHEN_BEENDEN,       /* Rückfrage vor dem Beenden der Kochsitzung */
 	SEITE_ANZAHL,
 } seite_t;
 
@@ -128,6 +133,10 @@ typedef enum {
 	EINGABE_AKTION,         /* wert: aktion_t direkt ausführen */
 	EINGABE_WERT_SCHRITT,   /* wert: direkte Änderung (z. B. +100 g, Preset) */
 	EINGABE_ZURUECKSETZEN,  /* Ziel/Liste/Timer/Kürzel zurücksetzen */
+	EINGABE_ENTDECKEN,      /* Entdecken direkt öffnen */
+	EINGABE_KOCHEN_STARTEN, /* Kochen für gewähltes Rezept starten */
+	EINGABE_KOCHEN_BEENDEN, /* Rückfrage zum Beenden der Kochsitzung öffnen */
+	EINGABE_WIEGEN,         /* Sofort zurück zum Wiegen */
 } eingabe_t;
 
 typedef enum {
@@ -150,6 +159,8 @@ typedef enum {
 	BEFEHL_NACHTS_WECKEN,       /* WLAN an, Anzeige bleibt aus */
 	BEFEHL_FASSUNG_BESTAETIGEN, /* die neue Fassung läuft: Rückfall abschalten */
 	BEFEHL_NEUSTART,            /* die neue Fassung kam nicht durch: Rückfall */
+	BEFEHL_REZEPTE_LADEN,       /* GET /waage/v1/rezepte?ab=...&anzahl=20 */
+	BEFEHL_REZEPT_LADEN,        /* GET /waage/v1/rezept/<id> */
 } befehl_t;
 
 typedef struct {
@@ -290,6 +301,19 @@ typedef struct {
 	int koch_skalierung;      /* Prozent, 50 bis 200, Standard 100 */
 	int fokus_knopf;          /* Drehknopf-Fokus auf Seiten mit mehreren Knöpfen */
 
+	/* Entdecken */
+	entdecken_liste_t entdecken;
+	entdecken_rezept_t entdecken_rezept;
+	char entdecken_rezept_id[STAND_ID_MAX];
+	int entdecken_auswahl;
+	int entdecken_zutat_ab;
+	int entdecken_schritt;
+	bool entdecken_rezept_laedt;
+	bool entdecken_rezept_fehler;
+	bool entdecken_kochen_gesendet;
+	uint32_t entdecken_kochen_ms;
+	bool kochen_aus_entdecken;
+
 	befehl_t befehle[ABLAUF_BEFEHLE_MAX];
 	int anzahl_befehle;
 	int befehl_kopf;
@@ -325,6 +349,9 @@ void ablauf_zustand(ablauf_t *a, int akku, bool usb, bool laedt, bool voll, int 
 void ablauf_am_kabel_gestartet(ablauf_t *a);
 /* Das Foto zur Adresse liegt dekodiert bereit (oder nicht). */
 void ablauf_bild(ablauf_t *a, const char *adresse, bool ok);
+/* Antworten für Entdecken (JSON aus GET /waage/v1/rezepte und /rezept/<id>). */
+void ablauf_rezepte_antwort(ablauf_t *a, bool ok, int ab, const char *json, size_t n);
+void ablauf_rezept_antwort(ablauf_t *a, bool ok, const char *id, const char *json, size_t n);
 /* "gewicht" zum Senden ohne Wiederholung. false, wenn nichts Neues da ist. */
 bool ablauf_gewicht_abholen(ablauf_t *a, char *aus, size_t groesse, size_t *laenge);
 
@@ -438,6 +465,21 @@ typedef struct {
 	int32_t baecker_entwurf_g;
 	float baecker_prozent;
 	int fokus_knopf;
+
+	/* Entdecken */
+	const entdecken_eintrag_t *entdecken_eintrag;
+	int entdecken_index;        /* ab 1 */
+	int entdecken_anzahl;       /* im Speicher geladen */
+	int entdecken_gesamt;       /* laut Styr */
+	bool entdecken_laedt;
+	bool entdecken_leer;
+	bool entdecken_offline;     /* kein Netz und kein Speicherstand */
+	bool entdecken_cache;       /* zeigt gespeicherte Liste ohne Verbindung */
+	const entdecken_rezept_t *entdecken_rezept;
+	int entdecken_zutat_ab;
+	int entdecken_schritt;      /* ab 1 */
+	int entdecken_schritte;
+	bool entdecken_kochen_gesendet;
 } sicht_t;
 
 void ablauf_sicht(const ablauf_t *a, sicht_t *s);

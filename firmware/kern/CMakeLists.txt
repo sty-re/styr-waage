@@ -1,6 +1,6 @@
 # Kern der Waage: reines C11, gebaut als Komponente von ESP-IDF oder als
 # Bibliothek für den PC (firmware/pc).
-set(STYR_KERN_QUELLEN filter.c waage.c sse.c json.c stand.c protokoll.c vertrauen.c ota.c knopf.c funktionen.c ablauf.c)
+set(STYR_KERN_QUELLEN filter.c waage.c sse.c json.c stand.c protokoll.c vertrauen.c ota.c knopf.c funktionen.c entdecken.c ablauf.c)
 
 if(ESP_PLATFORM)
 	idf_component_register(SRCS ${STYR_KERN_QUELLEN} INCLUDE_DIRS ".")

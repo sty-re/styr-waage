@@ -71,7 +71,9 @@ void geraet_befehle(void)
 {
 	befehl_t liste[ABLAUF_BEFEHLE_MAX];
 	int n = 0;
-	char ssid[33], kennwort[65], adresse[ABLAUF_EINGABE_MAX], code[11], bild[STAND_BILD_MAX], fassung[STAND_FASSUNG_MAX];
+	char ssid[33], kennwort[65], adresse[ABLAUF_EINGABE_MAX], code[11], bild[STAND_BILD_MAX], fassung[STAND_FASSUNG_MAX],
+	    rezept_id[STAND_ID_MAX];
+	int entdecken_ab;
 	einstellungen_t einst;
 	abgleich_t abgleich;
 
@@ -83,6 +85,8 @@ void geraet_befehle(void)
 	strlcpy(code, ablauf.code, sizeof(code));
 	strlcpy(bild, ablauf.bild_angefragt, sizeof(bild));
 	strlcpy(fassung, ablauf.stand.fassung, sizeof(fassung));
+	strlcpy(rezept_id, ablauf.entdecken_rezept_id, sizeof(rezept_id));
+	entdecken_ab = ablauf.entdecken.angefragt_ab;
 	einst = ablauf.einst;
 	abgleich = waage.abgleich;
 	geraet_freigeben();
@@ -100,6 +104,8 @@ void geraet_befehle(void)
 		case BEFEHL_WLAN_VERBINDEN: netz_wlan_verbinden(ssid, kennwort); break;
 		case BEFEHL_KOPPELN: netz_koppeln(adresse, code); break;
 		case BEFEHL_BILD_LADEN: netz_bild_laden(bild); break;
+		case BEFEHL_REZEPTE_LADEN: netz_rezepte_laden(entdecken_ab); break;
+		case BEFEHL_REZEPT_LADEN: netz_rezept_laden(rezept_id); break;
 		case BEFEHL_AKTUALISIEREN: netz_aktualisieren(fassung); break;
 		case BEFEHL_AKTUALISIEREN_ABBRECHEN: netz_aktualisieren_abbrechen(); break;
 		case BEFEHL_ZERTIFIKAT_PRUEFEN: netz_zertifikat_pruefen(adresse); break;

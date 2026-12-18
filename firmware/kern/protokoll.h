@@ -32,6 +32,9 @@ size_t meldung_gewogen(char *aus, size_t n, const char *id, const char *zutat, i
 /* auftrag darf NULL oder leer sein: Angebot ohne Bitte vom Telefon.
  * Styr nimmt nur g ab 0. */
 size_t meldung_angebot(char *aus, size_t n, const char *id, int32_t g, const char *auftrag);
+/* Kochen für ein Rezept aus Entdecken starten oder beenden. */
+size_t meldung_kochen(char *aus, size_t n, const char *id, const char *rezept);
+size_t meldung_beenden(char *aus, size_t n, const char *id, const char *rezept);
 /* Ohne id: Styr merkt sich nur den letzten Zustand. akku < 0: unbekannt,
  * das Feld fehlt dann. */
 size_t meldung_zustand(char *aus, size_t n, int akku, bool laedt, const char *fassung, const char *platine, int rssi);

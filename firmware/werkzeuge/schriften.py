@@ -31,11 +31,11 @@ ZIFFERN = "0x20,0x25,0x2C-0x2E,0x30-0x3A,0x2212"
 # "voll" auf der Ladeanzeige, so groß wie die Zahl.
 ZIFFERN_VOLL = ZIFFERN + ",0x6C,0x6F,0x76"
 # Einheitlicher Symbolsatz aus Font Awesome 5 Solid (LVGL):
-# Liste, Häkchen, Schließen, Zahnrad, Neu laden, Abspielen, Pause, Stopp,
-# Pfeile, Plus, Minus, Warnung, Hoch, Runter, Hochladen, Menü, Blitz,
-# Glocke (Timer), WLAN, Akku in fünf Stufen, Papierkorb, Rücktaste.
+# Liste, Häkchen, Schließen, Zahnrad, Neu laden, Bild (Entdecken), Abspielen,
+# Pause, Stopp, Pfeile, Plus, Minus, Warnung, Hoch, Runter, Hochladen, Menü,
+# Blitz, Glocke (Timer), WLAN, Akku in fünf Stufen, Papierkorb, Rücktaste.
 SYMBOLE = (
-    "0xF00B,0xF00C,0xF00D,0xF013,0xF021,0xF04B,0xF04C,0xF04D,"
+    "0xF00B,0xF00C,0xF00D,0xF013,0xF021,0xF03E,0xF04B,0xF04C,0xF04D,"
     "0xF053,0xF054,0xF067,0xF068,0xF071,0xF077,0xF078,0xF093,"
     "0xF0C9,0xF0E7,0xF0F3,0xF1EB,0xF240-0xF244,0xF2ED,0xF55A"
 )

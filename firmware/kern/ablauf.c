@@ -77,6 +77,8 @@ void ablauf_start(ablauf_t *a, waage_t *w, postausgang_t *p, const einstellungen
 	timer_init(&a->timer);
 	stueck_init(&a->stueck);
 	baecker_init(&a->baecker);
+	entdecken_liste_init(&a->entdecken);
+	entdecken_rezept_init(&a->entdecken_rezept);
 	kopieren(a->fassung, sizeof(a->fassung), fassung);
 	kopieren(a->platine, sizeof(a->platine), platine);
 	a->gekoppelt = gekoppelt;
@@ -260,6 +262,126 @@ static void kochen_weiter(ablauf_t *a)
 	a->verlassen_ms = a->jetzt_ms;
 }
 
+static void menue_oeffnen(ablauf_t *a, seite_t s);
+
+/* --- Entdecken ------------------------------------------------------- */
+
+static const char *entdecken_bild_pfad(const ablauf_t *a)
+{
+	if (a->menue == SEITE_ENTDECKEN_LISTE) {
+		if (a->entdecken.anzahl > 0 && a->entdecken_auswahl >= 0 && a->entdecken_auswahl < a->entdecken.anzahl)
+			return a->entdecken.eintraege[a->entdecken_auswahl].bild;
+	} else if (a->menue == SEITE_ENTDECKEN_REZEPT) {
+		if (a->entdecken_rezept.geladen) return a->entdecken_rezept.bild;
+	} else if (a->menue == SEITE_ENTDECKEN_SCHRITT) {
+		if (a->entdecken_rezept.geladen && a->entdecken_schritt >= 0 &&
+		    a->entdecken_schritt < a->entdecken_rezept.anzahl_schritte)
+			return a->entdecken_rezept.schritte[a->entdecken_schritt].bild;
+	}
+	return "";
+}
+
+static void entdecken_bild_anfordern(ablauf_t *a)
+{
+	if (!verbunden_mit_styr(a)) return;
+	const char *pfad = entdecken_bild_pfad(a);
+	if (pfad[0] && strcmp(pfad, a->bild_angefragt) != 0 && strcmp(pfad, a->bild_geladen) != 0) {
+		kopieren(a->bild_angefragt, sizeof(a->bild_angefragt), pfad);
+		befehl(a, BEFEHL_BILD_LADEN);
+	}
+}
+
+static void entdecken_liste_laden(ablauf_t *a, int ab)
+{
+	if (!verbunden_mit_styr(a) || a->entdecken.laden_laeuft) return;
+	a->entdecken.laden_laeuft = true;
+	a->entdecken.fehler = false;
+	a->entdecken.angefragt_ab = ab < 0 ? 0 : ab;
+	befehl(a, BEFEHL_REZEPTE_LADEN);
+}
+
+static void entdecken_oeffnen(ablauf_t *a)
+{
+	menue_oeffnen(a, SEITE_ENTDECKEN_LISTE);
+	a->entdecken_kochen_gesendet = false;
+	if (!a->gekoppelt || a->post->nicht_gekoppelt) return;
+	if (verbunden_mit_styr(a)) {
+		if (!a->entdecken.geladen || a->entdecken.fehler) entdecken_liste_laden(a, 0);
+		else entdecken_bild_anfordern(a);
+	}
+}
+
+static void entdecken_rezept_oeffnen(ablauf_t *a)
+{
+	if (a->entdecken.anzahl <= 0 || a->entdecken_auswahl < 0 || a->entdecken_auswahl >= a->entdecken.anzahl) return;
+	const entdecken_eintrag_t *e = &a->entdecken.eintraege[a->entdecken_auswahl];
+	menue_oeffnen(a, SEITE_ENTDECKEN_REZEPT);
+	a->entdecken_zutat_ab = 0;
+	a->entdecken_schritt = 0;
+	a->entdecken_rezept_fehler = false;
+	a->entdecken_kochen_gesendet = false;
+	kopieren(a->entdecken_rezept_id, sizeof(a->entdecken_rezept_id), e->id);
+	if (a->entdecken_rezept.geladen && strcmp(a->entdecken_rezept.id, e->id) == 0) {
+		a->entdecken_rezept_laedt = false;
+		entdecken_bild_anfordern(a);
+	} else if (verbunden_mit_styr(a)) {
+		a->entdecken_rezept_laedt = true;
+		befehl(a, BEFEHL_REZEPT_LADEN);
+	} else {
+		a->entdecken_rezept_laedt = false;
+		a->entdecken_rezept_fehler = true;
+	}
+}
+
+static void entdecken_kochen_starten(ablauf_t *a)
+{
+	if (!verbunden_mit_styr(a)) {
+		kopieren(a->fehler, sizeof(a->fehler), "Styr nicht erreichbar");
+		return;
+	}
+	const char *rid = a->entdecken_rezept.geladen ? a->entdecken_rezept.id : a->entdecken_rezept_id;
+	if (!rid[0]) return;
+	char id[MELDUNG_ID_LAENGE + 1], m[MELDUNG_MAX];
+	post_id(a->post, id);
+	size_t n = meldung_kochen(m, sizeof(m), id, rid);
+	post_anhaengen(a->post, id, m, n, a->jetzt_ms);
+	a->entdecken_kochen_gesendet = true;
+	a->entdecken_kochen_ms = a->jetzt_ms;
+	a->kochen_aus_entdecken = true;
+	a->fehler[0] = '\0';
+}
+
+static void kochen_beenden_ausfuehren(ablauf_t *a)
+{
+	if (a->stand_da && a->stand.kochen_da && a->stand.kochen.rezept_id[0]) {
+		char id[MELDUNG_ID_LAENGE + 1], m[MELDUNG_MAX];
+		post_id(a->post, id);
+		size_t n = meldung_beenden(m, sizeof(m), id, a->stand.kochen.rezept_id);
+		post_anhaengen(a->post, id, m, n, a->jetzt_ms);
+	}
+	a->stand.kochen_da = false;
+	a->koch_rezept[0] = '\0';
+	a->seite_verlassen = false;
+	if (a->kochen_aus_entdecken) {
+		a->kochen_aus_entdecken = false;
+		entdecken_oeffnen(a);
+	} else {
+		a->menue = SEITE_WIEGEN;
+	}
+}
+
+static void entdecken_blaettern(ablauf_t *a, int schritte)
+{
+	if (a->entdecken.anzahl <= 0 || schritte == 0) return;
+	int neu = a->entdecken_auswahl + schritte;
+	if (neu < 0) neu = 0;
+	if (neu >= a->entdecken.anzahl) neu = a->entdecken.anzahl - 1;
+	a->entdecken_auswahl = neu;
+	if (entdecken_nachladen_noetig(&a->entdecken, a->entdecken_auswahl))
+		entdecken_liste_laden(a, a->entdecken.anzahl);
+	entdecken_bild_anfordern(a);
+}
+
 /* --- Einstellungen und Einrichten ------------------------------------ */
 
 static void menue_oeffnen(ablauf_t *a, seite_t s)
@@ -368,6 +490,7 @@ static void aktion_ausfuehren(ablauf_t *a, aktion_t aktion, int schritt)
 	case AKTION_ZUWIEGEN: menue_oeffnen(a, SEITE_ZUWIEGEN); break;
 	case AKTION_STUECK: menue_oeffnen(a, SEITE_STUECK); break;
 	case AKTION_BAECKER: menue_oeffnen(a, SEITE_BAECKER); break;
+	case AKTION_ENTDECKEN: entdecken_oeffnen(a); break;
 	case AKTION_EINSTELLUNGEN: menue_oeffnen(a, SEITE_EINSTELLUNGEN); break;
 	case AKTION_HELLIGKEIT: wert_aendern(a, ZEILE_HELLIGKEIT, schritt == 0 ? 1 : schritt); break;
 	case AKTION_KEINE:
@@ -489,6 +612,7 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		} else if (e == EINGABE_ANBIETEN) aktion_ausfuehren(a, AKTION_AN_STYR, 1);
 		else if (e == EINGABE_EINSTELLUNGEN) menue_oeffnen(a, SEITE_EINSTELLUNGEN);
 		else if (e == EINGABE_WERKZEUGE) menue_oeffnen(a, SEITE_WERKZEUGE);
+		else if (e == EINGABE_ENTDECKEN) entdecken_oeffnen(a);
 		else if (e == EINGABE_AKTION) aktion_ausfuehren(a, (aktion_t)wert, 1);
 		else if (e == EINGABE_KNOPF) {
 			if (a->timer.abgelaufen) timer_quittieren(&a->timer);
@@ -506,6 +630,7 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		if (e == EINGABE_KNOPF || e == EINGABE_WEITER) kochen_weiter(a);
 		else if (e == EINGABE_KNOPF_LANG || e == EINGABE_TARA) waage_tara(a->waage);
 		else if (e == EINGABE_ZURUECK || e == EINGABE_WISCHEN_RECHTS) melden(a, meldung_zurueck, a->stand.kochen.seite);
+		else if (e == EINGABE_KOCHEN_BEENDEN) menue_oeffnen(a, SEITE_KOCHEN_BEENDEN);
 		else if (e == EINGABE_WERKZEUGE || e == EINGABE_WISCHEN_OBEN) menue_oeffnen(a, SEITE_WERKZEUGE);
 		else if (e == EINGABE_DREHEN && a->stand.kochen.anzahl_wiegen > 0) {
 			int n = a->stand.kochen.anzahl_wiegen;
@@ -516,6 +641,7 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 	case SEITE_KOCHEN_TEXT:
 		if (e == EINGABE_WEITER) kochen_weiter(a);
 		else if (e == EINGABE_ZURUECK || e == EINGABE_WISCHEN_RECHTS) melden(a, meldung_zurueck, a->stand.kochen.seite);
+		else if (e == EINGABE_KOCHEN_BEENDEN) menue_oeffnen(a, SEITE_KOCHEN_BEENDEN);
 		else if (e == EINGABE_KNOPF) {
 			if (a->fokus_knopf == 1) melden(a, meldung_zurueck, a->stand.kochen.seite);
 			else kochen_weiter(a);
@@ -854,6 +980,131 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		}
 		break;
 
+	case SEITE_ENTDECKEN_LISTE:
+		if (e == EINGABE_SCHLIESSEN || e == EINGABE_WIEGEN || e == EINGABE_KNOPF_LANG) {
+			a->menue = SEITE_WIEGEN;
+		} else if (e == EINGABE_DREHEN) {
+			entdecken_blaettern(a, wert);
+		} else if (e == EINGABE_WISCHEN_LINKS || e == EINGABE_PLUS) {
+			entdecken_blaettern(a, 1);
+		} else if (e == EINGABE_WISCHEN_RECHTS || e == EINGABE_MINUS) {
+			entdecken_blaettern(a, -1);
+		} else if (e == EINGABE_NEU_SUCHEN) {
+			if (verbunden_mit_styr(a)) entdecken_liste_laden(a, 0);
+		} else if (e == EINGABE_KNOPF || e == EINGABE_WEITER) {
+			if (!a->gekoppelt || a->post->nicht_gekoppelt) {
+				menue_oeffnen(a, SEITE_WLAN);
+			} else if (a->entdecken.anzahl > 0) {
+				entdecken_rezept_oeffnen(a);
+			} else if (verbunden_mit_styr(a) && !a->entdecken.laden_laeuft) {
+				entdecken_liste_laden(a, 0);
+			}
+		}
+		break;
+
+	case SEITE_ENTDECKEN_REZEPT: {
+		bool hat_schritte = a->entdecken_rezept.geladen && a->entdecken_rezept.anzahl_schritte > 0;
+		bool kann_kochen = a->entdecken_rezept.geladen && verbunden_mit_styr(a);
+		int max_fokus = hat_schritte ? 2 : 1;
+		if (e == EINGABE_WIEGEN || e == EINGABE_KNOPF_LANG) {
+			a->menue = SEITE_WIEGEN;
+		} else if (e == EINGABE_SCHLIESSEN || e == EINGABE_ZURUECK) {
+			menue_oeffnen(a, SEITE_ENTDECKEN_LISTE);
+			entdecken_bild_anfordern(a);
+		} else if (e == EINGABE_DREHEN) {
+			int f = a->fokus_knopf + wert;
+			a->fokus_knopf = f < 0 ? 0 : f > max_fokus ? max_fokus : f;
+		} else if (e == EINGABE_WISCHEN_OBEN || e == EINGABE_PLUS) {
+			if (a->entdecken_rezept.geladen && a->entdecken_zutat_ab + 5 < a->entdecken_rezept.anzahl_zutaten)
+				a->entdecken_zutat_ab += 5;
+		} else if (e == EINGABE_WISCHEN_UNTEN || e == EINGABE_MINUS) {
+			a->entdecken_zutat_ab = a->entdecken_zutat_ab >= 5 ? a->entdecken_zutat_ab - 5 : 0;
+		} else if (e == EINGABE_KOCHEN_STARTEN) {
+			entdecken_kochen_starten(a);
+		} else if (e == EINGABE_WEITER) {
+			if (hat_schritte) {
+				menue_oeffnen(a, SEITE_ENTDECKEN_SCHRITT);
+				a->entdecken_schritt = 0;
+				entdecken_bild_anfordern(a);
+			} else if (a->entdecken_rezept_fehler && verbunden_mit_styr(a)) {
+				a->entdecken_rezept_fehler = false;
+				a->entdecken_rezept_laedt = true;
+				befehl(a, BEFEHL_REZEPT_LADEN);
+			}
+		} else if (e == EINGABE_KNOPF) {
+			if (a->entdecken_rezept_fehler) {
+				if (verbunden_mit_styr(a)) {
+					a->entdecken_rezept_fehler = false;
+					a->entdecken_rezept_laedt = true;
+					befehl(a, BEFEHL_REZEPT_LADEN);
+				} else {
+					menue_oeffnen(a, SEITE_ENTDECKEN_LISTE);
+				}
+			} else if (a->fokus_knopf == 0 && kann_kochen) {
+				entdecken_kochen_starten(a);
+			} else if ((a->fokus_knopf == 1 || (a->fokus_knopf == 0 && !kann_kochen)) && hat_schritte) {
+				menue_oeffnen(a, SEITE_ENTDECKEN_SCHRITT);
+				a->entdecken_schritt = 0;
+				entdecken_bild_anfordern(a);
+			} else {
+				menue_oeffnen(a, SEITE_ENTDECKEN_LISTE);
+				entdecken_bild_anfordern(a);
+			}
+		}
+		break;
+	}
+
+	case SEITE_ENTDECKEN_SCHRITT: {
+		int anzahl = a->entdecken_rezept.geladen ? a->entdecken_rezept.anzahl_schritte : 0;
+		if (e == EINGABE_WIEGEN || e == EINGABE_KNOPF_LANG) {
+			a->menue = SEITE_WIEGEN;
+		} else if (e == EINGABE_SCHLIESSEN) {
+			menue_oeffnen(a, SEITE_ENTDECKEN_REZEPT);
+			entdecken_bild_anfordern(a);
+		} else if (e == EINGABE_KOCHEN_STARTEN) {
+			entdecken_kochen_starten(a);
+		} else if (e == EINGABE_DREHEN && anzahl > 0) {
+			int neu = a->entdecken_schritt + wert;
+			if (neu < 0) neu = 0;
+			if (neu >= anzahl) neu = anzahl - 1;
+			a->entdecken_schritt = neu;
+			entdecken_bild_anfordern(a);
+		} else if (e == EINGABE_WISCHEN_LINKS || e == EINGABE_WEITER || e == EINGABE_PLUS) {
+			if (a->entdecken_schritt + 1 < anzahl) {
+				a->entdecken_schritt++;
+				entdecken_bild_anfordern(a);
+			}
+		} else if (e == EINGABE_WISCHEN_RECHTS || e == EINGABE_ZURUECK || e == EINGABE_MINUS) {
+			if (a->entdecken_schritt > 0) {
+				a->entdecken_schritt--;
+				entdecken_bild_anfordern(a);
+			} else {
+				menue_oeffnen(a, SEITE_ENTDECKEN_REZEPT);
+				entdecken_bild_anfordern(a);
+			}
+		} else if (e == EINGABE_KNOPF) {
+			if (a->entdecken_schritt + 1 < anzahl) {
+				a->entdecken_schritt++;
+				entdecken_bild_anfordern(a);
+			} else if (verbunden_mit_styr(a)) {
+				entdecken_kochen_starten(a);
+			} else {
+				menue_oeffnen(a, SEITE_ENTDECKEN_REZEPT);
+				entdecken_bild_anfordern(a);
+			}
+		}
+		break;
+	}
+
+	case SEITE_KOCHEN_BEENDEN:
+		if (e == EINGABE_DREHEN) a->fokus_knopf = wert > 0 ? 1 : 0;
+		else if (e == EINGABE_WEITER || (e == EINGABE_KNOPF && a->fokus_knopf == 1)) {
+			kochen_beenden_ausfuehren(a);
+		} else if (e == EINGABE_SCHLIESSEN || e == EINGABE_ZURUECK || (e == EINGABE_KNOPF && a->fokus_knopf == 0)) {
+			a->menue = SEITE_WIEGEN;
+		}
+		break;
+
 	case SEITE_ZU_SCHWER:
 	case SEITE_AKTUALISIEREN:
 	case SEITE_LADEN:
@@ -888,6 +1139,14 @@ void ablauf_stand(ablauf_t *a, const stand_t *s)
 	a->stand_ms = a->jetzt_ms;
 
 	if (s->kochen_da) {
+		if (a->entdecken_kochen_gesendet) {
+			a->entdecken_kochen_gesendet = false;
+			if (a->menue == SEITE_ENTDECKEN_LISTE || a->menue == SEITE_ENTDECKEN_REZEPT ||
+			    a->menue == SEITE_ENTDECKEN_SCHRITT)
+				a->menue = SEITE_WIEGEN;
+		} else if (!war_kochen || strcmp(a->koch_rezept, s->kochen.rezept_id) != 0) {
+			a->kochen_aus_entdecken = false;
+		}
 		if (neue_seite) {
 			kopieren(a->koch_rezept, sizeof(a->koch_rezept), s->kochen.rezept_id);
 			a->koch_seite = s->kochen.seite;
@@ -928,7 +1187,12 @@ void ablauf_kanal(ablauf_t *a, bool verbunden)
 	}
 	if (!verbunden && a->kanal_verbunden) a->kanal_weg_ms = a->jetzt_ms;
 	a->kanal_verbunden = verbunden;
-	if (verbunden) a->post->antwortet_nicht = false;
+	if (verbunden) {
+		a->post->antwortet_nicht = false;
+		if (a->menue == SEITE_ENTDECKEN_LISTE && (!a->entdecken.geladen || a->entdecken.fehler) &&
+		    !a->entdecken.laden_laeuft)
+			entdecken_liste_laden(a, 0);
+	}
 }
 
 void ablauf_wlan_liste(ablauf_t *a, const wlan_netz_t *netze, int anzahl)
@@ -1047,6 +1311,33 @@ void ablauf_zustand(ablauf_t *a, int akku, bool usb, bool laedt, bool voll, int 
 void ablauf_bild(ablauf_t *a, const char *adresse, bool ok)
 {
 	kopieren(a->bild_geladen, sizeof(a->bild_geladen), ok ? adresse : "");
+}
+
+void ablauf_rezepte_antwort(ablauf_t *a, bool ok, int ab, const char *json, size_t n)
+{
+	a->entdecken.laden_laeuft = false;
+	if (ok && entdecken_liste_lesen(json, n, ab, &a->entdecken)) {
+		if (a->entdecken.anzahl == 0) a->entdecken_auswahl = 0;
+		else if (a->entdecken_auswahl >= a->entdecken.anzahl) a->entdecken_auswahl = a->entdecken.anzahl - 1;
+		if (a->menue == SEITE_ENTDECKEN_LISTE) entdecken_bild_anfordern(a);
+	} else {
+		a->entdecken.fehler = true;
+	}
+	a->seite = bestimmen(a);
+}
+
+void ablauf_rezept_antwort(ablauf_t *a, bool ok, const char *id, const char *json, size_t n)
+{
+	if (id && id[0] && strcmp(id, a->entdecken_rezept_id) != 0) return;
+	a->entdecken_rezept_laedt = false;
+	if (ok && entdecken_rezept_lesen(json, n, &a->entdecken_rezept)) {
+		a->entdecken_rezept_fehler = false;
+		if (a->menue == SEITE_ENTDECKEN_REZEPT || a->menue == SEITE_ENTDECKEN_SCHRITT)
+			entdecken_bild_anfordern(a);
+	} else {
+		a->entdecken_rezept_fehler = true;
+	}
+	a->seite = bestimmen(a);
 }
 
 bool ablauf_gewicht_abholen(ablauf_t *a, char *aus, size_t groesse, size_t *laenge)
@@ -1191,6 +1482,8 @@ void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms)
 	if (a->post->nicht_gekoppelt) a->stand_da = false;
 	if (a->stand_da && a->stand.vorrat_da && vorrat_rest(a) <= 0) a->stand.vorrat_da = false;
 	if (a->seite_verlassen && vorbei(jetzt_ms, a->verlassen_ms, VERLASSEN_MS)) a->seite_verlassen = false;
+	if (a->entdecken_kochen_gesendet && vorbei(jetzt_ms, a->entdecken_kochen_ms, 6000u))
+		a->entdecken_kochen_gesendet = false;
 	a->meldung = meldung_bestimmen(a);
 
 	/* Ein Angebot wartet auf Ruhe. */
@@ -1399,5 +1692,45 @@ void ablauf_sicht(const ablauf_t *a, sicht_t *s)
 		s->vorrat_name = a->stand.vorrat.name;
 		s->bisher_g = a->stand.vorrat.bisher_g;
 		s->angebot_gesendet = a->angebot_gesendet || a->angebot_wartet;
+	}
+
+	/* Entdecken */
+	s->entdecken_anzahl = a->entdecken.anzahl;
+	s->entdecken_gesamt = a->entdecken.gesamt;
+	s->entdecken_kochen_gesendet = a->entdecken_kochen_gesendet;
+	if (a->seite == SEITE_ENTDECKEN_LISTE) {
+		bool online = verbunden_mit_styr(a);
+		bool gekopp = a->gekoppelt && !a->post->nicht_gekoppelt;
+		s->entdecken_laedt = a->entdecken.laden_laeuft && a->entdecken.anzahl == 0;
+		s->entdecken_leer = gekopp && a->entdecken.geladen && a->entdecken.anzahl == 0;
+		s->entdecken_offline = gekopp && (!online || a->entdecken.fehler) && a->entdecken.anzahl == 0 &&
+		                       !a->entdecken.laden_laeuft;
+		s->entdecken_cache = gekopp && !online && a->entdecken.anzahl > 0;
+		if (a->entdecken.anzahl > 0 && a->entdecken_auswahl >= 0 && a->entdecken_auswahl < a->entdecken.anzahl) {
+			s->entdecken_eintrag = &a->entdecken.eintraege[a->entdecken_auswahl];
+			s->entdecken_index = a->entdecken_auswahl + 1;
+			s->bild = s->entdecken_eintrag->bild[0] &&
+			          strcmp(s->entdecken_eintrag->bild, a->bild_geladen) == 0;
+		}
+	} else if (a->seite == SEITE_ENTDECKEN_REZEPT) {
+		s->entdecken_laedt = a->entdecken_rezept_laedt;
+		s->entdecken_offline = a->entdecken_rezept_fehler;
+		if (a->entdecken_rezept.geladen && strcmp(a->entdecken_rezept.id, a->entdecken_rezept_id) == 0) {
+			s->entdecken_rezept = &a->entdecken_rezept;
+			s->entdecken_zutat_ab = a->entdecken_zutat_ab;
+			s->entdecken_schritte = a->entdecken_rezept.anzahl_schritte;
+			s->bild = a->entdecken_rezept.bild[0] &&
+			          strcmp(a->entdecken_rezept.bild, a->bild_geladen) == 0;
+		}
+	} else if (a->seite == SEITE_ENTDECKEN_SCHRITT) {
+		if (a->entdecken_rezept.geladen) {
+			s->entdecken_rezept = &a->entdecken_rezept;
+			s->entdecken_schritte = a->entdecken_rezept.anzahl_schritte;
+			s->entdecken_schritt = a->entdecken_schritt + 1;
+			if (a->entdecken_schritt >= 0 && a->entdecken_schritt < a->entdecken_rezept.anzahl_schritte) {
+				const char *bp = a->entdecken_rezept.schritte[a->entdecken_schritt].bild;
+				s->bild = bp[0] && strcmp(bp, a->bild_geladen) == 0;
+			}
+		}
 	}
 }

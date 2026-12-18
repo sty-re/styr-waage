@@ -17,7 +17,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define JSON_MARKEN_MAX 384
+#define JSON_MARKEN_MAX 768
 
 typedef enum {
 	JSON_OBJEKT,

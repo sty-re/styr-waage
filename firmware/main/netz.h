@@ -35,6 +35,8 @@ void netz_zertifikat_pruefen(const char *adresse);
 /* Der Mensch hat den Fingerabdruck bestätigt (true) oder abgelehnt. */
 void netz_zertifikat_annehmen(bool ja);
 void netz_bild_laden(const char *pfad);
+void netz_rezepte_laden(int ab);
+void netz_rezept_laden(const char *id);
 void netz_aktualisieren(const char *fassung);
 void netz_aktualisieren_abbrechen(void);
 

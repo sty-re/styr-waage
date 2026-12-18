@@ -41,6 +41,8 @@ static const char *TAG = "netz";
 #define RUHE BIT2
 
 #define BILD_MAX (160 * 1024)
+#define REZEPTE_JSON_MAX (16 * 1024)
+#define REZEPT_JSON_MAX (24 * 1024)
 #define HTTP_WARTE_MS 4000
 #define KANAL_LESEN_MS (KANAL_STILLE_MS + 2000)
 
@@ -49,6 +51,8 @@ typedef enum {
 	ARBEIT_WLAN,
 	ARBEIT_KOPPELN,
 	ARBEIT_BILD,
+	ARBEIT_REZEPTE,
+	ARBEIT_REZEPT,
 	ARBEIT_OTA,
 	ARBEIT_ZERTIFIKAT,
 	ARBEIT_ZERTIFIKAT_ANNEHMEN,
@@ -57,6 +61,7 @@ typedef enum {
 
 typedef struct {
 	arbeit_art_t art;
+	int wert;
 	char a[STAND_BILD_MAX];
 	char b[96];
 } arbeit_t;
@@ -562,6 +567,73 @@ static void bild_laden(const char *pfad)
 	geraet_freigeben();
 }
 
+/* --- Entdecken (Rezepte aus Styr) ---------------------------------------- */
+
+static int styr_get_json(const char *pfad, char *puffer, size_t groesse, size_t *gelesen)
+{
+	char b[ABLAUF_EINGABE_MAX], auth[80], url[STAND_BILD_MAX + ABLAUF_EINGABE_MAX];
+	zugang_holen(b, sizeof(b), auth, sizeof(auth));
+	snprintf(url, sizeof(url), "%s%s", b, pfad);
+	*gelesen = 0;
+	if (!puffer || groesse < 2 || !bereit_fuer_styr()) return 0;
+	esp_http_client_handle_t h = http_neu(url, HTTP_WARTE_MS);
+	int status = 0;
+	if (h) {
+		esp_http_client_set_header(h, "Authorization", auth);
+		if (esp_http_client_open(h, 0) == ESP_OK && esp_http_client_fetch_headers(h) >= 0) {
+			status = esp_http_client_get_status_code(h);
+			int n = 0, r;
+			while (n < (int)groesse - 1 &&
+			       (r = esp_http_client_read(h, puffer + n, (int)groesse - 1 - n)) > 0)
+				n += r;
+			puffer[n] = '\0';
+			*gelesen = (size_t)n;
+		} else {
+			zertifikat_pruefen_nach(h);
+		}
+		esp_http_client_close(h);
+		esp_http_client_cleanup(h);
+	}
+	if (status == 401) {
+		geraet_sperren();
+		postausgang.nicht_gekoppelt = true;
+		geraet_freigeben();
+	}
+	return status;
+}
+
+static void rezepte_laden(int ab)
+{
+	char pfad[96];
+	snprintf(pfad, sizeof(pfad), "/waage/v1/rezepte?ab=%d&anzahl=%d", ab < 0 ? 0 : ab, ENTDECKEN_SEITE_ANZAHL);
+	char *daten = heap_caps_malloc(REZEPTE_JSON_MAX, MALLOC_CAP_SPIRAM);
+	size_t n = 0;
+	int status = daten ? styr_get_json(pfad, daten, REZEPTE_JSON_MAX, &n) : 0;
+	bool ok = status == 200 && n > 0;
+	if (!ok) ESP_LOGW(TAG, "Rezeptliste ab %d nicht geladen (Status %d)", ab, status);
+	geraet_sperren();
+	ablauf.jetzt_ms = geraet_ms();
+	ablauf_rezepte_antwort(&ablauf, ok, ab, ok ? daten : NULL, n);
+	geraet_freigeben();
+	free(daten);
+}
+
+static void rezept_laden(const char *id)
+{
+	char pfad[STAND_ID_MAX + 32];
+	snprintf(pfad, sizeof(pfad), "/waage/v1/rezept/%s", id);
+	char *daten = heap_caps_malloc(REZEPT_JSON_MAX, MALLOC_CAP_SPIRAM);
+	size_t n = 0;
+	int status = daten ? styr_get_json(pfad, daten, REZEPT_JSON_MAX, &n) : 0;
+	bool ok = status == 200 && n > 0;
+	if (!ok) ESP_LOGW(TAG, "Rezept %s nicht geladen (Status %d)", id, status);
+	geraet_sperren();
+	ablauf.jetzt_ms = geraet_ms();
+	ablauf_rezept_antwort(&ablauf, ok, id, ok ? daten : NULL, n);
+	geraet_freigeben();
+	free(daten);
+}
+
 /* --- Aktualisieren ----------------------------------------------------------
  *
  * Der Ablauf des Downloads steht im Kern (ota_holen() in kern/ota.c), hier
@@ -922,6 +994,8 @@ static void arbeit_aufgabe(void *arg)
 		case ARBEIT_WLAN: wlan_verbinden(a.a, a.b); break;
 		case ARBEIT_KOPPELN: koppeln(a.a, a.b); break;
 		case ARBEIT_BILD: bild_laden(a.a); break;
+		case ARBEIT_REZEPTE: rezepte_laden(a.wert); break;
+		case ARBEIT_REZEPT: rezept_laden(a.a); break;
 		case ARBEIT_OTA: aktualisieren(a.a); break;
 		case ARBEIT_ZERTIFIKAT: zertifikat_pruefen(a.a); break;
 		case ARBEIT_ZERTIFIKAT_ANNEHMEN: vorschlag_bestaetigt = vorschlag_da; break;
@@ -942,6 +1016,12 @@ void netz_suchen(void) { auftrag(ARBEIT_SUCHEN, NULL, NULL); }
 void netz_wlan_verbinden(const char *ssid, const char *kennwort) { auftrag(ARBEIT_WLAN, ssid, kennwort); }
 void netz_koppeln(const char *adresse, const char *code) { auftrag(ARBEIT_KOPPELN, adresse, code); }
 void netz_bild_laden(const char *pfad) { auftrag(ARBEIT_BILD, pfad, NULL); }
+void netz_rezepte_laden(int ab)
+{
+	arbeit_t a = {.art = ARBEIT_REZEPTE, .wert = ab};
+	if (xQueueSend(arbeiten, &a, 0) != pdTRUE) ESP_LOGW(TAG, "Netzarbeit voll, Rezeptliste verworfen");
+}
+void netz_rezept_laden(const char *id) { auftrag(ARBEIT_REZEPT, id, NULL); }
 void netz_aktualisieren(const char *fassung) { auftrag(ARBEIT_OTA, fassung, NULL); }
 void netz_aktualisieren_abbrechen(void) { ota_abbrechen = true; }
 void netz_zertifikat_pruefen(const char *adresse) { auftrag(ARBEIT_ZERTIFIKAT, adresse, NULL); }
@@ -969,7 +1049,7 @@ esp_err_t netz_start(void)
 {
 	zustand = xEventGroupCreate();
 	zugang_sperre = xSemaphoreCreateMutex();
-	arbeiten = xQueueCreate(6, sizeof(arbeit_t));
+	arbeiten = xQueueCreate(12, sizeof(arbeit_t));
 	kanal_start(&kanal);
 
 	mbedtls_x509_crt_init(&leerer_anker);
