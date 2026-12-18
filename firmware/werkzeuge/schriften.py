@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Erzeugt die LVGL-Schriften der Waage aus Nunito (SIL OFL 1.1).
+
+    python firmware/werkzeuge/schriften.py
+
+Die Quelldateien kommen in den von git ignorierten Ordner .werkzeug/ im
+Repo: Nunito von fontsource über jsDelivr, die Symbole (Font Awesome 5)
+aus der LVGL-Kopie in .werkzeug/lvgl. lv_font_conv läuft aus
+.werkzeug/node, sonst über npx.
+
+Ausgabe: firmware/oberflaeche/schriften/styr_*.c, je Größe eine Datei.
+"""
+import os
+import shutil
+import subprocess
+import sys
+import urllib.request
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+WERKZEUG = REPO / ".werkzeug"
+QUELLE = WERKZEUG / "schrift"
+ZIEL = REPO / "firmware" / "oberflaeche" / "schriften"
+LVGL = WERKZEUG / "lvgl"
+
+NUNITO_URL = "https://cdn.jsdelivr.net/npm/@fontsource/nunito@5.1.0/files/nunito-latin-{w}-normal.woff"
+AWESOME = LVGL / "scripts" / "generators" / "built_in_font" / "FontAwesome5-Solid+Brands+Regular.woff"
+
+LATEIN = "0x20-0x7E,0xA0-0xFF,0x2013,0x201C,0x201E,0x2026,0x2212,0x20AC"
+ZIFFERN = "0x20,0x25,0x2C-0x2E,0x30-0x3A,0x2212"
+# Häkchen, Schließen, Zahnrad, Neu laden, Pfeile, Rücktaste, Umschalten,
+# WLAN, Blitz, Akku in fünf Stufen.
+SYMBOLE = "0xF00C,0xF00D,0xF013,0xF021,0xF053,0xF054,0xF55A,0xF077,0xF1EB,0xF0E7,0xF240-0xF244"
+
+SCHRIFTEN = [
+    # Name, Schnitt, Größe, Zeichen, mit Symbolen
+    ("styr_zahl_200", 600, 200, ZIFFERN, False),
+    ("styr_zahl_112", 600, 112, ZIFFERN, False),
+    ("styr_titel_64", 600, 64, LATEIN, False),
+    ("styr_text_44", 400, 44, LATEIN, False),
+    ("styr_knopf_40", 600, 40, LATEIN, True),
+    ("styr_klein_32", 400, 32, LATEIN, True),
+]
+
+
+def quelle(schnitt: int) -> Path:
+    datei = QUELLE / f"nunito-{schnitt}.woff"
+    if not datei.exists():
+        QUELLE.mkdir(parents=True, exist_ok=True)
+        print(f"lade Nunito {schnitt}")
+        urllib.request.urlretrieve(NUNITO_URL.format(w=schnitt), datei)
+    return datei
+
+
+def umwandler() -> list[str]:
+    lokal = WERKZEUG / "node" / "node_modules" / ".bin" / ("lv_font_conv.cmd" if os.name == "nt" else "lv_font_conv")
+    if lokal.exists():
+        return [str(lokal)]
+    npx = shutil.which("npx")
+    if not npx:
+        sys.exit("lv_font_conv fehlt: npm install --prefix .werkzeug/node lv_font_conv@1.5.3")
+    return [npx, "--yes", "lv_font_conv@1.5.3"]
+
+
+def main() -> None:
+    if not AWESOME.exists():
+        sys.exit(f"Font Awesome fehlt: {AWESOME} (LVGL nach .werkzeug/lvgl holen, siehe firmware/README.md)")
+    ZIEL.mkdir(parents=True, exist_ok=True)
+    conv = umwandler()
+    for name, schnitt, groesse, zeichen, symbole in SCHRIFTEN:
+        befehl = conv + [
+            "--bpp", "4", "--size", str(groesse), "--no-compress", "--format", "lvgl",
+            "--font", str(quelle(schnitt)), "-r", zeichen,
+        ]
+        if symbole:
+            befehl += ["--font", str(AWESOME), "-r", SYMBOLE]
+        befehl += ["--lv-font-name", name, "-o", str(ZIEL / f"{name}.c")]
+        print(name)
+        subprocess.run(befehl, check=True, shell=os.name == "nt")
+        # Im Kopf der Datei stehen die Aufrufzeile mit lokalen Pfaden; nur
+        # die Dateinamen bleiben.
+        datei = ZIEL / f"{name}.c"
+        text = datei.read_text(encoding="utf-8")
+        for pfad in (QUELLE, AWESOME.parent, ZIEL):
+            text = text.replace(str(pfad) + os.sep, "").replace(str(pfad) + "/", "")
+        with open(datei, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+
+
+if __name__ == "__main__":
+    main()
