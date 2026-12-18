@@ -2,12 +2,14 @@
 
 #include "anforderung.h"
 #include "driver/gpio.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 
 static int pin = -1;
 static anforderung_t zaehler;
 static SemaphoreHandle_t sperre;
+static int64_t hoch_seit_us;
 
 void freigabe_start(int p)
 {
@@ -20,12 +22,17 @@ void freigabe_start(int p)
 	gpio_set_level(pin, 0);
 }
 
-void freigabe_an(void)
+int64_t freigabe_an(void)
 {
-	if (pin < 0) return;
+	if (pin < 0) return 0;
 	xSemaphoreTake(sperre, portMAX_DELAY);
-	if (anforderung_an(&zaehler)) gpio_set_level(pin, 1);
+	if (anforderung_an(&zaehler)) {
+		gpio_set_level(pin, 1);
+		hoch_seit_us = esp_timer_get_time();
+	}
+	int64_t seit = hoch_seit_us;
 	xSemaphoreGive(sperre);
+	return seit;
 }
 
 void freigabe_aus(void)

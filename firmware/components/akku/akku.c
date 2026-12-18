@@ -2,6 +2,7 @@
 
 #include "driver/gpio.h"
 #include "freigabe.h"
+#include "esp_timer.h"
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_adc/adc_oneshot.h"
@@ -50,6 +51,16 @@ static int netzteil_ma;
  * Bereich ab 3,65 V umgerechnet.
  */
 #define AKKU_LEER_MV 3650
+
+/*
+ * Einschwingen des Akkuteilers nach dem Zuschalten: R10/R11 1 M / 1 M ergeben
+ * 500 k Quellwiderstand, C5 (Rückplatine) und C16 (Hauptplatine) je 1 nF
+ * zusammen 2 nF, also tau = 1 ms. Ausgeschaltet zieht R10 den Pin auf VBAT;
+ * nach 5 tau ist der Rest unter 1 % (rund 20 mV bei VBAT/2). 10 ms lassen
+ * Reserve für die Toleranz der Kondensatoren. Hält der Ton den Pin schon,
+ * zählt die Zeit ab dessen Zuschalten.
+ */
+#define TEILER_EINSCHWINGEN_MS 10
 
 /* Spannung, die am Akkuteiler nur mit eingelegtem Akku liegt. */
 #define AKKU_DA_MIN_MV 3000
@@ -114,6 +125,10 @@ static esp_err_t adc_pin_start(int gpio, adc_pin_t *p)
 static int adc_mv(const adc_pin_t *p, int n)
 {
 	if (!p->einheit) return -1;
+	/* Die erste Wandlung nach dem Zuschalten verwerfen: Der Abtastkondensator
+	 * des ADC trägt noch die Ladung des vorigen Kanals. */
+	int verworfen;
+	adc_oneshot_read(p->einheit, p->kanal, &verworfen);
 	int summe = 0, gut = 0;
 	for (int i = 0; i < n; i++) {
 		int roh, mv;
@@ -203,8 +218,11 @@ void akku_messen(void)
 {
 	if (art == AKKU_ADC) {
 		if (pins.mess_ein >= 0) {
-			freigabe_an();
-			vTaskDelay(pdMS_TO_TICKS(2));
+			int64_t seit_us = freigabe_an();
+			int64_t rest_us = (int64_t)TEILER_EINSCHWINGEN_MS * 1000 - (esp_timer_get_time() - seit_us);
+			/* Aufrunden und einen Tick dazu: vTaskDelay endet frühestens am
+			 * nächsten Tick, nicht nach einer vollen Tickdauer. */
+			if (rest_us > 0) vTaskDelay(pdMS_TO_TICKS((uint32_t)((rest_us + 999) / 1000)) + 1);
 		}
 		int mv = adc_mv(&vbat, 8);
 		if (pins.mess_ein >= 0) freigabe_aus();

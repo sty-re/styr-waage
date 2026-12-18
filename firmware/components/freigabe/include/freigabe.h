@@ -9,9 +9,13 @@
 #define STYR_FREIGABE_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
 void freigabe_start(int pin);
-void freigabe_an(void);
+/* Fordert den Pin an. Gibt zurück, seit wann er hoch ist (esp_timer, µs):
+ * jetzt, wenn dieser Aufruf ihn geschaltet hat, früher, wenn ein anderer
+ * Nutzer ihn schon hielt. Ohne Pin 0. */
+int64_t freigabe_an(void);
 void freigabe_aus(void);
 int freigabe_pin(void);
 
