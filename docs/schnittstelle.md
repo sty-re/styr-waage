@@ -124,7 +124,9 @@ data: {
 ```
 
 - `nr` zählt bei jeder Änderung hoch. Die Waage verwirft einen Stand mit
-  kleinerer oder gleicher Nummer.
+  kleinerer oder gleicher Nummer. Ausnahme: Der erste Stand nach jedem
+  Verbinden gilt immer, auch mit kleinerer Nummer. Styr kann neu
+  gestartet sein und wieder bei 1 zählen.
 - `kochen` ist `null`, wenn niemand kocht. Kochen mehrere Rezepte
   gleichzeitig, gilt das zuletzt geänderte.
 - `seite` zählt ab 0 wie die Kochsitzung, die Zutatenseite ist Seite 0.
