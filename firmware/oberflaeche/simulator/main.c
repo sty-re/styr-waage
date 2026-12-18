@@ -136,8 +136,8 @@ static void foto_machen(void)
 
 static einstellungen_t einst = {.helligkeit = 60, .schlaf_min = 3};
 static const wlan_netz_t NETZE[] = {
-	{"Bamsebo", -48, false}, {"Bamsebo Gast", -55, false}, {"FRITZ!Box 7590 KL", -71, false},
-	{"Nachbarn", -80, false}, {"DIRECT-HP Drucker", -82, true},
+	{"Zuhause", -48, false}, {"Zuhause Gast", -55, false}, {"Nachbar", -71, false},
+	{"Wohnung 3", -80, false}, {"DIRECT-HP Drucker", -82, true},
 };
 
 static sicht_t grund(seite_t seite)
@@ -255,12 +255,12 @@ int main(int argc, char **argv)
 	zeigen("einrichten-wlan-suche", &s);
 
 	s = grund(SEITE_KENNWORT);
-	s.ssid = "Bamsebo";
+	s.ssid = "Zuhause";
 	s.fehler = "Kennwort falsch";
 	zeigen("einrichten-kennwort", &s);
 
 	s = grund(SEITE_VERBINDEN);
-	s.ssid = "Bamsebo";
+	s.ssid = "Zuhause";
 	zeigen("einrichten-verbinden", &s);
 
 	s = grund(SEITE_ADRESSE);
@@ -310,6 +310,17 @@ int main(int argc, char **argv)
 	s.ota_prozent = 42;
 	s.ota_fassung = "1.0.1";
 	zeigen("aktualisieren", &s);
+
+	s = grund(SEITE_LADEN);
+	s.usb = true;
+	s.akku = 64;
+	zeigen("laden", &s);
+	s.akku = 100;
+	s.voll = true;
+	zeigen("laden-voll", &s);
+	s = grund(SEITE_AKKU_LEER);
+	s.akku = 0;
+	zeigen("akku-leer", &s);
 
 	return fehler ? 1 : 0;
 }

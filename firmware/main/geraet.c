@@ -169,6 +169,7 @@ static void bedienung(void *arg)
 			geraet_sperren();
 			ablauf.jetzt_ms = geraet_ms();
 			if (d == DREH_DREHEN) ablauf_eingabe(&ablauf, EINGABE_DREHEN, wert, NULL);
+			else if (d == DREH_AUS) ablauf_eingabe(&ablauf, EINGABE_KNOPF_AUS, 0, NULL);
 			else ablauf_eingabe(&ablauf, d == DREH_LANG ? EINGABE_KNOPF_LANG : EINGABE_KNOPF, 0, NULL);
 			geraet_freigeben();
 		}
@@ -185,7 +186,7 @@ static void bedienung(void *arg)
 			akku_messen();
 			int rssi = netz_rssi();
 			geraet_sperren();
-			ablauf_zustand(&ablauf, akku_prozent(), akku_netzteil(), akku_laedt(), rssi);
+			ablauf_zustand(&ablauf, akku_prozent(), akku_netzteil(), akku_laedt(), akku_ladung() == LADUNG_VOLL, rssi);
 			geraet_freigeben();
 		}
 		geraet_befehle();

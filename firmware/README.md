@@ -30,9 +30,31 @@ Die Pins stehen nur in `main/board/eigene_platine.c`, jede Zeile mit ihrem Netz 
 python firmware/werkzeuge/pins-pruefen.py
 ```
 
-- Die Panel-Logik hängt hinter Q5 (GPIO4, high = aus), der Touch nicht. Beim Schlafen geht erst das Licht aus, dann DISP, nach 10 Bildern gibt der Treiber die Panelpins frei, dann fällt die Versorgung. Beim Wecken umgekehrt, mit 40 ms für VDD und den internen Reset.
+- Die Panel-Logik hängt hinter Q5 (GPIO4, high = aus), der Touch nicht. Im Schlaf bleibt das Panel versorgt: Licht aus, DISP low, 10 Bilder weiterlaufen lassen, bis es im Standby ist. Beim Wecken DISP high und das Licht nach 12 Bildern. Zum Messen an R71 schaltet `CONFIG_STYR_PANEL_STROMLOS` (menuconfig, Styr-Waage) die Panel-Logik zusätzlich ab: Treiber gibt die Pins frei, dann GPIO4 high; beim Wecken GPIO4 low, 20 ms Anlauf (Gate-RC etwa 3 ms, Reset des Panels 10 ms), dann Signale.
 - Laden und Voll kommen von CHRG (GPIO46) und STDBY (GPIO49) des TP4056; an Styr geht `laedt` nur, solange er lädt. CC1/CC2 (GPIO50/51, ADC2) zeigen, wie viel Strom das Netzteil anbietet. Der Ladestrom ist fest, die Firmware schreibt den Wert nur ins Protokoll.
 - USB am OTG-Port benutzt die Firmware nicht; Flashen läuft über den ROM-Download. Auf Full Speed begrenzen lässt sich dabei nichts.
+
+### Knopf, Aus und Laden
+
+Derselbe Taster schaltet die Platine ein, hält sie über ein RC-Glied, bis die Firmware PWR_HOLD setzt, und setzt sie nach langem Halten zurück. Die Zeiten der Firmware stehen in `kern/knopf.h`; der ctest `knopf` prüft sie gegen die der Hardware.
+
+| Was | Zeit | Wer |
+|---|---|---|
+| Entprellen | 30 ms | Firmware |
+| Kurz: Tara, Weiter, Übernehmen | unter 0,8 s, beim Loslassen | Firmware |
+| Lang: Gewicht an Styr anbieten | 0,8 bis 3 s, beim Loslassen | Firmware |
+| Aus | ab 3 s Halten, sofort | Firmware |
+| Aus fertig (Licht aus, Nullpunkt gesichert, PWR_HOLD los) | spätestens 4,03 s nach Druckbeginn (Budget 1 s, im Protokoll "aus nach … ms") | Firmware |
+| Selbsthaltung nach dem Loslassen | 2,3 bis 5,2 s | R7/C6 |
+| Wächter nach dem Anlauf | 200 ms | TLV803EA30 |
+| Anlauf bis PWR_HOLD in app_main | Budget 1 s (PSRAM-Test aus), am Muster messen | Firmware |
+| Reset | 6 bis 9 s Halten | TPS3422 |
+
+Nach "aus" wartet die Firmware, bis der Knopf losgelassen ist, sonst weckte er sie gleich wieder. Wer weiter bis zum Reset hält, startet neu.
+
+Mit USB hält die Platine den Wandler selbst an (VBUS_DET über D7 an EN). "Aus" zeigt dann 4 s den Ladezustand (`bilder/laden.png`, bei fertigem Lader `bilder/laden-voll.png`) und schläft am Kabel: Nur der Knopf schaltet ein, Last auf der Platte weckt nicht. Ebenso nach dem Einschalten durch das Anstecken von USB (Reset nach dem Anlauf, USB da, Knopf nicht gedrückt) und nach 12 h Schlaf am Kabel. Wird USB am Kabel gezogen, geht die Waage aus.
+
+Akku leer: Bei 3,65 V unter Last zeigt die Akkuanzeige 0 %. Nach drei Messungen in Folge (6 s) ohne USB zeigt die Waage 3 s "Akku leer" (`bilder/akku-leer.png`), sichert den Nullpunkt und geht aus; schläft sie gerade, ohne Anzeige. Die Schwelle liegt 0,2 V über dem Punkt, an dem der Wächter zuschlägt (VBAT 3,32 bis 3,45 V unter Last), Begründung in `components/akku/akku.c`.
 
 Bilder aller Seiten nach `firmware/bilder/`:
 

@@ -28,13 +28,15 @@ AWESOME = LVGL / "scripts" / "generators" / "built_in_font" / "FontAwesome5-Soli
 
 LATEIN = "0x20-0x7E,0xA0-0xFF,0x2013,0x201C,0x201E,0x2026,0x2212,0x20AC"
 ZIFFERN = "0x20,0x25,0x2C-0x2E,0x30-0x3A,0x2212"
+# "voll" auf der Ladeanzeige, so groß wie die Zahl.
+ZIFFERN_VOLL = ZIFFERN + ",0x6C,0x6F,0x76"
 # Häkchen, Schließen, Zahnrad, Neu laden, Pfeile, Rücktaste, Umschalten,
 # WLAN, Blitz, Akku in fünf Stufen.
 SYMBOLE = "0xF00C,0xF00D,0xF013,0xF021,0xF053,0xF054,0xF55A,0xF077,0xF1EB,0xF0E7,0xF240-0xF244"
 
 SCHRIFTEN = [
     # Name, Schnitt, Größe, Zeichen, mit Symbolen
-    ("styr_zahl_200", 600, 200, ZIFFERN, False),
+    ("styr_zahl_200", 600, 200, ZIFFERN_VOLL, False),
     ("styr_zahl_112", 600, 112, ZIFFERN, False),
     ("styr_titel_64", 600, 64, LATEIN, False),
     ("styr_text_44", 400, 44, LATEIN, False),

@@ -103,6 +103,8 @@ static int offene_zutat(const ablauf_t *a, int ab)
 
 static seite_t bestimmen(const ablauf_t *a)
 {
+	if (a->ende == ENDE_LADEN) return SEITE_LADEN;
+	if (a->ende == ENDE_AKKU_LEER) return SEITE_AKKU_LEER;
 	if (a->waage->ueberlast) return SEITE_ZU_SCHWER;
 	if (a->ota_laeuft) return SEITE_AKTUALISIEREN;
 	if (a->menue != SEITE_WIEGEN) return a->menue;
@@ -137,6 +139,63 @@ static void angebot_senden(ablauf_t *a, const char *auftrag)
 	a->angebot_wartet = false;
 	a->angebot_gesendet = true;
 	a->angebot_ms = a->jetzt_ms;
+}
+
+/* --- Aus und am Kabel ---------------------------------------------- */
+
+static void ganz_aus(ablauf_t *a)
+{
+	if (a->aus_befohlen) return;
+	a->aus_befohlen = true;
+	befehl(a, BEFEHL_SICHERN_NULLPUNKT);
+	befehl(a, BEFEHL_AUSSCHALTEN);
+}
+
+static void am_kabel_schlafen(ablauf_t *a)
+{
+	a->ende = ENDE_KEIN;
+	a->am_kabel = true;
+	a->nachts_wach = false;
+	a->menue = SEITE_WIEGEN;
+	a->brutto_ref = a->waage->brutto_g;
+	a->schlaf_seit_ms = a->jetzt_ms;
+	if (!a->schlaeft) {
+		a->schlaeft = true;
+		befehl(a, BEFEHL_SICHERN_NULLPUNKT);
+		befehl(a, BEFEHL_SCHLAFEN);
+	}
+}
+
+/* Aus: ohne USB wirklich aus, am Kabel erst den Ladezustand zeigen
+ * (zeigen = false: gleich schlafen, etwa nach 12 h Schlaf). */
+static void ausschalten(ablauf_t *a, bool zeigen)
+{
+	if (!a->usb) {
+		ganz_aus(a);
+		return;
+	}
+	if (!zeigen) {
+		am_kabel_schlafen(a);
+		return;
+	}
+	if (a->schlaeft || a->nachts_wach) {
+		a->schlaeft = false;
+		a->nachts_wach = false;
+		befehl(a, BEFEHL_WECKEN);
+	}
+	if (a->ota_laeuft) {
+		a->ota_laeuft = false;
+		befehl(a, BEFEHL_AKTUALISIEREN_ABBRECHEN);
+	}
+	a->menue = SEITE_WIEGEN;
+	a->ende = ENDE_LADEN;
+	a->ende_ms = a->jetzt_ms;
+	a->seite = bestimmen(a);
+}
+
+void ablauf_am_kabel_gestartet(ablauf_t *a)
+{
+	ausschalten(a, true);
 }
 
 static void zustand_senden(ablauf_t *a)
@@ -293,8 +352,19 @@ static void menue_schliessen(ablauf_t *a)
 
 void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 {
+	if (a->aus_befohlen || a->ende == ENDE_AKKU_LEER) return;
+	bool knopf = e == EINGABE_KNOPF || e == EINGABE_KNOPF_LANG || e == EINGABE_KNOPF_AUS;
+	/* Am Kabel schaltet nur der Knopf ein. */
+	if (a->am_kabel && !knopf) return;
+	a->am_kabel = false;
 	a->aktiv_ms = a->jetzt_ms;
 	a->beruehrt_ms = a->jetzt_ms;
+	if (a->ende == ENDE_LADEN) {
+		/* Wer während der Ladeanzeige etwas tut, will die Waage benutzen. */
+		a->ende = ENDE_KEIN;
+		a->seite = bestimmen(a);
+		return;
+	}
 	if (a->schlaeft || a->nachts_wach) {
 		/* Wer die Waage weckt, will nicht zugleich Tara drücken. Nachts
 		 * zum Aktualisieren geweckt, ist die Anzeige noch aus. */
@@ -316,6 +386,10 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		return;
 	}
 	if (e == EINGABE_BERUEHRT) return;
+	if (e == EINGABE_KNOPF_AUS) {
+		ausschalten(a, true);
+		return;
+	}
 
 	a->seite = bestimmen(a);
 	switch (a->seite) {
@@ -472,6 +546,8 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 
 	case SEITE_ZU_SCHWER:
 	case SEITE_AKTUALISIEREN:
+	case SEITE_LADEN:
+	case SEITE_AKKU_LEER:
 	case SEITE_ANZAHL: break;
 	}
 	a->seite = bestimmen(a);
@@ -624,11 +700,37 @@ void ablauf_zertifikat_abgelehnt(ablauf_t *a)
 	a->seite = bestimmen(a);
 }
 
-void ablauf_zustand(ablauf_t *a, int akku, bool usb, bool laedt, int rssi)
+void ablauf_zustand(ablauf_t *a, int akku, bool usb, bool laedt, bool voll, int rssi)
 {
 	a->akku = akku;
 	a->usb = usb;
 	a->laedt = laedt;
+	a->voll = voll;
+	/* Am Kabel geschlafen oder beim Ausschalten am Kabel, und das Kabel ist
+	 * weg: Jetzt gilt das Aus. */
+	if (!usb && (a->am_kabel || a->ende == ENDE_LADEN)) {
+		a->am_kabel = false;
+		a->ende = ENDE_KEIN;
+		ganz_aus(a);
+	}
+	/* Akku leer: mehrmals in Folge 0 % ohne USB, damit ein Einbruch unter
+	 * WLAN-Last nicht allein ausschaltet. */
+	a->leer_folge = !usb && akku == 0 ? a->leer_folge + 1 : 0;
+	if (usb && a->ende == ENDE_AKKU_LEER) a->ende = ENDE_KEIN;
+	if (a->leer_folge >= AKKU_LEER_FOLGE && a->ende == ENDE_KEIN && !a->aus_befohlen) {
+		if (a->schlaeft) {
+			ganz_aus(a);
+		} else {
+			a->ende = ENDE_AKKU_LEER;
+			a->ende_ms = a->jetzt_ms;
+			a->menue = SEITE_WIEGEN;
+			if (a->ota_laeuft) {
+				a->ota_laeuft = false;
+				befehl(a, BEFEHL_AKTUALISIEREN_ABBRECHEN);
+			}
+		}
+	}
+	a->seite = bestimmen(a);
 	a->rssi = rssi;
 }
 
@@ -753,6 +855,12 @@ void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms)
 	a->jetzt_ms = jetzt_ms;
 	waage_t *w = a->waage;
 	if (a->schlaeft) return;
+	if (a->ende != ENDE_KEIN) {
+		if (a->ende == ENDE_LADEN && vorbei(jetzt_ms, a->ende_ms, LADEN_ZEIGEN_MS)) am_kabel_schlafen(a);
+		else if (a->ende == ENDE_AKKU_LEER && vorbei(jetzt_ms, a->ende_ms, AKKU_LEER_ZEIGEN_MS)) ganz_aus(a);
+		a->seite = bestimmen(a);
+		return;
+	}
 
 	/* Wach halten: Laständerung, Kochsitzung, Vorratsauftrag. */
 	if (fabsf(w->brutto_g - a->brutto_ref) >= AKTIVITAET_G) {
@@ -836,13 +944,13 @@ void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms)
 void ablauf_schlafmessung(ablauf_t *a, float brutto_g, uint32_t jetzt_ms)
 {
 	a->jetzt_ms = jetzt_ms;
-	if (!a->schlaeft) return;
+	if (!a->schlaeft || a->am_kabel) return;
 	if (fabsf(brutto_g - a->brutto_ref) >= SCHLAF_WECKEN_G) {
 		a->schlaeft = false;
 		a->aktiv_ms = jetzt_ms;
 		befehl(a, BEFEHL_WECKEN);
 	} else if (vorbei(jetzt_ms, a->schlaf_seit_ms, SCHLAF_AUS_MS)) {
-		befehl(a, BEFEHL_AUSSCHALTEN);
+		ausschalten(a, false);
 	} else if (uhr_nacht(a) && ota_neuer(a->ota_angebot, a->fassung) &&
 	           !(a->ota_gesperrt[0] && strcmp(a->ota_gesperrt, a->ota_angebot) == 0 &&
 	             !vorbei(jetzt_ms, a->ota_gesperrt_ms, OTA_SPERRE_MS)) &&
@@ -893,6 +1001,7 @@ void ablauf_sicht(const ablauf_t *a, sicht_t *s)
 	s->wert_aendern = a->wert_aendern;
 	s->akku = a->akku;
 	s->usb = a->usb;
+	s->voll = a->voll;
 	s->gekoppelt = a->gekoppelt;
 	s->fehler = a->fehler;
 	s->beschaeftigt = a->beschaeftigt;

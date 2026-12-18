@@ -62,7 +62,7 @@ static void starten(bool gekoppelt)
 	zufall_start(&g.z, 42);
 	einstellungen_t e = {.helligkeit = 60, .schlaf_min = 3};
 	ablauf_start(&g.a, &g.w, &g.p, &e, "1.0.0", "testboard", gekoppelt, "http://styr.lan:8080", 0);
-	ablauf_zustand(&g.a, 80, false, false, -60);
+	ablauf_zustand(&g.a, 80, false, false, false, -60);
 }
 
 /* Läuft die Zeit weiter, mit 80 Messungen je Sekunde. */
@@ -120,7 +120,7 @@ static void verbinden(void)
 static void laedt_nur_beim_laden(void)
 {
 	starten(true);
-	ablauf_zustand(&g.a, 100, true, false, -60);
+	ablauf_zustand(&g.a, 100, true, false, false, -60);
 	ablauf_kanal(&g.a, true);
 	warten(0.1);
 	char m[4][MELDUNG_MAX];
@@ -133,7 +133,7 @@ static void laedt_nur_beim_laden(void)
 		}
 	PRUEFE(gefunden);
 
-	ablauf_zustand(&g.a, 90, true, true, -60);
+	ablauf_zustand(&g.a, 90, true, true, false, -60);
 	warten(61);
 	n = post_abholen(m, 4);
 	gefunden = false;
@@ -425,6 +425,126 @@ static void schlaeft_nach_drei_minuten(void)
 	PRUEFE(g.a.schlaeft);
 }
 
+/* --- Aus, am Kabel, Akku leer -------------------------------------- */
+
+static void knopf_aus_ohne_usb(void)
+{
+	starten(false);
+	warten(1.0);
+	befehle_vergessen();
+	ablauf_eingabe(&g.a, EINGABE_KNOPF_AUS, 0, NULL);
+	PRUEFE(befehl_kam(BEFEHL_SICHERN_NULLPUNKT));
+	PRUEFE(befehl_kam(BEFEHL_AUSSCHALTEN));
+}
+
+static void knopf_aus_am_kabel_zeigt_laden(void)
+{
+	starten(false);
+	ablauf_zustand(&g.a, 64, true, true, false, -60);
+	warten(1.0);
+	befehle_vergessen();
+	ablauf_eingabe(&g.a, EINGABE_KNOPF_AUS, 0, NULL);
+	PRUEFE_GLEICH(g.a.seite, SEITE_LADEN);
+	warten(LADEN_ZEIGEN_MS / 1000.0 - 0.5);
+	PRUEFE(!g.a.schlaeft);
+	warten(1.0);
+	PRUEFE(g.a.schlaeft);
+	PRUEFE(g.a.am_kabel);
+	PRUEFE(befehl_kam(BEFEHL_SCHLAFEN));
+	PRUEFE(!befehl_kam(BEFEHL_AUSSCHALTEN));
+
+	/* Last weckt am Kabel nicht, Berühren auch nicht, der Knopf schon. */
+	g.last = 500;
+	warten(5.0);
+	PRUEFE(g.a.schlaeft);
+	ablauf_eingabe(&g.a, EINGABE_BERUEHRT, 0, NULL);
+	PRUEFE(g.a.schlaeft);
+	befehle_vergessen();
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE(!g.a.schlaeft);
+	PRUEFE(!g.a.am_kabel);
+	PRUEFE(befehl_kam(BEFEHL_WECKEN));
+}
+
+static void kabel_weg_am_kabel_ist_aus(void)
+{
+	starten(false);
+	ablauf_zustand(&g.a, 64, true, true, false, -60);
+	ablauf_am_kabel_gestartet(&g.a);
+	PRUEFE_GLEICH(g.a.seite, SEITE_LADEN);
+	warten(LADEN_ZEIGEN_MS / 1000.0 + 0.5);
+	PRUEFE(g.a.am_kabel);
+	befehle_vergessen();
+	ablauf_zustand(&g.a, 64, true, false, true, -60);
+	PRUEFE(!befehl_kam(BEFEHL_AUSSCHALTEN));
+	ablauf_zustand(&g.a, 64, false, false, false, -60);
+	PRUEFE(befehl_kam(BEFEHL_AUSSCHALTEN));
+}
+
+static void kabel_weg_waehrend_der_ladeanzeige(void)
+{
+	starten(false);
+	ablauf_zustand(&g.a, 64, true, true, false, -60);
+	ablauf_am_kabel_gestartet(&g.a);
+	warten(1.0);
+	befehle_vergessen();
+	ablauf_zustand(&g.a, 64, false, false, false, -60);
+	PRUEFE(befehl_kam(BEFEHL_AUSSCHALTEN));
+}
+
+static void voll_in_der_sicht(void)
+{
+	starten(false);
+	ablauf_zustand(&g.a, 100, true, false, true, -60);
+	ablauf_am_kabel_gestartet(&g.a);
+	sicht_t s;
+	ablauf_sicht(&g.a, &s);
+	PRUEFE_GLEICH(s.seite, SEITE_LADEN);
+	PRUEFE(s.voll);
+	PRUEFE_GLEICH(s.akku, 100);
+}
+
+static void zwoelf_stunden_am_kabel_schlafen_weiter(void)
+{
+	starten(false);
+	ablauf_zustand(&g.a, 64, true, true, false, -60);
+	warten(181.0);
+	PRUEFE(g.a.schlaeft);
+	befehle_vergessen();
+	g.jetzt += SCHLAF_AUS_MS;
+	ablauf_schlafmessung(&g.a, 0, g.jetzt);
+	PRUEFE(!befehl_kam(BEFEHL_AUSSCHALTEN));
+	PRUEFE(g.a.am_kabel);
+}
+
+static void akku_leer_sichert_und_geht_aus(void)
+{
+	starten(false);
+	warten(1.0);
+	befehle_vergessen();
+	for (int i = 0; i < AKKU_LEER_FOLGE - 1; i++) ablauf_zustand(&g.a, 0, false, false, false, -60);
+	ablauf_zustand(&g.a, 3, false, false, false, -60); /* Erholung: zählt von vorn */
+	for (int i = 0; i < AKKU_LEER_FOLGE - 1; i++) ablauf_zustand(&g.a, 0, false, false, false, -60);
+	PRUEFE_GLEICH(g.a.seite, SEITE_WIEGEN);
+	ablauf_zustand(&g.a, 0, false, false, false, -60);
+	PRUEFE_GLEICH(g.a.seite, SEITE_AKKU_LEER);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL); /* lässt sich nicht wegdrücken */
+	PRUEFE_GLEICH(g.a.seite, SEITE_AKKU_LEER);
+	warten(AKKU_LEER_ZEIGEN_MS / 1000.0 - 0.5);
+	PRUEFE(!befehl_kam(BEFEHL_AUSSCHALTEN));
+	warten(1.0);
+	PRUEFE(befehl_kam(BEFEHL_SICHERN_NULLPUNKT));
+	PRUEFE(befehl_kam(BEFEHL_AUSSCHALTEN));
+}
+
+static void akku_leer_am_kabel_nie(void)
+{
+	starten(false);
+	for (int i = 0; i < 2 * AKKU_LEER_FOLGE; i++) ablauf_zustand(&g.a, 0, true, true, false, -60);
+	PRUEFE_GLEICH(g.a.seite, SEITE_WIEGEN);
+	PRUEFE(!befehl_kam(BEFEHL_AUSSCHALTEN));
+}
+
 static void laststaenderung_haelt_wach(void)
 {
 	starten(false);
@@ -489,7 +609,7 @@ static void neue_fassung_bereit(void)
 {
 	starten(true);
 	verbinden();
-	ablauf_zustand(&g.a, 80, false, false, -60);
+	ablauf_zustand(&g.a, 80, false, false, false, -60);
 	stand_leer("1.0.1");
 	g.a.beruehrt_ms = g.jetzt;
 	warten(61.0);
@@ -581,11 +701,11 @@ static void aktualisieren_nicht_wenn(void)
 	warten(1.0);
 	g.a.ota_laeuft = false;
 
-	ablauf_zustand(&g.a, OTA_AKKU_MIN - 1, false, false, -60);
+	ablauf_zustand(&g.a, OTA_AKKU_MIN - 1, false, false, false, -60);
 	PRUEFE(!ablauf_aktualisieren_erlaubt(&g.a)); /* Akku zu schwach */
-	ablauf_zustand(&g.a, OTA_AKKU_MIN - 1, true, false, -60);
+	ablauf_zustand(&g.a, OTA_AKKU_MIN - 1, true, false, false, -60);
 	PRUEFE(ablauf_aktualisieren_erlaubt(&g.a)); /* am Netzteil */
-	ablauf_zustand(&g.a, OTA_AKKU_MIN, false, false, -60);
+	ablauf_zustand(&g.a, OTA_AKKU_MIN, false, false, false, -60);
 	PRUEFE(ablauf_aktualisieren_erlaubt(&g.a));
 
 	ablauf_eingabe(&g.a, EINGABE_EINSTELLUNGEN, 0, NULL);
@@ -757,12 +877,12 @@ static void einrichten_am_geraet(void)
 	ablauf_eingabe(&g.a, EINGABE_ZEILE, 2, NULL);
 	PRUEFE_GLEICH(g.a.seite, SEITE_WLAN);
 	PRUEFE(befehl_kam(BEFEHL_WLAN_SUCHEN));
-	wlan_netz_t netze[2] = {{"Gast", -70, true}, {"Bamsebo", -55, false}};
+	wlan_netz_t netze[2] = {{"Gast", -70, true}, {"Zuhause", -55, false}};
 	ablauf_wlan_liste(&g.a, netze, 2);
 	ablauf_eingabe(&g.a, EINGABE_DREHEN, 1, NULL);
 	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
 	PRUEFE_GLEICH(g.a.seite, SEITE_KENNWORT);
-	PRUEFE_TEXT(g.a.ssid, "Bamsebo");
+	PRUEFE_TEXT(g.a.ssid, "Zuhause");
 	ablauf_eingabe(&g.a, EINGABE_TEXT, 0, "geheim");
 	PRUEFE_GLEICH(g.a.seite, SEITE_VERBINDEN);
 	PRUEFE(befehl_kam(BEFEHL_WLAN_VERBINDEN));
@@ -807,7 +927,7 @@ static void bis_zur_pruefung(void)
 	warten(1.0);
 	ablauf_eingabe(&g.a, EINGABE_EINSTELLUNGEN, 0, NULL);
 	ablauf_eingabe(&g.a, EINGABE_ZEILE, 2, NULL);
-	wlan_netz_t netz = {"Bamsebo", -55, true};
+	wlan_netz_t netz = {"Zuhause", -55, true};
 	ablauf_wlan_liste(&g.a, &netz, 1);
 	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
 	ablauf_wlan_ergebnis(&g.a, true, NULL);
@@ -1034,5 +1154,13 @@ int main(void)
 	LAUF(abgleich_am_geraet);
 	LAUF(tipp_auf_die_zahl_ist_tara);
 	LAUF(laedt_nur_beim_laden);
+	LAUF(knopf_aus_ohne_usb);
+	LAUF(knopf_aus_am_kabel_zeigt_laden);
+	LAUF(kabel_weg_am_kabel_ist_aus);
+	LAUF(kabel_weg_waehrend_der_ladeanzeige);
+	LAUF(voll_in_der_sicht);
+	LAUF(zwoelf_stunden_am_kabel_schlafen_weiter);
+	LAUF(akku_leer_sichert_und_geht_aus);
+	LAUF(akku_leer_am_kabel_nie);
 	return pruef_ende("test_ablauf");
 }

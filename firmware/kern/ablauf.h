@@ -19,9 +19,17 @@
  * Fingerabdruck, erst nach dem Knopf geht es zum Koppelcode
  * (kern/vertrauen.h).
  *
- * Bedienung:
+ * Bedienung (Zeiten in kern/knopf.h):
  * - Knopf drücken: Tara, im Kochschritt "Weiter", im Vorrat
  *   "Übernehmen". Lang drücken auf Wiegen: Gewicht an Styr anbieten.
+ *   3 s halten: Aus.
+ *
+ * Aus und Laden: Ohne USB heißt Aus PWR_HOLD loslassen. Mit USB hält die
+ * Platine den Wandler selbst an; dann zeigt die Waage kurz den
+ * Ladezustand und schläft "am Kabel": Nur der Knopf weckt sie, Last auf
+ * der Platte nicht. Wird USB dabei gezogen, geht sie ganz aus. Startet
+ * die Waage, weil USB angesteckt wurde, läuft es genauso. Ist der Akku
+ * leer (ohne USB), zeigt sie "Akku leer", sichert und geht aus.
  * - Drehen wählt: die Zutat im Kochschritt, den Eintrag in Listen, den
  *   Wert einer Einstellung.
  * - Tipp auf die Zahl: Tara, auf jeder Seite mit Gewicht.
@@ -44,6 +52,9 @@
 
 #define SCHLAF_WECKEN_G 20.0f
 #define SCHLAF_AUS_MS (12u * 3600u * 1000u)
+#define LADEN_ZEIGEN_MS 4000u
+#define AKKU_LEER_ZEIGEN_MS 3000u
+#define AKKU_LEER_FOLGE 3       /* so viele Zustände in Folge mit 0 % */
 #define AKTIVITAET_G 2.0f
 #define AKTUALISIEREN_SPAETER_MS (10u * 60u * 1000u) /* nach einem Abriss */
 #define NACHTS_WACH_MS (3u * 60u * 1000u)
@@ -71,6 +82,8 @@ typedef enum {
 	SEITE_ABGLEICH_GEWICHT,
 	SEITE_ABGLEICH_FERTIG,
 	SEITE_AKTUALISIEREN,
+	SEITE_LADEN,                /* Ladezustand vor dem Schlafen am Kabel */
+	SEITE_AKKU_LEER,
 	SEITE_ANZAHL,
 } seite_t;
 
@@ -84,6 +97,7 @@ typedef enum {
 typedef enum {
 	EINGABE_KNOPF,          /* kurz gedrückt */
 	EINGABE_KNOPF_LANG,
+	EINGABE_KNOPF_AUS,      /* 3 s gehalten */
 	EINGABE_DREHEN,         /* wert: Rastungen, + im Uhrzeigersinn */
 	EINGABE_BERUEHRT,       /* irgendeine Berührung, hält wach */
 	EINGABE_WEITER,         /* der gefüllte Knopf der Seite */
@@ -195,6 +209,14 @@ typedef struct {
 	int akku;
 	bool usb;
 	bool laedt;
+	bool voll;
+	int leer_folge;
+
+	/* Aus, Laden zeigen, am Kabel schlafen */
+	enum { ENDE_KEIN, ENDE_LADEN, ENDE_AKKU_LEER } ende;
+	uint32_t ende_ms;
+	bool am_kabel;              /* schläft am Kabel, nur der Knopf weckt */
+	bool aus_befohlen;
 
 	/* Aktualisieren */
 	bool ota_laeuft;
@@ -262,7 +284,10 @@ void ablauf_zertifikat_abgelehnt(ablauf_t *a);
 /* Akku, Netzteil und Empfang, für die Anzeige und "zustand". */
 /* usb: Strom kommt von außen; laedt: der Akku wird gerade geladen (nicht
  * mehr, sobald er voll ist). */
-void ablauf_zustand(ablauf_t *a, int akku, bool usb, bool laedt, int rssi);
+void ablauf_zustand(ablauf_t *a, int akku, bool usb, bool laedt, bool voll, int rssi);
+/* Beim Start: Die Waage wurde durch das Anstecken von USB eingeschaltet,
+ * nicht mit dem Knopf. Sie zeigt den Ladezustand und schläft am Kabel. */
+void ablauf_am_kabel_gestartet(ablauf_t *a);
 /* Das Foto zur Adresse liegt dekodiert bereit (oder nicht). */
 void ablauf_bild(ablauf_t *a, const char *adresse, bool ok);
 /* "gewicht" zum Senden ohne Wiederholung. false, wenn nichts Neues da ist. */
@@ -351,6 +376,7 @@ typedef struct {
 
 	int akku;
 	bool usb;
+	bool voll;             /* der Lader meldet fertig */
 } sicht_t;
 
 void ablauf_sicht(const ablauf_t *a, sicht_t *s);

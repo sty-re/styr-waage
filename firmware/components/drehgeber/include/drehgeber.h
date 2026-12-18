@@ -2,9 +2,9 @@
  * Drehgeber mit Taster (Alps EC12D, docs/bauteile.md Abschnitt 2).
  *
  * Drehen zählt der PCNT als Quadratur (beide Kanäle, beide Flanken).
- * Der Taster wird alle 10 ms abgefragt und entprellt: drei gleiche Werte
- * in Folge. Ein Druck unter 0,8 s ist "kurz" und zählt beim Loslassen,
- * ab 0,8 s ist er "lang" und zählt sofort.
+ * Der Taster wird alle 10 ms abgefragt; Entprellen und Druckdauer
+ * stehen im Kern (kern/knopf.h): kurz und lang zählen beim Loslassen,
+ * "aus" nach 3 s Halten.
  */
 #ifndef STYR_DREHGEBER_H
 #define STYR_DREHGEBER_H
@@ -18,6 +18,7 @@ typedef enum {
 	DREH_DREHEN,      /* wert: Rasten, + im Uhrzeigersinn */
 	DREH_KURZ,
 	DREH_LANG,
+	DREH_AUS,
 } dreh_ereignis_t;
 
 /* pull_intern: interne Pull-ups an A und B, wenn die Platine keine hat. */

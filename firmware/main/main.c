@@ -9,6 +9,8 @@
 #include "bildschirm.h"
 #include "board.h"
 #include "driver/gpio.h"
+#include "drehgeber.h"
+#include "esp_system.h"
 #include "esp_log.h"
 #include "geraet.h"
 #include "messprogramm.h"
@@ -61,6 +63,19 @@ void app_main(void)
 		akku_start_adc(&p);
 	}
 	else if (board.akku == AKKU_BQ27220 && bildschirm_i2c()) akku_start_bq27220(bildschirm_i2c());
+
+	/* Eingeschaltet durch das Anstecken von USB (die Platine führt VBUS an
+	 * EN des Wandlers), nicht mit dem Knopf: Ladezustand zeigen, dann am
+	 * Kabel schlafen. Ein Knopfdruck, der beim Start schon vorbei ist, sieht
+	 * genauso aus; dann reicht ein zweiter Druck. */
+	if (board.halten >= 0 && board.vbus >= 0 && esp_reset_reason() == ESP_RST_POWERON && akku_netzteil() &&
+	    !drehgeber_taster_unten()) {
+		ESP_LOGI(TAG, "durch USB eingeschaltet");
+		geraet_sperren();
+		ablauf_zustand(&ablauf, akku_prozent(), true, akku_laedt(), akku_ladung() == LADUNG_VOLL, 0);
+		ablauf_am_kabel_gestartet(&ablauf);
+		geraet_freigeben();
+	}
 
 	netz_start();
 }

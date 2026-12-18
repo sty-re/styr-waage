@@ -3,21 +3,18 @@
 #include "driver/gpio.h"
 #include "driver/pulse_cnt.h"
 #include "esp_timer.h"
-
-#define LANG_US (800 * 1000)
-#define ENTPRELLEN 3
+#include "knopf.h"
 
 static pcnt_unit_handle_t einheit;
 static int pin_taster = -1;
 static int je_raste = 2;
 static int zaehler_alt;
-static int stabil_unten, roh_gleich, roh_alt;
-static int64_t unten_seit;
-static bool lang_gemeldet;
+static knopf_t knopf;
 
 esp_err_t drehgeber_start(int a, int b, int taster, int zaehler_je_raste, bool pull_intern)
 {
 	je_raste = zaehler_je_raste > 0 ? zaehler_je_raste : 2;
+	knopf_start(&knopf);
 	pin_taster = taster;
 	if (taster >= 0) {
 		gpio_config_t t = {
@@ -63,33 +60,18 @@ bool drehgeber_taster_unten(void)
 
 void drehgeber_druck_verwerfen(void)
 {
-	stabil_unten = 1;
-	roh_alt = 1;
-	roh_gleich = ENTPRELLEN;
-	lang_gemeldet = true;
+	knopf_verwerfen(&knopf);
 }
 
 dreh_ereignis_t drehgeber_abfragen(int *wert)
 {
 	*wert = 0;
-	int64_t jetzt = esp_timer_get_time();
-
-	/* Taster entprellen. */
-	int roh = drehgeber_taster_unten() ? 1 : 0;
-	roh_gleich = roh == roh_alt ? roh_gleich + 1 : 0;
-	roh_alt = roh;
-	if (roh_gleich >= ENTPRELLEN && roh != stabil_unten) {
-		stabil_unten = roh;
-		if (roh) {
-			unten_seit = jetzt;
-			lang_gemeldet = false;
-		} else if (!lang_gemeldet) {
-			return DREH_KURZ;
-		}
-	}
-	if (stabil_unten && !lang_gemeldet && jetzt - unten_seit >= LANG_US) {
-		lang_gemeldet = true;
-		return DREH_LANG;
+	uint32_t jetzt_ms = (uint32_t)(esp_timer_get_time() / 1000);
+	switch (knopf_takt(&knopf, drehgeber_taster_unten(), jetzt_ms)) {
+	case KNOPF_KURZ: return DREH_KURZ;
+	case KNOPF_LANG: return DREH_LANG;
+	case KNOPF_AUS: return DREH_AUS;
+	default: break;
 	}
 
 	if (einheit) {

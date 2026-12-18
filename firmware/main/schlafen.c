@@ -1,5 +1,6 @@
 #include "schlafen.h"
 
+#include "akku.h"
 #include "bildschirm.h"
 #include "board.h"
 #include "driver/gpio.h"
@@ -7,9 +8,11 @@
 #include "drehgeber.h"
 #include "esp_log.h"
 #include "esp_sleep.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "geraet.h"
+#include "knopf.h"
 #include "netz.h"
 #include "wandler.h"
 
@@ -35,6 +38,14 @@ void schlafen_schleife(void)
 			geraet_sperren();
 			ablauf.jetzt_ms = geraet_ms();
 			ablauf_eingabe(&ablauf, EINGABE_KNOPF, 0, NULL);
+			geraet_freigeben();
+		} else if (ablauf.am_kabel) {
+			/* Am Kabel: nicht wiegen, nur sehen, ob das Kabel noch steckt. */
+			akku_messen();
+			geraet_sperren();
+			ablauf.jetzt_ms = geraet_ms();
+			ablauf_zustand(&ablauf, akku_prozent(), akku_netzteil(), akku_laedt(), akku_ladung() == LADUNG_VOLL,
+			               ablauf.rssi);
 			geraet_freigeben();
 		} else {
 			wandler_wecken();
@@ -65,16 +76,24 @@ void schlafen_schleife(void)
 
 void schlafen_aus(void)
 {
-	ESP_LOGI(TAG, "aus");
+	/* Licht aus und PWR_HOLD los, bevor das WLAN herunterfährt: "aus" muss
+	 * nach dem Halten des Knopfs deutlich vor dem Reset der Platine fertig
+	 * sein (kern/knopf.h). Der Nullpunkt ist schon gesichert
+	 * (BEFEHL_SICHERN_NULLPUNKT kommt vor BEFEHL_AUSSCHALTEN). */
+	int64_t anfang = esp_timer_get_time();
 	bildschirm_aus();
-	netz_ruhe(true);
 	wandler_schlafen();
-	if (board.halten >= 0) {
-		gpio_set_level(board.halten, 0);
-		vTaskDelay(pdMS_TO_TICKS(500));
-	}
-	/* Noch da: Der Regler läuft nach oder Strom kommt von außen. Bis zum
-	 * nächsten Druck schlafen. */
+	if (board.halten >= 0) gpio_set_level(board.halten, 0);
+	uint32_t dauer = (uint32_t)((esp_timer_get_time() - anfang) / 1000);
+	if (dauer > KNOPF_AUS_DAUER_MAX_MS) ESP_LOGW(TAG, "aus nach %u ms, erlaubt %u ms", (unsigned)dauer, KNOPF_AUS_DAUER_MAX_MS);
+	else ESP_LOGI(TAG, "aus nach %u ms", (unsigned)dauer);
+	netz_ruhe(true);
+	/* Wer den Knopf noch hält, würde die Waage sofort wieder wecken. Bis
+	 * zum Loslassen warten; wer bis 6 s hält, bekommt den Reset der
+	 * Platine und damit einen Neustart. */
+	while (board.taster >= 0 && drehgeber_taster_unten()) vTaskDelay(pdMS_TO_TICKS(10));
+	/* Noch da: Der Regler läuft 2,3 bis 5,2 s nach. Bis zum nächsten Druck
+	 * schlafen. */
 	if (board.taster >= 0 && rtc_gpio_is_valid_gpio(board.taster))
 		esp_sleep_enable_ext1_wakeup_io(1ULL << board.taster, ESP_EXT1_WAKEUP_ANY_LOW);
 	esp_deep_sleep_start();

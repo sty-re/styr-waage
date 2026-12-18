@@ -382,6 +382,37 @@ static void schwer_bauen(lv_obj_t *s, const sicht_t *si)
 	mittig(l, BREITE / 2, HOEHE / 2 + 22);
 }
 
+/* --- Laden und Akku leer ------------------------------------------------- */
+
+/* Ladezustand am Kabel: eine Zahl wie beim Wiegen, "voll", wenn der Lader
+ * fertig ist. */
+static void laden_bauen(lv_obj_t *s, const sicht_t *si)
+{
+	(void)si;
+	v.zahl = text_neu(s, &styr_zahl_200, FARBE_TEXT, "");
+	v.einheit = text_neu(s, &styr_text_44, FARBE_ZWEIT, "%");
+	v.titel = text_neu(s, &styr_zahl_200, FARBE_TEXT, "voll");
+	mittig(v.titel, BREITE / 2, WIEGEN_BASIS);
+}
+
+static void laden_zeigen(const sicht_t *s)
+{
+	bool zahl = !s->voll && s->akku >= 0;
+	char t[16] = "";
+	if (zahl) snprintf(t, sizeof(t), "%d", s->akku);
+	sichtbar(v.zahl, zahl);
+	sichtbar(v.einheit, zahl);
+	sichtbar(v.titel, s->voll);
+	if (zahl) zahl_neben(v.zahl, v.einheit, t, BREITE / 2, WIEGEN_BASIS);
+}
+
+static void akku_leer_bauen(lv_obj_t *s, const sicht_t *si)
+{
+	(void)si;
+	lv_obj_t *l = text_neu(s, &styr_titel_64, FARBE_WARNUNG, "Akku leer");
+	mittig(l, BREITE / 2, HOEHE / 2 + 22);
+}
+
 /* --- Einstellungen -------------------------------------------------------- */
 
 static void zeile_neu(lv_obj_t *s, int i, const char *name, bool mit_werten, bool antippbar_)
@@ -732,6 +763,8 @@ static const seitenart_t SEITEN[SEITE_ANZAHL] = {
 	[SEITE_ABGLEICH_GEWICHT] = {abgleich_gewicht_bauen, abgleich_gewicht_zeigen},
 	[SEITE_ABGLEICH_FERTIG] = {abgleich_fertig_bauen, NULL},
 	[SEITE_AKTUALISIEREN] = {ota_bauen, ota_zeigen},
+	[SEITE_LADEN] = {laden_bauen, laden_zeigen},
+	[SEITE_AKKU_LEER] = {akku_leer_bauen, NULL},
 };
 
 void oberflaeche_start(oberflaeche_ereignis_fn fn, void *ctx)
