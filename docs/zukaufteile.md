@@ -13,7 +13,7 @@ im Repo. `docs/datenblaetter/LIESMICH.md` nennt jedes mit Quelle.
 
 | Teil | Wahl | Quelle 1 | Quelle 2 | Preis 1 / 5 / 100 Stück | Maße |
 |---|---|---|---|---|---|
-| Wiegezelle | CZL601 / YZC-1B 5 kg (Entscheidung unten); Ersatz in derselben Bauform: Sauter CP 5-3P1, OIML C3 | CZL601: siehe Abschnitt Bezugsquellen | Sauter CP 5-3P1: [kern-waagen.shop](https://kern-waagen.shop/guenstig-kaufen/messzelle-sauter-cp-5-3p1-68982/) 54,00 € netto; Zemic L6D-C3-5kg-0.4B: [Essmann](https://www.essmann-shop.com/en/single-point-load-cell-zemic-l6d-c3-5kg-0.4b/1125049) 56,50 € netto | CZL601 siehe unten; Sauter 54 € / 270 € / offen | 130 × 30 × 22 mm, 4 × M6, Platte bis 250 × 350 mm |
+| Wiegezelle | CZL601 / YZC-1B 5 kg (Entscheidung unten); Ersatz in derselben Bauform: Sauter CP 5-3P1, OIML C3 | CZL601: siehe Bezugsquellen | Sauter CP 5-3P1: [kern-waagen.shop](https://kern-waagen.shop/guenstig-kaufen/messzelle-sauter-cp-5-3p1-68982/) 54,00 € netto; Zemic L6D-C3-5kg-0.4B: [Essmann](https://www.essmann-shop.com/en/single-point-load-cell-zemic-l6d-c3-5kg-0.4b/1125049) 56,50 € netto | CZL601 siehe unten; Sauter 54 € / 270 € / offen | 130 × 30 × 22 mm, 4 × M6, Platte bis 250 × 350 mm |
 | Akku | PKNERGY LP103450, 2000 mAh, **mit Schutzplatine, Pflicht**, JST-PHR-2 | [Eckstein ZB07009](https://eckstein-shop.de/LiPo-Akku-Lithium-Ion-Polymer-Batterie-37V-2000mAh-mit-JST-PHR-2-Stecker-LP103450-EN): ab 8,75 € brutto | [Amazon.de B0CSSBXFTD](https://www.amazon.de/dp/B0CSSBXFTD) (Uxney): 9,99 € | 8,75 € / 43,75 € / offen | max. 52,5 × 34,5 × 10,3 mm neu |
 | Gewindeeinsatz M3 | ruthex RX-M3x5.7 | [ruthex](https://www.ruthex.de/en/products/ruthex-gewindeeinsatz-m3-100-stuck-rx-m3x5-7-messing-gewindebuchsen): 100 Stück ab 8,99 € | [reichelt](https://www.reichelt.com/de/en/shop/product/3d_printing_threaded_inserts_m3x5_7_pack_of_100-332213): 100 Stück 8,99 € | 100 Stück 8,99 € | L 5,7 mm, außen 4,6 mm, Loch 4,0 mm |
 | Schraube Gehäuse | ISO 14583 M3 × 8, A2, Torx T10 | [schraubenking](https://www.schraubenking-shop.de/M3-x-8mm-Linsenkopfschrauben-TX-ISO14583-Edelstahl-A2-P004281): 100 Stück 1,89 € | [WEMAG](https://www.wemag.de/de/item/iso-14583-edelstahl-a2-9011313.0330): 100 Stück 3,86 € brutto | 100 Stück 1,89 € | M3 × 8 |
@@ -483,6 +483,32 @@ Folgen für den Bau:
   Das halbiert das Rauschen in Gramm gegenüber der Rechnung mit 1 mV/V.
 - Das Lochbild wird an der gelieferten Zelle nachgemessen, bevor der
   Boden gedruckt wird. Die Zeichnung der Zemic L6D dient als Ausgang.
+
+## Bezugsquellen (abgefragt 2026-12-18)
+
+Je ein lieferbarer Artikel aus einem deutschen Shop, so wie er an diesem Tag
+auf der Händlerseite stand. Preise inklusive Mehrwertsteuer, ohne Versand,
+wenn nicht anders angegeben. Wo kein lieferbarer Artikel zu sehen war, steht
+**offen**.
+
+| Teil | Händler, Artikel | Preis | Bestand |
+|---|---|---|---|
+| Gewindeeinsatz ruthex RX-M3Sx4.0 | [igo3D](https://www.igo3d.com/en/ruthex-m3-threaded-insert-short-100-pieces-rx-m3sx40-brass-threaded-bushings-en), SKU ACRT-1001-003 | 100 Stück 8,99 € | sofort verfügbar |
+| Senkschraube ISO 10642 M6 × 16, 10.9, verzinkt | [aluxprofil](https://www.aluxprofil.de/senkschraube-innensechskant-m6x16/a3689), Art.-Nr. ISO 10642-M6x16 | 0,11 € je Stück | 100+ auf Lager |
+| Madenschraube ISO 4026 M3 × 6 mit Polyamid-Klemmteil | **offen**. Gesehen: [BRW](https://www.brw-tools.de/de-DE/gewindestifte-mit-innensechskant-tuflok-sup-sup-fleck-beschichtet-861426) 861426.0100 (DIN 913 M3 × 6, Tuflok-Nylonfleck, 45H, 100 Stück), Preis und Bestand dort nicht angezeigt; Kipp K0707.203X6 bei [KE](https://www.ke.de/Gewindestifte-mit-Innensechskant-und-Kegelkuppe-DIN-EN-ISO-4026-mit-Gewindesicherung/a72d540e-d661-41e9-9561-b282013347d3), Bestell-Nr. 9200022082 | Kipp 0,71 € netto je Stück | Kipp: auf Anfrage |
+| Scheibe ISO 7093-1 M3, 3,2 × 9 × 0,8, A2 | [schraubenbude](https://www.schraubenbude.de/scheiben/grosse-unterlegscheiben-din-9021/grosse-unterlegscheiben-din-9021-a2-edelstahl/grosse-scheiben-din-9021/-iso-7093-a2-edelstahl-m3-32x9x08mm-500-stueck.html), Art.-Nr. 9021100M000032 (DIN 9021 / ISO 7093) | 500 Stück 2,88 € | verfügbar, 2 bis 12 Werktage |
+| Scheibenmagnet N42, 10 × 3 mm, vernickelt | [supermagnete](https://www.supermagnete.de/scheibenmagnete-neodym/scheibenmagnet-10mm-3mm_S-10-03-N), S-10-03-N | 10 Stück 5,00 €, Mindestbestellwert 20 € | sofort lieferbar |
+| Stahlscheibe 1.4016, 12 × 1 mm | **offen**. Eine fertige Scheibe aus 1.4016 in dieser Größe war in keinem Shop zu finden; Zuschnitt aus 1-mm-Blech 1.4016 nötig. Die Seiten der Zuschnitthändler ließen sich nicht abrufen | | |
+| AlMg3-Blech 4 mm | [metallstore24](https://www.metallstore24.de/aluminium-blech-4-mm), Produktnr. 11.10.040Z, Zuschnitt ab 100 × 100 mm; beide Platten (43 × 50 und 26 × 40 mm) werden daraus gesägt | Mindestpreis 4,43 € | sofort verfügbar |
+| PE-Schaumband 1,5 mm, einseitig klebend | **offen**. [chem-tec](https://www.chem-tec.de/produkt-kategorie/klebeband-kaufen/klebeband/schaumstoff-einseitig-klebend/) führt einseitiges PE-Schaumband in 1,0 mm (CT-PE-1326) und 2,0 mm (CT-PE-2462.20), 1,5 mm nur auf Anfrage; Preise nicht angezeigt | | |
+| Kabelbinder 2,5 × 100 mm, schwarz | [reichelt](https://www.reichelt.com/de/en/shop/product/cable_tie_100_x_2_5_mm_packaging_unit_100_black-361852), IMT46402 (Schneider Electric) | 100 Stück 1,00 € | lieferbar in 3 bis 5 Werktagen |
+| Drehgeber Alps EC12D1524403 | [DigiKey](https://www.digikey.de/de/products/detail/alps-alpine/EC12D1524403/19529174), 4809-EC12D1524403-ND | 1,72 € netto (2,05 € brutto), ab 10 Stück 1,384 € netto | 1 255 auf Lager |
+| Wiegezelle CZL601, 5 kg | **offen**. Kein deutscher Shop mit eigener Artikelnummer für 5 kg gefunden. [Tinkerforge](https://shop.tinkerforge.com/de/load-cell-100kg-czl601.html) führt die CZL601 nur in 20 und 100 kg (100 kg: SKU 6195, 13,98 €, auf Lager), in 5 kg nur die kleinere CZL635. Hersteller [HLH bei Made-in-China](https://hlhsensor.en.made-in-china.com/product/CXJxgnulabkh/China-Single-Point-Load-Cell-CZL601-.html): CZL601, 3 bis 120 kg, 3,50 $ ab 100 Stück | | |
+
+Zum Drehgeber: JLCPCB lötet ihn nicht (bedrahtet, von Hand gelötet), er kommt
+deshalb von DigiKey. DigiKey gibt "Integrierter Schalter: Nein" an; die
+Produktseite von Alps nennt einen Push-on-Schalter (einpolig, 3 N), den die
+Platine zum Einschalten nutzt. Der Eintrag bei DigiKey ist falsch.
 
 ## Offen
 
