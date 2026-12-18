@@ -757,12 +757,12 @@ static void einrichten_am_geraet(void)
 	ablauf_eingabe(&g.a, EINGABE_ZEILE, 2, NULL);
 	PRUEFE_GLEICH(g.a.seite, SEITE_WLAN);
 	PRUEFE(befehl_kam(BEFEHL_WLAN_SUCHEN));
-	wlan_netz_t netze[2] = {{"Gast", -70, true}, {"Bamsebo", -55, false}};
+	wlan_netz_t netze[2] = {{"Gast", -70, true}, {"Zuhause", -55, false}};
 	ablauf_wlan_liste(&g.a, netze, 2);
 	ablauf_eingabe(&g.a, EINGABE_DREHEN, 1, NULL);
 	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
 	PRUEFE_GLEICH(g.a.seite, SEITE_KENNWORT);
-	PRUEFE_TEXT(g.a.ssid, "Bamsebo");
+	PRUEFE_TEXT(g.a.ssid, "Zuhause");
 	ablauf_eingabe(&g.a, EINGABE_TEXT, 0, "geheim");
 	PRUEFE_GLEICH(g.a.seite, SEITE_VERBINDEN);
 	PRUEFE(befehl_kam(BEFEHL_WLAN_VERBINDEN));
@@ -807,7 +807,7 @@ static void bis_zur_pruefung(void)
 	warten(1.0);
 	ablauf_eingabe(&g.a, EINGABE_EINSTELLUNGEN, 0, NULL);
 	ablauf_eingabe(&g.a, EINGABE_ZEILE, 2, NULL);
-	wlan_netz_t netz = {"Bamsebo", -55, true};
+	wlan_netz_t netz = {"Zuhause", -55, true};
 	ablauf_wlan_liste(&g.a, &netz, 1);
 	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
 	ablauf_wlan_ergebnis(&g.a, true, NULL);

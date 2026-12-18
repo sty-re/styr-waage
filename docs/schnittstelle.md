@@ -25,17 +25,17 @@ für die Firmware (`firmware/`) und für die Serverseite im Styr-Repo
 - Alle Wege liegen unter `/waage/v1/`. Fehler kommen wie unter `/api/`
   als `{ "fehler": "Text für den Menschen" }` mit passendem Status.
 
-## Erreichbarkeit: offen, vor dem Einbau zu entscheiden
+## Erreichbarkeit
 
-Styr hängt heute nur im Tailnet (`styr.goose-stonecat.ts.net`,
-Sidecar `styr-ts`, kein Port im LAN). Ein ESP32 kann dem Tailnet nicht
-beitreten. Die Waage braucht deshalb eine Adresse im Hausnetz.
+Styr läuft oft nur in einem VPN wie Tailscale und hat dann keinen Port
+im Hausnetz. Ein ESP32 kann so einem VPN nicht beitreten. Die Waage
+braucht deshalb eine Adresse, die sie im WLAN erreicht.
 
-Vorschlag: ein vierter Container `styr-waage-tor` (Caddy) auf
-`docker-b`, der im LAN einen Port öffnet und **nur** `/waage/v1/*` an
-`styr:3000` weiterreicht. Alles andere beantwortet er mit 404. Damit ist
-aus dem LAN nichts erreichbar außer dieser Schnittstelle, und die
-verlangt den Geräteschlüssel.
+Vorschlag: ein kleiner Reverse Proxy (zum Beispiel Caddy) neben Styr,
+der im LAN einen Port öffnet und **nur** `/waage/v1/*` an Styr
+weiterreicht. Alles andere beantwortet er mit 404. Damit ist aus dem
+LAN nichts erreichbar außer dieser Schnittstelle, und die verlangt den
+Geräteschlüssel.
 
 - Mit TLS: Caddy stellt ein Zertifikat seiner eigenen CA aus. Die Waage
   lässt sich die CA beim Einrichten von einem Menschen bestätigen und
@@ -44,10 +44,9 @@ verlangt den Geräteschlüssel.
   Vorschlag.
 - Ohne TLS: einfacher, aber der Schlüssel geht im Klartext durchs WLAN.
 
-Voraussetzung ist, dass `docker-b` vom WLAN der Küche aus erreichbar
-ist. Steht `docker-b` in einem anderen Netz als die Küche, braucht es
-eine Route oder das Tor auf einem Rechner im Küchennetz. Das weiß das
-HomeLab-Repo, nicht dieses.
+Der Proxy muss vom WLAN der Küche aus erreichbar sein. Steht der
+Rechner mit Styr in einem anderen Netz, braucht es eine Route dorthin
+oder den Proxy auf einem Rechner im Netz der Küche.
 
 Die Firmware nimmt jede Adresse der Form `http://host:port` oder
 `https://host:port`.
