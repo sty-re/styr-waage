@@ -27,8 +27,9 @@ EINSATZ_KURZ_L = 4.0
 FUESSE = [(sx * 84.0, y) for sx in (-1, 1) for y in (-106.0, 55.0)]
 ABLAEUFE = []
 
-# Haube: Front mit Schürzen über die Seitenwände und bis auf den Boden. Oben
-# greift eine dünne Lippe des Decks 3 mm über ihre Oberkante (Dachziegel).
+# Haube: Front mit Schürzen über die Seitenwände und bis auf den Boden. Am
+# Knick stößt sie bündig mit 0,2 mm Fuge an das Deck; dahinter liegen Leiste,
+# Lippe und Dichtband.
 HAUBE_FASE = FASE                    # 45° zur Schräge, 4 mm breit wie das Deck
 Y_DECK = KNICK - SCHATTEN / 2         # Vorderkante des Decks
 Y_HAUBE = KNICK + SCHATTEN / 2        # Oberkante der Haube: Fuge 0,2 mm genau im Knick
@@ -38,10 +39,9 @@ ZUNGE_L = 4.0                        # Zunge der Seitenwand, greift in die Schü
 FRONT_UNTEN_FASE = 2.0               # vordere Kante, 45° zur Schräge
 V_FRONT_UNTEN = (TIEFE / 2 - KNICK) / COS - FRONT_UNTEN_FASE
 
-# Klemmrahmen: Dome in der Front (u, v)
-# Klemmrahmen: zwei Zapfen der Front zentrieren ihn (ohne Bohrung). Er ist nicht
-# geschraubt: Die Platine liegt auf seinen beiden Stützen und klemmt ihn gegen das Display.
-RAHMEN_ZENTRIER = []                  # der Rahmen sitzt über die Stifte in den Platinenlöchern
+# Klemmrahmen: nicht geschraubt. Er sitzt mit zwei Stiften in den Platinenlöchern
+# neben dem Display, die Platine klemmt ihn gegen das Display.
+RAHMEN_ZENTRIER = []                  # nur noch für den Gegentest der alten Bohrungen
 RAHMEN_DICKE = 2.0
 RESTWAND_SICHT = 1.6                  # Bohrung bis höchstens so nah an eine Sichtfläche
 
@@ -58,9 +58,17 @@ RAND_ALU = 1.5                 # Rand um die Aluplatte am festen Ende, hält sie
 
 # Fangbolzen: Anschläge nach unten, oben und zur Seite nahe den Plattenecken
 FANG = [(-30.0, -90.0), (60.0, -90.0), (-60.0, 16.0), (60.0, 16.0)]
-FANG_BRUECKE_U = Z_BODEN + 3.5            # Unterseite der Brücke im Fangbock
+# Ein Zapfen am Dom der Spinne reicht durch das Loch der Brücke, darunter
+# klemmt die M3x8 eine große Scheibe gegen das Zapfenende. Alle drei Wege
+# legt der Druck fest: unten Dom auf Brücke, oben Scheibe an Brücke, seitlich
+# Zapfen im Loch. Das Gewinde greift 7,2 mm in Zapfen und Dom.
+FANG_BRUECKE_U = Z_BODEN + 4.5            # Unterseite der Brücke im Fangbock
 FANG_BRUECKE_D = 1.6
 FANG_DOM_U = FANG_BRUECKE_U + FANG_BRUECKE_D + FANG_UNTEN   # Unterkante Dom der Spinne
+FANG_ZAPFEN_R = 2.6                       # Wand 1,35 mm um das Kernloch
+FANG_SCHEIBE_R, FANG_SCHEIBE_H = 4.5, 0.8  # ISO 7093-1 M3 (9 x 0,8), deckt das Loch auch verschoben 0,9 mm
+FANG_ZAPFEN_U = FANG_BRUECKE_U - FANG_OBEN  # Zapfenende = Oberseite der Scheibe
+FANG_KAMMER_R = FANG_SCHEIBE_R + FANG_SEITE + 0.3
 
 # Platte: Passstifte (Kegel in Kegel, Kegel im Langloch) und Magnete
 STIFT_1, STIFT_2 = (-55.0, -70.0), (60.0, -5.0)
@@ -305,7 +313,7 @@ def boden_lippe(versatz=(0.0, 0.0)):
 
 def fangbock(x, y):
     """Bock mit Brücke für einen Fangbolzen; der Schraubenkopf sitzt darunter."""
-    bock = walze(x, y, 6.0, Z_BODEN - 0.01, FANG_BRUECKE_U + FANG_BRUECKE_D)
+    bock = walze(x, y, FANG_KAMMER_R + 2.0, Z_BODEN - 0.01, FANG_BRUECKE_U + FANG_BRUECKE_D)
     return bock
 
 
@@ -373,9 +381,9 @@ def boden(lippe_versatz=(0.0, 0.0)):
         loecher.append(walze(x, y, KT["durchgang"] / 2, Z_UNTEN - 1, Z_BODEN + PAD + 1))
         loecher.append(walze(x, y, KT["schraube_kopf_durchmesser"] / 2 + 0.3, Z_UNTEN - 1, Z_UNTEN + 1.0))
     loecher.append(walze(ANSCHLAG_X, ANSCHLAG_Y, KT["einsatz_loch"] / 2, Z_UNTEN - 1, Z_BODEN + 3.5))
-    for x, y in FANG:             # Kammer für den Schraubenkopf, Loch in der Brücke
-        loecher.append(walze(x, y, 3.5, Z_UNTEN - 1, FANG_BRUECKE_U))
-        loecher.append(walze(x, y, 1.5 + FANG_SEITE, FANG_BRUECKE_U - 1, FANG_BRUECKE_U + FANG_BRUECKE_D + 1))
+    for x, y in FANG:             # Kammer für Schraubenkopf und Scheibe, Loch für den Zapfen
+        loecher.append(walze(x, y, FANG_KAMMER_R, Z_UNTEN - 1, FANG_BRUECKE_U))
+        loecher.append(walze(x, y, FANG_ZAPFEN_R + FANG_SEITE, FANG_BRUECKE_U - 1, FANG_BRUECKE_U + FANG_BRUECKE_D + 1))
     for x, y in ABLAEUFE:
         loecher.append(walze(x, y, 1.5, Z_UNTEN - 1, Z_BODEN + 1))
     for x, y in FACH_DOME:
@@ -409,7 +417,7 @@ def kappe_m6(spiel=0.0, hoch=1.2):
 
 def kappe_fang(x, y, spiel=0.0, hoch=1.2):
     """Kappe unter einem Fangbolzen, bündig in der Unterseite."""
-    return walze(x, y, 3.5 + 0.3 + spiel, Z_UNTEN, Z_UNTEN + hoch)
+    return walze(x, y, FANG_KAMMER_R + 0.3 + spiel, Z_UNTEN, Z_UNTEN + hoch)
 
 
 def kappen():
@@ -572,10 +580,9 @@ def achsbund():
 def klemmrahmen(variante):
     """Klemmrahmen hinter dem Display, ein Teil, ohne Schrauben.
 
-    Zwei Zapfen der Front zentrieren ihn (Senkung 0,2 mm Luft). Die Platine
-    liegt auf seinen beiden Stützen (Stift in ihre Löcher u = -71 und -44) und
-    klemmt ihn gegen das Display, sobald sie an den drei Domen der Front
-    festgeschraubt ist.
+    Die Platine liegt auf seinen beiden Stützen (je ein Stift in ihre Löcher
+    PL["loecher"][0] und [1]) und klemmt ihn gegen das Display, sobald sie an
+    den drei Domen der Front festgeschraubt ist.
     """
     _, _, n0, n1 = display_lage(variante)
     stuecke = [
@@ -669,6 +676,7 @@ def traeger():
     # Dome für Fangbolzen, Sitze der Passstifte, Magnete
     for x, y in FANG:
         teile.append(walze(x, y, 4.0, FANG_DOM_U, SPINNE_U + 0.5))
+        teile.append(walze(x, y, FANG_ZAPFEN_R, FANG_ZAPFEN_U, FANG_DOM_U + 0.01))
     for x, y in (STIFT_1,) + tuple(MAGNETE):
         teile.append(walze(x, y, 7.0, PLATTE_U - 10.0, PLATTE_U - 1))
     teile.append(walze(*STIFT_2, 10.0, PLATTE_U - 10.0, PLATTE_U - 1))     # Langloch braucht mehr Fleisch
@@ -683,7 +691,7 @@ def traeger():
         frei.append(walze(x, y, KT["durchgang"] / 2, TRAEGER_U - 1, PLATTE_U + 1))
         frei.append(walze(x, y, KT["schraube_kopf_durchmesser"] / 2 + 0.3, TRAEGER_U + 4.5, PLATTE_U + 1))
     for x, y in FANG:
-        frei.append(walze(x, y, KT["kernloch"] / 2, FANG_DOM_U - 1, FANG_DOM_U + 6.5))
+        frei.append(walze(x, y, KT["kernloch"] / 2, FANG_ZAPFEN_U - 1, FANG_ZAPFEN_U - FANG_SCHEIBE_H + 8.5))
     # Freiraum über der Rückplatine (12 mm) und 1,5 mm Luft
     frei.append(kasten(RP["x_min"] - LUFT, RP["x_max"] + LUFT, RP["y_min"] - 10, RP["y_max"] + LUFT, 0,
                        RP_FREI_O + LUFT))

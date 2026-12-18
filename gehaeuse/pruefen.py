@@ -35,7 +35,7 @@ KLEINST = 1.0          # Überhänge unter 1 mm² (Rundung am Ende des USB-Langl
 DUENN_GEWOLLT = {"gehaeuse": [((64.0, -130.0), 9.0)]}
 ZUSAMMEN = {  # Paare, die sich berühren dürfen und gemeinsam bewegt werden (keine Luftforderung)
     frozenset(p) for p in [("alu_last", "zelle_mitte"), ("zelle_last", "zelle_mitte"), ("zelle_fest", "zelle_mitte")]}
-ANSCHLAG = {frozenset(("fangbolzen", "boden")): FANG_SEITE, frozenset(("traeger", "boden")): FANG_UNTEN,
+ANSCHLAG = {frozenset(("fangbolzen", "boden")): FANG_SEITE, frozenset(("traeger", "boden")): FANG_SEITE,
             frozenset(("zelle_last", "anschlagschraube")): UEBERLAST_WEG}
 STOPP_PAARE = {frozenset(("zelle_last", "anschlagschraube")), frozenset(("traeger", "boden"))}
 

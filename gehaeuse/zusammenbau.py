@@ -70,11 +70,11 @@ def zukaufteile(variante):
                     "stahl")
     z["anschlagschraube"] = (walze(T.ANSCHLAG_X, T.ANSCHLAG_Y, 1.5, Z_ZELLE_U - UEBERLAST_WEG - 6.0,
                                    Z_ZELLE_U - UEBERLAST_WEG), "stahl")
-    # Fangbolzen: M3x8, von unten durch die Brücke im Boden in den Dom der Spinne
-    kopf_o = T.FANG_BRUECKE_U - FANG_OBEN
+    # Fangbolzen: M3x8 mit großer Scheibe, von unten in den Zapfen der Spinne
+    kopf_o = T.FANG_ZAPFEN_U - T.FANG_SCHEIBE_H
     kr, kh = KT["schraube_kopf_durchmesser"] / 2, KT["schraube_kopf_hoehe"]
-    z["fangbolzen"] = (vereinige([walze(x, y, kr, kopf_o - kh, kopf_o).fuse(walze(x, y, KT["kernloch"] / 2, kopf_o - 0.01,
-                                                                                    kopf_o + 8.0))
+    z["fangbolzen"] = (vereinige([walze(x, y, kr, kopf_o - kh, kopf_o + 0.01)
+                                  .fuse(walze(x, y, T.FANG_SCHEIBE_R, kopf_o, T.FANG_ZAPFEN_U))
                                   for x, y in T.FANG]), "stahl")
     z["magnete"] = (vereinige([walze(x, y, T.MAGNET_R, PLATTE_U - T.MAGNET_H, PLATTE_U) for x, y in T.MAGNETE]
                               + [walze(x, y, T.SCHEIBE_R, PLATTE_U, PLATTE_U + T.SCHEIBE_H) for x, y in T.MAGNETE]),
