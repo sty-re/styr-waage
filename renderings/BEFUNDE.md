@@ -1,49 +1,28 @@
 # Befunde am Modell der Styr-Waage
 
-Sichtprüfung der unveränderten Geometrie aus `gehaeuse\` (Variante `blende`, Stand 37 Teile) anhand der gerenderten 2400-px-Bilder. Am Modell selbst wurde nichts verändert.
+Sichtprüfung der unveränderten Geometrie aus `gehaeuse\` (Variante `blende`, Stand 40 Teile, Commit `f5daea1`) anhand der gerenderten 2400-px-Bilder und 1:1-Ausschnitte. Am Modell selbst wurde nichts verändert.
 
-## 1. Durchstochene Kernlöcher in der sichtbaren Frontfläche
+Die fünf Befunde aus der ersten Runde (durchstochene Kernlöcher in der Frontfläche, scharfe Kante und seitliche Stufe an der Decklippe, eng liegende Bodenbohrungen und offene M6-Durchbrüche, kantige Zahnübergänge am früheren 35-mm-Knopf sowie der schmale Querschlitz unter der USB-C-Öffnung) sind im endgültigen Gehäusestand vollständig behoben und wurden gestrichen.
 
-![Nahaufnahme Display und Knopf](bilder/nah-display-knopf.png)
-![Ansicht von vorn Graphit](bilder/studio-vorn-graphit.png)
-![Nahaufnahme Drehknopf](bilder/nah-drehknopf.png)
+## 1. Geschlossener Platzhalterkörper der USB-C-Buchse und leicht sichtbare Platinenkante
 
-Auf der Vorderseite der schwarzen Front-Haube sind rund um das Display mehrere kleine runde Löcher sichtbar (links, unten, rechts unten und oben rechts neben dem Displayausschnitt). Die Kernlöcher der rückseitigen Klemmrahmen-Dome (`RAHMEN_DOME`) scheinen bis durch die Außenhaut der Front zu reichen. Auf einer glatten, geschlossenen Bedienfläche in der Küche können dort Feuchtigkeit und Mehl eindringen.
+![Nahaufnahme USB-C ohne Kabel](bilder/nah-usb-offen.png)
 
-## 2. Scharfe Kante und seitliche Stufe an der oberen Decklippe
+Die Gehäuseöffnung in der Rückwand (waagerechtes 9,4 × 3,7 mm Langloch mit umlaufender Fase) ist sauber ausgeformt und nimmt einen regulären USB-C-Stecker mittig ohne Kollision auf ([nah-usb-kabel.png](bilder/nah-usb-kabel.png)).
 
-![Nahaufnahme Fuge zwischen Wiegeplatte und Gehäuse](bilder/nah-fuge-platte.png)
-![Seitenansicht Graphit](bilder/studio-seite-graphit.png)
+Das als Zukaufteil modellierte Bauteil `usb_buchse` ist im CAD jedoch als massiver, nach außen geschlossener Extrusionskörper ohne Stecköffnung und Mittelzunge ausgeführt und liegt 0,3 mm hinter der Außenwand (`y = 129,7 mm`). In der Makroaufnahme wirkt die Öffnung dadurch optisch verschlossen. Außerdem blitzt in den beiden unteren Rundungen des Langlochs knapp der grüne Rand der Rückplatine (`rueckplatine`) durch.
 
-Die 1,2 mm dünne Dachziegel-Lippe am Knick zwischen Gehäuse und Haube endet nach vorn als dünne, spitze Kante und erzeugt am seitlichen Übergang zur Front-Schürze eine kleine Kerbe bzw. Stufe. Beim Drucken und im Küchenalltag ist diese dünne Kante anfällig für Abplatzen oder Schmutzansatz.
-
-## 3. Eng beieinander liegende Bohrungen an den vorderen Bodenecken
-
-![Unterseite Graphit](bilder/studio-hinten-unten-graphit.png)
-![Unterseite Weiß](bilder/studio-hinten-unten-weiss.png)
-
-An den vorderen Ecken der Bodenplatte liegen jeweils zwei kleine Senkungen bzw. Bohrungen sehr dicht nebeneinander nah am Außenrand. Der Steg dazwischen ist schmal. Daneben liegen die beiden offenen M6-Durchbrüche für die Wiegezelle sowie die umlaufenden M3-Senkungen sichtbar in der Bodenfläche.
-
-## 4. Kantige Zahnübergänge am Drehknopf
-
-![Nahaufnahme Drehknopf](bilder/nah-drehknopf.png)
-
-Die 30 rechteckig geschnittenen Griffrillen treffen ohne eigene Verrundung auf die obere 45°-Fase des Knopfs. In der Makroansicht entstehen dadurch kleine spitze Zähne am oberen Rand.
-
-## 5. Schmaler Querschlitz unter der hinteren USB-C-Öffnung
-
-![Unterseite Graphit](bilder/studio-hinten-unten-graphit.png)
-
-Die Verlegung der USB-C-Buchse auf die Rückwand wirkt wesentlich ruhiger als die frühere seitliche Öffnung. Direkt unterhalb des ovalen USB-C-Durchbruchs ist in der Rückwand eine schmale waagerechte Linie bzw. kleine Schattenfuge sichtbar.
-
-## 6. Schematische Kabelgeometrie im Explosionsbild
+## 2. Schematische Kabelgeometrie im Explosionsbild
 
 ![Explosionsbild](bilder/explosion.png)
 
-Die Platzhalterkabel (`kabel_zelle`, `kabel_akku`, `kabel_rueck`) sind als gerade Zylinder-Kugel-Segmente mit Knicken modelliert. Im zusammengebauten Zustand liegen sie vollständig verdeckt im Inneren, im Explosionsbild sind sie als vereinfachte Platzhalter erkennbar.
+Die Platzhalterkabel (`kabel_zelle`, `kabel_akku`, `kabel_rueck`) sind als geknickte Zylinder-Kugel-Segmente modelliert. Im zusammengebauten Gerät liegen sie vollständig verdeckt im Inneren, im Explosionsbild sind sie am Boden als vereinfachte Platzhalter erkennbar.
 
 ## Geprüft ohne Beanstandung
 
-- Fuge zwischen Wiegeplatte und Gehäuse: gleichmäßiger, sauberer Schattenspalt ohne Versatz ([nah-fuge-platte.png](bilder/nah-fuge-platte.png), [studio-seite-graphit.png](bilder/studio-seite-graphit.png)).
-- Display-Ausschnitt in der Frontblende: aktive Fläche sitzt exakt mittig hinter der Fase, kein ungewollter Spalt ([nah-display-knopf.png](bilder/nah-display-knopf.png)).
-- Stand auf den vier Gummifüßen: alle vier Füße stehen eben auf `z = 0`, keine schwebenden Teile ([studio-seite-graphit.png](bilder/studio-seite-graphit.png)).
+- Glatte, geschlossene Frontfläche ohne Durchstiche; Display und 40-mm-Knopf sitzen als Gruppe mittig ([studio-vorn-graphit.png](bilder/studio-vorn-graphit.png), [nah-display-knopf.png](bilder/nah-display-knopf.png)).
+- Bündiger Sitz des Deckglases (`n_glas = 0`) mit gleichmäßigem Spalt und sichtbarem schwarzem Glasrand ([nah-display-knopf.png](bilder/nah-display-knopf.png)).
+- Bündige 0,2-mm-Fuge zwischen schwarzer Front und Graphit-Gehäuse ohne Überstände oder Stufen ([nah-fuge-front.png](bilder/nah-fuge-front.png), [studio-seite-graphit.png](bilder/studio-seite-graphit.png)).
+- Gleichmäßiger Schattenspalt zwischen Wiegeplatte und Gehäuse ohne Versatz ([nah-fuge-platte.png](bilder/nah-fuge-platte.png)).
+- 40-mm-Drehknopf mit sauberer feiner Rändelung und gleichmäßiger oberer Fase ([nah-drehknopf.png](bilder/nah-drehknopf.png)).
+- Aufgeräumte Unterseite mit bündigen Kappen, klarem Akkudeckelspalt und vier eben auf `z = 0` stehenden Gummifüßen ([studio-unten-graphit.png](bilder/studio-unten-graphit.png), [studio-hinten-unten-graphit.png](bilder/studio-hinten-unten-graphit.png)).

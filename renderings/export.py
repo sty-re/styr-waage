@@ -85,13 +85,18 @@ def _spiegel_punkt(p: tuple[float, float, float]) -> list[float]:
 
 
 def _druck_achse_gespiegelt(name: str, sin_w: float, cos_w: float) -> list[float]:
-    """Richtung der Druck-Z-Achse im gespiegelten Einbau-Koordinatensystem."""
+    """Richtung der Druck-Z-Achse im gespiegelten Einbau-Koordinatensystem.
+    Konvention: Druckbett liegt bei dot(Normal, druck_achse) == -1.0.
+    """
     if name in ("gehaeuse", "platte", "kragen", "traeger", "akkudeckel"):
         return [0.0, 0.0, -1.0]
-    if name in ("front", "klemmrahmen", "drehknopf", "achsbund"):
-        # Druckbett liegt an der Front-Aussenseite; Schichten wachsen in +n (ins Geraet).
+    if name in ("front", "klemmrahmen", "drehknopf"):
+        # Aussenseite auf dem Bett; Schichten wachsen in +n (ins Geraet).
         # Nach mirror("XZ") ist +n gleich (0, +sin, -cos).
         return [0.0, round(sin_w, 6), round(-cos_w, 6)]
+    if name == "achsbund":
+        # Flansch nach unten (aus_front ohne 180-Grad-Drehung) -> Druck-Z = -n = (0, -sin, +cos)
+        return [0.0, round(-sin_w, 6), round(cos_w, 6)]
     return [0.0, 0.0, 1.0]
 
 
@@ -178,10 +183,13 @@ def exportiere_variante(
     if usb_key is not None:
         ubb = teile_meta[usb_key]["bbox_mm"]
         usb_mitte = [round((ubb["min"][i] + ubb["max"][i]) * 0.5, 4) for i in range(3)]
+        usb_bbox = ubb
     elif hasattr(T, "USB_P"):
         usb_mitte = _spiegel_punkt(T.USB_P)
+        usb_bbox = None
     else:
         usb_mitte = [0.0, 0.0, 0.0]
+        usb_bbox = None
 
     meta = {
         "variante": variante,
@@ -205,7 +213,9 @@ def exportiere_variante(
             "knopf_oberkante": _spiegel_punkt(
                 M.punkt(knopf_u, knopf_v, -(knopf_luft + M.DG["knopf_hoehe"]))
             ),
+            "knopf_durchmesser": M.DG["knopf_durchmesser"],
             "usb_mitte": usb_mitte,
+            "usb_bbox_mm": usb_bbox,
             "fuesse_xy": [[x, -y] for x, y in getattr(T, "FUESSE", [])],
             "bbox_mm": {
                 "min": [round(v, 3) for v in gesamt_min],
@@ -215,11 +225,14 @@ def exportiere_variante(
         "display": {
             "n_glas": n_glas,
             "n_rueck": n_rueck,
+            "rand": M.VARIANTEN[variante].get("rand"),
+            "glas_uv_mm": [M.D_U0, M.D_U1, M.D_V0, M.D_V1],
             "aktiv_uv_mm": [au0, au1, av0, av1],
             "aktiv_ecken": _ecken_f(au0, au1, av0, av1, n_glas),
             "sicht_ecken": _ecken_f(su0, su1, sv0, sv1, n_glas),
             "glas_ecken": _ecken_f(M.D_U0, M.D_U1, M.D_V0, M.D_V1, n_glas),
             "mitte": _spiegel_punkt(M.punkt((au0 + au1) / 2, (av0 + av1) / 2, n_glas)),
+            "glas_mitte": _spiegel_punkt(M.punkt((M.D_U0 + M.D_U1) / 2, (M.D_V0 + M.D_V1) / 2, n_glas)),
             "normale_aussen": front_normale_aussen,
         },
         "teile": teile_meta,
