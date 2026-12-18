@@ -43,8 +43,8 @@ def P(ref, lib, sym, value, fp, lcsc, sheet, conn, rot=0):
                       extra={})
 
 
-def R(ref, value, sheet, p1, p2):
-    P(ref, "Device", "R", value, W.R04, W.L_R[value], sheet, {"1": p1, "2": p2}, rot=90)
+def R(ref, value, sheet, p1, p2, fp=None, lcsc=None):
+    P(ref, "Device", "R", value, fp or W.R04, lcsc or W.L_R[value], sheet, {"1": p1, "2": p2}, rot=90)
 
 
 def C(ref, value, sheet, p1, p2):
@@ -67,13 +67,21 @@ C("C1", "10u 25V", S1, "VBUS", "GND")                     # USB: höchstens 10 u
 # 0,70-1,16 V 1,5 A, 1,31-2,04 V 3 A am 5,1-k-Rd)
 R("R3", "10k", S1, "CC1", "CC1_ADC")
 R("R4", "10k", S1, "CC2", "CC2_ADC")
-# Lastteilung: Schottky VBUS -> SYS; P-FET zwischen Akku und SYS, Gate an VBUS mit 100 k nach GND. Mit USB ist
-# Vgs = VBUS - SYS = +Vf, der FET sperrt, seine Bodydiode (Drain = Akku) liegt in Sperrrichtung. Ohne USB zieht
-# der 100 k das Gate auf GND, Vgs = -VBAT, der FET leitet.
-P("D1", "Device", "D_Schottky", "SS210", "Diode_SMD:D_SMA", W.L_SS210, S1, {"1": "SYS", "2": "VBUS"})
-P("Q1", "Transistor_FET", "AO3401A", "AO3401A", W.SOT23, W.L_AO3401, S1, {"1": "VBUS", "2": "SYS", "3": "VBAT"})
-R("R5", "100k", S1, "VBUS", "GND")
+# Lastteilung mit dem Power-Mux TPS2116 (C3235557, PRUEFUNG 2.1): VIN1 = VBUS hat Vorrang, VIN2 = Akku. MODE an
+# VBUS (Prioritätsbetrieb), PR1 über 330 k / 100 k an VBUS: Umschalten bei VBUS = VREF x 4,3 = 3,96 bis 4,64 V
+# (VREF 0,92 bis 1,08 V, S. 6). Umschalten ist break-before-make, typisch 6,2 bis 8 us (S. 7); der neue Kanal
+# schaltet erst ein, wenn SYS auf seine Eingangsspannung gefallen ist (S. 12). SYS sinkt dabei höchstens um
+# I x tSW / C unter den Umschaltpunkt: 1,2 A x 16 us (doppelte typische Zeit) / 56 uF (vier 22 uF, bei 4 V je
+# etwa 13 uF, und die Eingangskondensatoren der Hauptplatine) = 0,34 V. USB abziehen: SYS >= min(VBAT, 3,96 -
+# 0,34 = 3,62 V); USB anstecken: SYS >= VBAT - 0,34 V. Mit USB speist VBUS über 50 mOhm, der Akku lädt ohne Last.
+# Ruhestrom aus dem Akku 1,35 uA typisch, 3,7 uA höchstens bis 85 °C (S. 5); kein Sperrstrom einer Schottkydiode.
+P("U4", G.PROJLIB, "TPS2116", "TPS2116", "Package_TO_SOT_SMD:SOT-583-8", "C3235557", S1,
+  {"3": "VBUS", "6": "VBAT", "4": "PR1", "5": "VBUS", "1": "GND", "2": "SYS", "7": "SYS", "8": "NC"})
+R("R5", "330k", S1, "VBUS", "PR1", fp=W.R06, lcsc="C23137")
+R("R15", "100k", S1, "PR1", "GND")
 C("C2", "22u 25V", S1, "SYS", "GND")
+C("C7", "22u 25V", S1, "SYS", "GND")
+C("C8", "22u 25V", S1, "SYS", "GND")
 # Lader TP4056 (C16581): 2,2 k an PROG = 425 bis 575 mA (S. 4), TEMP an GND schaltet die Temperaturmessung ab
 # (S. 8), CE an VCC
 P("U2", G.PROJLIB, "TP4056", "TP4056", LIB + "SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm", "C16581", S1,
@@ -105,7 +113,7 @@ conn = {str(k): net for k, net in W.CABLE24.items()}
 conn["25"] = conn["26"] = "GND"
 P("J3", G.PROJLIB, "FPC24", "KH-FPC1.0-24P", LIB + "FPC_Kinghelm_KH-FPC1.0-H2.0-24P", "C5123103", S1, conn)
 C("C6", "100n", S1, "+3V3", "GND")
-for i, net in enumerate(("GND", "VBUS", "VBAT", "BATN", "XB_VDD", "SYS", "+3V3")):
+for i, net in enumerate(("GND", "VBUS", "VBAT", "BATN", "XB_VDD", "+3V3")):
     P("#FLG%d" % (i + 1), "power", "PWR_FLAG", "PWR_FLAG", "", None, S1, {"1": net})
 
 # Erweiterung: Qwiic (JST SH 4P, SparkFun-Belegung 1 GND, 2 3V3, 3 SDA, 4 SCL) und Stiftleiste 1 x 7, beide
@@ -144,7 +152,7 @@ for p in PARTS.values():
 G.GLOBAL_NETS = {n for n, s in _sheets_of.items() if len(s) > 1}
 
 NOTES = {
-    "usb_akku": "USB-C mit ESD, Lader TP4056 500 mA, Lastteilung SS210 + AO3401A, Akku an JST PH mit XB5353A, "
+    "usb_akku": "USB-C mit ESD, Lader TP4056 500 mA, Lastteilung mit Power-Mux TPS2116, Akku an JST PH mit XB5353A, "
                 "VBUS-Erkennung, Akkuteiler mit abschaltbarem Fußpunkt, FFC 24P zur Hauptplatine.",
     "erweiterung": "Unbestückt: Qwiic (I2C, GPIO54/55), Stiftleiste 3V3, SYS, GND, GPIO52, GPIO53, TX0, RX0; "
                    "Lochraster 7 x 7.",

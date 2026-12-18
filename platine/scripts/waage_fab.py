@@ -65,6 +65,12 @@ CPL_CORRECTIONS = {
     "C15850": (0, 0.0, 0.0), "C45783": (0, 0.0, 0.0), "C1525": (0, 0.0, 0.0),               # Kondensatoren
     "C25905": (0, 0.0, 0.0), "C26083": (0, 0.0, 0.0), "C25900": (0, 0.0, 0.0), "C25744": (0, 0.0, 0.0),
     "C25741": (0, 0.0, 0.0), "C25879": (0, 0.0, 0.0), "C25076": (0, 0.0, 0.0),             # Widerstände
+    "C3235557": (270, 0.0, 0.0),    # TPS2116 SOT-583-8 (zweite Runde)
+    "C70288": (270, 0.0, 0.0),      # TPS3422 USON-6 (zweite Runde)
+    "C5218924": (180, 0.0, 0.0),    # TLV803EA30 SOT-23
+    "C23630": (0, 0.0, 0.0),        # 2,2 uF 0603
+    "C17477": (0, 0.0, 0.0),        # 0 Ohm 0805
+    "C23137": (0, 0.0, 0.0),        # 330 k 0603
     # Hauptplatine (jlc_fit.py --derive, 2026-12-18); C15127, C14996, C5123103 und die gemeinsamen Passiven wie oben
     "C55371223": (0, 0.0, 0.0),     # ESP32-S31-WROOM-3
     "C141836": (180, 0.0, 0.0),     # TLV62569 SOT-23-5
@@ -104,6 +110,99 @@ def assembled(fp):
     return not fp.IsExcludedFromBOM() and bool(fp.GetAttributes() & pcbnew.FP_SMD)
 
 
+# ------------------------------------------------------------------ Nutzen der Hauptplatine
+# Standard-Bestückung braucht Transportränder, Passmarken und mindestens 70 x 70 mm (jlcpcb.com/capabilities/
+# pcb-assembly-capabilities, gelesen 2026-12-18). Die Hauptplatine ist 173 x 48 mm, das Modul steht 5,95 mm über die
+# Oberkante. Deshalb ein eigener Nutzen: oben und unten je ein 7 mm breiter Rand, verbunden über 5 mm breite Stege
+# mit Bohrungen zum Ausbrechen (0,5 mm, Abstand 0,8 mm). Oben ein 8 mm breiter Schlitz, in dem die Antenne frei
+# liegt; unten 2 mm. Stege nur dort, wo kein Kabel über die Kante läuft (Displaykabel, Wägezelle, Rückplatine) und
+# nicht neben dem Modul. Drei Passmarken 1 mm (Maske 2 mm) 3,85 mm vom Rand, vier Fixierlöcher 2,0 mm.
+NUTZEN = os.path.join(FAB, "nutzen", NAME + "-nutzen.kicad_pcb")
+N_SCHLITZ_OBEN, N_SCHLITZ_UNTEN, N_RAND, N_STEG = 8.0, 2.0, 7.0, 5.0
+N_STEGE_OBEN = [(-75.0, -70.0), (-2.5, 2.5), (93.0, 98.0)]          # u-Bereiche der Stege an der Oberkante
+N_STEGE_UNTEN = [(-75.0, -70.0), (-42.5, -37.5), (-12.5, -7.5), (50.0, 55.0), (95.5, 98.0)]   # rechts schmal: Kabel bis 94,5
+N_BOHR, N_TEILUNG = 0.5, 0.8
+
+
+def make_panel():
+    """Schreibt den Nutzen aus der fertigen Platine; Koordinaten wie die Platine (Hilfsursprung bleibt). Ohne Import
+    von waage_board: danach liefert pcbnew in diesem Prozess nur noch rohe SWIG-Objekte."""
+    import tomllib
+    PLm = tomllib.load(open(os.path.join(os.path.dirname(HW), "masse.toml"), "rb"))["platine"]
+    U0, U1, V0, V1 = PLm["u_min"], PLm["u_max"], PLm["v_min"], PLm["v_max"]
+    OX, OY = 100.0, 20.0                                   # wie waage_board.py
+    b = pcbnew.LoadBoard(PCB)
+
+    def V(u, v):
+        return pcbnew.VECTOR2I(pcbnew.FromMM(OX + u), pcbnew.FromMM(OY + v))
+
+    def outline(u0, v0, u1, v1):
+        pts = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
+        for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1]):
+            sh = pcbnew.PCB_SHAPE(b)
+            sh.SetShape(pcbnew.SHAPE_T_SEGMENT)
+            sh.SetStart(V(x1, y1))
+            sh.SetEnd(V(x2, y2))
+            sh.SetLayer(pcbnew.Edge_Cuts)
+            sh.SetWidth(pcbnew.FromMM(0.1))
+            b.Add(sh)
+
+    def footprint(x, y, pad):
+        fp = pcbnew.FOOTPRINT(b)
+        fp.SetReference("")
+        for f in fp.GetFields():
+            f.SetVisible(False)
+        fp.Add(pad(fp))
+        fp.SetPosition(V(x, y))
+        fp.SetExcludedFromBOM(True)
+        fp.SetExcludedFromPosFiles(True)
+        b.Add(fp)
+
+    def hole(d):
+        def make(fp):
+            pad = pcbnew.PAD(fp)
+            pad.SetAttribute(pcbnew.PAD_ATTRIB_NPTH)
+            pad.SetShape(pcbnew.PAD_SHAPE_CIRCLE)
+            pad.SetSize(pcbnew.VECTOR2I(pcbnew.FromMM(d), pcbnew.FromMM(d)))
+            pad.SetDrillSize(pcbnew.VECTOR2I(pcbnew.FromMM(d), pcbnew.FromMM(d)))
+            pad.SetLayerSet(pcbnew.PAD.UnplatedHoleMask())
+            return pad
+        return make
+
+    def fiducial(fp):
+        pad = pcbnew.PAD(fp)
+        pad.SetAttribute(pcbnew.PAD_ATTRIB_SMD)
+        pad.SetShape(pcbnew.PAD_SHAPE_CIRCLE)
+        pad.SetSize(pcbnew.VECTOR2I(pcbnew.FromMM(1.0), pcbnew.FromMM(1.0)))
+        ls = pcbnew.LSET()
+        ls.AddLayer(pcbnew.F_Cu)
+        ls.AddLayer(pcbnew.F_Mask)
+        pad.SetLayerSet(ls)
+        pad.SetLocalSolderMaskMargin(pcbnew.FromMM(0.5))      # Maskenöffnung 2 mm
+        return pad
+
+    for d in [d for d in b.GetDrawings() if d.GetLayer() == pcbnew.Edge_Cuts]:
+        b.Delete(d)                                    # Remove() bringt die SWIG-Typen durcheinander
+    top, bot = V0 - N_SCHLITZ_OBEN - N_RAND, V1 + N_SCHLITZ_UNTEN + N_RAND
+    outline(U0, top, U1, bot)
+    for stege, y0, y1, kante, aussen in ((N_STEGE_OBEN, V0 - N_SCHLITZ_OBEN, V0, V0, -1),
+                                         (N_STEGE_UNTEN, V1, V1 + N_SCHLITZ_UNTEN, V1, 1)):
+        for (a0, a1), (b0, b1) in zip(stege, stege[1:]):
+            outline(a1, y0, b0, y1)                          # Schlitz zwischen zwei Stegen
+        for a0, a1 in stege:                                 # Bohrungen zum Ausbrechen, am Platinenrand
+            n = int((a1 - a0 - 0.8) / N_TEILUNG) + 1
+            x0 = (a0 + a1 - (n - 1) * N_TEILUNG) / 2
+            for i in range(n):
+                footprint(x0 + i * N_TEILUNG, kante + aussen * N_BOHR / 2, hole(N_BOHR))
+    for x, y in ((U0 + 5, top + 3.5), (U1 - 5, top + 3.5), (U0 + 5, bot - 3.5), (U1 - 5, bot - 3.5)):
+        footprint(x, y, hole(2.0))
+    for x, y in ((U0 + 15, top + 3.85), (U1 - 15, top + 3.85), (U0 + 15, bot - 3.85)):
+        footprint(x, y, fiducial)
+    os.makedirs(os.path.dirname(NUTZEN), exist_ok=True)
+    b.Save(NUTZEN)
+    return U1 - U0, bot - top
+
+
 # ------------------------------------------------------------------ kicad-cli
 def export():
     os.makedirs(ORDER, exist_ok=True)
@@ -111,10 +210,17 @@ def export():
     if os.path.exists(tmp):
         shutil.rmtree(tmp)
     os.makedirs(tmp)
+    src = PCB
+    if not RUECK:                       # Hauptplatine: Gerber und Bohrdateien vom Nutzen, CPL von der Platine
+        # eigener Prozess: nach dem Import von waage_board liefert pcbnew hier sonst nur rohe SWIG-Objekte
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), "--nutzen"])
+        if r.returncode != 0 or not os.path.exists(NUTZEN):
+            raise SystemExit("Nutzen nicht erzeugt")
+        src = NUTZEN
     run([KICAD_CLI, "pcb", "export", "gerbers", "--layers", LAYERS, "--subtract-soldermask", "--no-x2",
-         "--use-drill-file-origin", "--check-zones", "-o", tmp + os.sep, PCB])
+         "--use-drill-file-origin", "--check-zones", "-o", tmp + os.sep, src])
     run([KICAD_CLI, "pcb", "export", "drill", "--format", "excellon", "--excellon-separate-th", "--generate-map",
-         "--map-format", "gerberx2", "--drill-origin", "plot", "-u", "mm", "-o", tmp + os.sep, PCB])
+         "--map-format", "gerberx2", "--drill-origin", "plot", "-u", "mm", "-o", tmp + os.sep, src])
     run([KICAD_CLI, "pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both",
          "--use-drill-file-origin", "-o", POS, PCB])
     files = sorted(os.listdir(tmp))
@@ -583,6 +689,8 @@ def main():
     u1 = None if RUECK else board.FindFootprintByReference("U1")
     mod_joints = len({p.GetNumber() for p in u1.Pads() if p.GetNumber() and p.GetDrillSize().x == 0}) if u1 else 0
     area = width * height / 100.0
+    if not RUECK:                       # JLCPCB berechnet den ganzen Nutzen mit seinen Rändern
+        area = width * (height + N_SCHLITZ_OBEN + N_SCHLITZ_UNTEN + 2 * N_RAND) / 100.0
     if RUECK:
         area = (width * (RP["y_max"] - RP["y_min"]) + (RP["lasche_x"][1] - RP["lasche_x"][0]) *
                 (RP["y_min"] - RP["lasche_y_min"])) / 100.0
@@ -610,7 +718,24 @@ def main():
     out.append("")
     out.append("Bauhöhen (3D-Modell über der Platine) und Grenzen aus masse.toml:")
     out += hl
-    ol, op = order_file_checks(board, width, height)
+    if RUECK:
+        ol, op = order_file_checks(board, width, height)
+    else:
+        # Gerber und Bohrdateien kommen vom Nutzen: gegen ihn prüfen, die Platine selbst gegen masse.toml
+        pboard = pcbnew.LoadBoard(NUTZEN)
+        pw = width
+        ph = height + N_SCHLITZ_OBEN + N_SCHLITZ_UNTEN + 2 * N_RAND
+        ol, op = order_file_checks(pboard, pw, ph)
+        bb = board.GetBoardEdgesBoundingBox()
+        bw, bh = pcbnew.ToMM(bb.GetWidth()) - 0.1, pcbnew.ToMM(bb.GetHeight()) - 0.1
+        ol.insert(0, "Nutzen %.1f x %.1f mm (Platine %.2f x %.2f mm, Ränder oben und unten %.0f mm, Schlitz oben "
+                     "%.0f mm, unten %.0f mm, Stege oben %d, unten %d)" % (pw, ph, bw, bh, N_RAND, N_SCHLITZ_OBEN,
+                                                                     N_SCHLITZ_UNTEN, len(N_STEGE_OBEN),
+                                                                     len(N_STEGE_UNTEN)))
+        if abs(bw - width) > 0.01 or abs(bh - height) > 0.01:
+            op.append("Platine %.2f x %.2f mm, masse.toml verlangt %.2f x %.2f" % (bw, bh, width, height))
+        if pw < 70 or ph < 70:
+            op.append("Nutzen %.1f x %.1f mm unter JLCPCBs 70 x 70 mm für Standard-Bestückung" % (pw, ph))
     out.append("")
     out += ol
     tie = [] if RUECK else gnda_tie_check(board)
@@ -633,4 +758,7 @@ def main():
 
 
 if __name__ == "__main__":
+    if "--nutzen" in sys.argv:
+        make_panel()
+        sys.exit(0)
     sys.exit(main())

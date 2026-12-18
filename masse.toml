@@ -139,11 +139,14 @@ modul_antenne_ueber_kante = "v_min"
 # USB-C, Lader und Akku sitzen auf der Rückplatine ([rueckplatine]).
 # Die Hauptplatine hat dafür an der Unterkante (v_max) einen FFC-Stecker
 # 24-polig, 1,0 mm, Mitte bei kabel_rueck_u, Öffnung nach unten, 2,0 mm
-# hoch. Das Kabel (FFC 24P, 200 mm, Kontakte gleiche Seite, SHOU HAN
-# C6936425) läuft von dort zur Vorderkante der Rückplatine, im Gehäuse
+# hoch. Das Kabel (FFC 24P, 305 mm, Kontakte gleiche Seite) läuft
+# von dort zur Vorderkante der Rückplatine, im Gehäuse
 # rechts am Kabel der Wiegezelle vorbei (KABEL_RUECK_U in zusammenbau.py).
 kabel_rueck_u = 82.0
-kabel_rueck_laenge = 200.0
+kabel_rueck_laenge = 305.0
+# Vom Platinenskript: Kabel Molex 0151670419 (Premo-Flex 15167, 24 Leiter,
+# 1,0 mm, 305 mm, Typ A, DigiKey). Der Weg im Gehäusemodell von J3 der
+# Rückplatine (kabel_x) bis J1 ist 246 mm, die Luftlinie 200 mm.
 # Vom Gehäuseskript: Hier liegen Leisten des Klemmrahmens hinter dem
 # Display (die rechte trägt das Loch bei u = -44, die linke das bei
 # u = -71) und der versteifte Teil des 40-poligen Kabels. Je Zeile
@@ -250,6 +253,11 @@ freiraum_oben = 12.0           # über der Platine frei bis zum Rippenträger (d
 anschlag_y = -97.1             # Rippe des Bodens vor der Vorderkante, nimmt die Steckkraft
 buchse = "HRO TYPE-C-31-M-12 (C165948), liegend"
 buchse_x = 64.0
+# Vom Platinenskript: Mitte des FFC-Steckers J3 an der Vorderkante (y_max),
+# so weit rechts wie es geht (Stecker 31 mm breit), damit das Kabel zur
+# Hauptplatine (J1 bei u = 82) wenig seitlichen Versatz hat. Öffnung nach
+# vorn, Kontakte des Kabels oben.
+kabel_x = 64.0
 buchse_breite = 8.94
 buchse_hoehe = 3.26
 buchse_laenge = 7.35

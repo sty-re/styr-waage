@@ -1118,12 +1118,221 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Device:D_Schottky"
+		(symbol "StyrWaage:TPS2116"
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "U"
+				(at -10.16 8.89 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "TPS2116"
+				(at -10.16 -8.89 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "Package_TO_SOT_SMD:SOT-583-8"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "power mux 2.5 A, priority switchover"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "TPS2116_0_1"
+				(rectangle
+					(start -10.16 7.62)
+					(end 10.16 -7.62)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "TPS2116_1_1"
+				(pin power_in line
+					(at -15.24 5.08 0)
+					(length 5.08)
+					(name "VIN1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at -15.24 2.54 0)
+					(length 5.08)
+					(name "VIN2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -15.24 0 0)
+					(length 5.08)
+					(name "PR1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -15.24 -2.54 0)
+					(length 5.08)
+					(name "MODE"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at -15.24 -5.08 0)
+					(length 5.08)
+					(name "GND"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_out line
+					(at 15.24 5.08 180)
+					(length 5.08)
+					(name "VOUT"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 5.08 180)
+					(length 5.08)
+					(hide yes)
+					(name "VOUT"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin open_collector line
+					(at 15.24 2.54 180)
+					(length 5.08)
+					(name "~{ST}"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+		)
+		(symbol "StyrWaage:VBAT"
+			(power global)
 			(pin_numbers
 				(hide yes)
 			)
 			(pin_names
-				(offset 1.016)
+				(offset 0)
 				(hide yes)
 			)
 			(exclude_from_sim no)
@@ -1131,18 +1340,19 @@
 			(on_board yes)
 			(in_pos_files yes)
 			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "D"
-				(at 0 2.54 0)
+			(property "Reference" "#PWR"
+				(at 0 -3.81 0)
 				(show_name no)
 				(do_not_autoplace no)
+				(hide yes)
 				(effects
 					(font
 						(size 1.27 1.27)
 					)
 				)
 			)
-			(property "Value" "D_Schottky"
-				(at 0 -2.54 0)
+			(property "Value" "VBAT"
+				(at 0 3.556 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -1173,7 +1383,7 @@
 					)
 				)
 			)
-			(property "Description" "Schottky diode"
+			(property "Description" "Power symbol creates a global label with name \"VBUS\""
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -1184,7 +1394,7 @@
 					)
 				)
 			)
-			(property "ki_keywords" "diode Schottky"
+			(property "ki_keywords" "global power"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -1195,29 +1405,14 @@
 					)
 				)
 			)
-			(property "ki_fp_filters" "TO-???* *_Diode_* *SingleDiode* D_*"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "D_Schottky_0_1"
+			(symbol "VBAT_0_1"
 				(polyline
 					(pts
-						(xy -1.905 0.635)
-						(xy -1.905 1.27)
-						(xy -1.27 1.27)
-						(xy -1.27 -1.27)
-						(xy -0.635 -1.27)
-						(xy -0.635 -0.635)
+						(xy -0.762 1.27)
+						(xy 0 2.54)
 					)
 					(stroke
-						(width 0.254)
+						(width 0)
 						(type default)
 					)
 					(fill
@@ -1226,13 +1421,11 @@
 				)
 				(polyline
 					(pts
-						(xy 1.27 1.27)
-						(xy 1.27 -1.27)
-						(xy -1.27 0)
-						(xy 1.27 1.27)
+						(xy 0 2.54)
+						(xy 0.762 1.27)
 					)
 					(stroke
-						(width 0.254)
+						(width 0)
 						(type default)
 					)
 					(fill
@@ -1241,8 +1434,8 @@
 				)
 				(polyline
 					(pts
-						(xy 1.27 0)
-						(xy -1.27 0)
+						(xy 0 0)
+						(xy 0 2.54)
 					)
 					(stroke
 						(width 0)
@@ -1253,11 +1446,11 @@
 					)
 				)
 			)
-			(symbol "D_Schottky_1_1"
-				(pin passive line
-					(at -3.81 0 0)
-					(length 2.54)
-					(name "K"
+			(symbol "VBAT_1_1"
+				(pin power_in line
+					(at 0 0 90)
+					(length 0)
+					(name "VBAT"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1265,24 +1458,6 @@
 						)
 					)
 					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 3.81 0 180)
-					(length 2.54)
-					(name "A"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1418,482 +1593,6 @@
 					(at 0 0 90)
 					(length 0)
 					(name "SYS"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
-		(symbol "Transistor_FET:AO3401A"
-			(pin_names
-				(hide yes)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "Q"
-				(at 5.08 1.905 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify left)
-				)
-			)
-			(property "Value" "AO3401A"
-				(at 5.08 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify left)
-				)
-			)
-			(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
-				(at 5.08 -1.905 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-						(italic yes)
-					)
-					(justify left)
-				)
-			)
-			(property "Datasheet" "http://www.aosmd.com/pdfs/datasheet/AO3401A.pdf"
-				(at 5.08 -3.81 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify left)
-				)
-			)
-			(property "Description" "-4.0A Id, -30V Vds, P-Channel MOSFET, SOT-23"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_keywords" "P-Channel MOSFET"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_fp_filters" "SOT?23*"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "AO3401A_0_1"
-				(polyline
-					(pts
-						(xy 0.254 1.905)
-						(xy 0.254 -1.905)
-					)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 0.254 0)
-						(xy -2.54 0)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 0.762 2.286)
-						(xy 0.762 1.27)
-					)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 0.762 1.778)
-						(xy 3.302 1.778)
-						(xy 3.302 -1.778)
-						(xy 0.762 -1.778)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 0.762 0.508)
-						(xy 0.762 -0.508)
-					)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 0.762 -1.27)
-						(xy 0.762 -2.286)
-					)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(circle
-					(center 1.651 0)
-					(radius 2.794)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 2.286 0)
-						(xy 1.27 0.381)
-						(xy 1.27 -0.381)
-						(xy 2.286 0)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type outline)
-					)
-				)
-				(polyline
-					(pts
-						(xy 2.54 2.54)
-						(xy 2.54 1.778)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(circle
-					(center 2.54 1.778)
-					(radius 0.254)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type outline)
-					)
-				)
-				(circle
-					(center 2.54 -1.778)
-					(radius 0.254)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type outline)
-					)
-				)
-				(polyline
-					(pts
-						(xy 2.54 -2.54)
-						(xy 2.54 0)
-						(xy 0.762 0)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 2.794 -0.508)
-						(xy 2.921 -0.381)
-						(xy 3.683 -0.381)
-						(xy 3.81 -0.254)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 3.302 -0.381)
-						(xy 2.921 0.254)
-						(xy 3.683 0.254)
-						(xy 3.302 -0.381)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-			)
-			(symbol "AO3401A_1_1"
-				(pin input line
-					(at -5.08 0 0)
-					(length 2.54)
-					(name "G"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 2.54 -5.08 90)
-					(length 2.54)
-					(name "S"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 2.54 5.08 270)
-					(length 2.54)
-					(name "D"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "3"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
-		(symbol "StyrWaage:VBAT"
-			(power global)
-			(pin_numbers
-				(hide yes)
-			)
-			(pin_names
-				(offset 0)
-				(hide yes)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "#PWR"
-				(at 0 -3.81 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Value" "VBAT"
-				(at 0 3.556 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Footprint" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "Power symbol creates a global label with name \"VBUS\""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_keywords" "global power"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "VBAT_0_1"
-				(polyline
-					(pts
-						(xy -0.762 1.27)
-						(xy 0 2.54)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 0 2.54)
-						(xy 0.762 1.27)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 0 0)
-						(xy 0 2.54)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-			)
-			(symbol "VBAT_1_1"
-				(pin power_in line
-					(at 0 0 90)
-					(length 0)
-					(name "VBAT"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -3591,192 +3290,206 @@
 	(label "CC2" (at 270.51 33.02 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "7161b6c0-319c-539f-90bd-bc79cd5c922d"))
 	(wire (pts (xy 280.67 33.02) (xy 283.21 33.02)) (stroke (width 0) (type default)) (uuid "2663bd9b-c3f1-5694-a710-f583426c25cb"))
 	(label "CC2_ADC" (at 283.21 33.02 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "81660cf8-2979-597b-9322-5316e4b70247"))
-	(symbol (lib_id "Device:D_Schottky") (at 312.42 33.02 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "bdf758d4-513f-5b6a-8004-fd998de4bb2b") (property "Reference" "D1" (at 313.69 31.75 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "SS210" (at 313.69 34.29 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Diode_SMD:D_SMA" (at 312.42 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 312.42 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Schottky diode" (at 312.42 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C14996" (at 312.42 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "SS210" (at 312.42 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "34ddc368-f45e-5d5f-829c-de5d7b3f2072"))(pin "2" (uuid "46a0e8c5-6030-5918-9dd4-b04d4bedd5ca")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "D1") (unit 1)))))
-	(wire (pts (xy 308.61 33.02) (xy 306.07 33.02)) (stroke (width 0) (type default)) (uuid "a4711328-0216-5c20-862f-05746fab9cf1"))
-	(symbol (lib_id "StyrWaage:SYS") (at 306.07 33.02 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "1c3c516f-88cb-56ef-bed0-308d3874435c") (property "Reference" "#PWR010" (at 307.34 31.75 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "SYS" (at 302.26 33.02 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 306.07 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 306.07 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 306.07 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "41a96b9d-4c85-5a4d-9ee5-ecc4935eb469")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR010") (unit 1)))))
-	(wire (pts (xy 316.23 33.02) (xy 318.77 33.02)) (stroke (width 0) (type default)) (uuid "52a2165c-516d-5e8b-9204-25f68f8150ef"))
-	(symbol (lib_id "power:VBUS") (at 318.77 33.02 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "bc195c52-2b6e-509b-ac42-def72a3e0e99") (property "Reference" "#PWR011" (at 320.04 31.75 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBUS" (at 322.58 33.02 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 318.77 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 318.77 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 318.77 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "ccf44719-4eeb-5f41-9f77-a0d5e157457b")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR011") (unit 1)))))
-	(symbol (lib_id "Transistor_FET:AO3401A") (at 340.36 43.18 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "337debb8-b408-589c-9a14-f7404dae82b4") (property "Reference" "Q1" (at 340.36 36.83 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "AO3401A" (at 340.36 49.53 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Package_TO_SOT_SMD:SOT-23" (at 340.36 43.18 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "http://www.aosmd.com/pdfs/datasheet/AO3401A.pdf" (at 340.36 43.18 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "-4.0A Id, -30V Vds, P-Channel MOSFET, SOT-23" (at 340.36 43.18 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C15127" (at 340.36 43.18 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "AO3401A" (at 340.36 43.18 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "e69d5d3e-4bdc-5fd8-b2d0-5776466d765b"))(pin "2" (uuid "b46cb151-f8eb-5e11-a394-e009430ef2b6"))(pin "3" (uuid "a42177e2-4bac-5448-9e02-6c0c2ae743fe")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "Q1") (unit 1)))))
-	(wire (pts (xy 335.28 43.18) (xy 332.74 43.18)) (stroke (width 0) (type default)) (uuid "ace2f1af-3c0c-50cc-ba0d-d49d7114fea3"))
-	(symbol (lib_id "power:VBUS") (at 332.74 43.18 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "1bb6713d-0d82-5e0b-82e4-14f31fa8e3ae") (property "Reference" "#PWR012" (at 334.01 41.91 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBUS" (at 328.93 43.18 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 332.74 43.18 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 332.74 43.18 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 332.74 43.18 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "095ea78b-36c8-5d7c-a9a6-2bf47b206ff6")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR012") (unit 1)))))
-	(wire (pts (xy 342.9 48.26) (xy 342.9 50.8)) (stroke (width 0) (type default)) (uuid "f6dd694a-075f-5744-a146-e63d1c5c9926"))
-	(symbol (lib_id "StyrWaage:SYS") (at 342.9 50.8 180) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "f89c4852-0428-54e5-a7e4-595b03478572") (property "Reference" "#PWR013" (at 344.17 49.53 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "SYS" (at 342.9 54.61 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 342.9 50.8 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 342.9 50.8 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 342.9 50.8 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "17cb9455-58ac-5916-8c50-571f3bfc1ffb")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR013") (unit 1)))))
-	(wire (pts (xy 342.9 38.1) (xy 342.9 35.56)) (stroke (width 0) (type default)) (uuid "e8f16c3d-619a-5bc7-9fbb-d15a70b27f0a"))
-	(symbol (lib_id "StyrWaage:VBAT") (at 342.9 35.56 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "5d30c85a-5376-5900-a278-8fed08a03d5b") (property "Reference" "#PWR014" (at 344.17 34.29 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBAT" (at 342.9 31.75 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 342.9 35.56 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 342.9 35.56 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 342.9 35.56 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "b02331b0-05a2-52ae-9ba8-e4a8f44a47a4")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR014") (unit 1)))))
-	(symbol (lib_id "Device:R") (at 363.22 33.02 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "4cdbcced-1e69-5166-bed8-5bff8fd6fef4") (property "Reference" "R5" (at 364.49 31.75 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "100k" (at 364.49 34.29 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 363.22 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 363.22 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 363.22 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25741" (at 363.22 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF1003TCE" (at 363.22 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "656fe348-6e90-506e-bf12-e58942458790"))(pin "2" (uuid "95b2e86e-a735-5161-983f-aa0f2c6ea5b0")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "R5") (unit 1)))))
-	(wire (pts (xy 359.41 33.02) (xy 356.87 33.02)) (stroke (width 0) (type default)) (uuid "a9af194d-1754-56b5-8ebd-5bce08deaf76"))
-	(symbol (lib_id "power:VBUS") (at 356.87 33.02 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "e4dca652-2b1c-53d3-bb42-8074e9be553e") (property "Reference" "#PWR015" (at 358.14 31.75 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBUS" (at 353.06 33.02 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 356.87 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 356.87 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 356.87 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "7039b17a-626e-5d2e-a644-8c51acefe139")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR015") (unit 1)))))
-	(wire (pts (xy 367.03 33.02) (xy 369.57 33.02)) (stroke (width 0) (type default)) (uuid "3b9eeb4e-cf4c-5ebb-9cab-cdcc049ee366"))
-	(symbol (lib_id "power:GND") (at 369.57 33.02 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "31490206-d6b8-53b6-ab51-3cf3ee503320") (property "Reference" "#PWR016" (at 370.84 31.75 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 373.38 33.02 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 369.57 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 369.57 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 369.57 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "c1ad7950-3f8b-5a3e-aed0-530c66959352")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR016") (unit 1)))))
-	(symbol (lib_id "Device:C") (at 35.56 68.58 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "9cef8f01-2d04-5589-8443-49e9433ba519") (property "Reference" "C2" (at 36.83 67.31 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22u 25V" (at 36.83 69.85 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Capacitor_SMD:C_0805_2012Metric" (at 35.56 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 35.56 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Unpolarized capacitor" (at 35.56 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C45783" (at 35.56 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "CL21A226MAQNNNE" (at 35.56 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "e55748e2-a075-5732-93d3-4b5138af9d8d"))(pin "2" (uuid "40c567d7-ea5d-59d0-b775-2b4ac0fadf38")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "C2") (unit 1)))))
-	(wire (pts (xy 31.75 68.58) (xy 29.21 68.58)) (stroke (width 0) (type default)) (uuid "d60e6b85-7d08-5dbe-82fa-e36178587471"))
-	(symbol (lib_id "StyrWaage:SYS") (at 29.21 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "3eaa991c-35ce-5c9e-99cb-7bed8de70f47") (property "Reference" "#PWR017" (at 30.48 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "SYS" (at 25.4 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 29.21 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 29.21 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 29.21 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "74414038-cd4d-5ede-8a30-10a4a138ed99")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR017") (unit 1)))))
-	(wire (pts (xy 39.37 68.58) (xy 41.91 68.58)) (stroke (width 0) (type default)) (uuid "2a57fe26-58e1-5192-8b16-bb3feb591a61"))
-	(symbol (lib_id "power:GND") (at 41.91 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "fe04d746-12ba-5e53-a56e-3f66829bacf6") (property "Reference" "#PWR018" (at 43.18 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 45.72 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 41.91 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 41.91 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 41.91 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "6b5fc392-7704-5434-8aa5-d2dfe243949b")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR018") (unit 1)))))
-	(symbol (lib_id "StyrWaage:TP4056") (at 78.74 73.66 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "02ec9b94-6476-5837-a601-f9645cf73d2b") (property "Reference" "U2" (at 80.01 67.31 0) (effects (font (size 1.27 1.27)))) (property "Value" "TP4056" (at 78.74 69.85 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "StyrWaage:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm" (at 78.74 73.66 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 78.74 73.66 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Li-Ion charger 1 A" (at 78.74 73.66 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "LCSC" "C16581" (at 78.74 73.66 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "MPN" "TP4056-42-ESOP8" (at 78.74 73.66 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "4" (uuid "8f173016-8578-5151-98d3-b33f23ed0007"))(pin "8" (uuid "d42286c4-d725-59a8-8d87-b59a1157c6ce"))(pin "1" (uuid "50c955c8-533d-5b3b-a67a-167a253f9a88"))(pin "2" (uuid "abb4843b-a86a-51a0-b049-d03ba8b44759"))(pin "3" (uuid "a77d7747-51e7-528b-b1af-057b94ecac1e"))(pin "9" (uuid "231d7f38-a4c3-58d1-a614-1ad506b703cf"))(pin "5" (uuid "35c48094-a44f-5d48-aa86-a7c63e9dced8"))(pin "7" (uuid "b42aa26e-87ed-5a25-9f9d-dacd069f8428"))(pin "6" (uuid "9993a012-ca2d-571e-8ac5-2b676e9017fd")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "U2") (unit 1)))))
-	(wire (pts (xy 63.5 68.58) (xy 60.96 68.58)) (stroke (width 0) (type default)) (uuid "39e02ac7-5349-57f2-8133-75247cb66cb2"))
-	(symbol (lib_id "power:VBUS") (at 60.96 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "9e8a7281-5770-5670-9949-48464de6ccb3") (property "Reference" "#PWR019" (at 62.23 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBUS" (at 57.15 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 60.96 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 60.96 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 60.96 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "c8c90305-e8df-5ac6-84f0-e8cf3d81bcb4")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR019") (unit 1)))))
-	(wire (pts (xy 63.5 71.12) (xy 60.96 71.12)) (stroke (width 0) (type default)) (uuid "632d33d9-768a-5f13-a948-48a735787aa4"))
-	(symbol (lib_id "power:VBUS") (at 60.96 71.12 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "3b76db9b-8411-5488-bff8-0d4149a25ad4") (property "Reference" "#PWR020" (at 62.23 69.85 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBUS" (at 57.15 71.12 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 60.96 71.12 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 60.96 71.12 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 60.96 71.12 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "8798ff78-7afa-5752-83cb-a1dd98e63d98")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR020") (unit 1)))))
-	(wire (pts (xy 63.5 73.66) (xy 60.96 73.66)) (stroke (width 0) (type default)) (uuid "8943f38e-a374-5803-a26e-2bbb147087eb"))
-	(symbol (lib_id "power:GND") (at 60.96 73.66 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "0e0ecb02-6663-5945-9e23-2858ab6edc44") (property "Reference" "#PWR021" (at 62.23 72.39 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 57.15 73.66 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 60.96 73.66 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 60.96 73.66 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 60.96 73.66 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "b0de473c-02f1-5a57-b75d-582cefdce329")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR021") (unit 1)))))
-	(wire (pts (xy 63.5 76.2) (xy 60.96 76.2)) (stroke (width 0) (type default)) (uuid "b13d86d5-6419-5ff2-9887-3695f5ecc3c0"))
-	(label "PROG" (at 60.96 76.2 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "d8679c44-9bf9-5dc6-b056-e66f97f29e5f"))
-	(wire (pts (xy 63.5 78.74) (xy 60.96 78.74)) (stroke (width 0) (type default)) (uuid "e15b439a-c9d1-588a-9f9c-e636c4172cb7"))
-	(symbol (lib_id "power:GND") (at 60.96 78.74 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "bf47088e-e206-5e6a-9ada-dbd397648cbe") (property "Reference" "#PWR022" (at 62.23 77.47 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 57.15 78.74 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 60.96 78.74 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 60.96 78.74 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 60.96 78.74 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "337b7d8b-09b9-550d-8ec4-8c39dab99b32")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR022") (unit 1)))))
-	(wire (pts (xy 93.98 68.58) (xy 96.52 68.58)) (stroke (width 0) (type default)) (uuid "024bb80f-905c-59ee-bc2d-b6d34554bb63"))
-	(symbol (lib_id "StyrWaage:VBAT") (at 96.52 68.58 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "c900e899-e1ef-5a5d-8496-69474eaff622") (property "Reference" "#PWR023" (at 97.79 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBAT" (at 100.33 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 96.52 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 96.52 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 96.52 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "45106e61-5fd4-591b-ac3b-05d064bf35d1")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR023") (unit 1)))))
-	(wire (pts (xy 93.98 71.12) (xy 96.52 71.12)) (stroke (width 0) (type default)) (uuid "182882c8-a387-5421-9c05-96fcc1054c2d"))
-	(label "CHG_N" (at 96.52 71.12 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "738f555e-623b-5f67-9fbd-a217a138c789"))
-	(wire (pts (xy 93.98 73.66) (xy 96.52 73.66)) (stroke (width 0) (type default)) (uuid "4dafe35a-4ed6-5112-967c-32e4c516cc19"))
-	(label "STDBY_N" (at 96.52 73.66 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "51294825-9ba6-56e1-a4aa-fdc09fd34663"))
-	(symbol (lib_id "Device:R") (at 129.54 68.58 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "03f7a8d7-9fec-5553-9fe0-a83ef1015e7a") (property "Reference" "R6" (at 130.81 67.31 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "2.2k" (at 130.81 69.85 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 129.54 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 129.54 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 129.54 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25879" (at 129.54 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF2201TCE" (at 129.54 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "145931b1-14f9-553f-aec2-d45692205ae7"))(pin "2" (uuid "ef979a21-b342-5228-8013-ffb0cc6b3ef6")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "R6") (unit 1)))))
-	(wire (pts (xy 125.73 68.58) (xy 123.19 68.58)) (stroke (width 0) (type default)) (uuid "eaa56f4d-160f-5c58-a6cb-808ca32279a3"))
-	(label "PROG" (at 123.19 68.58 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "27264281-7828-5a00-b2f7-4a8978949dd7"))
-	(wire (pts (xy 133.35 68.58) (xy 135.89 68.58)) (stroke (width 0) (type default)) (uuid "1a431a74-68dc-5917-9ae0-bd8ec6b951c2"))
-	(symbol (lib_id "power:GND") (at 135.89 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "5cbdb381-3298-5edd-be62-b45077ead945") (property "Reference" "#PWR024" (at 137.16 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 139.7 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 135.89 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 135.89 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 135.89 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "8f01cda1-8b0d-551c-ae5b-13fbcb41d3fd")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR024") (unit 1)))))
-	(symbol (lib_id "Device:C") (at 157.48 68.58 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "a96709de-aed3-5213-8837-1aa38f0b1d94") (property "Reference" "C3" (at 158.75 67.31 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "10u 25V" (at 158.75 69.85 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Capacitor_SMD:C_0805_2012Metric" (at 157.48 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 157.48 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Unpolarized capacitor" (at 157.48 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C15850" (at 157.48 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "CL21A106KAYNNNE" (at 157.48 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "73aeb011-f106-554b-a543-b98e5365f662"))(pin "2" (uuid "6a07b625-2243-5e18-9b51-39e59422cb1c")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "C3") (unit 1)))))
-	(wire (pts (xy 153.67 68.58) (xy 151.13 68.58)) (stroke (width 0) (type default)) (uuid "8ad6b3ac-8afa-50ba-9001-6dde1d6747be"))
-	(symbol (lib_id "StyrWaage:VBAT") (at 151.13 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "bf0eca62-b30a-5b1c-b5df-381a624f600b") (property "Reference" "#PWR025" (at 152.4 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBAT" (at 147.32 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 151.13 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 151.13 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 151.13 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "4096ea2d-f7b0-5486-8183-d814a433cb36")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR025") (unit 1)))))
-	(wire (pts (xy 161.29 68.58) (xy 163.83 68.58)) (stroke (width 0) (type default)) (uuid "f554f5a4-4045-5ef7-b996-ed4e0d788031"))
-	(symbol (lib_id "power:GND") (at 163.83 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "17ca6729-5d14-5694-828d-3de88eed58e6") (property "Reference" "#PWR026" (at 165.1 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 167.64 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 163.83 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 163.83 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 163.83 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "127b52f3-7df3-5361-b828-136734d06dab")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR026") (unit 1)))))
-	(symbol (lib_id "StyrWaage:JST_PH_2") (at 198.12 68.58 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "5ee857e7-ed3c-5477-9e4b-3d747d933f78") (property "Reference" "J2" (at 199.39 67.31 0) (effects (font (size 1.27 1.27)))) (property "Value" "Akku PH2" (at 198.12 64.77 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "StyrWaage:JST_PH_B2B-PH-SM4-TB_1x02-1MP_P2.00mm_Vertical" (at 198.12 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 198.12 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "JST PH 2P top entry" (at 198.12 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "LCSC" "C160352" (at 198.12 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "MPN" "B2B-PH-SM4-TB(LF)(SN)" (at 198.12 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "b13881ae-de66-55f8-829a-c8556fef4c23"))(pin "2" (uuid "877b6050-8d05-5630-a231-dc2d22d00667"))(pin "MP" (uuid "906a65ca-039d-5bc3-98d5-fe75dc948551")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "J2") (unit 1)))))
-	(wire (pts (xy 182.88 68.58) (xy 180.34 68.58)) (stroke (width 0) (type default)) (uuid "699c9fae-5255-5753-a372-58dd1ba0d203"))
-	(symbol (lib_id "StyrWaage:VBAT") (at 180.34 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "605258ea-71a5-5a64-8c99-b3becee689d3") (property "Reference" "#PWR027" (at 181.61 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBAT" (at 176.53 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 180.34 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 180.34 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 180.34 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "f8b7f552-37c8-551a-b66c-7c26a239545f")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR027") (unit 1)))))
-	(wire (pts (xy 182.88 71.12) (xy 180.34 71.12)) (stroke (width 0) (type default)) (uuid "51315081-a02a-57c7-be09-a5e659b1c184"))
-	(label "BATN" (at 180.34 71.12 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "2977f51f-9607-5841-befe-298631fd0120"))
-	(no_connect (at 213.36 68.58) (uuid "eab238c4-02ef-5ce9-94d9-20722cb3759c"))
-	(symbol (lib_id "StyrWaage:XB5353A") (at 248.92 68.58 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "e9a6427c-2ad2-5c18-b162-0245f790fb6d") (property "Reference" "U3" (at 250.19 67.31 0) (effects (font (size 1.27 1.27)))) (property "Value" "XB5353A" (at 248.92 64.77 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "Package_TO_SOT_SMD:SOT-23-5" (at 248.92 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 248.92 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "1-cell Li-Ion protection with MOSFET" (at 248.92 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "LCSC" "C80628" (at 248.92 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "MPN" "XB5353A" (at 248.92 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "3" (uuid "6c7b684d-8bd5-5e5a-913c-de9e0b2bc8fd"))(pin "2" (uuid "cc40eef6-ab72-5fcd-87eb-33cf1a2f52e8"))(pin "4" (uuid "503ab2b4-2e04-508c-8f4e-98a6df2edf00"))(pin "5" (uuid "9fd69743-59d0-5f20-92b9-1141bd216620"))(pin "1" (uuid "fda0da28-2eb4-55a9-b713-ac34009a9b9e")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "U3") (unit 1)))))
-	(wire (pts (xy 233.68 68.58) (xy 231.14 68.58)) (stroke (width 0) (type default)) (uuid "69600601-eda3-57d1-871d-2df0c19eb852"))
-	(label "XB_VDD" (at 231.14 68.58 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "eed9db5d-a2ae-50a8-ac31-8c77ba0d476f"))
-	(wire (pts (xy 233.68 71.12) (xy 231.14 71.12)) (stroke (width 0) (type default)) (uuid "8288eb70-7754-53d5-9b8f-437f253e16da"))
-	(label "BATN" (at 231.14 71.12 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "9092d5af-46e3-5d01-b934-a9365c64714b"))
-	(wire (pts (xy 264.16 68.58) (xy 266.7 68.58)) (stroke (width 0) (type default)) (uuid "78656519-0704-5f15-a601-f1991145e287"))
-	(symbol (lib_id "power:GND") (at 266.7 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "d4a3fa61-dc07-5029-88f9-4c00c8ed1c30") (property "Reference" "#PWR028" (at 267.97 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 270.51 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 266.7 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 266.7 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 266.7 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "25c8fcaa-d7c3-51a1-a5f5-6e1c2c111aa4")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR028") (unit 1)))))
-	(no_connect (at 264.16 71.12) (uuid "be55caf7-e2ba-52b1-8f87-639c2750863f"))
-	(symbol (lib_id "Device:R") (at 287.02 68.58 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "cf912db2-b3fd-505d-9f69-4afaaa31345a") (property "Reference" "R7" (at 288.29 67.31 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "100" (at 288.29 69.85 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 287.02 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 287.02 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 287.02 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25076" (at 287.02 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF1000TCE" (at 287.02 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "472da771-892b-5b89-b23a-2b8b2501ade8"))(pin "2" (uuid "7f223b82-1eef-5ab6-a7dc-4de9cd7ffaed")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "R7") (unit 1)))))
-	(wire (pts (xy 283.21 68.58) (xy 280.67 68.58)) (stroke (width 0) (type default)) (uuid "c11ebd36-1151-5ddd-b7a0-f73f0345e76f"))
-	(symbol (lib_id "StyrWaage:VBAT") (at 280.67 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "68297546-03b9-52a8-bbe3-dd157a0f13ee") (property "Reference" "#PWR029" (at 281.94 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBAT" (at 276.86 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 280.67 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 280.67 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 280.67 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "0fed57a0-cb3b-5a6c-bdb7-b5985778049f")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR029") (unit 1)))))
-	(wire (pts (xy 290.83 68.58) (xy 293.37 68.58)) (stroke (width 0) (type default)) (uuid "7c1fe934-c90f-5e4a-8b36-391add9a2197"))
-	(label "XB_VDD" (at 293.37 68.58 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "0a6fb3b2-2ceb-5ec9-a616-15c8e40080ec"))
-	(symbol (lib_id "Device:C") (at 325.12 68.58 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "2ed89193-6fe2-5576-abe8-e95055b6f04c") (property "Reference" "C4" (at 326.39 67.31 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "100n" (at 326.39 69.85 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 325.12 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 325.12 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Unpolarized capacitor" (at 325.12 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C1525" (at 325.12 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "CL05B104KO5NNNC" (at 325.12 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "e60ab101-fca1-50ce-8af5-f72c215e34b3"))(pin "2" (uuid "afdb36d6-0f8c-5737-ac9a-d1688967b0c6")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "C4") (unit 1)))))
-	(wire (pts (xy 321.31 68.58) (xy 318.77 68.58)) (stroke (width 0) (type default)) (uuid "581c55e8-1074-5334-abbc-f428fff57c9c"))
-	(label "XB_VDD" (at 318.77 68.58 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "d2962ef1-8a1d-5c8c-9857-988926802ebf"))
-	(wire (pts (xy 328.93 68.58) (xy 331.47 68.58)) (stroke (width 0) (type default)) (uuid "1a49ac96-965c-5351-acb0-0c1a85dd3cb8"))
-	(label "BATN" (at 331.47 68.58 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "a7b10f8a-55c4-5da6-b74e-7214c69fe8d0"))
-	(symbol (lib_id "Device:R") (at 358.14 68.58 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "fdb78cb5-e755-57e2-8795-da0be4e8f0d0") (property "Reference" "R8" (at 359.41 67.31 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "100k" (at 359.41 69.85 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 358.14 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 358.14 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 358.14 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25741" (at 358.14 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF1003TCE" (at 358.14 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "af691750-f911-5c14-a384-f9c51fe8eae7"))(pin "2" (uuid "932e128f-838d-50e4-8c41-2a5f9dcc8775")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "R8") (unit 1)))))
-	(wire (pts (xy 354.33 68.58) (xy 351.79 68.58)) (stroke (width 0) (type default)) (uuid "5eacb51e-60be-5501-a65a-2df09a964ed2"))
-	(symbol (lib_id "power:VBUS") (at 351.79 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "424e8a31-db01-5933-8599-3fbd5204e8c5") (property "Reference" "#PWR030" (at 353.06 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBUS" (at 347.98 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 351.79 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 351.79 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 351.79 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "1d841c2f-54e8-5824-9469-02c90d65d437")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR030") (unit 1)))))
-	(wire (pts (xy 361.95 68.58) (xy 364.49 68.58)) (stroke (width 0) (type default)) (uuid "d8381635-124b-553e-9f69-0981199971ab"))
-	(label "VBUS_DET" (at 364.49 68.58 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "9bfcca30-8341-5978-9dde-0b52888fa2c3"))
-	(symbol (lib_id "Device:R") (at 45.72 96.52 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "21646f96-d723-5e4d-a7e7-5d157b22b42e") (property "Reference" "R9" (at 46.99 95.25 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "100k" (at 46.99 97.79 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 45.72 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 45.72 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 45.72 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25741" (at 45.72 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF1003TCE" (at 45.72 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "936bbed4-a315-586a-ac71-06c8eba7b19f"))(pin "2" (uuid "1f610690-26c3-5b24-924f-ab9591065574")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "R9") (unit 1)))))
-	(wire (pts (xy 41.91 96.52) (xy 39.37 96.52)) (stroke (width 0) (type default)) (uuid "6e35c03e-5c76-5482-b1e2-2a351aaa8428"))
-	(label "VBUS_DET" (at 39.37 96.52 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "d4f211a2-9e1f-5333-afff-a8ff0b3b4e90"))
-	(wire (pts (xy 49.53 96.52) (xy 52.07 96.52)) (stroke (width 0) (type default)) (uuid "45a738d8-2c4a-5aad-b4a8-9af3b4df7f65"))
-	(symbol (lib_id "power:GND") (at 52.07 96.52 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "99515b02-b0eb-5223-8e4a-5b8d371ab598") (property "Reference" "#PWR031" (at 53.34 95.25 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 55.88 96.52 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 52.07 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 52.07 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 52.07 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "dbe48351-505a-591b-9e69-a772fa9775c2")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR031") (unit 1)))))
-	(symbol (lib_id "Transistor_FET:2N7002") (at 86.36 114.3 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "518872b2-f99c-5f5e-9a49-6af89d0b7aaa") (property "Reference" "Q2" (at 86.36 107.95 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "2N7002" (at 86.36 120.65 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Package_TO_SOT_SMD:SOT-23" (at 86.36 114.3 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "https://www.onsemi.com/pub/Collateral/NDS7002A-D.PDF" (at 86.36 114.3 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "0.115A Id, 60V Vds, N-Channel MOSFET, SOT-23" (at 86.36 114.3 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C8545" (at 86.36 114.3 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "2N7002" (at 86.36 114.3 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "6d74fc80-d5b4-5ec4-a142-92fe0bcd3a32"))(pin "2" (uuid "35865bbd-98ed-56f4-94e9-bc0fa88d9ca7"))(pin "3" (uuid "277b4491-980a-5c5d-8666-0c3ff063901b")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "Q2") (unit 1)))))
-	(wire (pts (xy 81.28 114.3) (xy 78.74 114.3)) (stroke (width 0) (type default)) (uuid "b0e25664-3dce-5908-8974-0140daf58b4b"))
-	(label "BAT_MESS_EN" (at 78.74 114.3 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "c6a2e088-6043-5a25-949a-1df5ff01fb45"))
-	(wire (pts (xy 88.9 119.38) (xy 88.9 121.92)) (stroke (width 0) (type default)) (uuid "226e8fe0-bbcd-55ef-a223-d76cdc5228dd"))
-	(symbol (lib_id "power:GND") (at 88.9 121.92 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "a3e13a8d-5ad8-51af-97d6-01f5c177ebfe") (property "Reference" "#PWR032" (at 90.17 120.65 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 88.9 125.73 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 88.9 121.92 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 88.9 121.92 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 88.9 121.92 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "53825cac-d482-57c0-a287-16908314126a")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR032") (unit 1)))))
-	(wire (pts (xy 88.9 109.22) (xy 88.9 106.68)) (stroke (width 0) (type default)) (uuid "52e5ccbe-b28c-5b21-ba8d-33a48c37e1d0"))
-	(label "BATDIV_LO" (at 88.9 106.68 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b86c3857-8efd-5abd-bcc6-5f8a5e28f157"))
-	(symbol (lib_id "Device:R") (at 111.76 96.52 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "69b5dc06-8c84-5c42-a922-2751f08f5744") (property "Reference" "R10" (at 113.03 95.25 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "1M" (at 113.03 97.79 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 111.76 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 111.76 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 111.76 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C26083" (at 111.76 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF1004TCE" (at 111.76 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "c9f38ebc-00ef-5d8a-9255-bb318f05340f"))(pin "2" (uuid "8af5611d-2148-5254-a5b9-c6c0a9e67357")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "R10") (unit 1)))))
-	(wire (pts (xy 107.95 96.52) (xy 105.41 96.52)) (stroke (width 0) (type default)) (uuid "61c43e54-5fc7-51a3-9039-304629129e41"))
-	(symbol (lib_id "StyrWaage:VBAT") (at 105.41 96.52 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "6adb7133-7729-5aa1-9c15-59cffc7e117b") (property "Reference" "#PWR033" (at 106.68 95.25 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBAT" (at 101.6 96.52 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 105.41 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 105.41 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 105.41 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "7f40f563-f3a3-5261-a3bc-74734918a6be")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR033") (unit 1)))))
-	(wire (pts (xy 115.57 96.52) (xy 118.11 96.52)) (stroke (width 0) (type default)) (uuid "1f27e013-30f6-5a8d-b9ac-3aea3e43eb83"))
-	(label "VBAT_ADC" (at 118.11 96.52 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "49ef2971-5a41-593b-9fb3-50d81dee11ee"))
-	(symbol (lib_id "Device:R") (at 154.94 96.52 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "8bfdfb50-3d52-5b61-935b-a53f51a76c37") (property "Reference" "R11" (at 156.21 95.25 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "1M" (at 156.21 97.79 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 154.94 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 154.94 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 154.94 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C26083" (at 154.94 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF1004TCE" (at 154.94 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "5f0f79c6-34e5-5734-a407-db4e854f7f38"))(pin "2" (uuid "a8d60be3-a303-5595-bc4c-116aa1cf2895")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "R11") (unit 1)))))
-	(wire (pts (xy 151.13 96.52) (xy 148.59 96.52)) (stroke (width 0) (type default)) (uuid "7f969dbf-2b2a-5d7a-8362-99891bee5f72"))
-	(label "VBAT_ADC" (at 148.59 96.52 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "3a3af133-f1fb-5c5f-906c-4ac3f560f080"))
-	(wire (pts (xy 158.75 96.52) (xy 161.29 96.52)) (stroke (width 0) (type default)) (uuid "5e7d53a8-fa0e-5751-abc5-f6fd9a7eba40"))
-	(label "BATDIV_LO" (at 161.29 96.52 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "c1af3189-e64f-50d1-9424-aa598413c8f7"))
-	(symbol (lib_id "Device:R") (at 205.74 96.52 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "4dda5f39-1918-53fa-8f56-e7b6e025549b") (property "Reference" "R12" (at 207.01 95.25 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "1M" (at 207.01 97.79 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 205.74 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 205.74 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 205.74 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C26083" (at 205.74 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF1004TCE" (at 205.74 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "c3b303d5-054f-51de-a72d-4bf98f90ce56"))(pin "2" (uuid "55ab7626-a080-521f-94fc-5bcbec27d1cd")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "R12") (unit 1)))))
-	(wire (pts (xy 201.93 96.52) (xy 199.39 96.52)) (stroke (width 0) (type default)) (uuid "01b05a8c-5463-5a28-9361-c9f273557418"))
-	(label "BAT_MESS_EN" (at 199.39 96.52 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "ff54dade-06af-574f-b0a3-4c5e445d869e"))
-	(wire (pts (xy 209.55 96.52) (xy 212.09 96.52)) (stroke (width 0) (type default)) (uuid "8597422e-c9fc-5d0a-b0e5-657a693698ef"))
-	(symbol (lib_id "power:GND") (at 212.09 96.52 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "39f3f816-a120-5faa-8221-657a391a8b7e") (property "Reference" "#PWR034" (at 213.36 95.25 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 215.9 96.52 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 212.09 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 212.09 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 212.09 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "ea6d2c6c-9ba3-5957-8d41-5cea8292fc31")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR034") (unit 1)))))
-	(symbol (lib_id "Device:C") (at 241.3 96.52 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "5876f63b-d158-57aa-ab4f-9b21de753ecb") (property "Reference" "C5" (at 242.57 95.25 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "100n" (at 242.57 97.79 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 241.3 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 241.3 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Unpolarized capacitor" (at 241.3 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C1525" (at 241.3 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "CL05B104KO5NNNC" (at 241.3 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "7fc83d82-99d4-559c-9c26-83c58849ed8c"))(pin "2" (uuid "97c06739-6f94-576c-9585-49a670b787e0")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "C5") (unit 1)))))
-	(wire (pts (xy 237.49 96.52) (xy 234.95 96.52)) (stroke (width 0) (type default)) (uuid "a20eb8bd-f962-5b1b-b731-9f8c34cea5d9"))
-	(label "VBAT_ADC" (at 234.95 96.52 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "544aa3e2-e0ad-5f20-a572-6fe57a885047"))
-	(wire (pts (xy 245.11 96.52) (xy 247.65 96.52)) (stroke (width 0) (type default)) (uuid "e3040f08-1aed-52c2-a983-af4950932b75"))
-	(symbol (lib_id "power:GND") (at 247.65 96.52 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "3e1ae9ea-ec42-5fa2-a732-470fb57db4c7") (property "Reference" "#PWR035" (at 248.92 95.25 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 251.46 96.52 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 247.65 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 247.65 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 247.65 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "b734053c-7477-5408-b5db-20411bc5f4cd")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR035") (unit 1)))))
-	(symbol (lib_id "StyrWaage:FPC24") (at 289.56 114.3 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "af889b6d-5948-5aa4-8cbd-212e0848eb27") (property "Reference" "J3" (at 290.83 95.25 0) (effects (font (size 1.27 1.27)))) (property "Value" "KH-FPC1.0-24P" (at 289.56 110.49 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "StyrWaage:FPC_Kinghelm_KH-FPC1.0-H2.0-24P" (at 289.56 114.3 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 289.56 114.3 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "FPC 24P 1.0 mm" (at 289.56 114.3 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "LCSC" "C5123103" (at 289.56 114.3 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "MPN" "KH-FPC1.0-H2.0SMT-24P-QCHF" (at 289.56 114.3 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "679e54f6-e433-555d-a320-4bb717630653"))(pin "2" (uuid "04ee2458-63ad-5f66-94b3-9410a0b3967f"))(pin "3" (uuid "e017c113-2642-506b-b9e5-a2f569de0d6b"))(pin "4" (uuid "4141ac32-0dd6-5b00-8788-a4d5d6379dc5"))(pin "5" (uuid "072ae97c-932d-5d58-9884-da90691724a6"))(pin "6" (uuid "7a915244-b369-56b1-8ac1-45567bf1b3a1"))(pin "7" (uuid "95b0d2c8-0546-59d7-9c7f-cd6015e222e9"))(pin "8" (uuid "3a37d3b9-71c7-509a-9a7b-e5a020690e55"))(pin "9" (uuid "34eb98c6-446f-5791-a257-0a7f9ddc8533"))(pin "10" (uuid "47ba45b1-aede-55e3-9dd2-1c029c47d4ea"))(pin "11" (uuid "79845ab5-3217-5129-a857-4f44fa657f79"))(pin "12" (uuid "60746c57-7f88-5d06-8f22-32f939dc44b2"))(pin "13" (uuid "d738005a-5b1d-50b0-97de-afda006370d5"))(pin "14" (uuid "00665ed5-16a8-55f3-b0fa-aa0fafd68e4e"))(pin "15" (uuid "324e8bc5-56f3-5fc1-aad2-e26459d966e6"))(pin "16" (uuid "f7b5f54e-4ed3-5ea9-8954-7db53092fd29"))(pin "17" (uuid "a57e6849-ba61-5403-8f47-d9b6cbf2389a"))(pin "18" (uuid "4f4a7188-7cf5-5be1-8cde-39126f17a435"))(pin "19" (uuid "3c72be5b-87b5-546d-be57-9f047b0b62ec"))(pin "20" (uuid "4b95d9ce-12e2-58b6-a23e-111244f54a7a"))(pin "21" (uuid "508025c6-2210-5d6d-b2ed-4c2fd477915f"))(pin "22" (uuid "64ff1cd9-26a6-5d9f-a9d5-bc8d038cb111"))(pin "23" (uuid "5e6c5e3d-99ce-5f95-9e16-e8c1c2b995d0"))(pin "24" (uuid "5a022410-1276-5fb7-9aed-6e51f79aca6a"))(pin "25" (uuid "6d618e82-e67e-54bc-b5a2-d10212bfc7cc"))(pin "26" (uuid "92b5cdf0-e22f-5171-ad88-15cb8d0bf514")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "J3") (unit 1)))))
-	(wire (pts (xy 274.32 96.52) (xy 271.78 96.52)) (stroke (width 0) (type default)) (uuid "2174b54f-6bf1-5d39-a274-378d4bfb6ea1"))
-	(symbol (lib_id "StyrWaage:SYS") (at 271.78 96.52 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "fc1f8bf3-1260-55c7-8e94-dd4a84307880") (property "Reference" "#PWR036" (at 273.05 95.25 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "SYS" (at 267.97 96.52 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 271.78 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 271.78 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 271.78 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "b78df61e-b3c3-5bf0-947b-ab81894aa4d8")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR036") (unit 1)))))
-	(wire (pts (xy 274.32 99.06) (xy 271.78 99.06)) (stroke (width 0) (type default)) (uuid "a66c8d7f-e252-5800-b84c-1238d450a8a4"))
-	(symbol (lib_id "StyrWaage:SYS") (at 271.78 99.06 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "b11cb1e6-ccab-5113-8e26-20f93a40fc20") (property "Reference" "#PWR037" (at 273.05 97.79 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "SYS" (at 267.97 99.06 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 271.78 99.06 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 271.78 99.06 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 271.78 99.06 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "8528d3df-28fd-5ecc-beb9-c1c6c5f9b9e4")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR037") (unit 1)))))
-	(wire (pts (xy 274.32 101.6) (xy 271.78 101.6)) (stroke (width 0) (type default)) (uuid "78964ca2-1efc-5411-a844-d40c7f3898b7"))
-	(symbol (lib_id "power:GND") (at 271.78 101.6 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "448e355f-5656-567b-87a8-aa414d188715") (property "Reference" "#PWR038" (at 273.05 100.33 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 267.97 101.6 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 271.78 101.6 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 271.78 101.6 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 271.78 101.6 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "9fff40dc-3752-55aa-bd30-c700d4672c97")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR038") (unit 1)))))
-	(wire (pts (xy 274.32 104.14) (xy 271.78 104.14)) (stroke (width 0) (type default)) (uuid "4d25e313-236f-56d4-a314-0b192ba0efb2"))
-	(symbol (lib_id "power:GND") (at 271.78 104.14 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "7e135197-b227-5684-b100-c3983ac6beb4") (property "Reference" "#PWR039" (at 273.05 102.87 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 267.97 104.14 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 271.78 104.14 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 271.78 104.14 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 271.78 104.14 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "02272765-abb2-58af-9029-5b1967ca4162")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR039") (unit 1)))))
-	(wire (pts (xy 274.32 106.68) (xy 271.78 106.68)) (stroke (width 0) (type default)) (uuid "459303f1-c5ac-5de5-834e-d2dd2f694052"))
-	(label "USB_DP" (at 271.78 106.68 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "24715ae5-1896-5ea4-81ac-a35ca559ebf1"))
-	(wire (pts (xy 274.32 109.22) (xy 271.78 109.22)) (stroke (width 0) (type default)) (uuid "543d13cd-d825-5f0d-bd18-5c0fddadd633"))
-	(label "USB_DN" (at 271.78 109.22 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "c0a6f814-e6af-5f67-b776-6545e11a7a54"))
-	(wire (pts (xy 274.32 111.76) (xy 271.78 111.76)) (stroke (width 0) (type default)) (uuid "b0103faf-d5e1-5cf4-ba90-29314ab26e9b"))
-	(label "CC1_ADC" (at 271.78 111.76 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "d8098ed2-53ed-5f22-a974-8faa044fd223"))
-	(wire (pts (xy 274.32 114.3) (xy 271.78 114.3)) (stroke (width 0) (type default)) (uuid "dc69f7b5-2a8b-5106-b294-b55f668d86d9"))
-	(label "CC2_ADC" (at 271.78 114.3 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "8fd97b2a-3b48-5458-bcdb-9b506c9e720f"))
-	(wire (pts (xy 274.32 116.84) (xy 271.78 116.84)) (stroke (width 0) (type default)) (uuid "fdd14b35-a4ea-50ea-a2dc-e6ef466a0721"))
-	(label "VBUS_DET" (at 271.78 116.84 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "b5917827-03eb-5ef6-92bb-82e80c541b29"))
-	(wire (pts (xy 274.32 119.38) (xy 271.78 119.38)) (stroke (width 0) (type default)) (uuid "52bd8c96-2521-54e7-b903-54d02cc3a2f1"))
-	(label "CHG_N" (at 271.78 119.38 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "5a84cd87-30fd-53be-9ba9-d3568de43f0d"))
-	(wire (pts (xy 274.32 121.92) (xy 271.78 121.92)) (stroke (width 0) (type default)) (uuid "434febbf-060c-571c-b624-f4fea9e6ca04"))
-	(label "STDBY_N" (at 271.78 121.92 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "982ac5b8-ebfe-5a41-ac8a-7feeebcf22c9"))
-	(wire (pts (xy 274.32 124.46) (xy 271.78 124.46)) (stroke (width 0) (type default)) (uuid "e22bcf6f-c0bd-543a-8759-cd254f8bb740"))
-	(label "VBAT_ADC" (at 271.78 124.46 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "584d48d1-f6cf-5484-9253-03893f25e3f4"))
-	(wire (pts (xy 304.8 96.52) (xy 307.34 96.52)) (stroke (width 0) (type default)) (uuid "0024c967-6689-595e-a389-91eae213cfc6"))
-	(label "BAT_MESS_EN" (at 307.34 96.52 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "2fdd40e5-58bd-51fa-8042-52ed3b33dd62"))
-	(wire (pts (xy 304.8 99.06) (xy 307.34 99.06)) (stroke (width 0) (type default)) (uuid "9a808b09-02f9-5910-ac6a-96759dd5852e"))
-	(global_label "EXT_SDA" (shape bidirectional) (at 307.34 99.06 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "0f556d29-13e1-5f65-99e2-05da994910a7") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 307.34 99.06 0) (effects (font (size 1.27 1.27)) (hide yes))))
-	(wire (pts (xy 304.8 101.6) (xy 307.34 101.6)) (stroke (width 0) (type default)) (uuid "f5f528b7-a72c-5a58-8f7b-7795dd0092a1"))
-	(global_label "EXT_SCL" (shape bidirectional) (at 307.34 101.6 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "7daf0e90-a5f6-50af-b73a-7240821c1dc5") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 307.34 101.6 0) (effects (font (size 1.27 1.27)) (hide yes))))
-	(wire (pts (xy 304.8 104.14) (xy 307.34 104.14)) (stroke (width 0) (type default)) (uuid "6b08d666-a6dc-519d-afa1-445d809fbf4a"))
-	(global_label "EXT_IO1" (shape bidirectional) (at 307.34 104.14 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "83737d77-26d7-5d37-9b51-af6f3a331268") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 307.34 104.14 0) (effects (font (size 1.27 1.27)) (hide yes))))
-	(wire (pts (xy 304.8 106.68) (xy 307.34 106.68)) (stroke (width 0) (type default)) (uuid "f7a5f001-6ba4-58c8-a759-704449b3d76f"))
-	(global_label "EXT_IO2" (shape bidirectional) (at 307.34 106.68 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "ec135376-1ae0-58cb-9ddf-f20194c5e1dc") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 307.34 106.68 0) (effects (font (size 1.27 1.27)) (hide yes))))
-	(wire (pts (xy 304.8 109.22) (xy 307.34 109.22)) (stroke (width 0) (type default)) (uuid "1f693f5e-2149-580b-bf53-8d302a995997"))
-	(global_label "TXD0" (shape bidirectional) (at 307.34 109.22 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "7785476c-70b0-5d3c-aeb2-a809b3c64065") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 307.34 109.22 0) (effects (font (size 1.27 1.27)) (hide yes))))
-	(wire (pts (xy 304.8 111.76) (xy 307.34 111.76)) (stroke (width 0) (type default)) (uuid "26a7b9f5-ef04-5987-965c-f3a5c078b5a2"))
-	(global_label "RXD0" (shape bidirectional) (at 307.34 111.76 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "e8b6bd9d-0ead-5249-bd14-6d0388e7bedf") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 307.34 111.76 0) (effects (font (size 1.27 1.27)) (hide yes))))
-	(wire (pts (xy 304.8 114.3) (xy 307.34 114.3)) (stroke (width 0) (type default)) (uuid "62bf4359-102c-529c-a3ea-0a88b8ee3463"))
-	(symbol (lib_id "power:+3V3") (at 307.34 114.3 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "c23f7b6e-9945-5ab5-a096-a021a8f06066") (property "Reference" "#PWR040" (at 308.61 113.03 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "+3V3" (at 311.15 114.3 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 307.34 114.3 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 307.34 114.3 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"+3V3\"" (at 307.34 114.3 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "9e733aa5-09b4-5cbb-bb38-265ded47e185")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR040") (unit 1)))))
-	(wire (pts (xy 304.8 116.84) (xy 307.34 116.84)) (stroke (width 0) (type default)) (uuid "a3d40fcb-0eae-587e-8650-7a435b913b8d"))
-	(symbol (lib_id "power:GND") (at 307.34 116.84 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "15ca4c6e-48a3-50f1-b2a3-b9031bd9d0bc") (property "Reference" "#PWR041" (at 308.61 115.57 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 311.15 116.84 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 307.34 116.84 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 307.34 116.84 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 307.34 116.84 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "e26881ae-a6b6-5172-9f43-657f5eb8d3d0")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR041") (unit 1)))))
-	(wire (pts (xy 304.8 119.38) (xy 307.34 119.38)) (stroke (width 0) (type default)) (uuid "8eaa422b-c3c1-5b83-93b2-7eefdfabd4e7"))
-	(symbol (lib_id "power:GND") (at 307.34 119.38 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "b16864c9-dc45-5f3c-a615-86d8774ec82c") (property "Reference" "#PWR042" (at 308.61 118.11 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 311.15 119.38 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 307.34 119.38 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 307.34 119.38 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 307.34 119.38 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "18eda024-d874-536a-bf15-cafbbc8dc0ff")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR042") (unit 1)))))
-	(wire (pts (xy 304.8 121.92) (xy 307.34 121.92)) (stroke (width 0) (type default)) (uuid "c90a06f6-db63-54b1-b416-bfe239f406f2"))
-	(symbol (lib_id "StyrWaage:SYS") (at 307.34 121.92 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "8e0cf801-eb92-525f-9e12-3a6f9a0174bf") (property "Reference" "#PWR043" (at 308.61 120.65 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "SYS" (at 311.15 121.92 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 307.34 121.92 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 307.34 121.92 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 307.34 121.92 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "75d16084-d113-577b-86c0-215ebbe24c78")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR043") (unit 1)))))
-	(wire (pts (xy 304.8 124.46) (xy 307.34 124.46)) (stroke (width 0) (type default)) (uuid "920206d1-9a60-591c-a1e8-d20cb0a5a45b"))
-	(symbol (lib_id "StyrWaage:SYS") (at 307.34 124.46 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "98480e44-f08f-5a2f-8385-201992bbb286") (property "Reference" "#PWR044" (at 308.61 123.19 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "SYS" (at 311.15 124.46 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 307.34 124.46 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 307.34 124.46 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 307.34 124.46 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "6ade02e9-2309-5a6c-bec6-09c2e504db97")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR044") (unit 1)))))
-	(wire (pts (xy 304.8 129.54) (xy 307.34 129.54)) (stroke (width 0) (type default)) (uuid "2ef0d0f3-83f0-5ba1-b6ec-27be089fd979"))
-	(symbol (lib_id "power:GND") (at 307.34 129.54 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "b632d279-d152-516b-80cb-2ca293131697") (property "Reference" "#PWR045" (at 308.61 128.27 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 311.15 129.54 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 307.34 129.54 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 307.34 129.54 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 307.34 129.54 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "57c1fb61-3c06-58db-888a-3860b664418f")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR045") (unit 1)))))
-	(symbol (lib_id "Device:C") (at 340.36 96.52 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "b3b43520-1bb1-5930-9437-729d079a6d20") (property "Reference" "C6" (at 341.63 95.25 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "100n" (at 341.63 97.79 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 340.36 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 340.36 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Unpolarized capacitor" (at 340.36 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C1525" (at 340.36 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "CL05B104KO5NNNC" (at 340.36 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "645deaa5-9d86-5825-baa7-26d87fb7d6ab"))(pin "2" (uuid "a1766cf5-4b12-5e0e-8bed-5373a50e7dbc")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "C6") (unit 1)))))
-	(wire (pts (xy 336.55 96.52) (xy 334.01 96.52)) (stroke (width 0) (type default)) (uuid "b6c20220-cee7-5e2d-a124-4be79caa6422"))
-	(symbol (lib_id "power:+3V3") (at 334.01 96.52 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "c6bbfb17-94f3-5d84-b09c-262f0bd4e2d0") (property "Reference" "#PWR046" (at 335.28 95.25 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "+3V3" (at 330.2 96.52 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 334.01 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 334.01 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"+3V3\"" (at 334.01 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "ffd94f13-79db-5999-8386-80a9e9acfe01")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR046") (unit 1)))))
-	(wire (pts (xy 344.17 96.52) (xy 346.71 96.52)) (stroke (width 0) (type default)) (uuid "24c6e6a1-496c-5124-af25-06ef6275a009"))
-	(symbol (lib_id "power:GND") (at 346.71 96.52 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "8ecb710d-6393-51a9-a975-b24316b36388") (property "Reference" "#PWR047" (at 347.98 95.25 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 350.52 96.52 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 346.71 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 346.71 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 346.71 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "bc3630af-7a3b-5a31-9520-3a3b990beafd")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR047") (unit 1)))))
-	(symbol (lib_id "power:PWR_FLAG") (at 358.14 93.98 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "49f059b3-888f-5fe4-a3d6-07a3d1c736a8") (property "Reference" "#FLG1" (at 359.41 92.71 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "PWR_FLAG" (at 358.14 90.17 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 358.14 93.98 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 358.14 93.98 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Special symbol for telling ERC where power comes from" (at 358.14 93.98 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "cc1f2ba2-bec1-52cc-9bc8-7cf773f82d26")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#FLG1") (unit 1)))))
-	(wire (pts (xy 358.14 93.98) (xy 358.14 96.52)) (stroke (width 0) (type default)) (uuid "8773a920-d0bc-55b1-bf88-e7e91a0024e5"))
-	(symbol (lib_id "power:GND") (at 358.14 96.52 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "1cfee77f-3b39-5e19-8adf-57e56cedf8e7") (property "Reference" "#PWR048" (at 359.41 95.25 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 358.14 100.33 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 358.14 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 358.14 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 358.14 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "9ff901ad-1aa7-5db8-a08d-4c29d6d3adeb")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR048") (unit 1)))))
-	(symbol (lib_id "power:PWR_FLAG") (at 368.3 93.98 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "7ee06dfa-a6c2-5756-8736-70a8526ef366") (property "Reference" "#FLG2" (at 369.57 92.71 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "PWR_FLAG" (at 368.3 90.17 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 368.3 93.98 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 368.3 93.98 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Special symbol for telling ERC where power comes from" (at 368.3 93.98 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "9c0b55e5-70d4-5580-85c7-3079e8608b6d")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#FLG2") (unit 1)))))
-	(wire (pts (xy 368.3 93.98) (xy 368.3 96.52)) (stroke (width 0) (type default)) (uuid "d2e080a5-63bc-584e-8ab6-c6b8bf64df02"))
-	(symbol (lib_id "power:VBUS") (at 368.3 96.52 180) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "85860b50-d36b-506b-8911-899e8afa1853") (property "Reference" "#PWR049" (at 369.57 95.25 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBUS" (at 368.3 100.33 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 368.3 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 368.3 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 368.3 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "618830ec-181c-55b1-bff6-5bdd2ccb93f6")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR049") (unit 1)))))
-	(symbol (lib_id "power:PWR_FLAG") (at 378.46 93.98 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "98f3c12d-e3dc-5227-a807-82f1fed402a8") (property "Reference" "#FLG3" (at 379.73 92.71 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "PWR_FLAG" (at 378.46 90.17 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 378.46 93.98 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 378.46 93.98 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Special symbol for telling ERC where power comes from" (at 378.46 93.98 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "4ca165b8-51d1-5bfa-9926-03cb9932c07f")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#FLG3") (unit 1)))))
-	(wire (pts (xy 378.46 93.98) (xy 378.46 96.52)) (stroke (width 0) (type default)) (uuid "7d794305-1d2a-5555-b554-f144caf35a00"))
-	(symbol (lib_id "StyrWaage:VBAT") (at 378.46 96.52 180) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "1e1bb36d-333e-5987-8f71-606f9ae82204") (property "Reference" "#PWR050" (at 379.73 95.25 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBAT" (at 378.46 100.33 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 378.46 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 378.46 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 378.46 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "9fe4968e-9a5e-5a3c-8196-41cb25c6f1ed")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR050") (unit 1)))))
-	(symbol (lib_id "power:PWR_FLAG") (at 388.62 93.98 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "8b789d11-1b3d-5019-a579-3f51612c2d09") (property "Reference" "#FLG4" (at 389.89 92.71 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "PWR_FLAG" (at 388.62 90.17 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 388.62 93.98 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 388.62 93.98 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Special symbol for telling ERC where power comes from" (at 388.62 93.98 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "2009d669-09a3-536e-86fa-819b2af0cdd6")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#FLG4") (unit 1)))))
-	(wire (pts (xy 388.62 93.98) (xy 388.62 96.52)) (stroke (width 0) (type default)) (uuid "36fbfd00-e4b0-52cd-99fb-e8a5a29591cf"))
-	(label "BATN" (at 388.62 96.52 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "cc4b853a-318e-5d8b-8374-ff0d845065af"))
-	(symbol (lib_id "power:PWR_FLAG") (at 30.48 142.24 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "a8b50dc8-1361-59ea-b69d-18e5f9053721") (property "Reference" "#FLG5" (at 31.75 140.97 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "PWR_FLAG" (at 30.48 138.43 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 30.48 142.24 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 30.48 142.24 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Special symbol for telling ERC where power comes from" (at 30.48 142.24 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "bdb42525-f574-5c45-a216-e540fcca7da3")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#FLG5") (unit 1)))))
-	(wire (pts (xy 30.48 142.24) (xy 30.48 144.78)) (stroke (width 0) (type default)) (uuid "9785f4e8-1864-5652-b20e-626c24fd2f55"))
-	(label "XB_VDD" (at 30.48 144.78 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "99fd13a1-6443-5df8-aab0-1ceaef7cb603"))
-	(symbol (lib_id "power:PWR_FLAG") (at 40.64 142.24 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "563f3f7e-f665-5fd1-b108-b676431419bf") (property "Reference" "#FLG6" (at 41.91 140.97 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "PWR_FLAG" (at 40.64 138.43 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 40.64 142.24 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 40.64 142.24 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Special symbol for telling ERC where power comes from" (at 40.64 142.24 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "4301104e-bfaf-5047-b32b-a1d167aa4328")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#FLG6") (unit 1)))))
-	(wire (pts (xy 40.64 142.24) (xy 40.64 144.78)) (stroke (width 0) (type default)) (uuid "8533a3b3-06e0-5b69-b29c-348df71a47ca"))
-	(symbol (lib_id "StyrWaage:SYS") (at 40.64 144.78 180) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "c93309bb-9cc5-5644-8a84-922e295fbf7f") (property "Reference" "#PWR051" (at 41.91 143.51 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "SYS" (at 40.64 148.59 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 40.64 144.78 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 40.64 144.78 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 40.64 144.78 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "31b7a33c-16a2-5e6d-8a08-3c9481482fb2")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR051") (unit 1)))))
-	(symbol (lib_id "power:PWR_FLAG") (at 50.8 142.24 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "4b4687fa-9f2a-57d0-976a-b216c2b2175c") (property "Reference" "#FLG7" (at 52.07 140.97 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "PWR_FLAG" (at 50.8 138.43 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 50.8 142.24 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 50.8 142.24 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Special symbol for telling ERC where power comes from" (at 50.8 142.24 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "937dbf68-a2e7-57a4-986e-2e0ccc4ca575")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#FLG7") (unit 1)))))
-	(wire (pts (xy 50.8 142.24) (xy 50.8 144.78)) (stroke (width 0) (type default)) (uuid "1a249917-c45b-5fb2-9d1e-8bf0dd3ae8e4"))
-	(symbol (lib_id "power:+3V3") (at 50.8 144.78 180) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "9258f17c-13b9-52f5-9cf8-c24b44561308") (property "Reference" "#PWR052" (at 52.07 143.51 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "+3V3" (at 50.8 148.59 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 50.8 144.78 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 50.8 144.78 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"+3V3\"" (at 50.8 144.78 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "c0a9f6cf-0dd4-532b-a13a-7971783306f2")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR052") (unit 1)))))
-	(text "USB-C mit ESD, Lader TP4056 500 mA, Lastteilung SS210 + AO3401A, Akku an JST PH mit XB5353A, VBUS-Erkennung, Akkuteiler mit abschaltbarem Fußpunkt, FFC 24P zur Hauptplatine." (exclude_from_sim no) (at 22.86 20.32 0) (effects (font (size 2 2)) (justify left bottom)) (uuid "5be5953b-7695-5c86-9fba-8ccbb3b2df8a"))
+	(symbol (lib_id "StyrWaage:TPS2116") (at 325.12 38.1 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "2bd8145d-fe93-5b7c-a59a-358ab9205284") (property "Reference" "U4" (at 326.39 31.75 0) (effects (font (size 1.27 1.27)))) (property "Value" "TPS2116" (at 325.12 34.29 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "Package_TO_SOT_SMD:SOT-583-8" (at 325.12 38.1 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 325.12 38.1 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "power mux 2.5 A, priority switchover" (at 325.12 38.1 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "LCSC" "C3235557" (at 325.12 38.1 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "MPN" "TPS2116DRLR" (at 325.12 38.1 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "3" (uuid "301f32ae-d309-5404-b151-aaecece02895"))(pin "6" (uuid "e42fd103-cc6e-53a1-acf7-6448b6f7ac92"))(pin "4" (uuid "1346c9cc-b628-5f3e-ad11-b0bf76da7979"))(pin "5" (uuid "85833995-4b2c-589f-a4e3-da6611347ec5"))(pin "1" (uuid "d4827273-f882-588d-9099-0ffbea609577"))(pin "2" (uuid "1bf9d02a-8c7e-5596-8c72-999b6def4803"))(pin "7" (uuid "491a4fcf-aec1-57fd-a5f8-689e3b55fee1"))(pin "8" (uuid "7d576956-b9fb-58f7-8540-e2e27a252c4e")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "U4") (unit 1)))))
+	(wire (pts (xy 309.88 33.02) (xy 307.34 33.02)) (stroke (width 0) (type default)) (uuid "533e2ef6-2545-5d24-80ad-f10a5b6efe69"))
+	(symbol (lib_id "power:VBUS") (at 307.34 33.02 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "ee9d6848-caa2-5414-a567-a6dad9ec1786") (property "Reference" "#PWR010" (at 308.61 31.75 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBUS" (at 303.53 33.02 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 307.34 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 307.34 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 307.34 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "f1f8bd8e-bb0b-5a8d-8a47-e1f7e9a3bdb1")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR010") (unit 1)))))
+	(wire (pts (xy 309.88 35.56) (xy 307.34 35.56)) (stroke (width 0) (type default)) (uuid "db27b652-ddef-5777-8139-63377d6ad263"))
+	(symbol (lib_id "StyrWaage:VBAT") (at 307.34 35.56 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "4ffa641c-015d-5b31-a891-8b5de60dc0b7") (property "Reference" "#PWR011" (at 308.61 34.29 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBAT" (at 303.53 35.56 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 307.34 35.56 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 307.34 35.56 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 307.34 35.56 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "f622f472-9f70-5c22-a0a6-249a91fb915d")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR011") (unit 1)))))
+	(wire (pts (xy 309.88 38.1) (xy 307.34 38.1)) (stroke (width 0) (type default)) (uuid "60828dee-f6d3-5f36-a3df-4a7bd1dc4b2b"))
+	(label "PR1" (at 307.34 38.1 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "ad3755b9-73aa-519b-a0d6-d5c9e24dba18"))
+	(wire (pts (xy 309.88 40.64) (xy 307.34 40.64)) (stroke (width 0) (type default)) (uuid "078b93eb-77b3-50f2-b598-ecebc661ab34"))
+	(symbol (lib_id "power:VBUS") (at 307.34 40.64 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "4d6f1725-313f-5c04-9d64-7bb4e5b1c195") (property "Reference" "#PWR012" (at 308.61 39.37 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBUS" (at 303.53 40.64 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 307.34 40.64 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 307.34 40.64 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 307.34 40.64 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "03c5c05a-3262-56f3-9af6-e5c5b4602a9a")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR012") (unit 1)))))
+	(wire (pts (xy 309.88 43.18) (xy 307.34 43.18)) (stroke (width 0) (type default)) (uuid "ab47a176-0d5e-5c68-991b-369f14b6f814"))
+	(symbol (lib_id "power:GND") (at 307.34 43.18 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "a97f2f19-48ff-54d7-9037-cc7b5327838f") (property "Reference" "#PWR013" (at 308.61 41.91 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 303.53 43.18 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 307.34 43.18 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 307.34 43.18 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 307.34 43.18 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "edb01abe-de5d-5825-986e-052351062fb3")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR013") (unit 1)))))
+	(wire (pts (xy 340.36 33.02) (xy 342.9 33.02)) (stroke (width 0) (type default)) (uuid "2b373b90-8af7-548f-9874-55c4964a03c2"))
+	(symbol (lib_id "StyrWaage:SYS") (at 342.9 33.02 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "45b5e240-13c8-5dfd-8014-13144a150155") (property "Reference" "#PWR014" (at 344.17 31.75 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "SYS" (at 346.71 33.02 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 342.9 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 342.9 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 342.9 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "335626c6-89a1-5703-87ca-b6fd8ef64efb")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR014") (unit 1)))))
+	(no_connect (at 340.36 35.56) (uuid "3e1b8197-7835-5ecd-a11b-b055905dfde8"))
+	(symbol (lib_id "Device:R") (at 365.76 33.02 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "4cdbcced-1e69-5166-bed8-5bff8fd6fef4") (property "Reference" "R5" (at 367.03 31.75 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "330k" (at 367.03 34.29 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0603_1608Metric" (at 365.76 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 365.76 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 365.76 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C23137" (at 365.76 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0603WAF3303T5E" (at 365.76 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "656fe348-6e90-506e-bf12-e58942458790"))(pin "2" (uuid "95b2e86e-a735-5161-983f-aa0f2c6ea5b0")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "R5") (unit 1)))))
+	(wire (pts (xy 361.95 33.02) (xy 359.41 33.02)) (stroke (width 0) (type default)) (uuid "a9af194d-1754-56b5-8ebd-5bce08deaf76"))
+	(symbol (lib_id "power:VBUS") (at 359.41 33.02 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "e4dca652-2b1c-53d3-bb42-8074e9be553e") (property "Reference" "#PWR015" (at 360.68 31.75 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBUS" (at 355.6 33.02 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 359.41 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 359.41 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 359.41 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "7039b17a-626e-5d2e-a644-8c51acefe139")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR015") (unit 1)))))
+	(wire (pts (xy 369.57 33.02) (xy 372.11 33.02)) (stroke (width 0) (type default)) (uuid "3b9eeb4e-cf4c-5ebb-9cab-cdcc049ee366"))
+	(label "PR1" (at 372.11 33.02 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "65f0a9fa-d62a-539d-bb08-93444e3bc283"))
+	(symbol (lib_id "Device:R") (at 38.1 68.58 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "48700798-0d7c-5bfc-a56c-77373bcaf0e3") (property "Reference" "R15" (at 39.37 67.31 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "100k" (at 39.37 69.85 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 38.1 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 38.1 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 38.1 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25741" (at 38.1 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF1003TCE" (at 38.1 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "1efd1972-b3fd-5968-8feb-1637d60a3098"))(pin "2" (uuid "5ed26d80-efe4-5cbd-8696-f35261b7e853")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "R15") (unit 1)))))
+	(wire (pts (xy 34.29 68.58) (xy 31.75 68.58)) (stroke (width 0) (type default)) (uuid "cd44bd14-a3e8-5f50-a991-8667c07e2ee8"))
+	(label "PR1" (at 31.75 68.58 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "9fbf0dc9-aba2-5534-bf15-a485a220bd66"))
+	(wire (pts (xy 41.91 68.58) (xy 44.45 68.58)) (stroke (width 0) (type default)) (uuid "bfe2e72a-bf30-5a7b-b2fd-b07eacd4b12e"))
+	(symbol (lib_id "power:GND") (at 44.45 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "8f5083f2-5b60-5d8c-b3b0-52cfc17d99f2") (property "Reference" "#PWR016" (at 45.72 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 48.26 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 44.45 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 44.45 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 44.45 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "5e6b41f5-2c0f-51f0-b7a3-77a78eac9b58")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR016") (unit 1)))))
+	(symbol (lib_id "Device:C") (at 66.04 68.58 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "9cef8f01-2d04-5589-8443-49e9433ba519") (property "Reference" "C2" (at 67.31 67.31 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22u 25V" (at 67.31 69.85 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Capacitor_SMD:C_0805_2012Metric" (at 66.04 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 66.04 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Unpolarized capacitor" (at 66.04 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C45783" (at 66.04 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "CL21A226MAQNNNE" (at 66.04 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "e55748e2-a075-5732-93d3-4b5138af9d8d"))(pin "2" (uuid "40c567d7-ea5d-59d0-b775-2b4ac0fadf38")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "C2") (unit 1)))))
+	(wire (pts (xy 62.23 68.58) (xy 59.69 68.58)) (stroke (width 0) (type default)) (uuid "d60e6b85-7d08-5dbe-82fa-e36178587471"))
+	(symbol (lib_id "StyrWaage:SYS") (at 59.69 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "3eaa991c-35ce-5c9e-99cb-7bed8de70f47") (property "Reference" "#PWR017" (at 60.96 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "SYS" (at 55.88 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 59.69 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 59.69 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 59.69 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "74414038-cd4d-5ede-8a30-10a4a138ed99")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR017") (unit 1)))))
+	(wire (pts (xy 69.85 68.58) (xy 72.39 68.58)) (stroke (width 0) (type default)) (uuid "2a57fe26-58e1-5192-8b16-bb3feb591a61"))
+	(symbol (lib_id "power:GND") (at 72.39 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "fe04d746-12ba-5e53-a56e-3f66829bacf6") (property "Reference" "#PWR018" (at 73.66 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 76.2 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 72.39 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 72.39 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 72.39 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "6b5fc392-7704-5434-8aa5-d2dfe243949b")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR018") (unit 1)))))
+	(symbol (lib_id "Device:C") (at 93.98 68.58 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "1d4713c1-10c7-5411-bf52-eca3a5cbb852") (property "Reference" "C7" (at 95.25 67.31 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22u 25V" (at 95.25 69.85 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Capacitor_SMD:C_0805_2012Metric" (at 93.98 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 93.98 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Unpolarized capacitor" (at 93.98 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C45783" (at 93.98 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "CL21A226MAQNNNE" (at 93.98 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "4112674a-1847-5ad2-9dc5-00d2567d7a91"))(pin "2" (uuid "17957aa7-d452-53a8-8bb4-ff8cbd63e715")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "C7") (unit 1)))))
+	(wire (pts (xy 90.17 68.58) (xy 87.63 68.58)) (stroke (width 0) (type default)) (uuid "2268a37f-19f0-5cd4-bd2e-49ce932ea544"))
+	(symbol (lib_id "StyrWaage:SYS") (at 87.63 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "699c7c0b-2e78-5f89-90b4-7adb56f3bee9") (property "Reference" "#PWR019" (at 88.9 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "SYS" (at 83.82 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 87.63 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 87.63 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 87.63 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "5c32e4b7-af56-55fe-b3c0-024fd562de47")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR019") (unit 1)))))
+	(wire (pts (xy 97.79 68.58) (xy 100.33 68.58)) (stroke (width 0) (type default)) (uuid "bc4e4978-56e2-5686-9548-0ca0f521671d"))
+	(symbol (lib_id "power:GND") (at 100.33 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "4879af70-7c6d-5d5a-8d0f-071a5a85e2fa") (property "Reference" "#PWR020" (at 101.6 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 104.14 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 100.33 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 100.33 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 100.33 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "ea2f38b2-6508-51ff-94cb-ef3fd68f4245")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR020") (unit 1)))))
+	(symbol (lib_id "Device:C") (at 121.92 68.58 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "f9608f9b-9052-5898-a774-e8355cf42b70") (property "Reference" "C8" (at 123.19 67.31 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22u 25V" (at 123.19 69.85 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Capacitor_SMD:C_0805_2012Metric" (at 121.92 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 121.92 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Unpolarized capacitor" (at 121.92 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C45783" (at 121.92 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "CL21A226MAQNNNE" (at 121.92 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "ba565d9b-a951-5651-8247-95ea7f95e605"))(pin "2" (uuid "22f54327-421b-5f11-8ecf-5337ccbdfd4c")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "C8") (unit 1)))))
+	(wire (pts (xy 118.11 68.58) (xy 115.57 68.58)) (stroke (width 0) (type default)) (uuid "03efd84f-20c1-5dae-b1a9-d58f96838ebd"))
+	(symbol (lib_id "StyrWaage:SYS") (at 115.57 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "8d91acc7-3d34-5a3d-9136-e173038920d6") (property "Reference" "#PWR021" (at 116.84 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "SYS" (at 111.76 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 115.57 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 115.57 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 115.57 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "304ce95c-a0fd-57df-a422-1e997b0572e1")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR021") (unit 1)))))
+	(wire (pts (xy 125.73 68.58) (xy 128.27 68.58)) (stroke (width 0) (type default)) (uuid "647404a1-f11d-5027-8265-0d8f7b8fd9fc"))
+	(symbol (lib_id "power:GND") (at 128.27 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "55900954-b6ef-58a4-8a3c-808c6c6852c7") (property "Reference" "#PWR022" (at 129.54 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 132.08 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 128.27 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 128.27 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 128.27 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "eab00a54-61ec-55f7-a6fb-b722956cc267")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR022") (unit 1)))))
+	(symbol (lib_id "StyrWaage:TP4056") (at 165.1 73.66 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "02ec9b94-6476-5837-a601-f9645cf73d2b") (property "Reference" "U2" (at 166.37 67.31 0) (effects (font (size 1.27 1.27)))) (property "Value" "TP4056" (at 165.1 69.85 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "StyrWaage:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm" (at 165.1 73.66 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 165.1 73.66 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Li-Ion charger 1 A" (at 165.1 73.66 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "LCSC" "C16581" (at 165.1 73.66 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "MPN" "TP4056-42-ESOP8" (at 165.1 73.66 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "4" (uuid "8f173016-8578-5151-98d3-b33f23ed0007"))(pin "8" (uuid "d42286c4-d725-59a8-8d87-b59a1157c6ce"))(pin "1" (uuid "50c955c8-533d-5b3b-a67a-167a253f9a88"))(pin "2" (uuid "abb4843b-a86a-51a0-b049-d03ba8b44759"))(pin "3" (uuid "a77d7747-51e7-528b-b1af-057b94ecac1e"))(pin "9" (uuid "231d7f38-a4c3-58d1-a614-1ad506b703cf"))(pin "5" (uuid "35c48094-a44f-5d48-aa86-a7c63e9dced8"))(pin "7" (uuid "b42aa26e-87ed-5a25-9f9d-dacd069f8428"))(pin "6" (uuid "9993a012-ca2d-571e-8ac5-2b676e9017fd")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "U2") (unit 1)))))
+	(wire (pts (xy 149.86 68.58) (xy 147.32 68.58)) (stroke (width 0) (type default)) (uuid "39e02ac7-5349-57f2-8133-75247cb66cb2"))
+	(symbol (lib_id "power:VBUS") (at 147.32 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "9e8a7281-5770-5670-9949-48464de6ccb3") (property "Reference" "#PWR023" (at 148.59 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBUS" (at 143.51 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 147.32 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 147.32 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 147.32 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "c8c90305-e8df-5ac6-84f0-e8cf3d81bcb4")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR023") (unit 1)))))
+	(wire (pts (xy 149.86 71.12) (xy 147.32 71.12)) (stroke (width 0) (type default)) (uuid "632d33d9-768a-5f13-a948-48a735787aa4"))
+	(symbol (lib_id "power:VBUS") (at 147.32 71.12 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "3b76db9b-8411-5488-bff8-0d4149a25ad4") (property "Reference" "#PWR024" (at 148.59 69.85 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBUS" (at 143.51 71.12 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 147.32 71.12 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 147.32 71.12 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 147.32 71.12 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "8798ff78-7afa-5752-83cb-a1dd98e63d98")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR024") (unit 1)))))
+	(wire (pts (xy 149.86 73.66) (xy 147.32 73.66)) (stroke (width 0) (type default)) (uuid "8943f38e-a374-5803-a26e-2bbb147087eb"))
+	(symbol (lib_id "power:GND") (at 147.32 73.66 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "0e0ecb02-6663-5945-9e23-2858ab6edc44") (property "Reference" "#PWR025" (at 148.59 72.39 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 143.51 73.66 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 147.32 73.66 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 147.32 73.66 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 147.32 73.66 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "b0de473c-02f1-5a57-b75d-582cefdce329")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR025") (unit 1)))))
+	(wire (pts (xy 149.86 76.2) (xy 147.32 76.2)) (stroke (width 0) (type default)) (uuid "b13d86d5-6419-5ff2-9887-3695f5ecc3c0"))
+	(label "PROG" (at 147.32 76.2 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "d8679c44-9bf9-5dc6-b056-e66f97f29e5f"))
+	(wire (pts (xy 149.86 78.74) (xy 147.32 78.74)) (stroke (width 0) (type default)) (uuid "e15b439a-c9d1-588a-9f9c-e636c4172cb7"))
+	(symbol (lib_id "power:GND") (at 147.32 78.74 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "bf47088e-e206-5e6a-9ada-dbd397648cbe") (property "Reference" "#PWR026" (at 148.59 77.47 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 143.51 78.74 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 147.32 78.74 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 147.32 78.74 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 147.32 78.74 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "337b7d8b-09b9-550d-8ec4-8c39dab99b32")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR026") (unit 1)))))
+	(wire (pts (xy 180.34 68.58) (xy 182.88 68.58)) (stroke (width 0) (type default)) (uuid "024bb80f-905c-59ee-bc2d-b6d34554bb63"))
+	(symbol (lib_id "StyrWaage:VBAT") (at 182.88 68.58 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "c900e899-e1ef-5a5d-8496-69474eaff622") (property "Reference" "#PWR027" (at 184.15 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBAT" (at 186.69 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 182.88 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 182.88 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 182.88 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "45106e61-5fd4-591b-ac3b-05d064bf35d1")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR027") (unit 1)))))
+	(wire (pts (xy 180.34 71.12) (xy 182.88 71.12)) (stroke (width 0) (type default)) (uuid "182882c8-a387-5421-9c05-96fcc1054c2d"))
+	(label "CHG_N" (at 182.88 71.12 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "738f555e-623b-5f67-9fbd-a217a138c789"))
+	(wire (pts (xy 180.34 73.66) (xy 182.88 73.66)) (stroke (width 0) (type default)) (uuid "4dafe35a-4ed6-5112-967c-32e4c516cc19"))
+	(label "STDBY_N" (at 182.88 73.66 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "51294825-9ba6-56e1-a4aa-fdc09fd34663"))
+	(symbol (lib_id "Device:R") (at 213.36 68.58 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "03f7a8d7-9fec-5553-9fe0-a83ef1015e7a") (property "Reference" "R6" (at 214.63 67.31 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "2.2k" (at 214.63 69.85 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 213.36 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 213.36 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 213.36 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25879" (at 213.36 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF2201TCE" (at 213.36 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "145931b1-14f9-553f-aec2-d45692205ae7"))(pin "2" (uuid "ef979a21-b342-5228-8013-ffb0cc6b3ef6")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "R6") (unit 1)))))
+	(wire (pts (xy 209.55 68.58) (xy 207.01 68.58)) (stroke (width 0) (type default)) (uuid "eaa56f4d-160f-5c58-a6cb-808ca32279a3"))
+	(label "PROG" (at 207.01 68.58 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "27264281-7828-5a00-b2f7-4a8978949dd7"))
+	(wire (pts (xy 217.17 68.58) (xy 219.71 68.58)) (stroke (width 0) (type default)) (uuid "1a431a74-68dc-5917-9ae0-bd8ec6b951c2"))
+	(symbol (lib_id "power:GND") (at 219.71 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "5cbdb381-3298-5edd-be62-b45077ead945") (property "Reference" "#PWR028" (at 220.98 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 223.52 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 219.71 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 219.71 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 219.71 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "8f01cda1-8b0d-551c-ae5b-13fbcb41d3fd")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR028") (unit 1)))))
+	(symbol (lib_id "Device:C") (at 241.3 68.58 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "a96709de-aed3-5213-8837-1aa38f0b1d94") (property "Reference" "C3" (at 242.57 67.31 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "10u 25V" (at 242.57 69.85 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Capacitor_SMD:C_0805_2012Metric" (at 241.3 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 241.3 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Unpolarized capacitor" (at 241.3 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C15850" (at 241.3 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "CL21A106KAYNNNE" (at 241.3 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "73aeb011-f106-554b-a543-b98e5365f662"))(pin "2" (uuid "6a07b625-2243-5e18-9b51-39e59422cb1c")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "C3") (unit 1)))))
+	(wire (pts (xy 237.49 68.58) (xy 234.95 68.58)) (stroke (width 0) (type default)) (uuid "8ad6b3ac-8afa-50ba-9001-6dde1d6747be"))
+	(symbol (lib_id "StyrWaage:VBAT") (at 234.95 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "bf0eca62-b30a-5b1c-b5df-381a624f600b") (property "Reference" "#PWR029" (at 236.22 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBAT" (at 231.14 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 234.95 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 234.95 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 234.95 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "4096ea2d-f7b0-5486-8183-d814a433cb36")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR029") (unit 1)))))
+	(wire (pts (xy 245.11 68.58) (xy 247.65 68.58)) (stroke (width 0) (type default)) (uuid "f554f5a4-4045-5ef7-b996-ed4e0d788031"))
+	(symbol (lib_id "power:GND") (at 247.65 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "17ca6729-5d14-5694-828d-3de88eed58e6") (property "Reference" "#PWR030" (at 248.92 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 251.46 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 247.65 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 247.65 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 247.65 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "127b52f3-7df3-5361-b828-136734d06dab")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR030") (unit 1)))))
+	(symbol (lib_id "StyrWaage:JST_PH_2") (at 284.48 68.58 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "5ee857e7-ed3c-5477-9e4b-3d747d933f78") (property "Reference" "J2" (at 285.75 67.31 0) (effects (font (size 1.27 1.27)))) (property "Value" "Akku PH2" (at 284.48 64.77 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "StyrWaage:JST_PH_B2B-PH-SM4-TB_1x02-1MP_P2.00mm_Vertical" (at 284.48 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 284.48 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "JST PH 2P top entry" (at 284.48 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "LCSC" "C160352" (at 284.48 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "MPN" "B2B-PH-SM4-TB(LF)(SN)" (at 284.48 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "b13881ae-de66-55f8-829a-c8556fef4c23"))(pin "2" (uuid "877b6050-8d05-5630-a231-dc2d22d00667"))(pin "MP" (uuid "906a65ca-039d-5bc3-98d5-fe75dc948551")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "J2") (unit 1)))))
+	(wire (pts (xy 269.24 68.58) (xy 266.7 68.58)) (stroke (width 0) (type default)) (uuid "699c9fae-5255-5753-a372-58dd1ba0d203"))
+	(symbol (lib_id "StyrWaage:VBAT") (at 266.7 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "605258ea-71a5-5a64-8c99-b3becee689d3") (property "Reference" "#PWR031" (at 267.97 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBAT" (at 262.89 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 266.7 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 266.7 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 266.7 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "f8b7f552-37c8-551a-b66c-7c26a239545f")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR031") (unit 1)))))
+	(wire (pts (xy 269.24 71.12) (xy 266.7 71.12)) (stroke (width 0) (type default)) (uuid "51315081-a02a-57c7-be09-a5e659b1c184"))
+	(label "BATN" (at 266.7 71.12 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "2977f51f-9607-5841-befe-298631fd0120"))
+	(no_connect (at 299.72 68.58) (uuid "eab238c4-02ef-5ce9-94d9-20722cb3759c"))
+	(symbol (lib_id "StyrWaage:XB5353A") (at 332.74 68.58 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "e9a6427c-2ad2-5c18-b162-0245f790fb6d") (property "Reference" "U3" (at 334.01 67.31 0) (effects (font (size 1.27 1.27)))) (property "Value" "XB5353A" (at 332.74 64.77 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "Package_TO_SOT_SMD:SOT-23-5" (at 332.74 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 332.74 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "1-cell Li-Ion protection with MOSFET" (at 332.74 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "LCSC" "C80628" (at 332.74 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "MPN" "XB5353A" (at 332.74 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "3" (uuid "6c7b684d-8bd5-5e5a-913c-de9e0b2bc8fd"))(pin "2" (uuid "cc40eef6-ab72-5fcd-87eb-33cf1a2f52e8"))(pin "4" (uuid "503ab2b4-2e04-508c-8f4e-98a6df2edf00"))(pin "5" (uuid "9fd69743-59d0-5f20-92b9-1141bd216620"))(pin "1" (uuid "fda0da28-2eb4-55a9-b713-ac34009a9b9e")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "U3") (unit 1)))))
+	(wire (pts (xy 317.5 68.58) (xy 314.96 68.58)) (stroke (width 0) (type default)) (uuid "69600601-eda3-57d1-871d-2df0c19eb852"))
+	(label "XB_VDD" (at 314.96 68.58 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "eed9db5d-a2ae-50a8-ac31-8c77ba0d476f"))
+	(wire (pts (xy 317.5 71.12) (xy 314.96 71.12)) (stroke (width 0) (type default)) (uuid "8288eb70-7754-53d5-9b8f-437f253e16da"))
+	(label "BATN" (at 314.96 71.12 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "9092d5af-46e3-5d01-b934-a9365c64714b"))
+	(wire (pts (xy 347.98 68.58) (xy 350.52 68.58)) (stroke (width 0) (type default)) (uuid "78656519-0704-5f15-a601-f1991145e287"))
+	(symbol (lib_id "power:GND") (at 350.52 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "d4a3fa61-dc07-5029-88f9-4c00c8ed1c30") (property "Reference" "#PWR032" (at 351.79 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 354.33 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 350.52 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 350.52 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 350.52 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "25c8fcaa-d7c3-51a1-a5f5-6e1c2c111aa4")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR032") (unit 1)))))
+	(no_connect (at 347.98 71.12) (uuid "be55caf7-e2ba-52b1-8f87-639c2750863f"))
+	(symbol (lib_id "Device:R") (at 373.38 68.58 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "cf912db2-b3fd-505d-9f69-4afaaa31345a") (property "Reference" "R7" (at 374.65 67.31 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "100" (at 374.65 69.85 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 373.38 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 373.38 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 373.38 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25076" (at 373.38 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF1000TCE" (at 373.38 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "472da771-892b-5b89-b23a-2b8b2501ade8"))(pin "2" (uuid "7f223b82-1eef-5ab6-a7dc-4de9cd7ffaed")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "R7") (unit 1)))))
+	(wire (pts (xy 369.57 68.58) (xy 367.03 68.58)) (stroke (width 0) (type default)) (uuid "c11ebd36-1151-5ddd-b7a0-f73f0345e76f"))
+	(symbol (lib_id "StyrWaage:VBAT") (at 367.03 68.58 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "68297546-03b9-52a8-bbe3-dd157a0f13ee") (property "Reference" "#PWR033" (at 368.3 67.31 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBAT" (at 363.22 68.58 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 367.03 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 367.03 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 367.03 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "0fed57a0-cb3b-5a6c-bdb7-b5985778049f")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR033") (unit 1)))))
+	(wire (pts (xy 377.19 68.58) (xy 379.73 68.58)) (stroke (width 0) (type default)) (uuid "7c1fe934-c90f-5e4a-8b36-391add9a2197"))
+	(label "XB_VDD" (at 379.73 68.58 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "0a6fb3b2-2ceb-5ec9-a616-15c8e40080ec"))
+	(symbol (lib_id "Device:C") (at 43.18 96.52 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "2ed89193-6fe2-5576-abe8-e95055b6f04c") (property "Reference" "C4" (at 44.45 95.25 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "100n" (at 44.45 97.79 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 43.18 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 43.18 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Unpolarized capacitor" (at 43.18 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C1525" (at 43.18 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "CL05B104KO5NNNC" (at 43.18 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "e60ab101-fca1-50ce-8af5-f72c215e34b3"))(pin "2" (uuid "afdb36d6-0f8c-5737-ac9a-d1688967b0c6")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "C4") (unit 1)))))
+	(wire (pts (xy 39.37 96.52) (xy 36.83 96.52)) (stroke (width 0) (type default)) (uuid "581c55e8-1074-5334-abbc-f428fff57c9c"))
+	(label "XB_VDD" (at 36.83 96.52 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "d2962ef1-8a1d-5c8c-9857-988926802ebf"))
+	(wire (pts (xy 46.99 96.52) (xy 49.53 96.52)) (stroke (width 0) (type default)) (uuid "1a49ac96-965c-5351-acb0-0c1a85dd3cb8"))
+	(label "BATN" (at 49.53 96.52 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "a7b10f8a-55c4-5da6-b74e-7214c69fe8d0"))
+	(symbol (lib_id "Device:R") (at 73.66 96.52 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "fdb78cb5-e755-57e2-8795-da0be4e8f0d0") (property "Reference" "R8" (at 74.93 95.25 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "100k" (at 74.93 97.79 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 73.66 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 73.66 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 73.66 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25741" (at 73.66 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF1003TCE" (at 73.66 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "af691750-f911-5c14-a384-f9c51fe8eae7"))(pin "2" (uuid "932e128f-838d-50e4-8c41-2a5f9dcc8775")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "R8") (unit 1)))))
+	(wire (pts (xy 69.85 96.52) (xy 67.31 96.52)) (stroke (width 0) (type default)) (uuid "5eacb51e-60be-5501-a65a-2df09a964ed2"))
+	(symbol (lib_id "power:VBUS") (at 67.31 96.52 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "424e8a31-db01-5933-8599-3fbd5204e8c5") (property "Reference" "#PWR034" (at 68.58 95.25 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBUS" (at 63.5 96.52 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 67.31 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 67.31 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 67.31 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "1d841c2f-54e8-5824-9469-02c90d65d437")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR034") (unit 1)))))
+	(wire (pts (xy 77.47 96.52) (xy 80.01 96.52)) (stroke (width 0) (type default)) (uuid "d8381635-124b-553e-9f69-0981199971ab"))
+	(label "VBUS_DET" (at 80.01 96.52 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "9bfcca30-8341-5978-9dde-0b52888fa2c3"))
+	(symbol (lib_id "Device:R") (at 116.84 96.52 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "21646f96-d723-5e4d-a7e7-5d157b22b42e") (property "Reference" "R9" (at 118.11 95.25 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "100k" (at 118.11 97.79 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 116.84 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 116.84 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 116.84 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25741" (at 116.84 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF1003TCE" (at 116.84 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "936bbed4-a315-586a-ac71-06c8eba7b19f"))(pin "2" (uuid "1f610690-26c3-5b24-924f-ab9591065574")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "R9") (unit 1)))))
+	(wire (pts (xy 113.03 96.52) (xy 110.49 96.52)) (stroke (width 0) (type default)) (uuid "6e35c03e-5c76-5482-b1e2-2a351aaa8428"))
+	(label "VBUS_DET" (at 110.49 96.52 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "d4f211a2-9e1f-5333-afff-a8ff0b3b4e90"))
+	(wire (pts (xy 120.65 96.52) (xy 123.19 96.52)) (stroke (width 0) (type default)) (uuid "45a738d8-2c4a-5aad-b4a8-9af3b4df7f65"))
+	(symbol (lib_id "power:GND") (at 123.19 96.52 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "99515b02-b0eb-5223-8e4a-5b8d371ab598") (property "Reference" "#PWR035" (at 124.46 95.25 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 127 96.52 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 123.19 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 123.19 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 123.19 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "dbe48351-505a-591b-9e69-a772fa9775c2")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR035") (unit 1)))))
+	(symbol (lib_id "Transistor_FET:2N7002") (at 160.02 114.3 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "518872b2-f99c-5f5e-9a49-6af89d0b7aaa") (property "Reference" "Q2" (at 160.02 107.95 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "2N7002" (at 160.02 120.65 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Package_TO_SOT_SMD:SOT-23" (at 160.02 114.3 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "https://www.onsemi.com/pub/Collateral/NDS7002A-D.PDF" (at 160.02 114.3 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "0.115A Id, 60V Vds, N-Channel MOSFET, SOT-23" (at 160.02 114.3 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C8545" (at 160.02 114.3 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "2N7002" (at 160.02 114.3 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "6d74fc80-d5b4-5ec4-a142-92fe0bcd3a32"))(pin "2" (uuid "35865bbd-98ed-56f4-94e9-bc0fa88d9ca7"))(pin "3" (uuid "277b4491-980a-5c5d-8666-0c3ff063901b")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "Q2") (unit 1)))))
+	(wire (pts (xy 154.94 114.3) (xy 152.4 114.3)) (stroke (width 0) (type default)) (uuid "b0e25664-3dce-5908-8974-0140daf58b4b"))
+	(label "BAT_MESS_EN" (at 152.4 114.3 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "c6a2e088-6043-5a25-949a-1df5ff01fb45"))
+	(wire (pts (xy 162.56 119.38) (xy 162.56 121.92)) (stroke (width 0) (type default)) (uuid "226e8fe0-bbcd-55ef-a223-d76cdc5228dd"))
+	(symbol (lib_id "power:GND") (at 162.56 121.92 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "a3e13a8d-5ad8-51af-97d6-01f5c177ebfe") (property "Reference" "#PWR036" (at 163.83 120.65 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 162.56 125.73 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 162.56 121.92 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 162.56 121.92 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 162.56 121.92 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "53825cac-d482-57c0-a287-16908314126a")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR036") (unit 1)))))
+	(wire (pts (xy 162.56 109.22) (xy 162.56 106.68)) (stroke (width 0) (type default)) (uuid "52e5ccbe-b28c-5b21-ba8d-33a48c37e1d0"))
+	(label "BATDIV_LO" (at 162.56 106.68 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b86c3857-8efd-5abd-bcc6-5f8a5e28f157"))
+	(symbol (lib_id "Device:R") (at 185.42 96.52 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "69b5dc06-8c84-5c42-a922-2751f08f5744") (property "Reference" "R10" (at 186.69 95.25 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "1M" (at 186.69 97.79 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 185.42 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 185.42 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 185.42 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C26083" (at 185.42 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF1004TCE" (at 185.42 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "c9f38ebc-00ef-5d8a-9255-bb318f05340f"))(pin "2" (uuid "8af5611d-2148-5254-a5b9-c6c0a9e67357")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "R10") (unit 1)))))
+	(wire (pts (xy 181.61 96.52) (xy 179.07 96.52)) (stroke (width 0) (type default)) (uuid "61c43e54-5fc7-51a3-9039-304629129e41"))
+	(symbol (lib_id "StyrWaage:VBAT") (at 179.07 96.52 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "6adb7133-7729-5aa1-9c15-59cffc7e117b") (property "Reference" "#PWR037" (at 180.34 95.25 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBAT" (at 175.26 96.52 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 179.07 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 179.07 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 179.07 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "7f40f563-f3a3-5261-a3bc-74734918a6be")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR037") (unit 1)))))
+	(wire (pts (xy 189.23 96.52) (xy 191.77 96.52)) (stroke (width 0) (type default)) (uuid "1f27e013-30f6-5a8d-b9ac-3aea3e43eb83"))
+	(label "VBAT_ADC" (at 191.77 96.52 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "49ef2971-5a41-593b-9fb3-50d81dee11ee"))
+	(symbol (lib_id "Device:R") (at 228.6 96.52 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "8bfdfb50-3d52-5b61-935b-a53f51a76c37") (property "Reference" "R11" (at 229.87 95.25 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "1M" (at 229.87 97.79 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 228.6 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 228.6 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 228.6 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C26083" (at 228.6 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF1004TCE" (at 228.6 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "5f0f79c6-34e5-5734-a407-db4e854f7f38"))(pin "2" (uuid "a8d60be3-a303-5595-bc4c-116aa1cf2895")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "R11") (unit 1)))))
+	(wire (pts (xy 224.79 96.52) (xy 222.25 96.52)) (stroke (width 0) (type default)) (uuid "7f969dbf-2b2a-5d7a-8362-99891bee5f72"))
+	(label "VBAT_ADC" (at 222.25 96.52 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "3a3af133-f1fb-5c5f-906c-4ac3f560f080"))
+	(wire (pts (xy 232.41 96.52) (xy 234.95 96.52)) (stroke (width 0) (type default)) (uuid "5e7d53a8-fa0e-5751-abc5-f6fd9a7eba40"))
+	(label "BATDIV_LO" (at 234.95 96.52 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "c1af3189-e64f-50d1-9424-aa598413c8f7"))
+	(symbol (lib_id "Device:R") (at 279.4 96.52 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "4dda5f39-1918-53fa-8f56-e7b6e025549b") (property "Reference" "R12" (at 280.67 95.25 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "1M" (at 280.67 97.79 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 279.4 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 279.4 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 279.4 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C26083" (at 279.4 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF1004TCE" (at 279.4 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "c3b303d5-054f-51de-a72d-4bf98f90ce56"))(pin "2" (uuid "55ab7626-a080-521f-94fc-5bcbec27d1cd")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "R12") (unit 1)))))
+	(wire (pts (xy 275.59 96.52) (xy 273.05 96.52)) (stroke (width 0) (type default)) (uuid "01b05a8c-5463-5a28-9361-c9f273557418"))
+	(label "BAT_MESS_EN" (at 273.05 96.52 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "ff54dade-06af-574f-b0a3-4c5e445d869e"))
+	(wire (pts (xy 283.21 96.52) (xy 285.75 96.52)) (stroke (width 0) (type default)) (uuid "8597422e-c9fc-5d0a-b0e5-657a693698ef"))
+	(symbol (lib_id "power:GND") (at 285.75 96.52 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "39f3f816-a120-5faa-8221-657a391a8b7e") (property "Reference" "#PWR038" (at 287.02 95.25 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 289.56 96.52 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 285.75 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 285.75 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 285.75 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "ea6d2c6c-9ba3-5957-8d41-5cea8292fc31")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR038") (unit 1)))))
+	(symbol (lib_id "Device:C") (at 314.96 96.52 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "5876f63b-d158-57aa-ab4f-9b21de753ecb") (property "Reference" "C5" (at 316.23 95.25 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "100n" (at 316.23 97.79 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 314.96 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 314.96 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Unpolarized capacitor" (at 314.96 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C1525" (at 314.96 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "CL05B104KO5NNNC" (at 314.96 96.52 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "7fc83d82-99d4-559c-9c26-83c58849ed8c"))(pin "2" (uuid "97c06739-6f94-576c-9585-49a670b787e0")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "C5") (unit 1)))))
+	(wire (pts (xy 311.15 96.52) (xy 308.61 96.52)) (stroke (width 0) (type default)) (uuid "a20eb8bd-f962-5b1b-b731-9f8c34cea5d9"))
+	(label "VBAT_ADC" (at 308.61 96.52 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "544aa3e2-e0ad-5f20-a572-6fe57a885047"))
+	(wire (pts (xy 318.77 96.52) (xy 321.31 96.52)) (stroke (width 0) (type default)) (uuid "e3040f08-1aed-52c2-a983-af4950932b75"))
+	(symbol (lib_id "power:GND") (at 321.31 96.52 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "3e1ae9ea-ec42-5fa2-a732-470fb57db4c7") (property "Reference" "#PWR039" (at 322.58 95.25 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 325.12 96.52 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 321.31 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 321.31 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 321.31 96.52 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "b734053c-7477-5408-b5db-20411bc5f4cd")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR039") (unit 1)))))
+	(symbol (lib_id "StyrWaage:FPC24") (at 55.88 157.48 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "af889b6d-5948-5aa4-8cbd-212e0848eb27") (property "Reference" "J3" (at 57.15 138.43 0) (effects (font (size 1.27 1.27)))) (property "Value" "KH-FPC1.0-24P" (at 55.88 153.67 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "StyrWaage:FPC_Kinghelm_KH-FPC1.0-H2.0-24P" (at 55.88 157.48 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 55.88 157.48 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "FPC 24P 1.0 mm" (at 55.88 157.48 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "LCSC" "C5123103" (at 55.88 157.48 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "MPN" "KH-FPC1.0-H2.0SMT-24P-QCHF" (at 55.88 157.48 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "679e54f6-e433-555d-a320-4bb717630653"))(pin "2" (uuid "04ee2458-63ad-5f66-94b3-9410a0b3967f"))(pin "3" (uuid "e017c113-2642-506b-b9e5-a2f569de0d6b"))(pin "4" (uuid "4141ac32-0dd6-5b00-8788-a4d5d6379dc5"))(pin "5" (uuid "072ae97c-932d-5d58-9884-da90691724a6"))(pin "6" (uuid "7a915244-b369-56b1-8ac1-45567bf1b3a1"))(pin "7" (uuid "95b0d2c8-0546-59d7-9c7f-cd6015e222e9"))(pin "8" (uuid "3a37d3b9-71c7-509a-9a7b-e5a020690e55"))(pin "9" (uuid "34eb98c6-446f-5791-a257-0a7f9ddc8533"))(pin "10" (uuid "47ba45b1-aede-55e3-9dd2-1c029c47d4ea"))(pin "11" (uuid "79845ab5-3217-5129-a857-4f44fa657f79"))(pin "12" (uuid "60746c57-7f88-5d06-8f22-32f939dc44b2"))(pin "13" (uuid "d738005a-5b1d-50b0-97de-afda006370d5"))(pin "14" (uuid "00665ed5-16a8-55f3-b0fa-aa0fafd68e4e"))(pin "15" (uuid "324e8bc5-56f3-5fc1-aad2-e26459d966e6"))(pin "16" (uuid "f7b5f54e-4ed3-5ea9-8954-7db53092fd29"))(pin "17" (uuid "a57e6849-ba61-5403-8f47-d9b6cbf2389a"))(pin "18" (uuid "4f4a7188-7cf5-5be1-8cde-39126f17a435"))(pin "19" (uuid "3c72be5b-87b5-546d-be57-9f047b0b62ec"))(pin "20" (uuid "4b95d9ce-12e2-58b6-a23e-111244f54a7a"))(pin "21" (uuid "508025c6-2210-5d6d-b2ed-4c2fd477915f"))(pin "22" (uuid "64ff1cd9-26a6-5d9f-a9d5-bc8d038cb111"))(pin "23" (uuid "5e6c5e3d-99ce-5f95-9e16-e8c1c2b995d0"))(pin "24" (uuid "5a022410-1276-5fb7-9aed-6e51f79aca6a"))(pin "25" (uuid "6d618e82-e67e-54bc-b5a2-d10212bfc7cc"))(pin "26" (uuid "92b5cdf0-e22f-5171-ad88-15cb8d0bf514")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "J3") (unit 1)))))
+	(wire (pts (xy 40.64 139.7) (xy 38.1 139.7)) (stroke (width 0) (type default)) (uuid "2174b54f-6bf1-5d39-a274-378d4bfb6ea1"))
+	(symbol (lib_id "StyrWaage:SYS") (at 38.1 139.7 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "fc1f8bf3-1260-55c7-8e94-dd4a84307880") (property "Reference" "#PWR040" (at 39.37 138.43 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "SYS" (at 34.29 139.7 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 38.1 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 38.1 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 38.1 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "b78df61e-b3c3-5bf0-947b-ab81894aa4d8")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR040") (unit 1)))))
+	(wire (pts (xy 40.64 142.24) (xy 38.1 142.24)) (stroke (width 0) (type default)) (uuid "a66c8d7f-e252-5800-b84c-1238d450a8a4"))
+	(symbol (lib_id "StyrWaage:SYS") (at 38.1 142.24 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "b11cb1e6-ccab-5113-8e26-20f93a40fc20") (property "Reference" "#PWR041" (at 39.37 140.97 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "SYS" (at 34.29 142.24 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 38.1 142.24 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 38.1 142.24 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 38.1 142.24 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "8528d3df-28fd-5ecc-beb9-c1c6c5f9b9e4")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR041") (unit 1)))))
+	(wire (pts (xy 40.64 144.78) (xy 38.1 144.78)) (stroke (width 0) (type default)) (uuid "78964ca2-1efc-5411-a844-d40c7f3898b7"))
+	(symbol (lib_id "power:GND") (at 38.1 144.78 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "448e355f-5656-567b-87a8-aa414d188715") (property "Reference" "#PWR042" (at 39.37 143.51 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 34.29 144.78 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 38.1 144.78 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 38.1 144.78 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 38.1 144.78 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "9fff40dc-3752-55aa-bd30-c700d4672c97")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR042") (unit 1)))))
+	(wire (pts (xy 40.64 147.32) (xy 38.1 147.32)) (stroke (width 0) (type default)) (uuid "4d25e313-236f-56d4-a314-0b192ba0efb2"))
+	(symbol (lib_id "power:GND") (at 38.1 147.32 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "7e135197-b227-5684-b100-c3983ac6beb4") (property "Reference" "#PWR043" (at 39.37 146.05 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 34.29 147.32 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 38.1 147.32 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 38.1 147.32 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 38.1 147.32 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "02272765-abb2-58af-9029-5b1967ca4162")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR043") (unit 1)))))
+	(wire (pts (xy 40.64 149.86) (xy 38.1 149.86)) (stroke (width 0) (type default)) (uuid "459303f1-c5ac-5de5-834e-d2dd2f694052"))
+	(label "USB_DP" (at 38.1 149.86 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "24715ae5-1896-5ea4-81ac-a35ca559ebf1"))
+	(wire (pts (xy 40.64 152.4) (xy 38.1 152.4)) (stroke (width 0) (type default)) (uuid "543d13cd-d825-5f0d-bd18-5c0fddadd633"))
+	(label "USB_DN" (at 38.1 152.4 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "c0a6f814-e6af-5f67-b776-6545e11a7a54"))
+	(wire (pts (xy 40.64 154.94) (xy 38.1 154.94)) (stroke (width 0) (type default)) (uuid "b0103faf-d5e1-5cf4-ba90-29314ab26e9b"))
+	(label "CC1_ADC" (at 38.1 154.94 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "d8098ed2-53ed-5f22-a974-8faa044fd223"))
+	(wire (pts (xy 40.64 157.48) (xy 38.1 157.48)) (stroke (width 0) (type default)) (uuid "dc69f7b5-2a8b-5106-b294-b55f668d86d9"))
+	(label "CC2_ADC" (at 38.1 157.48 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "8fd97b2a-3b48-5458-bcdb-9b506c9e720f"))
+	(wire (pts (xy 40.64 160.02) (xy 38.1 160.02)) (stroke (width 0) (type default)) (uuid "fdd14b35-a4ea-50ea-a2dc-e6ef466a0721"))
+	(label "VBUS_DET" (at 38.1 160.02 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "b5917827-03eb-5ef6-92bb-82e80c541b29"))
+	(wire (pts (xy 40.64 162.56) (xy 38.1 162.56)) (stroke (width 0) (type default)) (uuid "52bd8c96-2521-54e7-b903-54d02cc3a2f1"))
+	(label "CHG_N" (at 38.1 162.56 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "5a84cd87-30fd-53be-9ba9-d3568de43f0d"))
+	(wire (pts (xy 40.64 165.1) (xy 38.1 165.1)) (stroke (width 0) (type default)) (uuid "434febbf-060c-571c-b624-f4fea9e6ca04"))
+	(label "STDBY_N" (at 38.1 165.1 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "982ac5b8-ebfe-5a41-ac8a-7feeebcf22c9"))
+	(wire (pts (xy 40.64 167.64) (xy 38.1 167.64)) (stroke (width 0) (type default)) (uuid "e22bcf6f-c0bd-543a-8759-cd254f8bb740"))
+	(label "VBAT_ADC" (at 38.1 167.64 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "584d48d1-f6cf-5484-9253-03893f25e3f4"))
+	(wire (pts (xy 71.12 139.7) (xy 73.66 139.7)) (stroke (width 0) (type default)) (uuid "0024c967-6689-595e-a389-91eae213cfc6"))
+	(label "BAT_MESS_EN" (at 73.66 139.7 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "2fdd40e5-58bd-51fa-8042-52ed3b33dd62"))
+	(wire (pts (xy 71.12 142.24) (xy 73.66 142.24)) (stroke (width 0) (type default)) (uuid "9a808b09-02f9-5910-ac6a-96759dd5852e"))
+	(global_label "EXT_SDA" (shape bidirectional) (at 73.66 142.24 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "0f556d29-13e1-5f65-99e2-05da994910a7") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 73.66 142.24 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 71.12 144.78) (xy 73.66 144.78)) (stroke (width 0) (type default)) (uuid "f5f528b7-a72c-5a58-8f7b-7795dd0092a1"))
+	(global_label "EXT_SCL" (shape bidirectional) (at 73.66 144.78 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "7daf0e90-a5f6-50af-b73a-7240821c1dc5") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 73.66 144.78 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 71.12 147.32) (xy 73.66 147.32)) (stroke (width 0) (type default)) (uuid "6b08d666-a6dc-519d-afa1-445d809fbf4a"))
+	(global_label "EXT_IO1" (shape bidirectional) (at 73.66 147.32 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "83737d77-26d7-5d37-9b51-af6f3a331268") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 73.66 147.32 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 71.12 149.86) (xy 73.66 149.86)) (stroke (width 0) (type default)) (uuid "f7a5f001-6ba4-58c8-a759-704449b3d76f"))
+	(global_label "EXT_IO2" (shape bidirectional) (at 73.66 149.86 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "ec135376-1ae0-58cb-9ddf-f20194c5e1dc") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 73.66 149.86 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 71.12 152.4) (xy 73.66 152.4)) (stroke (width 0) (type default)) (uuid "1f693f5e-2149-580b-bf53-8d302a995997"))
+	(global_label "TXD0" (shape bidirectional) (at 73.66 152.4 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "7785476c-70b0-5d3c-aeb2-a809b3c64065") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 73.66 152.4 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 71.12 154.94) (xy 73.66 154.94)) (stroke (width 0) (type default)) (uuid "26a7b9f5-ef04-5987-965c-f3a5c078b5a2"))
+	(global_label "RXD0" (shape bidirectional) (at 73.66 154.94 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "e8b6bd9d-0ead-5249-bd14-6d0388e7bedf") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 73.66 154.94 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 71.12 157.48) (xy 73.66 157.48)) (stroke (width 0) (type default)) (uuid "62bf4359-102c-529c-a3ea-0a88b8ee3463"))
+	(symbol (lib_id "power:+3V3") (at 73.66 157.48 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "c23f7b6e-9945-5ab5-a096-a021a8f06066") (property "Reference" "#PWR044" (at 74.93 156.21 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "+3V3" (at 77.47 157.48 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 73.66 157.48 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 73.66 157.48 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"+3V3\"" (at 73.66 157.48 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "9e733aa5-09b4-5cbb-bb38-265ded47e185")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR044") (unit 1)))))
+	(wire (pts (xy 71.12 160.02) (xy 73.66 160.02)) (stroke (width 0) (type default)) (uuid "a3d40fcb-0eae-587e-8650-7a435b913b8d"))
+	(symbol (lib_id "power:GND") (at 73.66 160.02 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "15ca4c6e-48a3-50f1-b2a3-b9031bd9d0bc") (property "Reference" "#PWR045" (at 74.93 158.75 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 77.47 160.02 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 73.66 160.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 73.66 160.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 73.66 160.02 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "e26881ae-a6b6-5172-9f43-657f5eb8d3d0")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR045") (unit 1)))))
+	(wire (pts (xy 71.12 162.56) (xy 73.66 162.56)) (stroke (width 0) (type default)) (uuid "8eaa422b-c3c1-5b83-93b2-7eefdfabd4e7"))
+	(symbol (lib_id "power:GND") (at 73.66 162.56 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "b16864c9-dc45-5f3c-a615-86d8774ec82c") (property "Reference" "#PWR046" (at 74.93 161.29 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 77.47 162.56 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 73.66 162.56 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 73.66 162.56 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 73.66 162.56 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "18eda024-d874-536a-bf15-cafbbc8dc0ff")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR046") (unit 1)))))
+	(wire (pts (xy 71.12 165.1) (xy 73.66 165.1)) (stroke (width 0) (type default)) (uuid "c90a06f6-db63-54b1-b416-bfe239f406f2"))
+	(symbol (lib_id "StyrWaage:SYS") (at 73.66 165.1 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "8e0cf801-eb92-525f-9e12-3a6f9a0174bf") (property "Reference" "#PWR047" (at 74.93 163.83 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "SYS" (at 77.47 165.1 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 73.66 165.1 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 73.66 165.1 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 73.66 165.1 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "75d16084-d113-577b-86c0-215ebbe24c78")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR047") (unit 1)))))
+	(wire (pts (xy 71.12 167.64) (xy 73.66 167.64)) (stroke (width 0) (type default)) (uuid "920206d1-9a60-591c-a1e8-d20cb0a5a45b"))
+	(symbol (lib_id "StyrWaage:SYS") (at 73.66 167.64 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "98480e44-f08f-5a2f-8385-201992bbb286") (property "Reference" "#PWR048" (at 74.93 166.37 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "SYS" (at 77.47 167.64 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 73.66 167.64 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 73.66 167.64 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 73.66 167.64 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "6ade02e9-2309-5a6c-bec6-09c2e504db97")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR048") (unit 1)))))
+	(wire (pts (xy 71.12 172.72) (xy 73.66 172.72)) (stroke (width 0) (type default)) (uuid "2ef0d0f3-83f0-5ba1-b6ec-27be089fd979"))
+	(symbol (lib_id "power:GND") (at 73.66 172.72 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "b632d279-d152-516b-80cb-2ca293131697") (property "Reference" "#PWR049" (at 74.93 171.45 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 77.47 172.72 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 73.66 172.72 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 73.66 172.72 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 73.66 172.72 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "57c1fb61-3c06-58db-888a-3860b664418f")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR049") (unit 1)))))
+	(symbol (lib_id "Device:C") (at 109.22 139.7 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "b3b43520-1bb1-5930-9437-729d079a6d20") (property "Reference" "C6" (at 110.49 138.43 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "100n" (at 110.49 140.97 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 109.22 139.7 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 109.22 139.7 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Unpolarized capacitor" (at 109.22 139.7 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C1525" (at 109.22 139.7 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "CL05B104KO5NNNC" (at 109.22 139.7 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "645deaa5-9d86-5825-baa7-26d87fb7d6ab"))(pin "2" (uuid "a1766cf5-4b12-5e0e-8bed-5373a50e7dbc")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "C6") (unit 1)))))
+	(wire (pts (xy 105.41 139.7) (xy 102.87 139.7)) (stroke (width 0) (type default)) (uuid "b6c20220-cee7-5e2d-a124-4be79caa6422"))
+	(symbol (lib_id "power:+3V3") (at 102.87 139.7 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "c6bbfb17-94f3-5d84-b09c-262f0bd4e2d0") (property "Reference" "#PWR050" (at 104.14 138.43 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "+3V3" (at 99.06 139.7 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 102.87 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 102.87 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"+3V3\"" (at 102.87 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "ffd94f13-79db-5999-8386-80a9e9acfe01")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR050") (unit 1)))))
+	(wire (pts (xy 113.03 139.7) (xy 115.57 139.7)) (stroke (width 0) (type default)) (uuid "24c6e6a1-496c-5124-af25-06ef6275a009"))
+	(symbol (lib_id "power:GND") (at 115.57 139.7 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "8ecb710d-6393-51a9-a975-b24316b36388") (property "Reference" "#PWR051" (at 116.84 138.43 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 119.38 139.7 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 115.57 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 115.57 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 115.57 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "bc3630af-7a3b-5a31-9520-3a3b990beafd")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR051") (unit 1)))))
+	(symbol (lib_id "power:PWR_FLAG") (at 127 137.16 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "49f059b3-888f-5fe4-a3d6-07a3d1c736a8") (property "Reference" "#FLG1" (at 128.27 135.89 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "PWR_FLAG" (at 127 133.35 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 127 137.16 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 127 137.16 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Special symbol for telling ERC where power comes from" (at 127 137.16 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "cc1f2ba2-bec1-52cc-9bc8-7cf773f82d26")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#FLG1") (unit 1)))))
+	(wire (pts (xy 127 137.16) (xy 127 139.7)) (stroke (width 0) (type default)) (uuid "8773a920-d0bc-55b1-bf88-e7e91a0024e5"))
+	(symbol (lib_id "power:GND") (at 127 139.7 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "1cfee77f-3b39-5e19-8adf-57e56cedf8e7") (property "Reference" "#PWR052" (at 128.27 138.43 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 127 143.51 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 127 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 127 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 127 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "9ff901ad-1aa7-5db8-a08d-4c29d6d3adeb")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR052") (unit 1)))))
+	(symbol (lib_id "power:PWR_FLAG") (at 137.16 137.16 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "7ee06dfa-a6c2-5756-8736-70a8526ef366") (property "Reference" "#FLG2" (at 138.43 135.89 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "PWR_FLAG" (at 137.16 133.35 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 137.16 137.16 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 137.16 137.16 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Special symbol for telling ERC where power comes from" (at 137.16 137.16 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "9c0b55e5-70d4-5580-85c7-3079e8608b6d")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#FLG2") (unit 1)))))
+	(wire (pts (xy 137.16 137.16) (xy 137.16 139.7)) (stroke (width 0) (type default)) (uuid "d2e080a5-63bc-584e-8ab6-c6b8bf64df02"))
+	(symbol (lib_id "power:VBUS") (at 137.16 139.7 180) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "85860b50-d36b-506b-8911-899e8afa1853") (property "Reference" "#PWR053" (at 138.43 138.43 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBUS" (at 137.16 143.51 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 137.16 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 137.16 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 137.16 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "618830ec-181c-55b1-bff6-5bdd2ccb93f6")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR053") (unit 1)))))
+	(symbol (lib_id "power:PWR_FLAG") (at 147.32 137.16 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "98f3c12d-e3dc-5227-a807-82f1fed402a8") (property "Reference" "#FLG3" (at 148.59 135.89 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "PWR_FLAG" (at 147.32 133.35 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 147.32 137.16 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 147.32 137.16 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Special symbol for telling ERC where power comes from" (at 147.32 137.16 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "4ca165b8-51d1-5bfa-9926-03cb9932c07f")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#FLG3") (unit 1)))))
+	(wire (pts (xy 147.32 137.16) (xy 147.32 139.7)) (stroke (width 0) (type default)) (uuid "7d794305-1d2a-5555-b554-f144caf35a00"))
+	(symbol (lib_id "StyrWaage:VBAT") (at 147.32 139.7 180) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "1e1bb36d-333e-5987-8f71-606f9ae82204") (property "Reference" "#PWR054" (at 148.59 138.43 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "VBAT" (at 147.32 143.51 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 147.32 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 147.32 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"VBUS\"" (at 147.32 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "9fe4968e-9a5e-5a3c-8196-41cb25c6f1ed")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR054") (unit 1)))))
+	(symbol (lib_id "power:PWR_FLAG") (at 157.48 137.16 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "8b789d11-1b3d-5019-a579-3f51612c2d09") (property "Reference" "#FLG4" (at 158.75 135.89 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "PWR_FLAG" (at 157.48 133.35 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 157.48 137.16 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 157.48 137.16 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Special symbol for telling ERC where power comes from" (at 157.48 137.16 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "2009d669-09a3-536e-86fa-819b2af0cdd6")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#FLG4") (unit 1)))))
+	(wire (pts (xy 157.48 137.16) (xy 157.48 139.7)) (stroke (width 0) (type default)) (uuid "36fbfd00-e4b0-52cd-99fb-e8a5a29591cf"))
+	(label "BATN" (at 157.48 139.7 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "cc4b853a-318e-5d8b-8374-ff0d845065af"))
+	(symbol (lib_id "power:PWR_FLAG") (at 167.64 137.16 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "a8b50dc8-1361-59ea-b69d-18e5f9053721") (property "Reference" "#FLG5" (at 168.91 135.89 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "PWR_FLAG" (at 167.64 133.35 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 167.64 137.16 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 167.64 137.16 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Special symbol for telling ERC where power comes from" (at 167.64 137.16 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "bdb42525-f574-5c45-a216-e540fcca7da3")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#FLG5") (unit 1)))))
+	(wire (pts (xy 167.64 137.16) (xy 167.64 139.7)) (stroke (width 0) (type default)) (uuid "9785f4e8-1864-5652-b20e-626c24fd2f55"))
+	(label "XB_VDD" (at 167.64 139.7 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "99fd13a1-6443-5df8-aab0-1ceaef7cb603"))
+	(symbol (lib_id "power:PWR_FLAG") (at 180.34 137.16 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "563f3f7e-f665-5fd1-b108-b676431419bf") (property "Reference" "#FLG6" (at 181.61 135.89 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "PWR_FLAG" (at 180.34 133.35 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 180.34 137.16 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 180.34 137.16 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Special symbol for telling ERC where power comes from" (at 180.34 137.16 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "4301104e-bfaf-5047-b32b-a1d167aa4328")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#FLG6") (unit 1)))))
+	(wire (pts (xy 180.34 137.16) (xy 180.34 139.7)) (stroke (width 0) (type default)) (uuid "8533a3b3-06e0-5b69-b29c-348df71a47ca"))
+	(symbol (lib_id "power:+3V3") (at 180.34 139.7 180) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "c93309bb-9cc5-5644-8a84-922e295fbf7f") (property "Reference" "#PWR055" (at 181.61 138.43 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "+3V3" (at 180.34 143.51 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 180.34 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 180.34 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"+3V3\"" (at 180.34 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "31b7a33c-16a2-5e6d-8a08-3c9481482fb2")) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6/d6b9f6aa-229b-5302-90f9-ce0c55997844" (reference "#PWR055") (unit 1)))))
+	(text "USB-C mit ESD, Lader TP4056 500 mA, Lastteilung mit Power-Mux TPS2116, Akku an JST PH mit XB5353A, VBUS-Erkennung, Akkuteiler mit abschaltbarem Fußpunkt, FFC 24P zur Hauptplatine." (exclude_from_sim no) (at 22.86 20.32 0) (effects (font (size 2 2)) (justify left bottom)) (uuid "5be5953b-7695-5c86-9fba-8ccbb3b2df8a"))
 )

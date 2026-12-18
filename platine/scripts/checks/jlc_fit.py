@@ -199,7 +199,12 @@ def run(derive=False):
         others = sorted((res[R][0], R) for R in res if R not in equiv) or [(float("inf"), R_cpl)]
         nxt = others[0]
         dpos = math.hypot(t_c[0] - mid[0], t_c[1] - mid[1])
-        margin = MARGIN_SYM if sym else MARGIN
+        # Abstand zur nächstbesten Drehung: 1 mm, bei kleinen Gehäusen die Hälfte des Padabstands zur Mitte
+        # (USON-6 1 x 1,45 mm: falsche Drehung 0,71 mm rms neben den Pads, richtige 0,01 mm)
+        cx = sum(k["xy"][0] for k in part["pads"]) / len(part["pads"])
+        cy = sum(k["xy"][1] for k in part["pads"]) / len(part["pads"])
+        spread = max(math.hypot(k["xy"][0] - cx, k["xy"][1] - cy) for k in part["pads"])
+        margin = MARGIN_SYM if sym else min(MARGIN, max(MARGIN_SYM, spread / 2))
         ok = rms_c <= TOL_RMS and dpos <= TOL_POS and nxt[0] >= rms_c + margin
         verdict = "ok" if ok else "FAIL"
         if not ok:

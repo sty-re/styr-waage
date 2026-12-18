@@ -4,9 +4,9 @@
 
 Braucht Freerouting 2.6.0 und eine Java-25-Laufzeit über FREEROUTING_JAR und FREEROUTING_JAVA (nichts wird
 installiert). Ablauf:
-1. Platine laden, freie Leiterbahnen und die Flächen der Außenlagen und von In2 löschen. Die GND-Fläche auf In1
-   bleibt: In1 ist eine Versorgungslage (LT_POWER), Freerouting verbindet GND über Vias mit ihr und legt dort
-   keine Bahnen. DSN nach fab/route/ schreiben, mit den Klassenabständen des Analogteils (add_class_class).
+1. Platine laden, freie Leiterbahnen und die Flächen der Außenlagen löschen. Die GND-Fläche auf In1 und die
+   3V3-Fläche auf In2 bleiben: beide sind Versorgungslagen (LT_POWER), Freerouting verbindet GND und 3V3 über Vias
+   mit ihnen und legt dort keine Bahnen. Gesperrte Bahnen (Schaltknoten) bleiben stehen. DSN nach fab/route/ schreiben, mit den Klassenabständen des Analogteils (add_class_class).
 2. Freerouting laufen lassen, Sitzung einlesen, zu dünne Bahnen auf das Minimum verbreitern.
 3. Flächen wieder anlegen (waage_board.add_pours), füllen; GND-Vias auf einem Raster außerhalb des Analogteils,
    GNDA-Vias im Analogteil, ein Via in jedes Flächenstück ohne Halt, dann mit der DRC offene GND-Pads anbinden.
@@ -243,8 +243,75 @@ def join_pairs(board, pairs, netname):
     return joined
 
 
+LAUT = ("LCD", "HV", "USB")
+
+
+def widen_tracks(board):
+    """Freerouting schnürt Bahnen ein, wo es eng wird, im Ausweichlauf "continue-auto-neck" auch ganze Strecken.
+    Jede Bahn unter der Breite ihrer Netzklasse wird wieder auf diese Breite gesetzt (oder so breit, wie es geht),
+    wenn sie dabei 0,25 mm von fremdem Kupfer bleibt, zwischen Analog- und lauten Klassen 1,6 mm."""
+    pro = json.load(open(os.path.join(HW, NAME + ".kicad_pro"), encoding="utf-8"))
+    breite = {c["name"]: mm(c["track_width"]) for c in pro["net_settings"]["classes"] if c.get("track_width")}
+    cu = Copper(board)
+    n = 0
+    for t in [t for t in board.GetTracks() if t.GetClass() == "PCB_TRACK"]:
+        want = breite.get(t.GetNetClassName().split(",")[0], breite.get("Default", t.GetWidth()))
+        have = t.GetWidth()
+        if have >= want:
+            continue
+        own, own_cls = t.GetNetname(), t.GetNetClassName().split(",")[0]
+        layer = t.GetLayer()
+        for w in (want, (want + have) // 2):
+            if w <= have:
+                continue
+            seg = pcbnew.SHAPE_SEGMENT(t.GetStart(), t.GetEnd(), w)
+            ok = True
+            for net, lay, shp, it in cu.items:
+                if lay != layer or net == own or it is t:
+                    continue
+                other_cls = cu.cls.get(net, "").split(",")[0]
+                gap = 1.6 if ((own_cls == "ANALOG" and other_cls in LAUT) or
+                              (own_cls in LAUT and other_cls == "ANALOG")) else 0.25
+                if shp.Collide(seg, mm(gap)):
+                    ok = False
+                    break
+            if ok:
+                t.SetWidth(w)
+                cu.items.append((own, layer, t.GetEffectiveShape(layer), t))
+                n += 1
+                break
+    return n
+
+
+def merge_close_vias(board):
+    """Freerouting hält zwischen Vias desselben Netzes keinen Lochabstand ein. Liegen zwei näher als 0,3 mm Loch zu
+    Loch (DRU via_via), entfällt eines; seine Bahnen enden dann am anderen."""
+    vias = [t for t in board.GetTracks() if t.GetClass() == "PCB_VIA"]
+    gone = set()
+    n = 0
+    for i, a in enumerate(vias):
+        if id(a) in gone:
+            continue
+        for b in vias[i + 1:]:
+            if id(b) in gone or a.GetNetname() != b.GetNetname():
+                continue
+            if (a.GetPosition() - b.GetPosition()).EuclideanNorm() < (a.GetDrill() + b.GetDrill()) / 2 + mm(0.3):
+                pb = b.GetPosition()
+                for t in board.GetTracks():
+                    if t.GetClass() == "PCB_TRACK" and t.GetNetname() == b.GetNetname():
+                        if t.GetStart() == pb:
+                            t.SetStart(a.GetPosition())
+                        if t.GetEnd() == pb:
+                            t.SetEnd(a.GetPosition())
+                board.Delete(b)
+                gone.add(id(b))
+                n += 1
+    return n
+
+
 def finish():
     board = pcbnew.LoadBoard(BOARD)
+    print("zusammengelegte Vias:", merge_close_vias(board))
     print("Stich-Vias:", stitch(board))
     fill(board)
     print("Inselvias:", stitch_islands(board))
@@ -313,8 +380,14 @@ def main():
     board = pcbnew.LoadBoard(BOARD)
     for t_ in [t_ for t_ in board.GetTracks() if not t_.IsLocked()]:
         board.Delete(t_)
-    for z in [z for z in board.Zones() if not z.GetIsRuleArea() and z.GetZoneName() != "GND_IN1"]:
+    for z in [z for z in board.Zones() if not z.GetIsRuleArea() and z.GetZoneName() not in ("GND_IN1", "3V3_IN2")]:
         board.Delete(z)
+    # Aussparungen der 3,3-V-Fläche auf In2 (Analogteil, unter den Spulen): Freerouting hält In2 dort sonst für
+    # vorhanden und setzt +3V3-Vias hinein, die nichts verbinden. Nur für den Export auch Vias verbieten; die
+    # Platine wird nach Freerouting neu geladen, dort gelten wieder die Regeln aus waage_board.py.
+    for z in board.Zones():
+        if z.GetIsRuleArea() and (z.GetZoneName().startswith("analog_in2") or z.GetZoneName().startswith("spule_in2")):
+            z.SetDoNotAllowVias(True)
     fill(board)
     if not pcbnew.ExportSpecctraDSN(board, dsn):
         raise SystemExit("DSN-Export fehlgeschlagen")
@@ -323,7 +396,10 @@ def main():
     print("DSN", dsn)
     if os.path.exists(ses):
         os.remove(ses)
-    cmd = [java, "-jar", jar, "-de", dsn, "-do", ses, "-mp", passes, "-l", "en"]
+    # Ohne Ausweichstrategien: die letzte davon ("continue-auto-neck") schnürt ganze Bahnen auf die Mindestbreite
+    # ein, auch SYS. Offene GND-Pads schließt finish() mit Vias und Bahnen.
+    cmd = [java, "-jar", jar, "-de", dsn, "-do", ses, "-mp", passes, "-l", "en",
+           "--router.autorouter.explore_fallback_strategies=false"]
     print(" ".join(cmd))
     r = subprocess.run(cmd, cwd=WORK)
     if r.returncode != 0 or not os.path.exists(ses):
@@ -332,7 +408,7 @@ def main():
     board = pcbnew.LoadBoard(BOARD)
     for t_ in [t_ for t_ in board.GetTracks() if not t_.IsLocked()]:
         board.Delete(t_)
-    for z in [z for z in board.Zones() if not z.GetIsRuleArea() and z.GetZoneName() != "GND_IN1"]:
+    for z in [z for z in board.Zones() if not z.GetIsRuleArea() and z.GetZoneName() not in ("GND_IN1", "3V3_IN2")]:
         board.Delete(z)                     # add_pours legt sie neu an, sonst lägen sie doppelt
     if not pcbnew.ImportSpecctraSES(board, ses):
         raise SystemExit("SES-Import fehlgeschlagen")
@@ -340,6 +416,7 @@ def main():
     for t_ in thin:
         t_.SetWidth(mm(MIN_TRACK))
     print("auf %.2f mm verbreitert: %d" % (MIN_TRACK, len(thin)))
+    print("auf die Breite der Netzklasse zurück: %d" % widen_tracks(board))
     B.add_pours(board)
     fill(board)
     board.Save(BOARD)

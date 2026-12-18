@@ -679,6 +679,22 @@
         "pattern": "*/SW_3V3"
       },
       {
+        "netclass": "POWER",
+        "pattern": "+3V3_MOD"
+      },
+      {
+        "netclass": "POWER",
+        "pattern": "*/+3V3_MOD"
+      },
+      {
+        "netclass": "POWER",
+        "pattern": "PANEL_Q5"
+      },
+      {
+        "netclass": "POWER",
+        "pattern": "*/PANEL_Q5"
+      },
+      {
         "netclass": "SYSPWR",
         "pattern": "SYS"
       },

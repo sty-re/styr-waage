@@ -72,8 +72,8 @@ kx, ky = J_KABEL
 TP_AT = {
     "VSYS": (mu + 7.5, mv + 23.0, (-1.4, 0), "right"), "3V3": (mu - 32.4, mv - 9.45, (-1.4, 0), "right"),
 
-    "3V3A": (wx - 12.6, wy - 6.9, (0, -1.8), None), "LED+": (fx - 5.6, fy - 19.425, (0, -1.8), None),
-    "GND1": (mu - 32.4, mv - 6.05, (-1.4, 0), "right"), "GND2": (fx - 2.2, fy - 19.425, (0, -1.8), None),
+    "3V3A": (wx - 12.6, wy - 6.9, (0, -1.8), None), "LED+": (fx - 5.6, fy - 20.4, (0, -1.8), None),
+    "GND1": (mu - 32.4, mv - 6.05, (-1.4, 0), "right"), "GND2": (fx - 2.2, fy - 20.4, (0, -1.8), None),
     "TX": (mu + 15.6, mv - 9.85, (0, 1.8), None), "RX": (mu + 15.6, mv - 5.85, (0, 1.8), None),
     "EN": (mu - 32.4, mv - 2.65, (-1.4, 0), "right"), "BOOT": (mu - 32.4, mv + 0.75, (-1.4, 0), "right"),
     "SCLK": (wx - 5, wy - 21.1, (-1.4, 0), "right"), "DOUT": (wx - 5, wy - 17.9, (-1.4, 0), "right"),
@@ -114,6 +114,9 @@ def placement():
     P["C13"] = (mu - 12, mv - 8.35, 90)
     P["U7"] = (mu - 17.4, mv - 4.65, 0)
     P["C15"] = (mu - 20.2, mv - 4.65, 90)
+    P["R70"] = (mu - 15.6, mv - 8.15, 90)                     # Messbrücke Modul, zwischen Wandler und C12
+    P["U10"] = (mu - 17.4, mv - 1.6, 0)                       # Langer Druck: TPS3422 neben dem Wächter
+    P["C39"] = (mu - 20.2, mv - 1.6, 90)
     P["R12"] = (mu - 14.1, mv - 5.45, 0)
     P["C14"] = (mu - 14.1, mv - 3.95, 0)
     P["SW1"] = (mu - 25.5, mv - 6.65, 0)
@@ -123,8 +126,8 @@ def placement():
     P["C16"] = (mu + 14.4, mv + 1.75, 0)                                  # 100 nF am ADC-Pin VBAT_ADC (Pad 58)
     # Strapping, UART rechts vom Modul (Pads 68-71 bei u = mu + 10,3)
 
-    P["R13"] = (mu + 12.4, mv - 9.65, 0)
-    P["R14"] = (mu + 12.4, mv - 8.45, 0)
+    P["R13"] = (mu + 12.4, mv - 9.65, 180)                    # 3V3-Pad außen, dort Platz für das Via zur Fläche
+    P["R14"] = (mu + 12.4, mv - 8.45, 180)
     P["R16"] = (mu + 12.4, mv - 6.85, 0)
     P["R15"] = (mu + 9.2, mv + 13.35, 90)
     # Serienwiderstände der Displayleitungen, zweireihig am Modul: links (B3..R3, Pads 14-25), unten (R4..R7,
@@ -143,7 +146,7 @@ def placement():
     # 3,3-V-Abwärtswandler und Einschalten unter dem Modul, rechts vom Drehgeber, über dem Kabelstecker.
     # In u am Drehgeber (rechte Kante des Gehäuses bei ex + 7), in v am Modul.
     bx, by = ex + 11.9, mv + 21.0
-    P["U5"] = (bx, by, 0)
+    P["U5"] = (bx, by, 180)                                    # SW (Pin 3) oben rechts, zur Spule
     P["C7"] = (bx - 3.2, by + 0.2, 90)
     P["L1"] = (bx + 4.6, by + 0.4, 0)
     P["C8"] = (bx + 4.6, by + 4.4, 0)
@@ -157,8 +160,10 @@ def placement():
     P["D3"] = (qx + 5.2, qy + 0.4, 90)
     P["R7"] = (qx + 7.0, qy + 0.4, 90)
     P["C6"] = (qx + 8.4, qy + 0.4, 90)
+    P["D7"] = (ex + 15.9, mv + 15.3, 0)                       # VBUS_DET an EN_3V3, unter dem Modul
     P["R8"] = (qx - 2.4, qy + 7.0, 90)
     P["C5"] = (qx - 1.4, qy + 8.75, 0)
+    P["R74"] = (mu - 17.4, mv + 0.3, 0)                       # SYS zu SYS_S, neben U10
     P["D4"] = (qx + 1.4, qy + 8.75, 0)
     P["R6"] = (qx + 3.6, qy + 8.75, 90)
 
@@ -171,16 +176,20 @@ def placement():
     P["C18"] = (ex + 11.0, ey - 5.4, 90)
 
     # --- Hintergrundlicht links oben, über dem linken Ende des 40-poligen Steckers (LED-Pins)
-    P["L2"] = (fx - 12.3, fy - 15.125, 90)
-    P["D5"] = (fx - 7.9, fy - 14.725, 90)
+    P["L2"] = (fx - 12.3, fy - 15.125, 270)                   # SW-Pad unten, direkt über U6 Pin 1
+    P["D5"] = (fx - 7.9, fy - 15.225, 270)                    # Anode unten, auf Höhe des SW-Pads von L2
     P["U6"] = (fx - 12.8, fy - 10.025, 0)
     P["C9"] = (fx - 10.2, fy - 9.225, 90)
     P["C10"] = (fx - 7.9, fy - 8.725, 90)
     P["C11"] = (fx - 5.8, fy - 8.725, 90)
+    P["C40"] = (fx - 3.7, fy - 8.725, 90)
     P["R11"] = (fx - 12.8, fy - 6.825, 90)
     # Schalter der Panel-Logik über dem 40-poligen Stecker
     P["Q5"] = (fx, fy - 16.625, 0)
     P["R68"] = (fx, fy - 14.025, 0)
+    P["R73"] = (fx - 2.4, fy - 14.025, 0)                     # Gate-RC für sanften Anlauf
+    P["C38"] = (fx + 2.4, fy - 14.025, 0)
+    P["R71"] = (fx + 3.0, fy - 16.625, 90)                    # Messbrücke Panel-Logik
     # Displayversorgung links neben dem Stecker
 
     P["C19"] = (fx - 13.8, fy - 2.025, 90)
@@ -206,6 +215,7 @@ def placement():
     P["C34"] = (wx - 7.2, wy - 7.1, 90)
     P["U8"] = (wx - 10.4, wy - 13.9, 0)           # RT9080 analog
     P["C30"] = (wx - 13.2, wy - 13.9, 90)
+    P["R72"] = (wx - 13.2, wy - 17.9, 90)                     # Messbrücke Wandler (SYS zum RT9080)
     P["C31"] = (wx - 10.4, wy - 10.7, 0)
     P["R60"] = (wx - 13.6, wy - 10.5, 0)          # der eine Massepunkt GNDA-GND
     return P
@@ -369,7 +379,8 @@ def silkscreen(board, P):
     kx, ky = J_KABEL
     T(board, "1", kx - 11.5, ky - 3.4, size=1.0, thick=0.15)
     T(board, "24", kx + 11.5, ky - 3.4, size=1.0, thick=0.15)
-    T(board, "RUECKPLATINE", kx - 3.5, ky - 3.4, size=1.0, thick=0.15)
+    # Kabellage (README, Kabel zur Rückplatine): Kontakte des Kabels zeigen hier zur Platine
+    T(board, "KONTAKTE ZUR PLATINE", kx - 0.5, ky - 3.4, size=1.0, thick=0.15)
 
 
     # Wiegezelle: Aderfunktion über jedem Pin
@@ -399,12 +410,37 @@ def silkscreen(board, P):
 
 def add_pours(board):
     """Flächen, die route.py vor dem Routen entfernt und danach wieder anlegt: Außenlagen GND, im Analogteil
-    GNDA (höhere Priorität); In2 3V3 überall, wo Freerouting keine Bahn gelegt hat."""
-    gnd, gnda, v33 = board.FindNet("GND"), board.FindNet("GNDA"), board.FindNet("+3V3")
+    GNDA (höhere Priorität). In1 (GND) und In2 (3V3) legt build() an, sie bleiben beim Routen stehen."""
+    gnd, gnda = board.FindNet("GND"), board.FindNet("GNDA")
     for layer, nm in ((pcbnew.F_Cu, "GND_F"), (pcbnew.B_Cu, "GND_B")):
         add_zone(board, (layer,), OUTLINE, gnd, nm, priority=0)
         add_zone(board, (layer,), ANALOG_AREA, gnda, nm.replace("GND", "GNDA"), priority=2)
-    add_zone(board, (pcbnew.In2_Cu,), OUTLINE, v33, "3V3_IN2", priority=0)
+
+
+def pad_xy(board, ref, num):
+    q = board.FindFootprintByReference(ref).FindPadByNumber(num).GetPosition()
+    return pcbnew.ToMM(q.x) - OX, pcbnew.ToMM(q.y) - OY
+
+
+def fixed_tracks(board):
+    """Schaltknoten fest auf F.Cu und so kurz wie möglich (PRUEFUNG 2.6); route.py lässt gesperrte Bahnen stehen."""
+    def track(a, b, ref, num, w):
+        t = pcbnew.PCB_TRACK(board)
+        t.SetStart(V(*a))
+        t.SetEnd(V(*b))
+        t.SetWidth(mm(w))
+        t.SetLayer(pcbnew.F_Cu)
+        t.SetNet(board.FindFootprintByReference(ref).FindPadByNumber(num).GetNet())
+        t.SetLocked(True)
+        board.Add(t)
+
+    # TLV62569 (U5 um 180 Grad gedreht): SW an Pin 3 oben rechts, waagrecht in Pad 1 von L1
+    a, b = pad_xy(board, "U5", "3"), pad_xy(board, "L1", "1")
+    track(a, (b[0], a[1]), "U5", "3", 0.5)
+    # TPS61169: SW an U6 Pin 1 senkrecht in das untere Pad von L2, von dort waagrecht in die Anode von D5
+    a, l2, d5 = pad_xy(board, "U6", "1"), pad_xy(board, "L2", "2"), pad_xy(board, "D5", "2")
+    track(a, (a[0], l2[1]), "U6", "1", 0.4)
+    track(l2, (d5[0], l2[1]), "U6", "1", 0.4)
 
 
 def build():
@@ -415,6 +451,9 @@ def build():
     board = pcbnew.NewBoard(OUT)
     board.SetCopperLayerCount(4)
     board.SetLayerType(pcbnew.In1_Cu, pcbnew.LT_POWER)       # durchgehende Massefläche
+    # In2 ist reine 3,3-V-Lage (PRUEFUNG 2.6, 2.7): Freerouting legt dort keine Bahnen. Signale laufen auf F.Cu über
+    # der Masse In1 (0,21 mm Prepreg) oder auf B.Cu über der 3,3-V-Fläche In2 (0,21 mm), JLCPCBs Lagenaufbau.
+    board.SetLayerType(pcbnew.In2_Cu, pcbnew.LT_POWER)
     board.SetLayerName(pcbnew.In1_Cu, "In1.Cu")
     board.SetLayerName(pcbnew.In2_Cu, "In2.Cu")
     bds = board.GetDesignSettings()
@@ -483,6 +522,14 @@ def build():
 
     # In1: GND durchgehend (bleibt auch beim Routen stehen, route.py)
     add_zone(board, (pcbnew.In1_Cu,), OUTLINE, netinfo["GND"], "GND_IN1", priority=0, clearance=0.25)
+    add_zone(board, (pcbnew.In2_Cu,), OUTLINE, netinfo["+3V3"], "3V3_IN2", priority=0, clearance=0.25)
+    # Unter den Spulen keine 3,3-V-Fläche (PRUEFUNG 2.6)
+    for ref in ("L1", "L2"):
+        bb = board.FindFootprintByReference(ref).GetBoundingBox(False)
+        add_keepout(board, rect(pcbnew.ToMM(bb.GetLeft()) - OX - 0.5, pcbnew.ToMM(bb.GetTop()) - OY - 0.5,
+                                pcbnew.ToMM(bb.GetRight()) - OX + 0.5, pcbnew.ToMM(bb.GetBottom()) - OY + 0.5),
+                    "spule_in2_" + ref, layers=(pcbnew.In2_Cu,), tracks=True, vias=False, fill=True)
+    fixed_tracks(board)
     add_pours(board)
     silkscreen(board, P)
 

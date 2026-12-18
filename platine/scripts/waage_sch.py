@@ -37,7 +37,9 @@ LIB = "StyrWaage:"
 R04 = "Resistor_SMD:R_0402_1005Metric"
 R06 = "Resistor_SMD:R_0603_1608Metric"
 C04 = "Capacitor_SMD:C_0402_1005Metric"
+C06 = "Capacitor_SMD:C_0603_1608Metric"
 C08 = "Capacitor_SMD:C_0805_2012Metric"
+R08 = "Resistor_SMD:R_0805_2012Metric"
 SOT23 = "Package_TO_SOT_SMD:SOT-23"
 SOT235 = "Package_TO_SOT_SMD:SOT-23-5"
 
@@ -62,7 +64,7 @@ def C(ref, value, sheet, p1, p2, fp=None, lcsc=None):
 L_R = {"22": "C25092", "100": "C25076", "470": "C25117", "1k": "C11702", "2.2k": "C25879", "4.7k": "C25900",
        "5.1k": "C25905", "10k": "C25744", "22k": "C25768", "100k": "C25741", "1M": "C26083", "0": "C17168"}
 L_C = {"100n": ("C1525", C04), "10n": ("C15195", C04), "1u": ("C52923", C04),
-       "10u 25V": ("C15850", C08), "22u 25V": ("C45783", C08), "1u 50V": ("C28323", C08)}
+       "2.2u": ("C23630", C06), "10u 25V": ("C15850", C08), "22u 25V": ("C45783", C08), "1u 50V": ("C28323", C08)}
 L_AO3401 = "C15127"   # AO3401A, P-FET SOT-23: 1 G, 2 S, 3 D (Datenblatt S. 1)
 L_2N7002 = "C8545"    # 2N7002 SOT-23: 1 G, 2 S, 3 D
 L_SS210 = "C14996"    # SS210 SMA, 100 V 2 A: Pad 1 Kathode
@@ -125,6 +127,19 @@ G.IC_SYMBOLS.update({
     # TI TLV803S SOT-23-3 (DBZ): 1 GND, 2 RESET (offener Drain), 3 VDD; Schwelle 2,93 V (S. 3, S. 5)
     "TLV803S": ("U", SOT23, "", "voltage supervisor 2.93 V, open drain",
                 [("3", "VDD", "power_in"), ("1", "GND", "power_in")], [("2", "~{RESET}", "open_collector")]),
+    # TI TLV803EA30DBZ SOT-23-3, Pinbelegung ohne R/V-Kennung: 1 GND, 2 RESET (offener Drain), 3 VDD;
+    # Schwelle 3,08 V +-2 %, Hysterese 1,2 %, 200 ms, 0,25 uA (Datenblatt SLVSES2J S. 3 bis 6)
+    "TLV803EA30": ("U", SOT23, "", "voltage supervisor 3.08 V, open drain",
+                   [("3", "VDD", "power_in"), ("1", "GND", "power_in")], [("2", "~{RESET}", "open_collector")]),
+    # TI TPS3422EG DRY (USON-6 1 x 1,45): 1 RST (offener Drain), 2 GND, 3 PB1 (65 k intern nach VCC), 4 VCC,
+    # 5 TS (GND: 7,5 s, 6 bis 9 s), 6 TST (an GND oder VCC); Reset-Impuls 400 ms (SBVS211B S. 3 bis 5)
+    "TPS3422": ("U", "Package_SON:Texas_USON-6_1x1.45mm_P0.5mm_SMD", "", "push-button reset timer 7.5 s",
+                [("4", "VCC", "power_in"), ("3", "PB1", "input"), ("5", "TS", "input"), ("6", "TST", "input"),
+                 ("2", "GND", "power_in")], [("1", "~{RST}", "open_collector")]),
+    # TI TPS2116 DRL (SOT-583-8): 1 GND, 2+7 VOUT, 3 VIN1, 4 PR1, 5 MODE, 6 VIN2, 8 ST (SLVSFG1A S. 3)
+    "TPS2116": ("U", "Package_TO_SOT_SMD:SOT-583-8", "", "power mux 2.5 A, priority switchover",
+                [("3", "VIN1", "power_in"), ("6", "VIN2", "power_in"), ("4", "PR1", "input"), ("5", "MODE", "input"),
+                 ("1", "GND", "power_in")], [("2+7", "VOUT", "power_out"), ("8", "~{ST}", "open_collector")]),
     # USB-C, USB 2.0, 16 Pins (HRO TYPE-C-31-M-12 auf der Rückplatine)
     "USB_C_HRO_16P": ("J", LIB + "USB_C_Receptacle_HRO_TYPE-C-31-M-12", "", "USB 2.0 Type-C receptacle",
                       [("A4+B9+A9+B4", "VBUS", "passive"), None, ("A5", "CC1", "bidirectional"),
@@ -173,19 +188,36 @@ conn["25"] = conn["26"] = "GND"
 P("J1", G.PROJLIB, "FPC24", "KH-FPC1.0-24P", LIB + "FPC_Kinghelm_KH-FPC1.0-H2.0-24P", "C5123103", "versorgung", conn)
 C("C2", "22u 25V", "versorgung", "SYS", "GND")
 # Einschalten: Taster des Drehgebers zieht PWR_BTN auf GND. Q2 (P-FET, Source an SYS) schaltet dann EN_3V3 über D2
-# ein. Der Rechner hält EN_3V3 über GPIO5 und D3. 1 M und 1 uF halten EN nach kurzem Druck etwa 1,4 s
-# (bis EN unter 0,85 V fällt, TLV62569 S. 4), genug bis die Firmware GPIO5 setzt. GPIO2 liest den Taster über D4:
-# gedrückt liegt er bei der Flussspannung (0,4 bis 0,6 V bei 33 uA) unter 0,25 x VDD.
-R("R6", "4.7k", "versorgung", "SYS", "PWR_BTN")
-C("C5", "100n", "versorgung", "PWR_BTN", "GND")
+# ein. Der Rechner hält EN_3V3 über GPIO5 und D3. GPIO2 liest den Taster über D4: gedrückt liegt er bei der
+# Flussspannung (0,4 bis 0,6 V bei 33 uA) unter 0,25 x VDD.
+# C5 liegt zwischen Gate und Source von Q2 (PRUEFUNG 2.2): Springt SYS beim Einlegen des Akkus oder beim Anstecken
+# von USB, springt das Gate mit, VGS bleibt 0 und Q2 sperrt. Die Entprellung des Tasters bleibt (4,7 k x 100 nF).
+# Selbsthaltung (PRUEFUNG 2.11): 1 M und 2,2 uF (0603, bei 3 V noch etwa 1,8 uF) halten EN nach kurzem Druck, bis
+# EN unter die Schwelle 0,4 bis 0,85 V fällt (TLV62569 S. 5): von 3,0 bis 4,3 V aus 2,3 bis 5,2 s.
+# SYS_S: SYS für die kleinen Verbraucher mit kleinen Pads (Taster-Pull-up, C5, TPS3422), hinter der 0-Ohm-Brücke
+# R74, damit Freerouting sie mit 0,2 mm statt der 0,8 mm von SYS anschließt (dort fließen nur Mikroampere)
+R("R74", "0", "versorgung", "SYS", "SYS_S")
+R("R6", "4.7k", "versorgung", "SYS_S", "PWR_BTN")
+C("C5", "100n", "versorgung", "PWR_BTN", "SYS_S")
 P("Q2", "Transistor_FET", "AO3401A", "AO3401A", SOT23, L_AO3401, "versorgung", {"1": "PWR_BTN", "2": "SYS",
                                                                                "3": "PWR_ON_D"})
 P("D2", "Device", "D", "1N4148WS", "Diode_SMD:D_SOD-323", L_1N4148, "versorgung", {"1": "EN_3V3", "2": "PWR_ON_D"})
 P("D3", "Device", "D", "1N4148WS", "Diode_SMD:D_SOD-323", L_1N4148, "versorgung", {"1": "EN_3V3", "2": "PWR_HOLD"})
 P("D4", "Device", "D", "1N4148WS", "Diode_SMD:D_SOD-323", L_1N4148, "versorgung", {"1": "PWR_BTN", "2": "ENC_SW"})
 R("R7", "1M", "versorgung", "EN_3V3", "GND")
-C("C6", "1u", "versorgung", "EN_3V3", "GND")
+C("C6", "2.2u", "versorgung", "EN_3V3", "GND")
 R("R8", "100k", "versorgung", "+3V3", "ENC_SW")
+# USB schaltet ein (Entscheidung zu PRUEFUNG 3): VBUS_DET (Teiler 100 k / 100 k auf der Rückplatine, 2,5 V bei 5 V)
+# hebt EN_3V3 über D7 auf (2,5 V - Vf) x 1 M / 1,05 M = 1,9 bis 2,1 V, über VIH 1,2 V (TLV62569 S. 5). Bei VBUS =
+# 4,4 V und -20 °C (Vf 0,6 V) noch 1,5 V. Ohne USB sperrt D7: kein Strom aus EN_3V3 in den Teiler.
+P("D7", "Device", "D", "1N4148WS", "Diode_SMD:D_SOD-323", L_1N4148, "versorgung", {"1": "EN_3V3", "2": "VBUS_DET"})
+# Langer Druck setzt das Modul zurück, unabhängig von der Firmware (PRUEFUNG 2.3): TPS3422EG aus SYS, PB1 direkt am
+# Taster (PWR_BTN, gedrückt 0 V, VIL 0,3 V), TS an GND: nach 6 bis 9 s (typisch 7,5 s) zieht RST CHIP_EN für
+# 320 bis 480 ms auf GND. Kurzer und mittellanger Druck (Tara, Aus, bis 5 s) lösen nicht aus. Ruhestrom 0,35 uA bei
+# 3,3 V, höchstens 1 uA bei 6,5 V bis 85 °C; gedrückt 106 uA (S. 4).
+P("U10", G.PROJLIB, "TPS3422", "TPS3422EG", "Package_SON:Texas_USON-6_1x1.45mm_P0.5mm_SMD", "C70288", "versorgung",
+  {"4": "SYS_S", "2": "GND", "3": "PWR_BTN", "5": "GND", "6": "GND", "1": "CHIP_EN"})
+C("C39", "100n", "versorgung", "SYS_S", "GND")
 # 3,3 V: TLV62569DBV (C141836), 2,2 uH und 22 uF nach Tabelle 4 (S. 9), FB-Teiler 100 k / 22 k:
 # 0,6 V x (1 + 100/22) = 3,327 V (Gleichung 2, R2 <= 200 k)
 P("U5", G.PROJLIB, "TLV62569DBV", "TLV62569", "Package_TO_SOT_SMD:SOT-23-5", "C141836", "versorgung",
@@ -196,7 +228,7 @@ P("L1", "Device", "L", "2.2u", "Inductor_SMD:L_Sunlord_SWPA4020S", "C83423", "ve
 C("C8", "22u 25V", "versorgung", "+3V3", "GND")
 R("R9", "100k", "versorgung", "+3V3", "FB_3V3")
 R("R10", "22k", "versorgung", "FB_3V3", "GND")
-# Hintergrundlicht: TPS61169 (C71045) aus SYS, 4,7 uH, SS210 (100 V), 2 x 1 uF 50 V am Ausgang. RSET 5,1 Ohm:
+# Hintergrundlicht: TPS61169 (C71045) aus SYS, 4,7 uH, SS210 (100 V), 3 x 1 uF 50 V am Ausgang. RSET 5,1 Ohm:
 # 0,204 V / 5,1 Ohm = 40 mA (S. 9 Gleichung 1). Ohne Display steigt SW bis zur LED-offen-Abschaltung bei 36 bis
 # 39 V (S. 6, S. 8): Diode und Kondensatoren halten 50 V und mehr, SW verträgt 40 V.
 P("U6", G.PROJLIB, "TPS61169", "TPS61169", "Package_TO_SOT_SMD:SOT-353_SC-70-5", "C71045", "versorgung",
@@ -207,6 +239,7 @@ P("L2", "Device", "L", "4.7u", "Inductor_SMD:L_Sunlord_SWPA4020S", "C48427", "ve
 P("D5", "Device", "D_Schottky", "SS210", "Diode_SMD:D_SMA", L_SS210, "versorgung", {"1": "LED_A", "2": "SW_BL"})
 C("C10", "1u 50V", "versorgung", "LED_A", "GND")
 C("C11", "1u 50V", "versorgung", "LED_A", "GND")
+C("C40", "1u 50V", "versorgung", "LED_A", "GND")             # bei 27 V je etwa 0,4 uF, drei geben Reserve (S. 4)
 R("R11", "5.1", "versorgung", "LED_K", "GND", fp=R06, lcsc="C25197")
 for i, net in enumerate(("GND", "SYS", "+3V3")):
     P("#FLG%d" % (i + 1), "power", "PWR_FLAG", "PWR_FLAG", "", None, "versorgung", {"1": net})
@@ -217,7 +250,7 @@ LCD_IO = {"B3": "14", "B4": "15", "B5": "16", "B6": "17", "B7": "18", "G2": "19"
           "PCLK": "51", "DE": "53", "HSYNC": "54", "VSYNC": "55"}
 # RGB565 über die festen IO-MUX-Pins des LCD-Controllers (Hardware Design Guidelines v0.4, Tabelle 11, S. 20):
 # B3-B7 = GPIO8-12, G2-G7 = GPIO13-18, R3-R7 = GPIO19, 33, 34, 35, 36, PCLK 40, DE 43, HSYNC 44, VSYNC 45.
-ESP = {"3": "+3V3", "4": "+3V3", "5": "CHIP_EN",
+ESP = {"3": "+3V3_MOD", "4": "+3V3_MOD", "5": "CHIP_EN",
        "8": "WZ_SCLK", "9": "WZ_DOUT", "6": "ENC_SW", "7": "ENC_A", "10": "LCD_PWR_OFF", "11": "PWR_HOLD",
        "12": "VBUS_DET", "13": "WZ_EXC_N",
        "27": "TP_SDA", "28": "TP_SCL", "29": "TP_INT", "30": "TP_RST", "31": "LCD_DISP", "32": "BL_PWM",
@@ -234,13 +267,17 @@ for pad, net in (("62", "EXT_IO1"), ("63", "EXT_IO2"), ("64", "EXT_SDA"), ("65",
     ESP[pad] = net
 P("U1", G.PROJLIB, "ESP32-S31-WROOM-3", "ESP32-S31-WROOM-3-N16R16V", LIB + "ESP32-S31-WROOM-3", "C55371223",
   "rechner", ESP)
-C("C12", "22u 25V", "rechner", "+3V3", "GND")                # Modul: 22 uF und 0,1 uF an 3V3 ([M] S. 62)
-C("C13", "100n", "rechner", "+3V3", "GND")
-# EN: 10 k nach 3V3, 1 uF nach GND ([H] S. 8), Reset-Taster, Spannungswächter TLV803S (2,93 V) mit offenem
-# Drain ([H] S. 8: bei Akkubetrieb ein Wächter mit etwa 3,0 V Schwelle)
+# Messbrücke R70 (0 Ohm, 0805): zum Messen des Modulstroms auslöten und ein Strommessgerät an die Pads legen
+R("R70", "0", "rechner", "+3V3", "+3V3_MOD", fp=R08, lcsc="C17477")
+C("C12", "22u 25V", "rechner", "+3V3_MOD", "GND")            # Modul: 22 uF und 0,1 uF an 3V3 ([M] S. 62)
+C("C13", "100n", "rechner", "+3V3_MOD", "GND")
+# EN: 10 k nach 3V3, 1 uF nach GND ([H] S. 8), Reset-Taster, Spannungswächter mit offenem Drain ([H] S. 8: bei
+# Akkubetrieb ein Wächter mit etwa 3,0 V Schwelle). TLV803EA30: 3,02 bis 3,14 V, also nicht unter der
+# Mindestversorgung des Moduls von 3,0 V ([M] S. 44, PRUEFUNG 3); der Wandler liefert 3,24 V und mehr.
 R("R12", "10k", "rechner", "+3V3", "CHIP_EN")
 C("C14", "1u", "rechner", "CHIP_EN", "GND")
-P("U7", G.PROJLIB, "TLV803S", "TLV803S", SOT23, "C132016", "rechner", {"3": "+3V3", "1": "GND", "2": "CHIP_EN"})
+P("U7", G.PROJLIB, "TLV803EA30", "TLV803EA30", SOT23, "C5218924", "rechner", {"3": "+3V3", "1": "GND",
+                                                                             "2": "CHIP_EN"})
 C("C15", "100n", "rechner", "+3V3", "GND")
 TS1187 = LIB + "SW_Push_1P1T_XKB_TS-1187A"
 P("SW1", "Switch", "SW_Push", "RESET", TS1187, "C318884", "rechner", {"1": "CHIP_EN", "2": "GND"})
@@ -271,6 +308,10 @@ R("R26", "10k", "rechner", "ENC_B_RAW", "ENC_B")
 C("C17", "10n", "rechner", "ENC_A", "GND")
 C("C18", "10n", "rechner", "ENC_B", "GND")
 P("#FLG8", "power", "PWR_FLAG", "PWR_FLAG", "", None, "rechner", {"1": "GNDA"})
+# Hinter den Brücken R70, R72 und R74 speist kein Ausgang die Netze: dem ERC sagen, dass dort Versorgung ankommt
+P("#FLG9", "power", "PWR_FLAG", "PWR_FLAG", "", None, "rechner", {"1": "+3V3_MOD"})
+P("#FLG10", "power", "PWR_FLAG", "PWR_FLAG", "", None, "wandler", {"1": "SYS_WZ"})
+P("#FLG11", "power", "PWR_FLAG", "PWR_FLAG", "", None, "versorgung", {"1": "SYS_S"})
 
 # ============================================================================= Display
 # Serienwiderstände 22 Ohm am Modul für Daten, PCLK, DE, HSYNC, VSYNC. Basic hat keine Widerstandsnetzwerke unter
@@ -293,14 +334,23 @@ FPC40_PAD_OF_CABLE = {c: 41 - c for c in CABLE40}
 conn = {str(FPC40_PAD_OF_CABLE[c]): net for c, net in CABLE40.items()}
 conn["41"] = conn["42"] = "GND"
 P("J3", G.PROJLIB, "FPC40", "FPC-05FB-40PH20", LIB + "FPC_XUNPU_FPC-05FB-40PH20", "C2856837", "display", conn)
-# Versorgung der Panel-Logik schaltbar (docs/bauteile.md, Display im Schlaf stromlos): P-FET Q5 aus 3V3, Gate an
-# LP-GPIO4 mit 1 M nach GND (im Schlaf hält GPIO4 das Gate high, 3,3 uA statt 33 uA bei 100 k). Ohne Ansteuerung,
-# also beim Einschalten und nach jedem Reset, ist das Panel versorgt:
-# GPIO36 (R7, Strapping VDD_SPI) liest dann sicher 1. Im Tiefschlaf hält GPIO4 das Gate high (Panel aus).
+# Versorgung der Panel-Logik schaltbar: P-FET Q5 aus 3V3, Gate über R73 an LP-GPIO4, R68 1 M an GPIO4 nach GND.
+# Ohne Ansteuerung, also beim Einschalten und nach jedem Reset, ist das Panel versorgt: GPIO36 (R7, Strapping
+# VDD_SPI) liest dann sicher 1. Die Firmware lässt das Panel auch im Tiefschlaf versorgt und schickt es über DISP in
+# Standby: Der 10-k-Pull-up an GPIO36 im Modul hängt an VDD33 und triebe sonst bis 0,27 mA in das stromlose Panel
+# (PRUEFUNG 2.4). Q5 bleibt für Messungen und spätere Firmware.
 # Panel-Logik 80 bis 240 mA (Datenblatt S. 6): AO3401A mit 85 mOhm bei 2,5 V Gatespannung, 20 mV Abfall.
-P("Q5", "Transistor_FET", "AO3401A", "AO3401A", SOT23, L_AO3401, "display", {"1": "LCD_PWR_OFF", "2": "+3V3",
-                                                                          "3": "+3V3_LCD"})
+# Sanfter Anlauf (PRUEFUNG 2.8): R73 100 k und C38 10 nF am Gate. GPIO4 low entlädt das Gate mit 1,1 ms, der Ausgang
+# steigt mit höchstens etwa 2,3 V/ms, das lädt die 11 uF an +3V3_LCD mit rund 25 mA statt eines Ladungsausgleichs
+# mit den 3V3-Kondensatoren. GPIO4 hochohmig (Reset): R68 + R73 entladen das Gate mit 11,7 ms, der Anstieg bleibt
+# unter den 20 ms des Panels (S. 11). Im Schlaf (GPIO4 high) fließen 3,3 uA durch R68, das Gate liegt auf 3,3 V.
+P("Q5", "Transistor_FET", "AO3401A", "AO3401A", SOT23, L_AO3401, "display", {"1": "PANEL_G", "2": "+3V3",
+                                                                          "3": "PANEL_Q5"})
 R("R68", "1M", "display", "LCD_PWR_OFF", "GND")
+R("R73", "100k", "display", "LCD_PWR_OFF", "PANEL_G")
+C("C38", "10n", "display", "PANEL_G", "GND")
+# Messbrücke R71 (0 Ohm, 0805) zwischen Schalter und Panel-Logik: Strom des Panels einzeln messbar
+R("R71", "0", "display", "PANEL_Q5", "+3V3_LCD", fp=R08, lcsc="C17477")
 
 C("C19", "10u 25V", "display", "+3V3_LCD", "GND")
 C("C20", "100n", "display", "+3V3_LCD", "GND")
@@ -319,8 +369,10 @@ R("R54", "100k", "display", "TP_RST", "GND")
 # Eigener RT9080-33 (C841192) aus SYS nur für CS1237 und Brücke, EN an 3V3. GND des Analogteils (GNDA) hängt an
 # genau einer Stelle über R60 (0 Ohm) an GND.
 P("U8", G.PROJLIB, "RT9080-33", "RT9080-33", "Package_TO_SOT_SMD:TSOT-23-5", "C841192", "wandler",
-  {"1": "SYS", "3": "+3V3", "2": "GNDA", "5": "+3V3A", "4": "NC"})
-C("C30", "1u", "wandler", "SYS", "GND")
+  {"1": "SYS_WZ", "3": "+3V3", "2": "GNDA", "5": "+3V3A", "4": "NC"})
+# Messbrücke R72 (0 Ohm, 0805): Strom von RT9080, CS1237 und Brücke einzeln messbar
+R("R72", "0", "wandler", "SYS", "SYS_WZ", fp=R08, lcsc="C17477")
+C("C30", "1u", "wandler", "SYS_WZ", "GND")
 C("C31", "10u 25V", "wandler", "+3V3A", "GNDA")              # mindestens 1 uF wirksam (S. 3)
 R("R60", "0", "wandler", "GNDA", "GND")
 # CS1237 (C7464028, CHIPSEA CS1237-SO; C77801 wird nicht mehr gefertigt; Pinbelegung aus dem Datenblatt in
@@ -424,7 +476,7 @@ def schematic():
 
 
 NETCLASS_PATTERNS = {
-    "POWER": ["+3V3", "+3V3_LCD", "SW_3V3"],
+    "POWER": ["+3V3", "+3V3_LCD", "SW_3V3", "+3V3_MOD", "PANEL_Q5"],
     "SYSPWR": ["SYS"],
 
     "HV": ["LED_A", "SW_BL", "LED_K"],

@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "C:\\Users\\info\\styr-waage\\platine\\styr-waage-rueck.kicad_sch")
-		(date "2026-12-18T03:35:17")
+		(date "2026-12-18T06:35:42")
 		(tool "Eeschema 10.0.6")
 		(sheet
 			(number "1")
@@ -547,35 +547,35 @@
 			)
 		)
 		(comp
-			(ref "D1")
-			(value "SS210")
-			(footprint "Diode_SMD:D_SMA")
-			(description "Schottky diode")
+			(ref "C7")
+			(value "22u 25V")
+			(footprint "Capacitor_SMD:C_0805_2012Metric")
+			(description "Unpolarized capacitor")
 			(fields
 				(field
-					(name "LCSC") "C14996")
+					(name "LCSC") "C45783")
 				(field
-					(name "MPN") "SS210")
+					(name "MPN") "CL21A226MAQNNNE")
 				(field
-					(name "Footprint") "Diode_SMD:D_SMA")
+					(name "Footprint") "Capacitor_SMD:C_0805_2012Metric")
 				(field
 					(name "Datasheet")
 				)
 				(field
-					(name "Description") "Schottky diode")
+					(name "Description") "Unpolarized capacitor")
 			)
 			(libsource
 				(lib "Device")
-				(part "D_Schottky")
-				(description "Schottky diode")
+				(part "C")
+				(description "Unpolarized capacitor")
 			)
 			(property
 				(name "LCSC")
-				(value "C14996")
+				(value "C45783")
 			)
 			(property
 				(name "MPN")
-				(value "SS210")
+				(value "CL21A226MAQNNNE")
 			)
 			(property
 				(name "Sheetname")
@@ -587,17 +587,83 @@
 			)
 			(property
 				(name "ki_keywords")
-				(value "diode Schottky")
+				(value "cap capacitor")
 			)
 			(property
 				(name "ki_fp_filters")
-				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+				(value "C_*")
 			)
 			(sheetpath
 				(names "/usb_akku/")
 				(tstamps "/d6b9f6aa-229b-5302-90f9-ce0c55997844/")
 			)
-			(tstamps "bdf758d4-513f-5b6a-8004-fd998de4bb2b")
+			(tstamps "1d4713c1-10c7-5411-bf52-eca3a5cbb852")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C8")
+			(value "22u 25V")
+			(footprint "Capacitor_SMD:C_0805_2012Metric")
+			(description "Unpolarized capacitor")
+			(fields
+				(field
+					(name "LCSC") "C45783")
+				(field
+					(name "MPN") "CL21A226MAQNNNE")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0805_2012Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Unpolarized capacitor")
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C45783")
+			)
+			(property
+				(name "MPN")
+				(value "CL21A226MAQNNNE")
+			)
+			(property
+				(name "Sheetname")
+				(value "usb_akku")
+			)
+			(property
+				(name "Sheetfile")
+				(value "usb_akku.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/usb_akku/")
+				(tstamps "/d6b9f6aa-229b-5302-90f9-ce0c55997844/")
+			)
+			(tstamps "f9608f9b-9052-5898-a774-e8355cf42b70")
 			(units
 				(unit
 					(name "A")
@@ -901,75 +967,6 @@
 						)
 						(pin
 							(num "26")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "Q1")
-			(value "AO3401A")
-			(footprint "Package_TO_SOT_SMD:SOT-23")
-			(datasheet "http://www.aosmd.com/pdfs/datasheet/AO3401A.pdf")
-			(description "-4.0A Id, -30V Vds, P-Channel MOSFET, SOT-23")
-			(fields
-				(field
-					(name "LCSC") "C15127")
-				(field
-					(name "MPN") "AO3401A")
-				(field
-					(name "Footprint") "Package_TO_SOT_SMD:SOT-23")
-				(field
-					(name "Datasheet") "http://www.aosmd.com/pdfs/datasheet/AO3401A.pdf")
-				(field
-					(name "Description") "-4.0A Id, -30V Vds, P-Channel MOSFET, SOT-23")
-			)
-			(libsource
-				(lib "Transistor_FET")
-				(part "AO3401A")
-				(description "-4.0A Id, -30V Vds, P-Channel MOSFET, SOT-23")
-			)
-			(property
-				(name "LCSC")
-				(value "C15127")
-			)
-			(property
-				(name "MPN")
-				(value "AO3401A")
-			)
-			(property
-				(name "Sheetname")
-				(value "usb_akku")
-			)
-			(property
-				(name "Sheetfile")
-				(value "usb_akku.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "P-Channel MOSFET")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "SOT?23*")
-			)
-			(sheetpath
-				(names "/usb_akku/")
-				(tstamps "/d6b9f6aa-229b-5302-90f9-ce0c55997844/")
-			)
-			(tstamps "337debb8-b408-589c-9a14-f7404dae82b4")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "3")
-						)
-						(pin
-							(num "2")
 						)
 					)
 				)
@@ -1310,16 +1307,16 @@
 		)
 		(comp
 			(ref "R5")
-			(value "100k")
-			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(value "330k")
+			(footprint "Resistor_SMD:R_0603_1608Metric")
 			(description "Resistor")
 			(fields
 				(field
-					(name "LCSC") "C25741")
+					(name "LCSC") "C23137")
 				(field
-					(name "MPN") "0402WGF1003TCE")
+					(name "MPN") "0603WAF3303T5E")
 				(field
-					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+					(name "Footprint") "Resistor_SMD:R_0603_1608Metric")
 				(field
 					(name "Datasheet")
 				)
@@ -1333,11 +1330,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C25741")
+				(value "C23137")
 			)
 			(property
 				(name "MPN")
-				(value "0402WGF1003TCE")
+				(value "0603WAF3303T5E")
 			)
 			(property
 				(name "Sheetname")
@@ -1837,6 +1834,72 @@
 			)
 		)
 		(comp
+			(ref "R15")
+			(value "100k")
+			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(description "Resistor")
+			(fields
+				(field
+					(name "LCSC") "C25741")
+				(field
+					(name "MPN") "0402WGF1003TCE")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25741")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1003TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "usb_akku")
+			)
+			(property
+				(name "Sheetfile")
+				(value "usb_akku.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/usb_akku/")
+				(tstamps "/d6b9f6aa-229b-5302-90f9-ce0c55997844/")
+			)
+			(tstamps "48700798-0d7c-5bfc-a56c-77373bcaf0e3")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
 			(ref "U1")
 			(value "SRV05-4A")
 			(footprint "Package_TO_SOT_SMD:SOT-23-6")
@@ -2047,6 +2110,82 @@
 						)
 						(pin
 							(num "1")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "U4")
+			(value "TPS2116")
+			(footprint "Package_TO_SOT_SMD:SOT-583-8")
+			(description "power mux 2.5 A, priority switchover")
+			(fields
+				(field
+					(name "LCSC") "C3235557")
+				(field
+					(name "MPN") "TPS2116DRLR")
+				(field
+					(name "Footprint") "Package_TO_SOT_SMD:SOT-583-8")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "power mux 2.5 A, priority switchover")
+			)
+			(libsource
+				(lib "StyrWaage")
+				(part "TPS2116")
+				(description "power mux 2.5 A, priority switchover")
+			)
+			(property
+				(name "LCSC")
+				(value "C3235557")
+			)
+			(property
+				(name "MPN")
+				(value "TPS2116DRLR")
+			)
+			(property
+				(name "Sheetname")
+				(value "usb_akku")
+			)
+			(property
+				(name "Sheetfile")
+				(value "usb_akku.kicad_sch")
+			)
+			(sheetpath
+				(names "/usb_akku/")
+				(tstamps "/d6b9f6aa-229b-5302-90f9-ce0c55997844/")
+			)
+			(tstamps "2bd8145d-fe93-5b7c-a59a-358ab9205284")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "6")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "5")
+						)
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "7")
+						)
+						(pin
+							(num "8")
 						)
 					)
 				)
@@ -3051,43 +3190,6 @@
 		)
 		(libpart
 			(lib "Device")
-			(part "D_Schottky")
-			(description "Schottky diode")
-			(footprints
-				(fp "TO-???*")
-				(fp "*_Diode_*")
-				(fp "*SingleDiode*")
-				(fp "D_*")
-			)
-			(fields
-				(field
-					(name "Reference") "D")
-				(field
-					(name "Value") "D_Schottky")
-				(field
-					(name "Footprint")
-				)
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description") "Schottky diode")
-			)
-			(pins
-				(pin
-					(num "1")
-					(name "K")
-					(type "passive")
-				)
-				(pin
-					(num "2")
-					(name "A")
-					(type "passive")
-				)
-			)
-		)
-		(libpart
-			(lib "Device")
 			(part "R")
 			(description "Resistor")
 			(footprints
@@ -3489,6 +3591,66 @@
 		)
 		(libpart
 			(lib "StyrWaage")
+			(part "TPS2116")
+			(description "power mux 2.5 A, priority switchover")
+			(fields
+				(field
+					(name "Reference") "U")
+				(field
+					(name "Value") "TPS2116")
+				(field
+					(name "Footprint") "Package_TO_SOT_SMD:SOT-583-8")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "power mux 2.5 A, priority switchover")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "GND")
+					(type "power_in")
+				)
+				(pin
+					(num "2")
+					(name "VOUT")
+					(type "power_out")
+				)
+				(pin
+					(num "3")
+					(name "VIN1")
+					(type "power_in")
+				)
+				(pin
+					(num "4")
+					(name "PR1")
+					(type "input")
+				)
+				(pin
+					(num "5")
+					(name "MODE")
+					(type "input")
+				)
+				(pin
+					(num "6")
+					(name "VIN2")
+					(type "power_in")
+				)
+				(pin
+					(num "7")
+					(name "VOUT")
+					(type "passive")
+				)
+				(pin
+					(num "8")
+					(name "~{ST}")
+					(type "open_collector")
+				)
+			)
+		)
+		(libpart
+			(lib "StyrWaage")
 			(part "USB_C_HRO_16P")
 			(description "USB 2.0 Type-C receptacle")
 			(fields
@@ -3656,44 +3818,6 @@
 					(name "Datasheet") "https://www.onsemi.com/pub/Collateral/NDS7002A-D.PDF")
 				(field
 					(name "Description") "0.115A Id, 60V Vds, N-Channel MOSFET, SOT-23")
-			)
-			(pins
-				(pin
-					(num "1")
-					(name "G")
-					(type "input")
-				)
-				(pin
-					(num "2")
-					(name "S")
-					(type "passive")
-				)
-				(pin
-					(num "3")
-					(name "D")
-					(type "passive")
-				)
-			)
-		)
-		(libpart
-			(lib "Transistor_FET")
-			(part "AO3401A")
-			(description "-4.0A Id, -30V Vds, P-Channel MOSFET, SOT-23")
-			(docs "http://www.aosmd.com/pdfs/datasheet/AO3401A.pdf")
-			(footprints
-				(fp "SOT?23*")
-			)
-			(fields
-				(field
-					(name "Reference") "Q")
-				(field
-					(name "Value") "AO3401A")
-				(field
-					(name "Footprint") "Package_TO_SOT_SMD:SOT-23")
-				(field
-					(name "Datasheet") "http://www.aosmd.com/pdfs/datasheet/AO3401A.pdf")
-				(field
-					(name "Description") "-4.0A Id, -30V Vds, P-Channel MOSFET, SOT-23")
 			)
 			(pins
 				(pin
@@ -3944,6 +4068,27 @@
 		)
 		(net
 			(code "10")
+			(name "/usb_akku/PR1")
+			(class "Default")
+			(node
+				(ref "R15")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R5")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U4")
+				(pin "4")
+				(pinfunction "PR1_4")
+				(pintype "input")
+			)
+		)
+		(net
+			(code "11")
 			(name "/usb_akku/PROG")
 			(class "Default")
 			(node
@@ -3959,7 +4104,7 @@
 			)
 		)
 		(net
-			(code "11")
+			(code "12")
 			(name "/usb_akku/STDBY_N")
 			(class "Default")
 			(node
@@ -3976,7 +4121,7 @@
 			)
 		)
 		(net
-			(code "12")
+			(code "13")
 			(name "/usb_akku/USB_DN")
 			(class "USB")
 			(node
@@ -4005,7 +4150,7 @@
 			)
 		)
 		(net
-			(code "13")
+			(code "14")
 			(name "/usb_akku/USB_DP")
 			(class "USB")
 			(node
@@ -4034,7 +4179,7 @@
 			)
 		)
 		(net
-			(code "14")
+			(code "15")
 			(name "/usb_akku/VBAT_ADC")
 			(class "Default")
 			(node
@@ -4060,7 +4205,7 @@
 			)
 		)
 		(net
-			(code "15")
+			(code "16")
 			(name "/usb_akku/VBUS_DET")
 			(class "Default")
 			(node
@@ -4081,7 +4226,7 @@
 			)
 		)
 		(net
-			(code "16")
+			(code "17")
 			(name "/usb_akku/XB_VDD")
 			(class "Default")
 			(node
@@ -4102,7 +4247,7 @@
 			)
 		)
 		(net
-			(code "17")
+			(code "18")
 			(name "EXT_IO1")
 			(class "Default")
 			(node
@@ -4119,7 +4264,7 @@
 			)
 		)
 		(net
-			(code "18")
+			(code "19")
 			(name "EXT_IO2")
 			(class "Default")
 			(node
@@ -4136,7 +4281,7 @@
 			)
 		)
 		(net
-			(code "19")
+			(code "20")
 			(name "EXT_SCL")
 			(class "Default")
 			(node
@@ -4158,7 +4303,7 @@
 			)
 		)
 		(net
-			(code "20")
+			(code "21")
 			(name "EXT_SDA")
 			(class "Default")
 			(node
@@ -4180,7 +4325,7 @@
 			)
 		)
 		(net
-			(code "21")
+			(code "22")
 			(name "GND")
 			(class "Default")
 			(node
@@ -4205,6 +4350,16 @@
 			)
 			(node
 				(ref "C6")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C7")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C8")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -4309,12 +4464,12 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "R2")
+				(ref "R15")
 				(pin "2")
 				(pintype "passive")
 			)
 			(node
-				(ref "R5")
+				(ref "R2")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -4370,9 +4525,15 @@
 				(pinfunction "VM_5")
 				(pintype "passive")
 			)
+			(node
+				(ref "U4")
+				(pin "1")
+				(pinfunction "GND_1")
+				(pintype "power_in")
+			)
 		)
 		(net
-			(code "22")
+			(code "23")
 			(name "RXD0")
 			(class "Default")
 			(node
@@ -4389,7 +4550,7 @@
 			)
 		)
 		(net
-			(code "23")
+			(code "24")
 			(name "SYS")
 			(class "POWER")
 			(node
@@ -4398,9 +4559,13 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "D1")
+				(ref "C7")
 				(pin "1")
-				(pinfunction "K_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C8")
+				(pin "1")
 				(pintype "passive")
 			)
 			(node
@@ -4434,20 +4599,26 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "Q1")
-				(pin "2")
-				(pinfunction "S_2")
-				(pintype "passive")
-			)
-			(node
 				(ref "TP3")
 				(pin "1")
 				(pinfunction "1_1")
 				(pintype "passive")
 			)
+			(node
+				(ref "U4")
+				(pin "2")
+				(pinfunction "VOUT_2")
+				(pintype "power_out")
+			)
+			(node
+				(ref "U4")
+				(pin "7")
+				(pinfunction "VOUT_7")
+				(pintype "passive")
+			)
 		)
 		(net
-			(code "24")
+			(code "25")
 			(name "TXD0")
 			(class "Default")
 			(node
@@ -4464,7 +4635,7 @@
 			)
 		)
 		(net
-			(code "25")
+			(code "26")
 			(name "VBAT")
 			(class "POWER")
 			(node
@@ -4476,12 +4647,6 @@
 				(ref "J2")
 				(pin "1")
 				(pinfunction "1_1")
-				(pintype "passive")
-			)
-			(node
-				(ref "Q1")
-				(pin "3")
-				(pinfunction "D_3")
 				(pintype "passive")
 			)
 			(node
@@ -4506,20 +4671,20 @@
 				(pinfunction "BAT_5")
 				(pintype "passive")
 			)
+			(node
+				(ref "U4")
+				(pin "6")
+				(pinfunction "VIN2_6")
+				(pintype "power_in")
+			)
 		)
 		(net
-			(code "26")
+			(code "27")
 			(name "VBUS")
 			(class "POWER")
 			(node
 				(ref "C1")
 				(pin "1")
-				(pintype "passive")
-			)
-			(node
-				(ref "D1")
-				(pin "2")
-				(pinfunction "A_2")
 				(pintype "passive")
 			)
 			(node
@@ -4545,12 +4710,6 @@
 				(pin "B9")
 				(pinfunction "VBUS_B9")
 				(pintype "passive")
-			)
-			(node
-				(ref "Q1")
-				(pin "1")
-				(pinfunction "G_1")
-				(pintype "input")
 			)
 			(node
 				(ref "R5")
@@ -4586,9 +4745,21 @@
 				(pinfunction "CE_8")
 				(pintype "input")
 			)
+			(node
+				(ref "U4")
+				(pin "3")
+				(pinfunction "VIN1_3")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U4")
+				(pin "5")
+				(pinfunction "MODE_5")
+				(pintype "input")
+			)
 		)
 		(net
-			(code "27")
+			(code "28")
 			(name "unconnected-(J1-SBU1-PadA8)")
 			(class "Default")
 			(node
@@ -4599,7 +4770,7 @@
 			)
 		)
 		(net
-			(code "28")
+			(code "29")
 			(name "unconnected-(J1-SBU2-PadB8)")
 			(class "Default")
 			(node
@@ -4610,7 +4781,7 @@
 			)
 		)
 		(net
-			(code "29")
+			(code "30")
 			(name "unconnected-(J2-PadMP)")
 			(class "Default")
 			(node
@@ -4621,7 +4792,7 @@
 			)
 		)
 		(net
-			(code "30")
+			(code "31")
 			(name "unconnected-(U3-VT-Pad1)")
 			(class "Default")
 			(node
@@ -4629,6 +4800,17 @@
 				(pin "1")
 				(pinfunction "VT_1")
 				(pintype "no_connect")
+			)
+		)
+		(net
+			(code "32")
+			(name "unconnected-(U4-~{ST}-Pad8)")
+			(class "Default")
+			(node
+				(ref "U4")
+				(pin "8")
+				(pinfunction "~{ST}_8")
+				(pintype "open_collector+no_connect")
 			)
 		)
 	)

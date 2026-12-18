@@ -40,8 +40,9 @@ OUTLINE = [(X0, Y0), (LX0, Y0), (LX0, LY0), (LX1, LY0), (LX1, Y0), (X1, Y0), (X1
 # USB-C: HRO-Footprint um 180 Grad gedreht (Steckgesicht bei Footprint y = 3,65 zeigt nach -y), Gesicht bei
 # buchse_vorderkante_y
 USB = (RP["buchse_x"], RP["buchse_vorderkante_y"] + 3.65)
-# FFC-Stecker an der Vorderkante, Öffnung nach +y (Footprint y = 3,5 an der Kante), Pad 1 links (kleines x)
-J_KABEL = (RP.get("kabel_x", 44.0), Y1 - 0.6 - 3.5)
+# FFC-Stecker an der Vorderkante, Öffnung nach +y (Footprint y = 3,5 an der Kante), Pad 1 links (kleines x);
+# x = kabel_x aus masse.toml, so weit rechts wie möglich (README, Kabel zur Rückplatine)
+J_KABEL = (RP["kabel_x"], Y1 - 0.6 - 3.5)
 LR_ORIGIN = (17.2, Y0 + 5.1)
 
 
@@ -53,7 +54,7 @@ def V(x, y):
 
 
 TP_AT = {"VBUS": (77.4, -117.4, (0, -1.8), None), "VBAT": (56.6, -116.4, (0, 1.8), None),
-         "SYS": (77.0, -100.2, (-1.4, 0), "right"), "GND": (62.0, -100.2, (1.4, 0), "left")}
+         "SYS": (46.0, -100.4, (-1.4, 0), "right"), "GND": (40.0, -100.4, (-1.4, 0), "right")}
 
 
 def placement():
@@ -73,28 +74,30 @@ def placement():
     P["R3"] = (ux - 4.8, -118.0, 90)
     P["R4"] = (ux + 4.8, -118.0, 90)
     P["C1"] = (ux + 4.0, -115.4, 0)
-    # Lader, Lastteilung
-    P["D1"] = (73.6, -113.4, 0)
+    # Lader; Lastteilung mit dem Power-Mux U4, SYS-Kondensatoren zwischen U4 und dem Kabelstecker
     P["U2"] = (66.0, -110.4, 0)
     P["R6"] = (61.4, -109.2, 90)
     P["C3"] = (60.0, -112.6, 0)
-    P["Q1"] = (73.8, -108.4, 0)
-    P["R5"] = (77.6, -110.6, 90)
-    P["C2"] = (71.4, -104.4, 0)
+    P["U4"] = (74.0, -113.0, 0)
+    P["R5"] = (77.8, -113.4, 90)
+    P["R15"] = (78.6, -110.9, 90)
+    P["C2"] = (72.0, -108.0, 90)
+    P["C7"] = (74.4, -108.0, 90)
+    P["C8"] = (76.8, -108.0, 90)
     # Akkubuchse stehend und Akkuschutz
     P["J2"] = (49.9, -114.6, 0)
     P["U3"] = (43.2, -113.4, 270)
     P["R7"] = (43.2, -109.6, 0)
     P["C4"] = (43.2, -117.2, 0)
     # VBUS-Erkennung und Akkuteiler am Kabelstecker
-    P["R8"] = (58.0, -105.6, 90)
-    P["R9"] = (59.2, -105.6, 90)
+    P["R8"] = (58.0, -106.6, 90)
+    P["R9"] = (59.2, -106.6, 90)
     P["Q2"] = (52.6, -107.4, 0)
     P["R10"] = (48.6, -107.4, 90)
     P["R11"] = (49.8, -107.4, 90)
     P["R12"] = (55.0, -107.4, 90)
     P["C5"] = (47.4, -107.4, 90)
-    P["C6"] = (60.6, -103.9, 90)
+    P["C6"] = (72.5, -105.0, 0)
     # Erweiterung links: Lochraster, Stiftleiste, Qwiic mit Pull-ups
     P["LR1"] = LR_ORIGIN + (0,)
     P["J5"] = (36.0, Y0 + 5.1, 0)
@@ -129,9 +132,10 @@ def silkscreen(board, P):
     x, y, _ = P["J2"]
     T(board, "AKKU", x, y - 5.4, size=1.0, thick=0.15)
     x, y = J_KABEL
-    T(board, "1", x - 11.5, y - 3.6, size=1.0, thick=0.15)
-    T(board, "24", x + 11.5, y - 3.6, size=1.0, thick=0.15)
-    T(board, "HAUPTPLATINE", x, y - 3.6, size=1.0, thick=0.15)
+    T(board, "1", x - 11.5, y - 3.1, size=1.0, thick=0.15)
+    T(board, "24", x + 11.5, y - 3.1, size=1.0, thick=0.15)
+    # Kabellage (README, Kabel zur Rückplatine): Kontakte des Kabels zeigen hier nach oben
+    T(board, "KONTAKTE OBEN", x, y - 3.1, size=1.0, thick=0.15)
     x, y, _ = P["J5"]
     for k, lab in enumerate(("3V3", "SYS", "GND", "IO52", "IO53", "TX", "RX")):
         T(board, lab, x + 1.8, y + k * 2.54, size=1.0, thick=0.15, justify="left")
