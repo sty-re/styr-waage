@@ -626,13 +626,16 @@ static void schwer_bauen(lv_obj_t *s, const sicht_t *si)
 static void laden_bauen(lv_obj_t *s, const sicht_t *si)
 {
 	(void)si;
-	lv_obj_t *ic = text_neu(s, &styr_aktion_34, FARBE_AKZENT, LV_SYMBOL_CHARGE);
-	mittig(ic, BREITE / 2, 92);
+	v.zusatz = text_neu(s, &styr_aktion_34, FARBE_AKZENT, LV_SYMBOL_CHARGE);
+	mittig(v.zusatz, BREITE / 2, 92);
 	v.zahl = text_neu(s, &styr_zahl_200, FARBE_TEXT, "");
 	v.einheit = text_neu(s, &styr_titel_48, FARBE_ZWEIT, "%");
 	v.kopf_titel = text_neu(s, &styr_zahl_200, FARBE_TEXT, "voll");
 	mittig(v.kopf_titel, BREITE / 2, 308);
 	balken_bauen(s, &v.balken, 160, 368, BREITE - 320, 12, false);
+	/* Statt "lädt" oder "voll", wenn der Lader wegen der Temperatur anhält. */
+	v.zusatz2 = text_neu(s, &styr_text_36, FARBE_WARNUNG, "Zu warm oder zu kalt zum Laden");
+	mittig(v.zusatz2, BREITE / 2, 440);
 }
 
 static void laden_zeigen(const sicht_t *s)
@@ -643,6 +646,8 @@ static void laden_zeigen(const sicht_t *s)
 	sichtbar_setzen(v.zahl, zahl);
 	sichtbar_setzen(v.einheit, zahl);
 	sichtbar_setzen(v.kopf_titel, s->voll);
+	sichtbar_setzen(v.zusatz, !s->ladepause);
+	sichtbar_setzen(v.zusatz2, s->ladepause);
 	if (zahl) zahl_einheit_mittig(v.zahl, v.einheit, z, "%", BREITE / 2, 308);
 	balken_setzen(&v.balken, s->voll ? 1.0f : (float)(s->akku > 0 ? s->akku : 0) / 100.0f, false);
 }

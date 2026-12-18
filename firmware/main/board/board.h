@@ -65,7 +65,8 @@ typedef struct {
 
 	/* Lautsprecher (I2S-Mono-Verstärker); -1 = nicht bestückt / Platzhalter */
 	int ton_bclk, ton_lrclk, ton_din;
-	int ton_sd;                  /* Verstärker-Freigabe (high = an, low = Ruhe); -1 = ohne */
+	int ton_sd;                  /* SD_MODE des Verstärkers (high = an, low = abgeschaltet);
+	                              * muss akku_mess_ein sein, wenn beide da sind; -1 = ohne */
 
 	/* Pins ohne Anschluss: bekommen einen Pull-down, damit sie im Schlaf
 	 * nicht offen stehen. Ende mit -1. */

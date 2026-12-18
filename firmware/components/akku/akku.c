@@ -1,6 +1,7 @@
 #include "akku.h"
 
 #include "driver/gpio.h"
+#include "freigabe.h"
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_adc/adc_oneshot.h"
@@ -49,6 +50,10 @@ static int netzteil_ma;
  * Bereich ab 3,65 V umgerechnet.
  */
 #define AKKU_LEER_MV 3650
+
+/* Spannung, die am Akkuteiler nur mit eingelegtem Akku liegt. */
+#define AKKU_DA_MIN_MV 3000
+#define AKKU_DA_MAX_MV 4300
 
 static const struct {
 	int mv, prozent;
@@ -155,11 +160,8 @@ esp_err_t akku_start_adc(const akku_pins_t *p)
 	eingang(pins.laden, true);
 	eingang(pins.geladen, true);
 	eingang(pins.vbus, false);
-	if (pins.mess_ein >= 0) {
-		gpio_config_t c = {.pin_bit_mask = 1ULL << pins.mess_ein, .mode = GPIO_MODE_OUTPUT};
-		gpio_config(&c);
-		gpio_set_level(pins.mess_ein, 0);
-	}
+	/* mess_ein ist BAT_MESS_EN und gehört components/freigabe (geteilt mit
+	 * dem Lautsprecher); main.c legt es dort an. */
 	esp_err_t e = adc_pin_start(pins.adc, &vbat);
 	if (e != ESP_OK) return e;
 	if (pins.cc1 >= 0 && adc_pin_start(pins.cc1, &cc1) != ESP_OK) ESP_LOGW(TAG, "CC1 nicht messbar");
@@ -173,6 +175,7 @@ static const char *ladung_text(akku_ladung_t l)
 	switch (l) {
 	case LADUNG_LAEDT: return "lädt";
 	case LADUNG_VOLL: return "voll";
+	case LADUNG_TEMPERATUR: return "USB, Laden angehalten: zu warm oder zu kalt";
 	case LADUNG_NETZ: return "USB, Lader meldet nichts (kein Akku oder Fehler)";
 	default: return "Akku";
 	}
@@ -200,17 +203,28 @@ void akku_messen(void)
 {
 	if (art == AKKU_ADC) {
 		if (pins.mess_ein >= 0) {
-			gpio_set_level(pins.mess_ein, 1);
+			freigabe_an();
 			vTaskDelay(pdMS_TO_TICKS(2));
 		}
 		int mv = adc_mv(&vbat, 8);
-		if (pins.mess_ein >= 0) gpio_set_level(pins.mess_ein, 0);
-		if (mv >= 0) prozent = prozent_aus_mv((int)((float)mv * pins.teiler));
+		if (pins.mess_ein >= 0) freigabe_aus();
+		int vbat_mv = mv >= 0 ? (int)((float)mv * pins.teiler) : -1;
+		if (vbat_mv >= 0) prozent = prozent_aus_mv(vbat_mv);
 		bool chrg = pins.laden >= 0 && gpio_get_level(pins.laden) == 0;
 		bool stdby = pins.geladen >= 0 && gpio_get_level(pins.geladen) == 0;
 		laedt = chrg;
 		netzteil = (pins.vbus >= 0 && gpio_get_level(pins.vbus) == 1) || chrg || stdby;
-		akku_ladung_t l = !netzteil ? LADUNG_AKKU : chrg ? LADUNG_LAEDT : stdby ? LADUNG_VOLL : LADUNG_NETZ;
+		/* Beide Ausgänge hochohmig bei USB: Der TP4056 lädt nicht, weil der
+		 * Fühler außerhalb etwa 3 bis 43 °C liegt, kein Akku steckt oder VCC
+		 * zu tief ist (Datenblatt, Charge status indicator). Die Signale
+		 * unterscheiden das nicht. Liegt am Akku eine Spannung, die nur ein
+		 * Akku hat, ist es die Temperatur. */
+		bool akku_da = vbat_mv >= AKKU_DA_MIN_MV && vbat_mv <= AKKU_DA_MAX_MV;
+		akku_ladung_t l = !netzteil ? LADUNG_AKKU
+		                  : chrg    ? LADUNG_LAEDT
+		                  : stdby   ? LADUNG_VOLL
+		                  : akku_da ? LADUNG_TEMPERATUR
+		                            : LADUNG_NETZ;
 		if (l != ladung) {
 			ESP_LOGI(TAG, "%s", ladung_text(l));
 			ladung = l;

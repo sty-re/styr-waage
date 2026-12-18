@@ -11,6 +11,7 @@
 #include "driver/gpio.h"
 #include "drehgeber.h"
 #include "esp_system.h"
+#include "freigabe.h"
 #include "esp_log.h"
 #include "geraet.h"
 #include "messprogramm.h"
@@ -33,6 +34,9 @@ void app_main(void)
 	/* Der Knopf hat den Regler eingeschaltet; ab jetzt hält ihn der ESP. */
 	ausgang(board.halten, 1);
 	ausgang(board.led, 1);
+	/* BAT_MESS_EN: Akkuteiler und Verstärker teilen sich den Pin. Tief,
+	 * bis jemand ihn anfordert. */
+	freigabe_start(board.akku_mess_ein >= 0 ? board.akku_mess_ein : board.ton_sd);
 	/* Offene Pins nicht schweben lassen, sonst fließt im Schlaf Strom. */
 	for (int i = 0; i < 8 && board.frei[i] >= 0; i++) {
 		gpio_config_t c = {.pin_bit_mask = 1ULL << board.frei[i], .mode = GPIO_MODE_DISABLE, .pull_down_en = GPIO_PULLDOWN_ENABLE};
@@ -73,6 +77,7 @@ void app_main(void)
 		ESP_LOGI(TAG, "durch USB eingeschaltet");
 		geraet_sperren();
 		ablauf_zustand(&ablauf, akku_prozent(), true, akku_laedt(), akku_ladung() == LADUNG_VOLL, 0);
+		ablauf_ladepause(&ablauf, akku_ladung() == LADUNG_TEMPERATUR);
 		ablauf_am_kabel_gestartet(&ablauf);
 		geraet_freigeben();
 	}

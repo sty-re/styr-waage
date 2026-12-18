@@ -85,12 +85,13 @@ const board_t board = {
 	.akku_teiler = 2.0f, /* R10, R11 auf der Rückplatine: 1 M / 1 M */
 	.led = 47, /* netz LED_STAT */
 
-	/* Lautsprecher (MAX98357A, I2S mono): ~SD_MODE liegt fest am Teiler
-	 * (kein GPIO); der I2S-Takt steht in Ruhe und im Schlaf. */
+	/* Lautsprecher (MAX98357A, I2S mono). SD_MODE hängt über R77 10 k an
+	 * BAT_MESS_EN, demselben Pin wie der Akkuteiler; components/freigabe
+	 * teilt ihn. Hoch: Verstärker an (linker Kanal), tief: abgeschaltet. */
 	.ton_bclk = 56, /* netz I2S_BCLK */
 	.ton_lrclk = 57, /* netz I2S_LRCLK */
 	.ton_din = 38, /* netz I2S_DIN */
-	.ton_sd = -1,
+	.ton_sd = 42, /* netz BAT_MESS_EN */
 
 	/* GPIO52 und 53 an der unbestückten Stiftleiste der Rückplatine
 	 * (EXT_IO1, EXT_IO2). */

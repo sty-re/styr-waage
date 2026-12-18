@@ -38,8 +38,9 @@ typedef enum {
 	LADUNG_AKKU,      /* kein USB */
 	LADUNG_LAEDT,
 	LADUNG_VOLL,
-	LADUNG_NETZ,      /* USB steckt, der Lader meldet weder Laden noch Voll:
-	                   * kein Akku, Akku zu heiß/zu tief oder Fehler */
+	LADUNG_TEMPERATUR,/* USB, Akku da, der Lader lädt nicht: zu warm oder zu kalt */
+	LADUNG_NETZ,      /* USB steckt, der Lader meldet weder Laden noch Voll,
+	                   * und am Akku liegt keine Akkuspannung: kein Akku */
 } akku_ladung_t;
 
 esp_err_t akku_start_adc(const akku_pins_t *pins);

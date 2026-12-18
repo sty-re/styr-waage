@@ -192,10 +192,13 @@ static void bedienung(void *arg)
 		uint32_t jetzt = geraet_ms();
 		if (jetzt - akku_ms >= 2000) {
 			akku_ms = jetzt;
-			akku_messen();
+			/* Während eines Tons zieht der Verstärker Strom aus SYS; die
+			 * Messung zeigte dann zu wenig. Den alten Wert behalten. */
+			if (!ton_i2s_spielt()) akku_messen();
 			int rssi = netz_rssi();
 			geraet_sperren();
 			ablauf_zustand(&ablauf, akku_prozent(), akku_netzteil(), akku_laedt(), akku_ladung() == LADUNG_VOLL, rssi);
+			ablauf_ladepause(&ablauf, akku_ladung() == LADUNG_TEMPERATUR);
 			geraet_freigeben();
 		}
 		geraet_befehle();

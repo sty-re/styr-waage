@@ -53,6 +53,7 @@ void schlafen_schleife(void)
 			ablauf.jetzt_ms = geraet_ms();
 			ablauf_zustand(&ablauf, akku_prozent(), akku_netzteil(), akku_laedt(), akku_ladung() == LADUNG_VOLL,
 			               ablauf.rssi);
+			ablauf_ladepause(&ablauf, akku_ladung() == LADUNG_TEMPERATUR);
 			geraet_freigeben();
 		} else {
 			wandler_wecken();

@@ -259,6 +259,11 @@ static void ausschalten(ablauf_t *a, bool zeigen)
 	a->seite = bestimmen(a);
 }
 
+void ablauf_ladepause(ablauf_t *a, bool ja)
+{
+	a->ladepause = ja;
+}
+
 void ablauf_am_kabel_gestartet(ablauf_t *a)
 {
 	ausschalten(a, true);
@@ -1820,6 +1825,7 @@ void ablauf_sicht(const ablauf_t *a, sicht_t *s)
 	s->akku = a->akku;
 	s->usb = a->usb;
 	s->voll = a->voll;
+	s->ladepause = a->usb && a->ladepause;
 	s->verbunden = verbunden_mit_styr(a);
 	s->gekoppelt = a->gekoppelt;
 	s->einheit = a->einheit;

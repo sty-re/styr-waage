@@ -728,6 +728,10 @@ int main(int argc, char **argv)
 	s.akku = 100;
 	s.voll = true;
 	zeigen("laden-voll", &s);
+	s.voll = false;
+	s.akku = 71;
+	s.ladepause = true;
+	zeigen("laden-temperatur", &s);
 
 	s = grund(SEITE_AKKU_LEER);
 	s.akku = 0;

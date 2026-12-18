@@ -249,6 +249,7 @@ typedef struct {
 	bool usb;
 	bool laedt;
 	bool voll;
+	bool ladepause;             /* USB, Akku da, der Lader lädt wegen der Temperatur nicht */
 	int leer_folge;
 
 	/* Aus, Laden zeigen, am Kabel schlafen */
@@ -363,6 +364,8 @@ void ablauf_zertifikat_abgelehnt(ablauf_t *a);
 /* usb: Strom kommt von außen; laedt: der Akku wird gerade geladen (nicht
  * mehr, sobald er voll ist). */
 void ablauf_zustand(ablauf_t *a, int akku, bool usb, bool laedt, bool voll, int rssi);
+/* Der Lader hält das Laden an, weil es zu warm oder zu kalt ist. */
+void ablauf_ladepause(ablauf_t *a, bool ja);
 /* Beim Start: Die Waage wurde durch das Anstecken von USB eingeschaltet,
  * nicht mit dem Knopf. Sie zeigt den Ladezustand und schläft am Kabel. */
 void ablauf_am_kabel_gestartet(ablauf_t *a);
@@ -464,6 +467,7 @@ typedef struct {
 	int akku;
 	bool usb;
 	bool voll;             /* der Lader meldet fertig */
+	bool ladepause;        /* zu warm oder zu kalt zum Laden */
 	bool verbunden;
 
 	/* Erweiterte Waagenfunktionen */
