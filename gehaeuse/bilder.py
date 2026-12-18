@@ -1,6 +1,6 @@
 """Renderings der Styr-Waage ohne Effekte: flaches Licht, neutraler Grund.
 
-python bilder.py [--variante ...] [--schema graphit|weiss|alle] [--nur gesamt|nah|vorn|innen]
+python bilder.py [--variante ...] [--schema graphit|weiss|alle] [--nur gesamt|nah|vorn|hinten|unten|innen|kabel]
 Schreibt PNG nach bilder/.
 """
 import argparse
@@ -133,6 +133,31 @@ def auswahl(druck, zukauf, variante, schema, namen):
     return teile
 
 
+KABEL_BODEN = {"boden", "rueckplatine", "usb_buchse", "kabel_rueck", "kabel_zelle", "kabel_akku", "zelle_fest",
+               "zelle_mitte", "zelle_last", "alu_fest", "alu_last", "m6_fest", "m6_last", "akkudeckel", "stecker_rueck",
+               "stecker_zelle", "anschlagschraube"}
+KABEL_SEITE = (KABEL_BODEN - {"boden", "akkudeckel", "kabel_zelle", "kabel_akku"}) | {"platine", "bauteile", "loetseite", "drehgeber", "display",
+                                                       "displaykabel"}
+
+
+def kabelweg(druck, zukauf, variante, schema):
+    """Weg des Flachkabels: von oben ohne Gehäuse, Front, Träger und Platte; von rechts ohne Boden."""
+    ren, fe = szene(auswahl(druck, zukauf, variante, schema, KABEL_BODEN), (1200, 1500))
+    c = ren.GetActiveCamera()
+    c.SetFocalPoint(30.0, 0.0, 8.0)
+    c.SetPosition(30.0, 0.0, 900.0)
+    c.SetViewUp(0, 1, 0)                     # gespiegelt: hinten oben im Bild, die Front unten
+    c.SetViewAngle(18.0)
+    ren.ResetCameraClippingRange()
+    a = BILDER / "kabelweg-oben.png"
+    speichern(fe, a)
+    ren, fe = szene(auswahl(druck, zukauf, variante, schema, KABEL_SEITE), (1800, 700))
+    kamera(ren, (66.0, 4.0, 20.0), (1.0, 0.0, 0.12), 640, winkel=11)
+    b = BILDER / "kabelweg-seite.png"
+    speichern(fe, b)
+    return [a, b]
+
+
 def rendere(variante, schema, nur=None, gebaut=None):
     BILDER.mkdir(exist_ok=True)
     druck, zukauf = gebaut or Z.baue(variante)
@@ -157,6 +182,25 @@ def rendere(variante, schema, nur=None, gebaut=None):
         ziel = punkt(0, 40, 0)
         kamera(ren, ziel, (0.0, SIN, COS), 900, winkel=14)
         d = BILDER / f"{variante}-{schema}-front.png"
+        speichern(fe, d)
+        dateien.append(d)
+    if nur == "kabel":
+        dateien += kabelweg(druck, zukauf, variante, schema)
+    if nur in (None, "hinten") and variante == EMPFEHLUNG:
+        ren, fe = szene(auswahl(druck, zukauf, variante, schema, SICHTBAR), (1600, 700))
+        kamera(ren, (0, -TIEFE / 2, 24), (0.0, -1.0, 0.12), 620, winkel=14)
+        d = BILDER / f"{variante}-{schema}-hinten.png"
+        speichern(fe, d)
+        dateien.append(d)
+    if nur in (None, "unten") and variante == EMPFEHLUNG:
+        ren, fe = szene(auswahl(druck, zukauf, variante, schema, SICHTBAR), (1200, 1500))
+        c = ren.GetActiveCamera()
+        c.SetFocalPoint(0.0, 0.0, 3.6)
+        c.SetPosition(0.0, 0.0, -1000.0)
+        c.SetViewUp(0, 1, 0)                 # Rückwand oben im Bild
+        c.SetViewAngle(17.0)
+        ren.ResetCameraClippingRange()
+        d = BILDER / f"{variante}-{schema}-unten.png"
         speichern(fe, d)
         dateien.append(d)
     if nur == "innen":
@@ -191,7 +235,11 @@ SCHNITTE = [
     ("schnitt-platte-kragen", (0, -36, 0), (0, 1, 0), (86, -36, 52), 8, None),
     ("schnitt-platte-stift", (0, -70, 0), (0, 1, 0), (-55, -70, 52), 9, None),
     ("schnitt-wiegezelle", (0, -36, 0), (0, 1, 0), (0, -36, 28), 40, None),
-    ("schnitt-fangbolzen", (60, 0, 0), (1, 0, 0), (60, -90, 15), 10, None),
+    ("schnitt-fangbolzen", (40, 0, 0), (1, 0, 0), (40, -89, 15), 10, None),
+    # Flachkabel unter der Aluplatte des festen Endes, durch eine M6-Senkschraube
+    ("schnitt-band-aluplatte", (0, -43.5, 0), (0, 1, 0), (64, -43.5, 10), 9, None),
+    # Flachkabel: Schlaufe über der vorderen Rippe, Falten, Bogen in J1
+    ("schnitt-band-vorn", (70, 0, 0), (1, 0, 0), (70, 80, 16), 22, None),
 ]
 
 

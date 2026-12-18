@@ -49,15 +49,25 @@ RESTWAND_SICHT = 1.6                  # Bohrung bis höchstens so nah an eine Si
 BLOCK = WZ["block_laenge"]
 ZELLE_X0, ZELLE_X1 = Z_MITTE_X - WZ["laenge"] / 2, Z_MITTE_X + WZ["laenge"] / 2
 ZELLE_Y0, ZELLE_Y1 = Z_MITTE_Y - WZ["breite"] / 2, Z_MITTE_Y + WZ["breite"] / 2
-ALU_FEST = (ZELLE_X1 - BLOCK + 1.0, ZELLE_X1 + 10.0, Z_MITTE_Y - 25.0, Z_MITTE_Y + 25.0)
+# Aluplatte am festen Ende: liegt auf zwei Streifen des Bodens, dazwischen läuft das
+# Flachkabel. Die M6 sitzen als Senkschrauben bündig in ihrer Unterseite.
+ALU_FEST = (ZELLE_X1 - BLOCK + 1.0, ZELLE_X1 + 19.0, Z_MITTE_Y - 25.0, Z_MITTE_Y + 25.0)
 ALU_LAST = (ZELLE_X0 - 2.0, ZELLE_X0 + BLOCK - 1.0, Z_MITTE_Y - 20.0, Z_MITTE_Y + 20.0)
-M3_ALU_FEST = [(X_FEST + 5.0, Z_MITTE_Y - 21.0), (X_FEST + 5.0, Z_MITTE_Y + 21.0)]
+KANAL_X0, KANAL_X1 = RP["kabel_x"] - 12.5 - 0.5, RP["kabel_x"] + 12.5 + 0.5   # Band 25 mm und Luft
+M3_ALU_FEST = [(x, Z_MITTE_Y + dy) for x in (ALU_FEST[0] + 5.0, ALU_FEST[1] - 3.5) for dy in (-21.0, 21.0)]
 M3_TRAEGER = [(X_LAST - 7.0, Z_MITTE_Y), (X_LAST + 7.0, Z_MITTE_Y)]
 ANSCHLAG_X, ANSCHLAG_Y = X_LAST, Z_MITTE_Y
 RAND_ALU = 1.5                 # Rand um die Aluplatte am festen Ende, hält sie seitlich
 
+# Kabel der Wiegezelle: am festen Ende abgefangen, rechts vom Band nach vorn, vor der
+# Spinne über das Band nach links und bei x = 45 durch die vordere Rippe.
+ZELLKABEL_X = 83.0
+ZELLKABEL_X_VORN = 45.0
+BRUECKEN = [(ZELLKABEL_X, -3.0), (ZELLKABEL_X, 25.0), (ZELLKABEL_X_VORN, 44.0)]
+
 # Fangbolzen: Anschläge nach unten, oben und zur Seite nahe den Plattenecken
-FANG = [(-30.0, -90.0), (60.0, -90.0), (-60.0, 16.0), (60.0, 16.0)]
+# Die beiden rechten sitzen links vom Kanal des Flachkabels (x 51 bis 77).
+FANG = [(-30.0, -90.0), (40.0, -89.0), (-60.0, 16.0), (40.0, 16.0)]
 # Ein Zapfen am Dom der Spinne reicht durch das Loch der Brücke, darunter
 # klemmt die M3x8 eine große Scheibe gegen das Zapfenende. Alle drei Wege
 # legt der Druck fest: unten Dom auf Brücke, oben Scheibe an Brücke, seitlich
@@ -103,7 +113,12 @@ RIPPE_SEITE_O = 34.0
 # Knopf
 KNOPF_U, KNOPF_V = DG["u"], DG["v"]
 KNOPF_R = DG["knopf_durchmesser"] / 2
-KNOPF_LUFT = 0.5                # Ringspalt Knopf zur Front
+# Taster im Drehgeber: 0,5 mm Hub, 3 N (Alps EC12D1524403, Katalog S. 288). Der Knopf
+# schlägt 0,2 mm danach mit seiner Decke auf den Achsbund: Mehr Kraft geht in die Front,
+# nicht über Achse und Platine. Sein Rand bleibt dabei 0,3 mm vor der Front.
+TASTER_HUB = 0.5
+KNOPF_ANSCHLAG = TASTER_HUB + 0.2   # Decke des Knopfs bis zur Stirn des Achsbunds
+KNOPF_LUFT = KNOPF_ANSCHLAG + 0.3   # Rand und Schirm des Knopfs bis zur Front
 NUT_KNOPF_RI, NUT_KNOPF_RA, NUT_KNOPF_T = 5.0, 10.0, 2.5
 ACHSLOCH_R = DG["achse_durchmesser"] / 2 + 0.5
 
@@ -328,7 +343,10 @@ def rippen():
     teile.append(kasten(-71.0 - r2, -71.0 + r2, ys[0], ys[1], Z_BODEN - 0.01, RIPPE_UNTER_SPINNE))
     for x in (-RIPPE_SEITE_X, RIPPE_SEITE_X):   # Seitenträger über den Füßen
         teile.append(kasten(x - r2, x + r2, -106.0, 57.0, Z_BODEN - 0.01, RIPPE_SEITE_O))
-    teile.append(kasten(-RIPPE_SEITE_X, RIPPE_SEITE_X, 56.0 - r2, 56.0 + r2, Z_BODEN - 0.01, RIPPE_UNTER_SPINNE))
+    # vordere Rippe; unter der Schlaufe des Flachkabels nur 6 mm hoch
+    teile.append(kasten(-RIPPE_SEITE_X, KANAL_X0, 56.0 - r2, 56.0 + r2, Z_BODEN - 0.01, RIPPE_UNTER_SPINNE))
+    teile.append(kasten(KANAL_X0 - 0.01, KANAL_X1 + 0.01, 56.0 - r2, 56.0 + r2, Z_BODEN - 0.01, Z_BODEN + 6.0))
+    teile.append(kasten(KANAL_X1, RIPPE_SEITE_X, 56.0 - r2, 56.0 + r2, Z_BODEN - 0.01, RIPPE_UNTER_SPINNE))
     for x in (-RIPPE_SEITE_X, RIPPE_SEITE_X):   # Knoten über den Füßen
         for y in (56.0,):
             teile.append(walze(x, y, 3.0, Z_BODEN - 0.01, RIPPE_UNTER_SPINNE))
@@ -342,7 +360,8 @@ def boden(lippe_versatz=(0.0, 0.0)):
     # Auflage des festen Endes: Polster, Rand hält die Aluplatte
     x0, x1, y0, y1 = ALU_FEST
     teile.append(kasten(x0 - RAND_ALU - 0.2, x1 + RAND_ALU + 0.2, y0 - RAND_ALU - 0.2, y1 + RAND_ALU + 0.2,
-                        Z_BODEN - 0.01, Z_BODEN + PAD + 1.5))
+                        Z_BODEN - 0.01, Z_BODEN + PAD + 1.5).cut(
+        kasten(KANAL_X0, KANAL_X1, y0 - RAND_ALU - 1, y1 + RAND_ALU + 1, Z_BODEN, Z_BODEN + PAD + 2)))
     # Dom für den Anschlag unter dem Lastende
     teile.append(walze(ANSCHLAG_X, ANSCHLAG_Y, 4.5, Z_BODEN - 0.01, Z_BODEN + 3.4))
     # Akkufach mit runden Innenecken und gebrochenen Kanten
@@ -353,22 +372,21 @@ def boden(lippe_versatz=(0.0, 0.0)):
     for x, y in FACH_DOME:
         teile.append(walze(x, y, 4.3, Z_BODEN - 0.01, FACH_O))
     teile += [fangbock(x, y) for x, y in FANG]
-    # Brücken für Kabelbinder (Kabel der Wiegezelle)
-    for bx, by in ((ZELLE_X1 + 14.0, ZELLE_Y1 - 6.0), (79.0, 40.0), (85.0, -75.0), (85.0, 25.0)):
+    # Brücken für Kabelbinder (Kabel der Wiegezelle), Haken für das Flachkabel
+    for bx, by in BRUECKEN:
         teile.append(kasten(bx - 3, bx + 3, by - 4, by + 4, Z_BODEN - 0.01, Z_BODEN + 3.5))
+    import band as B
+    teile += B.alle_haken()
     teile += rippen()
     for x, y in RP["loecher"]:
         teile.append(walze(x, y, RP_DOM_R, Z_BODEN - 0.01, RP["unterseite_z"]))
     bx0, bx1 = RP["buchse_x"] - 14.0, RP["x_max"] - 2.0
-    teile.append(kasten(bx0, bx1, RP["anschlag_y"], RP["anschlag_y"] + 1.6, Z_BODEN - 0.01, RP_O + 1.0))
+    teile.append(kasten(bx0, bx1, RP["anschlag_y"], RP["anschlag_y"] + 1.6, Z_BODEN - 0.01, RP_O))  # Band läuft darüber
     form = vereinige(teile)
 
     loecher = [kasten(x0 - 0.2, x1 + 0.2, y0 - 0.2, y1 + 0.2, Z_BODEN + PAD, Z_BODEN + 5)]   # Tasche für die Aluplatte
     for x, y in FUESSE:
         loecher.append(walze(x, y, KT["fuss_durchmesser"] / 2 + 0.25, Z_UNTEN - 1, Z_UNTEN + KT["fuss_senkung"]))
-    for y in ZELL_LOECHER_Y:      # Köpfe der M6 am festen Ende, von unten durchgesteckt
-        loecher.append(walze(X_FEST, y, KT["m6_kopf_durchmesser"] / 2 + 0.5, Z_UNTEN - 1, Z_BODEN + PAD + 0.01))
-    loecher += [kappe_m6(spiel=0.05, hoch=1.7).translate(V(0, 0, -0.49))]       # Sitz der Kappe
     loecher += [kappe_fang(x, y, spiel=0.05, hoch=1.7).translate(V(0, 0, -0.49)) for x, y in FANG]
     # Boden unter dem Kabelbogen des Displays 1,2 mm dünner
     k0, k1 = punkt(K40_U0 - 2.0, D_V1, 0)[0], punkt(K6_U1 + 2.0, D_V1, 0)[0]
@@ -392,27 +410,15 @@ def boden(lippe_versatz=(0.0, 0.0)):
     loecher.append(kasten(*FACH_KABEL, FACH_O - 6, FACH_O + 1))
     for x, y in RP["loecher"]:      # Kernloch, endet 0,5 mm über der Unterseite
         loecher.append(walze(x, y, KT["kernloch"] / 2, Z_UNTEN + 1.5, RP["unterseite_z"] + 1))
-    bx, by = ZELLE_X1 + 14.0, ZELLE_Y1 - 6.0
-    loecher.append(kasten(bx - 1.5, bx + 1.5, by - 5, by + 5, Z_BODEN - 0.5, Z_BODEN + 1.5))
-    for bx, by in ((79.0, 40.0), (85.0, -75.0), (85.0, 25.0)):
+    for bx, by in BRUECKEN:       # Tunnel für den Kabelbinder quer zum Kabel
         loecher.append(kasten(bx - 5, bx + 5, by - 1.5, by + 1.5, Z_BODEN - 0.5, Z_BODEN + 1.5))
-    # Durchgänge der Kabel durch die Rippen (Kabel liegen bis 14 mm hoch)
-    # Kabel durch die Rippen: tropfenförmige Löcher, die Rippe bleibt durchgehend (Steifigkeit)
-    for x, y, r, z in ((85.0, -54.5, 2.3, 12.0), (79.0, 56.0, 2.6, 10.9), (85.0, 56.0, 2.3, 12.0)):
+    # Kabel der Wiegezelle durch die vordere Rippe: tropfenförmiges Loch, die Rippe bleibt durchgehend
+    for x, y, r, z in ((ZELLKABEL_X_VORN, 56.0, 2.6, 10.0),):
         loecher.append(walze(0, 0, r, -5, 5).rotate(V(0, 0, 0), V(1, 0, 0), 90).translate(V(x, y, z)))
         loecher.append(cq.Workplane("XZ", origin=(0, y + 5, 0)).polyline(
                            [(x - r / math.sqrt(2), z + r / math.sqrt(2)), (x, z + r * math.sqrt(2)),
                             (x + r / math.sqrt(2), z + r / math.sqrt(2)), (x, z)]).close().extrude(10).val())
     return abziehen(form, loecher)
-
-
-def kappe_m6(spiel=0.0, hoch=1.2):
-    """Kappe über den beiden M6-Köpfen am festen Ende, bündig in der Unterseite."""
-    y0, y1 = ZELL_LOECHER_Y
-    b = KT["m6_kopf_durchmesser"] + 1.0 + 0.6 + 2 * spiel
-    sk = cq.Sketch().slot(y1 - y0, b, angle=90)
-    return (cq.Workplane().workplane(offset=Z_UNTEN).placeSketch(sk).extrude(hoch).val()
-            .translate(V(X_FEST, (y0 + y1) / 2, 0)))
 
 
 def kappe_fang(x, y, spiel=0.0, hoch=1.2):
@@ -422,7 +428,7 @@ def kappe_fang(x, y, spiel=0.0, hoch=1.2):
 
 def kappen():
     """Alle Kappen der Unterseite als ein Druckauftrag."""
-    return kappe_m6().fuse(*[kappe_fang(x, y) for x, y in FANG]).clean()
+    return kappe_fang(*FANG[0]).fuse(*[kappe_fang(x, y) for x, y in FANG[1:]]).clean()
 
 
 def akkudeckel():
@@ -607,11 +613,14 @@ def klemmrahmen(variante):
 def drehknopf():
     """Knopf im Frontsystem (lokal z = -n).
 
-    Ringspalt 0,5 mm zur Front. Innen greift ein Schirm über den Achsbund und
-    eine Nabe in ihn hinein; von außen ist davon nichts zu sehen. Rändel: 40
-    runde Rillen, die unter der oberen Fase mit einer Kugel auslaufen.
+    Spalt 1,0 mm zur Front. Innen greift ein Schirm über den Achsbund und eine
+    Nabe in ihn hinein; von außen ist davon nichts zu sehen. Der Knopf wird bis
+    zum Grund seiner Bohrung auf die Achse gedrückt, damit liegt er fest. Beim
+    Drücken schaltet der Taster nach 0,5 mm, nach 0,7 mm liegt die Decke auf dem
+    Bund. Rändel: 40 runde Rillen, die unter der oberen Fase mit einer Kugel
+    auslaufen.
     """
-    z_rand, z_unter = KNOPF_LUFT, BUND_HOCH + 0.5
+    z_rand, z_unter = KNOPF_LUFT, BUND_HOCH + KNOPF_ANSCHLAG
     z1 = z_rand + DG["knopf_hoehe"]
     f = 0.8
     w = (cq.Workplane().circle(KNOPF_R).extrude(f, taper=45).translate((0, 0, z1 - f))
@@ -627,13 +636,13 @@ def drehknopf():
         rillen.append(cq.Solid.makeSphere(rr, V(x, y, z_e)))
     hohl = cq.Solid.makeCylinder(KNOPF_R - 2.0, z_unter - z_rand + 0.01, pnt=V(0, 0, z_rand - 0.01))
     knopf = abziehen(knopf, rillen + [hohl])
-    schirm = cq.Solid.makeCylinder(BUND_RA + 0.6 + 1.2, z_unter - 0.3 + 0.01, pnt=V(0, 0, 0.3)).cut(
+    schirm = cq.Solid.makeCylinder(BUND_RA + 0.6 + 1.2, z_unter - z_rand + 0.01, pnt=V(0, 0, z_rand)).cut(
         cq.Solid.makeCylinder(BUND_RA + 0.6, 20, pnt=V(0, 0, -1)))
     nabe = cq.Solid.makeCylinder(BUND_RI - 0.6, z_unter + 0.01 + 1.0, pnt=V(0, 0, -1.0))
     knopf = vereinige([knopf, schirm, nabe])
     # D-Bohrung ohne Spiel: Nennmaß der Achse, drei Quetschrippen 0,15 mm
     ra = DG["achse_durchmesser"] / 2 + 0.15
-    tief = DG["achse_ueber_platine"] - PL["n_vorderseite"] + 0.3
+    tief = DG["achse_ueber_platine"] - PL["n_vorderseite"]      # Grund der Bohrung auf dem Achsende
     d_lang = 5.0
     bohrung = cq.Solid.makeCylinder(ra, tief + 2.0, pnt=V(0, 0, -2.0)).cut(
         cq.Solid.makeBox(10, 10, d_lang + 1, pnt=V(1.5, -5, tief - d_lang)))

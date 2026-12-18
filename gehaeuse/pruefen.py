@@ -60,9 +60,11 @@ def schnitt(a, b):
 # Gewollte Überdeckung: Quetschrippen der D-Bohrung im Knopf auf der Achse (Presssitz)
 PRESSSITZ = {frozenset(("drehknopf", "drehgeber")): 5.0,
              # jedes Kabel liegt im Bauraum seines eigenen Steckers
-             frozenset(("stecker_rueck", "kabel_rueck")): 1e9, frozenset(("stecker_zelle", "kabel_zelle")): 1e9,
-             # Kabel stecken in Steckern auf der Rückplatine (im Bauraum über ihr)
-             frozenset(("rp_bauraum", "kabel_akku")): 1e9, frozenset(("rp_bauraum", "kabel_rueck")): 1e9,
+             frozenset(("stecker_zelle", "kabel_zelle")): 1e9,
+             # das Flachkabel endet im Mund von J1 (Rundung der Bandkante an der Steckerkante)
+             frozenset(("stecker_rueck", "kabel_rueck")): 0.05,
+             # das Akkukabel steckt in seiner Buchse auf der Rückplatine (im Bauraum über ihr)
+             frozenset(("rp_bauraum", "kabel_akku")): 1e9,
              # die FPC-Kabel laufen durch das Dichtband, der Schaum legt sich um sie
              frozenset(("dichtband", "displaykabel")): 1e9}
 
@@ -122,6 +124,78 @@ def T_RP_O():
     return T.RP_O
 
 
+# Flachkabel, Knopf, Stegreste -------------------------------------------------
+
+BAND_RESERVE_MIN = 10.0        # so viel Kabel muss über den kürzesten Weg hinaus übrig sein
+BAND_SCHLAUFE_MAX_Z = 33.0     # darüber begänne die Oberkante der Hauptplatine mit der Antenne
+BEWEGT_ZELLE = ("zelle_mitte", "zelle_last", "zelle_fest")
+
+
+def band_pruefen(alle):
+    import band as B
+    _, k = B.band()
+    f = alle["kabel_rueck"][0]
+    erg = dict(k)
+    erg["reserve"] = round(k["laenge_nutzbar"] - k["laenge_weg_ohne_schlaufe"], 1)
+    erg["luft_bewegt"] = {n: round(abstand(f, alle[n][0]), 2) for n in sorted(Z.BEWEGT) if n in alle}
+    erg["luft_zelle"] = {n: round(abstand(f, alle[n][0]), 2) for n in BEWEGT_ZELLE}
+    fehler = []
+    if erg["reserve"] < BAND_RESERVE_MIN:
+        fehler.append(f"Band: nur {erg['reserve']} mm Reserve")
+    if k["schlaufe_oben_z"] > BAND_SCHLAUFE_MAX_Z:
+        fehler.append(f"Band: Schlaufe {k['schlaufe_oben_z']} mm hoch")
+    if min(k["radien"]) < B.R_MIN - 1e-6:
+        fehler.append(f"Band: Biegeradius {min(k['radien'])} mm < {B.R_MIN}")
+    for n, d in erg["luft_bewegt"].items():
+        if d < LUFT - 0.02:
+            fehler.append(f"Band: {d} mm zu {n}")
+    for n, d in erg["luft_zelle"].items():
+        if d < 0.3:
+            fehler.append(f"Band berührt {n} ({d} mm)")
+    return erg, fehler
+
+
+def knopf_pruefen(alle):
+    """Knopf ganz gedrückt: nur der Achsbund darf ihn aufhalten, die Front nicht."""
+    import teile as T
+    weg = T.KNOPF_ANSCHLAG
+    n = V(0, -SIN, -COS)                       # in die Front hinein (+n)
+    k = alle["drehknopf"][0].translate(n * weg)
+    erg = {"taster_hub": T.TASTER_HUB, "weg_bis_anschlag": weg,
+           "gedrueckt_zum_bund": round(abstand(k, alle["achsbund"][0]), 3),
+           "gedrueckt_zur_front": round(abstand(k, alle["front"][0]), 2),
+           "ruhe_zur_front": round(abstand(alle["drehknopf"][0], alle["front"][0]), 2)}
+    fehler = []
+    if weg < T.TASTER_HUB + 0.1:
+        fehler.append("Knopf: Anschlag vor dem Ende des Tasterhubs")
+    if erg["gedrueckt_zum_bund"] > 0.02:
+        fehler.append(f"Knopf: liegt gedrückt nicht am Bund an ({erg['gedrueckt_zum_bund']} mm)")
+    if erg["gedrueckt_zur_front"] < 0.2:
+        fehler.append(f"Knopf: berührt gedrückt die Front ({erg['gedrueckt_zur_front']} mm)")
+    return erg, fehler
+
+
+# Stege des Nutzens der Hauptplatine (platine/README.md, Bestelldateien): Reste bis 0,5 mm
+STEGE_OBEN = [(-75.0, -70.0), (-2.5, 2.5), (93.0, 98.0)]
+STEGE_UNTEN = [(-75.0, -70.0), (-42.5, -37.5), (-12.5, -7.5), (50.0, 55.0), (95.5, 98.0)]
+
+
+def stegreste_pruefen(alle):
+    from geometrie import kasten_f
+    nv, nr = PL["n_vorderseite"], PL["n_vorderseite"] + PL["dicke"]
+    reste = [kasten_f(a, b, PL["v_min"] - 0.5, PL["v_min"], nv, nr) for a, b in STEGE_OBEN]
+    reste += [kasten_f(a, b, PL["v_max"], PL["v_max"] + 0.5, nv, nr) for a, b in STEGE_UNTEN]
+    erg, fehler = {}, []
+    for name in list(Z.DRUCKTEILE) + ["displaykabel", "kabel_rueck", "kabel_zelle"]:
+        if name not in alle:
+            continue
+        d = min(abstand(r, alle[name][0]) for r in reste)
+        erg[name] = round(d, 2)
+        if d < 0.2:
+            fehler.append(f"Stegrest der Hauptplatine an {name} ({d:.2f} mm)")
+    return erg, fehler
+
+
 def T_RP_SCHLITZ_UNTEN():
     import teile as T
     return T.RP_BUCHSE_Z - RP["schlitz"][1] / 2
@@ -139,6 +213,9 @@ def zusammenbau_pruefen(variante, selbsttest=False):
     elif selbsttest == "lippe":
         import teile as T
         alle["boden"] = (T.boden(lippe_versatz=(0.5, 0.0)), alle["boden"][1])
+    elif selbsttest == "band":
+        f, r = alle["kabel_rueck"]
+        alle["kabel_rueck"] = (f.translate(V(-8.0, 0, 0)), r)
     erg = {"variante": variante, "selbsttest": selbsttest}
     erg["kollisionen"] = [(a, b, round(v, 3)) for a, b, v in kollisionen(alle)]
     nah = luft(alle)
@@ -188,6 +265,12 @@ def zusammenbau_pruefen(variante, selbsttest=False):
     fehler += f2
     erg["aussenhaut"], f3 = F.aussenhaut(alle)
     fehler += f3
+    erg["band"], f4 = band_pruefen(alle)
+    fehler += f4
+    erg["knopf"], f5 = knopf_pruefen(alle)
+    fehler += f5
+    erg["stegreste"], f6 = stegreste_pruefen(alle)
+    fehler += f6
     erg["fehler"] = fehler
     return erg
 
@@ -279,7 +362,7 @@ def druckteile_pruefen(variante):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--variante", default=EMPFEHLUNG)
-    ap.add_argument("--selbsttest", choices=["traeger", "lippe", "bohrung"], default=None,
+    ap.add_argument("--selbsttest", choices=["traeger", "lippe", "bohrung", "band"], default=None,
                     help="verstellt absichtlich ein Teil; die Prüfung muss dann scheitern")
     ap.add_argument("--ohne-druck", action="store_true")
     a = ap.parse_args()

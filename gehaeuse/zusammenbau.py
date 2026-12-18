@@ -26,11 +26,10 @@ FARBEN = {
     "raum": (0.90, 0.30, 0.30),
 }
 
-# Stecker für das Kabel der Rückplatine auf der Hauptplatine. masse.toml nennt
-# kabel_rueck_u = 0; der Weg dorthin um Wiegezelle und Spinne ist länger als
-# das vorgesehene Kabel und kreuzt das Zellkabel. Das Gehäuse plant mit der
-# rechten Unterkante; der Bericht nennt den Unterschied.
-KABEL_RUECK_U = 82.0
+# Stecker J1 für das Flachkabel zur Rückplatine an der Unterkante der Hauptplatine
+# (Kinghelm KH-FPC1.0-H2.0SMT-24P, Pads u ±14,8, 2,0 mm hoch, Mund an der Kante)
+KABEL_RUECK_U = PL["kabel_rueck_u"]
+J1_BREITE, J1_TIEFE, J1_HOEHE = 31.0, 6.5, 2.0
 
 # Druckteile: Name, Gruppe (fest oder bewegt), Farbrolle
 DRUCKTEILE = ["gehaeuse", "boden", "front", "platte", "traeger", "drehknopf", "kragen", "klemmrahmen",
@@ -59,15 +58,19 @@ def zukaufteile(variante):
     z["zelle_fest"] = (kasten(T.ZELLE_X1 - b, T.ZELLE_X1, y0, y1, Z_ZELLE_U, Z_ZELLE_O), "alu")
     z["zelle_mitte"] = (kasten(T.ZELLE_X0 + b, T.ZELLE_X1 - b, y0, y1, Z_ZELLE_U, Z_ZELLE_O), "alu")
     z["zelle_last"] = (kasten(T.ZELLE_X0, T.ZELLE_X0 + b, y0, y1, Z_ZELLE_U, Z_ZELLE_O), "alu")
-    x0, x1, ya, yb = T.ALU_FEST
-    z["alu_fest"] = (kasten(x0, x1, ya, yb, Z_ZELLE_U - ALU, Z_ZELLE_U), "stahl")
-    x0, x1, ya, yb = T.ALU_LAST
-    z["alu_last"] = (kasten(x0, x1, ya, yb, Z_ZELLE_O, Z_ZELLE_O + ALU), "stahl")
+    # Aluplatten mit 90°-Senkungen; die M6-Senkschrauben liegen bündig in ihrer Außenseite
     rk, hk = KT["m6_kopf_durchmesser"] / 2, KT["m6_kopf_hoehe"]
-    z["m6_fest"] = (vereinige([walze(X_FEST, y, rk, Z_ZELLE_U - ALU - hk, Z_ZELLE_U - ALU) for y in ZELL_LOECHER_Y]),
-                    "stahl")
-    z["m6_last"] = (vereinige([walze(X_LAST, y, rk, Z_ZELLE_O + ALU, Z_ZELLE_O + ALU + hk) for y in ZELL_LOECHER_Y]),
-                    "stahl")
+
+    def senkkopf(x, y, z, richtung):
+        return cq.Solid.makeCone(rk, rk - hk, hk, pnt=V(x, y, z), dir=V(0, 0, richtung))
+    fest = [senkkopf(X_FEST, y, Z_ZELLE_U - ALU, 1) for y in ZELL_LOECHER_Y]
+    last = [senkkopf(X_LAST, y, Z_ZELLE_O + ALU, -1) for y in ZELL_LOECHER_Y]
+    x0, x1, ya, yb = T.ALU_FEST
+    z["alu_fest"] = (kasten(x0, x1, ya, yb, Z_ZELLE_U - ALU, Z_ZELLE_U).cut(*fest), "stahl")
+    x0, x1, ya, yb = T.ALU_LAST
+    z["alu_last"] = (kasten(x0, x1, ya, yb, Z_ZELLE_O, Z_ZELLE_O + ALU).cut(*last), "stahl")
+    z["m6_fest"] = (vereinige(fest), "stahl")
+    z["m6_last"] = (vereinige(last), "stahl")
     z["anschlagschraube"] = (walze(T.ANSCHLAG_X, T.ANSCHLAG_Y, 1.5, Z_ZELLE_U - UEBERLAST_WEG - 6.0,
                                    Z_ZELLE_U - UEBERLAST_WEG), "stahl")
     # Fangbolzen: M3x8 mit großer Scheibe, von unten in den Zapfen der Spinne
@@ -122,7 +125,7 @@ def zukaufteile(variante):
     frei += [kasten_f(a, b_, c, d, nv - 6, nv + 0.01) for a, b_, c, d, _ in PL["sperr_vorderseite"]]
     knopf_u, knopf_v = DG["u"], DG["v"]
     frei.append(kasten_f(knopf_u - 7, knopf_u + 7, knopf_v - 7.5, knopf_v + 7.5, nv - 7, nv + 0.01))
-    for u, b_ in ((PL["stecker_wiegezelle_u"], 12.0), (KABEL_RUECK_U, 10.0)):
+    for u, b_ in ((PL["stecker_wiegezelle_u"], 12.0), (KABEL_RUECK_U, J1_BREITE)):
         frei.append(kasten_f(u - b_ / 2 - 0.5, u + b_ / 2 + 0.5, v1 - 7.0, v1 + 1, nv - 6, nv + 0.01))
     bau = kasten_f(u0, u1, v0, v1, nv - PL["hoehe_bauteile_max"], nv).cut(*frei)
     sperr = [kasten_f(a, b_, c, max(d, c + 0.1), nv - h, nv) for a, b_, c, d, h in PL["sperr_vorderseite"]]
@@ -137,9 +140,12 @@ def zukaufteile(variante):
     z["drehgeber"] = (vereinige([kasten_f(knopf_u - 6.25, knopf_u + 6.25, knopf_v - 6.7, knopf_v + 6.7, nv - 6.0, nv),
                                  walze_f(knopf_u, knopf_v, ra, nv - ach + 4.99, nv - 5.99), d_teil]), "stahl")
     # JST-Buchsen mit gestecktem Stecker und Kabelbogen
-    for name, u, b_ in (("stecker_zelle", PL["stecker_wiegezelle_u"], 12.0), ("stecker_rueck", KABEL_RUECK_U, 10.0)):
-        z[name] = (kasten_f(u - b_ / 2, u + b_ / 2, PL["v_max"] - 6.0, PL["v_max"] + 10.0, nv - PL["stecker_hoehe"], nv),
-                   "bauteile")
+    u = PL["stecker_wiegezelle_u"]
+    z["stecker_zelle"] = (kasten_f(u - 6.0, u + 6.0, PL["v_max"] - 6.0, PL["v_max"] + 10.0, nv - PL["stecker_hoehe"],
+                                   nv), "bauteile")
+    u = KABEL_RUECK_U
+    z["stecker_rueck"] = (kasten_f(u - J1_BREITE / 2, u + J1_BREITE / 2, PL["v_max"] - J1_TIEFE, PL["v_max"],
+                                   nv - J1_HOEHE, nv), "bauteile")
     # Rückplatine mit Lasche, USB-Buchse, Freiraum darüber (Bauraum für Bauteile)
     rz0, rz1 = RP["unterseite_z"], T.RP_O
     platte_rp = kasten(RP["x_min"], RP["x_max"], RP["y_min"], RP["y_max"], rz0, rz1).fuse(
@@ -153,27 +159,28 @@ def zukaufteile(variante):
     z["rp_bauraum"] = (kasten(RP["x_min"] + 0.5, RP["x_max"] - 0.5, RP["y_min"] + 0.5, RP["y_max"] - 0.5, rz1,
                               T.RP_FREI_O).cut(kasten(bx - 6, bx + 6, -200, yb + RP["buchse_laenge"] + 0.5, 0, 100)),
                        "raum")
-    # Kabel der Wiegezelle: an der festen Seite abgefangen, lose Schlaufe, rechts nach vorn
-    bx_, by = T.ZELLE_X1 + 14.0, T.ZELLE_Y1 - 6.0
+    # Kabel der Wiegezelle: an der festen Seite abgefangen, rechts vom Flachkabel nach vorn,
+    # vor der Spinne über das Flachkabel nach links, durch die vordere Rippe zum Stecker
+    by = T.ZELLE_Y1 - 6.0
     zk = Z_BODEN + 3.5 + 2.0
+    xk, xv = T.ZELLKABEL_X, T.ZELLKABEL_X_VORN
+    zb = Z_BODEN + 0.35 + 1.95 + 0.05          # liegt auf dem Flachkabel
 
     def buchse(u, r):
         a = punkt(u, PL["v_max"] + 10.0 + r + 0.1, nv - PL["stecker_hoehe"] / 2)
         b_ = punkt(u, PL["v_max"] + 15.0, nv - PL["stecker_hoehe"] / 2)
         return [b_, a]
-    pfad = [(T.ZELLE_X1 + 2.1, by, Z_ZELLE_U + 11.0), (bx_ - 6, by, 16.0), (bx_, by, zk), (79.0, by + 8, zk), (79.0, 20.0, 12.0),
-            (79.0, 40.0, zk), (79.0, 46.0, zk), (79.0, 98.0, Z_BODEN + 2.5), (72.0, 115.0, Z_BODEN + 2.5),
-            (48.0, 116.0, Z_BODEN + 2.5)] + buchse(PL["stecker_wiegezelle_u"], 2.0)
+    pfad = [(T.ZELLE_X1 + 2.1, by, Z_ZELLE_U + 11.0), (74.0, by, 18.5), (xk, by + 4, Z_ZELLE_U + 2.2),
+            (xk, T.ALU_FEST[3] + 2.0, Z_ZELLE_U + 2.0), (xk, -3.0, zk), (xk, 25.0, zk), (xk, 31.0, zk),
+            (72.0, 37.0, zb), (54.0, 38.5, zb), (49.5, 38.5, zk), (xv, 41.0, zk), (xv, 48.0, zk), (xv, 56.0, 10.0), (xv, 62.0, Z_BODEN + 2.5),
+            (xv, 100.0, Z_BODEN + 2.5)] + buchse(PL["stecker_wiegezelle_u"], 2.0)
     z["kabel_zelle"] = (_kette(pfad, 1.95), "kabel")
     # Akku zur Rückplatine (kurz), Rückplatine zur Hauptplatine (rechts an Zelle und Spinne vorbei)
     ax = T.FACH_KABEL[1] + 1.5
     pfad = [(ax, T.FACH_Y - 16.0, T.FACH_O - 4.0), (-20.0, -110.0, 12.5), (RP["x_min"] + 4.0, -110.0, rz1 + 2.0)]
     z["kabel_akku"] = (_kette(pfad, 1.2), "kabel")
-    ende = punkt(KABEL_RUECK_U, PL["v_max"] + 12.0, nv - 2.5)
-    zr = Z_BODEN + 3.5 + 1.5
-    pfad = [(RP["x_max"] - 4.0, RP["y_max"] - 3.0, rz1 + 3.0), (85.0, -90.0, 16.5), (85.0, -75.0, zr),
-            (85.0, -55.0, 12.0), (85.0, 25.0, zr), (85.0, 60.0, 12.0), (88.0, 98.0, 9.0), ende]
-    z["kabel_rueck"] = (_kette(pfad, 1.5), "kabel")
+    import band as B
+    z["kabel_rueck"] = (B.band()[0], "kabel")
     return z
 
 

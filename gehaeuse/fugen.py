@@ -85,7 +85,8 @@ def fugen(alle):
     mess("Platte/Deck", "Schürze zum Deck (senkrecht)", schuerze, geh, LUFT - 0.02, LUFT + 0.3, "")
     mess("Träger/Kragen", "Spinne zum Kragen (seitlich)", spinne, f("kragen"), LUFT - 0.02, LUFT + 0.3, "")
     # Knopf/Bund: Schirm über Kragen
-    mess("Knopf/Bund", "Schirm des Knopfs zum Bund", f("drehknopf"), f("achsbund"), 0.4, 0.8, "Überdeckung 3 mm")
+    mess("Knopf/Bund", "Schirm des Knopfs zum Bund", f("drehknopf"), f("achsbund"), 0.4, 0.8,
+         f"Überdeckung {T.BUND_HOCH - T.KNOPF_LUFT:.1f} mm")
     # Wiegezelle: Aluplatten im Rand
     rand = _teil(boden, kasten(-200, 200, -200, 200, Z_BODEN + PAD + 0.05, Z_BODEN + PAD + 1.5))
     mess("Wiegezelle/Boden", "Aluplatte zum Rand", f("alu_fest"), rand, 0.15, 0.25, "Rand 1,5 mm")
@@ -182,7 +183,7 @@ def aussenhaut(alle):
     # Unterseite des Bodens: jede Öffnung an einer bekannten Stelle
     import teile as T2
     soll_orte = ([(x, y) for x, y in T2.FUESSE] + T2.DOME_GEHAEUSE + T2.DOME_FRONT + T2.DOME_FRONT_KURZ
-                 + T2.M3_ALU_FEST + [(T2.ANSCHLAG_X, T2.ANSCHLAG_Y), (X_FEST, sum(ZELL_LOECHER_Y) / 2)] + T2.FANG)
+                 + T2.M3_ALU_FEST + [(T2.ANSCHLAG_X, T2.ANSCHLAG_Y)] + T2.FANG)
     unten = _loecher_in(alle["boden"][0], ((0, 0, Z_UNTEN), (0, 0, -1)))
     fremd = [(round(c.x, 1), round(c.y, 1)) for c in unten
              if min((c.x - x) ** 2 + (c.y - y) ** 2 for x, y in soll_orte) > 0.5 ** 2]

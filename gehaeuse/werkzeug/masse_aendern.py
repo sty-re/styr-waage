@@ -156,6 +156,11 @@ ERSETZUNGEN = [
     ("fpc6_u = -39.03\n", "fpc6_u = -30.63\n"),
     ("sperr_vorderseite = [[-51.7, -44.6, 3.0, 55.0, 2.0], [-74.5, -67.5, 3.0, 15.5, 2.0], [-74.8, -53.3, 48.4, 56.0, 3.0]]\n",
      "sperr_vorderseite = [[-43.3, -36.2, 3.0, 55.0, 2.0], [-74.5, -67.5, 3.0, 15.5, 2.0], [-66.4, -44.9, 48.4, 56.0, 3.0]]\n"),
+    # Senkschrauben an der Zelle: unter der Aluplatte des festen Endes läuft das Flachkabel
+    ('schraube_zelle = "ISO 7380-1 M6x16 10.9"\nm6_kopf_durchmesser = 10.5\n',
+     '# Senkschrauben, bündig in den Aluplatten (90° gesenkt): unter der Platte am\n'
+     '# festen Ende läuft das Flachkabel zur Rückplatine.\n'
+     'schraube_zelle = "ISO 10642 M6x16 10.9"\nm6_kopf_durchmesser = 12.0\n'),
 ]
 
 
