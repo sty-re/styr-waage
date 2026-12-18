@@ -169,7 +169,7 @@ Die Rechnung der Ströme "Aus" und im Schlaf steht in `platine/README.md`.
 
 **ESP32-S31-WROOM-3-N16R16V** (C55371223), siehe `docs/modul.md`. JLCPCB bestückt es nur in Standard-Bestückung;
 alle Pads liegen unter dem 22 × 24 mm großen Modul, von Hand also nur mit Heißluft oder Heizplatte. Bestand am
-2026-12-18 zuletzt 10 Stück.
+2026-12-18: 12 Stück.
 
 ## 8. Hintergrundlicht
 

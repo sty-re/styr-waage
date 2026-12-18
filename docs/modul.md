@@ -45,7 +45,7 @@ Bezugswege:
 | Maße | 22,0 x 30,0 x 3,5 mm | [M] S. 3, S. 64 |
 | Versorgung | nur 3,3 V (3,0 bis 3,6 V) | [M] S. 44 |
 | Temperatur | -40 bis 85 °C | [M] S. 3 |
-| JLCPCB/LCSC | C55371223, 87 Stück, 9,1154 $ (abgefragt 2026-12-18) | jlc_search |
+| JLCPCB/LCSC | C55371223, 12 Stück, 9,12 $ (abgefragt 2026-12-18) | jlc_parts |
 
 Das "V" in R16V heißt 1,8-V-Octal-PSRAM ([C] S. 16, Bild 1-1). Es ist
 keine zweite Versorgung für die Platine. Das Modul erzeugt 1,8 V für das
@@ -344,7 +344,7 @@ Referenzlayout nachsehen.
 | Maße | 22 x 30 x 3,5 mm | 18 x 25,5 x 3,1 mm ([M1] S. 3) |
 | Pads | 99 | 61 ([M1] S. 13) |
 | GPIOs | 54 | 54, dazu USB_DP/DM |
-| JLCPCB-Bestand | C55371223: 87 | C55371224 (N16R16V): 0 |
+| JLCPCB-Bestand | C55371223: 12 (2026-12-18) | C55371224 (N16R16V): 0 |
 
 Der WROOM-1 wäre kleiner, ist aber heute bei JLCPCB nicht zu haben.
 
@@ -583,7 +583,7 @@ Anmerkungen:
   verschlüsseltem PSRAM (#19675) und OTG-Flashen (#19665). PPA in LVGL ist
   nur für den P4 als unterstützt geführt.
 - **Eine einzige Variante im Bestand.** Bei JLCPCB hat nur C55371223
-  (WROOM-3-N16R16V) Ware: am 2026-12-18 erst 87, am selben Tag noch 10 Stück,
+  (WROOM-3-N16R16V) Ware: am 2026-12-18 morgens 87, abends 12 Stück,
   9,12 $. Alle anderen
   S31-Module und -Chips stehen auf 0, auch der kleinere WROOM-1. Am Bestelltag
   neu prüfen; bei Bedarf beim Lieferanten vorbestellen lassen.

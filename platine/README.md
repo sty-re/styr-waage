@@ -81,7 +81,7 @@ Ergebnisse des letzten Laufs (2026-12-18, dritte Runde: Reset-Taster, Lautsprech
 | Umriss, Bohrungen | Nutzen 173 x 72 mm geschlossen (Platine 173 x 48 mm); 727 durchkontaktiert, 54 ohne Hülse | 72 x 32 mm geschlossen; 178 durchkontaktiert, 8 ohne Hülse |
 | Druck | 0,15 mm Linie, 1,0 mm Schrift | 0,15 mm Linie, 1,0 mm Schrift |
 | Bahnbreiten | SYS 0,8 mm auf ganzer Länge, 3V3 0,5 mm, Lautsprecher 0,4 mm, Schaltknoten nur auf F.Cu | SYS, VBUS, VBAT 0,3 bis 0,6 mm |
-| Bestand für 5 (jlc_parts.py) | alles lieferbar; knappstes Teil das Modul C55371223 mit 10 Stück (6 nötig) | alles lieferbar; knappstes Teil der FFC-Stecker C5123103 mit 2959 |
+| Bestand für 5 (jlc_parts.py) | alles lieferbar; knappstes Teil das Modul C55371223 mit 12 Stück (abgefragt 2026-12-18), 6 nötig | alles lieferbar; knappstes Teil der FFC-Stecker C5123103 mit 2959 |
 | Pinprofil der Firmware (firmware/werkzeuge/pins-pruefen.py) | 45 Pins stimmen | |
 
 Gerber, BOM und CPL in fab/jlcpcb-order und fab/jlcpcb-order-rueck sind aus genau den eingecheckten Platinendateien exportiert, zu denen die DRC-Berichte fab/drc.rpt und fab/drc-rueck.rpt gehören. Die Gerberlagen beider Zips wurden einzeln gerastert (gerber_view.py) und angesehen, ebenso alle Renderings. Die Kollisionsprüfung des Gehäuses (gehaeuse/pruefen.py) kennt Lautsprecherbuchse, Lautsprecher und Reset-Taster erst, wenn das Gehäuse die neuen Werte aus masse.toml liest; in dieser Runde nicht gerechnet.
@@ -424,7 +424,7 @@ Preise der JLCPCB-Teile-API vom 2026-12-18 in der Staffel für die Stückzahl, m
 | Lautsprecher FUET FS3020MS0820-H4.7-P2.0-L150 (LCSC, 1,36 $ einzeln, 0,83 $ ab 100) | 6,80 $ | | 82,52 $ | |
 | **Summe** | **257,84 $** | **51,57 $** | **2214,39 $** | **22,14 $** |
 
-Für 100 Geräte reicht der heutige Bestand nicht beim Modul (18 Stück) und beim Lautsprecher (30 Stück); die Zeilen gelten, wenn nachbestellt oder das Modul beigestellt wird.
+Für 100 Geräte reicht der heutige Bestand nicht beim Modul (12 Stück (abgefragt 2026-12-18)) und beim Lautsprecher (30 Stück); die Zeilen gelten, wenn nachbestellt oder das Modul beigestellt wird.
 
 Der Lautsprecher kostet an Teilen auf der Hauptplatine 1,24 $ für den MAX98357A und 0,05 $ für die Buchse je Gerät, dazu zwei neue Teiletypen in der Standard-Bestückung (3,06 $ je Bestellung). Der Temperaturfühler am Lader kostet auf der Rückplatine 0,02 $ Teile und 3,07 $ Extended-Gebühr je Bestellung; die beiden Widerstände sind Basic. Der Reset-Taster kostet 0,14 $ und ebenfalls 3,07 $ Extended-Gebühr.
 
@@ -528,7 +528,7 @@ Rückplatine:
 Alles hier beruht auf Datenblättern, Rechnung oder Annahmen und ist erst an einer gebauten Platine sicher.
 
 - **Preis der Hauptplatine:** JLCPCBs Preis für 4 Lagen ist über die API nicht abzufragen. Die Kosten rechnen mit 70,60 $/m² als untere Grenze; das Angebot auf jlcpcb.com wird höher liegen. Alle Preise sind Listenpreise, kein Angebot.
-- **Bestand des Moduls:** C55371223 gibt es nur mit Standard-Bestückung. Der Bestand fiel am 2026-12-18 innerhalb eines Tages von 87 auf 10 Stück. Für 5 Platinen (6 Teile) reicht er heute; vor der Bestellung neu abfragen. Für 100 Platinen (110 Teile) reicht er nicht; dann bei JLCPCB vorbestellen oder das Modul beistellen.
+- **Bestand des Moduls:** C55371223 gibt es nur mit Standard-Bestückung. Bestand: 12 Stück (abgefragt 2026-12-18), am Morgen desselben Tages noch 87. Für 5 Platinen (6 Teile) reicht er; vor der Bestellung neu abfragen. Für 100 Platinen (110 Teile) reicht er nicht; dann bei JLCPCB vorbestellen oder das Modul beistellen.
 - **CS1237 C7464028:** Die bisherige Nummer C77801 wird nicht mehr gefertigt. C7464028 ist derselbe CHIPSEA CS1237 im SOP-8, aber JLCPCB hat kein Datenblatt dazu hinterlegt. Pinbelegung aus dem Datenblatt von C77801; JLCPCBs Footprint passt Pad für Pad.
 - **Displaystecker C2856837:** Das Datenblatt bei LCSC ist beschädigt. Lage von Kontakten und Öffnung aus JLCPCBs Footprint und der Kinghelm-Zeichnung gleicher Bauart. Am Muster prüfen, bevor das Kabel gesteckt wird.
 - **Kabelrichtung:** Pin 1 der Displaykabel nach der Faltung ist hergeleitet, nicht am Muster gesehen. Ebenso die Lage des Flachkabels zur Rückplatine mit den beiden Falten.

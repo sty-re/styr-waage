@@ -10,7 +10,7 @@ Prüfläufe an diesem Stand (Commit 8d62fea, Arbeitskopie ohne Änderungen in pl
 |---|---|---|
 | ERC, alle Stufen | 0 Verstöße | 0 Verstöße |
 | DRC, alle Stufen, Schaltplan-Parität | 0 Verstöße, 0 offen, 0 Parität | 0 Verstöße, 0 offen, 0 Parität |
-| Bestand für 5 Geräte (jlc_parts, heute) | alles lieferbar, Modul C55371223: 23 Stück | alles lieferbar |
+| Bestand für 5 Geräte (jlc_parts, 2026-12-18) | alles lieferbar, Modul C55371223: 12 Stück | alles lieferbar |
 | Gerberlagen gerastert und angesehen | alle 13 Lagen | alle 11 Lagen |
 
 ## 1. Macht das Gerät unbrauchbar
