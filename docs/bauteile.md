@@ -85,8 +85,9 @@ doppelt so teuer), EC11E1834403 (ohne Rastung), Mitsumi SIQ-02FVS3 (Daumenrad, k
   330 kΩ / 100 kΩ an VBUS, Umschaltpunkt 3,96 bis 4,64 V (VREF 0,92 bis 1,08 V, S. 6). Mit USB speist VBUS das
   Gerät, der Lader sieht nur den Akku und beendet die Ladung richtig. Umschalten ist break-before-make mit
   typisch 6 bis 8 µs (S. 7); der neue Kanal schaltet erst ein, wenn SYS auf seine Spannung gefallen ist (S. 12).
-  Mit vier 22-µF-Kondensatoren an SYS sinkt SYS beim Abziehen höchstens auf min(VBAT; 3,62 V), beim Anstecken
-  um höchstens 0,34 V unter VBAT (1,2 A, doppelte typische Umschaltzeit). Ruhestrom aus dem Akku 1,35 µA typisch,
+  Mit drei 22-µF-Kondensatoren auf der Rückplatine und 64 µF Nennwert an SYS der Hauptplatine (zusammen etwa
+  79 µF bei 4 V) sinkt SYS beim Abziehen höchstens auf min(VBAT; 3,69 V), beim Anstecken um höchstens 0,27 V unter
+  VBAT (1,33 A mit Lautsprecher, doppelte typische Umschaltzeit). Ruhestrom aus dem Akku 1,35 µA typisch,
   3,7 µA höchstens bis 85 °C (S. 5).
 - **Akkuschutz XB5353A**, ein Baustein mit eingebautem MOSFET: Überladung 4,25 bis 4,35 V, Tiefentladung 2,3 bis
   2,5 V, Überstrom 2,1 bis 3,9 A, Ruhestrom 2,8 µA typisch, 6 µA höchstens (S. 3). Die Schutzplatine im Akku
