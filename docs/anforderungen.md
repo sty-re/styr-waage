@@ -45,6 +45,17 @@ Bericht der jeweiligen Baustufe, nicht hier.
 | Laden | über USB-C mit 5 V, voll in höchstens 4 h, Betrieb dabei möglich | 2000 mAh mit 0,5 bis 1 A |
 | Tiefentladung | Die Platine trennt den Akku unter 3,0 V. Der Akku hat zusätzlich seine eigene Schutzplatine | |
 
+Ladezeit, wie die Platine gebaut ist (platine/README.md): Der Lader TP4056
+lädt mit 425 bis 575 mA (2,2 kΩ an PROG) und beendet die Ladung, wenn der
+Strom in der Spannungsphase auf ein Zehntel davon gefallen ist. Ein
+2000-mAh-Akku ist damit in **etwa 4,5 bis 5,5 Stunden** voll: rund 3 bis
+4 h mit konstantem Strom bis 4,2 V, dann 1 bis 1,5 h, bis der Strom unter
+etwa 50 mA fällt. Das Gerät läuft dabei aus USB, nicht aus dem Akku, und
+verlängert die Ladezeit nicht. Mehr Strom geht nicht sinnvoll: Ein
+USB-2-Anschluss am Rechner gibt 500 mA für Lader und Gerät zusammen, und
+der Linearlader setzt die Differenz zwischen 5 V und Akkuspannung in
+Wärme um, bei 0,5 A schon 0,65 W, bei 1 A 1,3 W im geschlossenen Gehäuse.
+
 Die Waage schläft nach 3 Minuten ohne Laständerung und ohne Berührung
 ein (einstellbar). Im Kochmodus bleibt sie wach, solange die
 Kochsitzung läuft. Nach 12 Stunden Schlaf schaltet sie sich ganz aus.

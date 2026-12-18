@@ -162,11 +162,13 @@ Haltezeit: Die Pegel müssen 3 ms nach dem Anheben von EN stabil bleiben
 großen Kondensator daran. [H] S. 12 nennt nur GPIO37, 60 und 61 als
 Strapping-Pins; GPIO36 steht in [M] S. 18 und [C] S. 30 dabei.
 
-Folgerung für die Waage: An GPIO60, GPIO61 und GPIO36 hängt nichts, was
-beim Start zieht. GPIO36 bleibt frei, weil ein Panel, dessen Logik noch
-nicht versorgt ist, den Pin über seine Schutzdioden nach unten ziehen kann.
-Dann wählte der Chip 1,8 V für den 3,3-V-Flash. Das ist eine Folgerung aus
-Tabelle 4-4, kein Fall aus dem Datenblatt.
+Folgerung für die Waage: GPIO60 und GPIO61 haben je 10 kΩ nach 3V3, GPIO37
+10 kΩ nach GND. GPIO36 trägt LCD R7. Der 10-kΩ-Pull-up dafür sitzt im Modul
+an VDD33 ([M] S. 60). Ein Panel, dessen Logik nicht versorgt ist, könnte
+den Pin über seine Schutzdioden nach unten ziehen; dann wählte der Chip
+1,8 V für den 3,3-V-Flash. Deshalb ist die Panel-Logik bei jedem Chip-Reset
+versorgt: Der Schalter Q5 leitet ohne Ansteuerung, und die Firmware lässt
+das Panel auch im Tiefschlaf versorgt (Standby über DISP).
 
 ### USB
 
@@ -467,81 +469,50 @@ Bildwiederholung des Panels.
 
 ## Pin-Zuordnung für die Waage
 
-Idee: Die RGB-Leitungen verlassen das Modul an der Unterkante, der
-FPC-Stecker sitzt unter dem Modul. Die Pins dafür liegen an der linken
-Seite unten (Pad 14 bis 25), an der Unterkante (Pad 27 bis 46) und rechts
-unten (Pad 49 bis 55). Der Wandler der Wiegezelle sitzt rechts oben (Pad
-60 bis 62), diagonal gegenüber, unterhalb der Antennenkante. Wecker und
-Selbsthaltung brauchen LP-GPIOs und liegen links oben.
+Gebaut ist der volle IO-MUX-Satz für RGB565: DATA0 bis 15 auf GPIO8 bis 19
+und 33 bis 36, PCLK 40, DE 43, HSYNC 44, VSYNC 45 ([H] S. 20). Damit ist
+USB-Serial-JTAG (GPIO33/34) nicht nutzbar. USB-C geht an den OTG-Port
+(Pads 40/41) und läuft über das Flachkabel zur Rückplatine; geflasht wird
+die erste Firmware über UART0 (Testpunkte TX, RX, Tasten BOOT und RESET),
+danach über USB oder die Firmware selbst.
 
-### Entscheidung USB gegen IO-MUX
+Die vollständige Tabelle mit Modulpad, GPIO, Netz, Beschaltung und Zustand
+nach dem Reset steht in `platine/README.md` (Abschnitt Pinbelegung). Sie ist
+aus der Netzliste der Hauptplatine erzeugt; die Firmware prüft ihr Profil
+dagegen (`firmware/werkzeuge/pins-pruefen.py`). Kurzfassung:
 
-Der volle IO-MUX-Satz für RGB565 belegt GPIO33/34. Dann bliebe für USB-C
-nur der OTG-Port, und Flashen ginge nur mit BOOT-Taste (Issue #19665).
-Vorschlag: USB-C an USB-Serial-JTAG (GPIO33/34), Flashen und Konsole ohne
-Taste. R4, R5 und R7 wandern auf GPIO38, 39 und 37, GPIO36 bleibt frei.
-Damit läuft das LCD über die GPIO-Matrix. Beim ESP32-S3 läuft RGB immer
-über die Matrix (rgb_lcd.rst), und dort sind 800x480 bei 16 bis 21 MHz
-üblich; für den S31 ist das nicht gemessen. Die Lage der Leitungen bleibt
-so, dass ein späterer Wechsel auf IO-MUX nur R4, R5, R7 und USB umlegt.
-
-### Tabelle
-
-| Funktion | GPIO | Pad | Seite | Begründung |
-|---|---|---|---|---|
-| LCD B3 bis B7 | 8 bis 12 | 14 bis 18 | links unten | IO-MUX-Lage |
-| LCD G2 bis G7 | 13 bis 18 | 19 bis 24 | links unten | IO-MUX-Lage |
-| LCD R3 | 19 | 25 | links unten | IO-MUX-Lage |
-| LCD R4 | 38 | 49 | rechts unten | statt GPIO33 (USB) |
-| LCD R5 | 39 | 50 | rechts unten | statt GPIO34 (USB) |
-| LCD R6 | 35 | 44 | unten | IO-MUX-Lage |
-| LCD R7 | 37 | 46 | unten | statt GPIO36 (Strapping VDD_SPI); GPIO37 ist ab Werk kein wirksamer Strapping-Pin |
-| LCD PCLK | 40 | 51 | rechts unten | IO-MUX-Lage |
-| LCD DE | 43 | 53 | rechts unten | IO-MUX-Lage |
-| LCD HSYNC | 44 | 54 | rechts unten | IO-MUX-Lage |
-| LCD VSYNC | 45 | 55 | rechts unten | IO-MUX-Lage |
-| Touch SDA | 20 | 27 | unten | nahe am FPC; I2C0 |
-| Touch SCL | 21 | 28 | unten | |
-| Touch INT | 22 | 29 | unten | weckt aus dem Light Sleep |
-| Touch RST | 23 | 30 | unten | |
-| Display DISP/Reset | 24 | 31 | unten | |
-| Hintergrundlicht PWM | 25 | 32 | unten | LEDC über die Matrix |
-| USB D- / D+ | 33 / 34 | 42 / 43 | unten | USB-Serial-JTAG, fest |
-| Drehgeber Taster | 2 | 6 | links oben | LP-GPIO, weckt aus dem Deep Sleep |
-| Drehgeber A | 3 | 7 | links oben | LP-GPIO, PCNT über die Matrix, Drehen kann auch wecken |
-| Drehgeber B | 4 | 10 | links oben | LP-GPIO |
-| Selbsthaltung | 5 | 11 | links oben | LP-GPIO, bleibt im Deep Sleep gehalten (`SOC_RTCIO_HOLD_SUPPORTED`) |
-| Ladestatus | 6 | 12 | links oben | LP-GPIO, Anstecken des Ladekabels kann wecken |
-| Wandler, Variante 2 Leitungen: DOUT | 50 | 60 | rechts oben | |
-| Wandler, Variante 2 Leitungen: SCLK | 51 | 61 | rechts oben | |
-| Wandler, Variante I2C: SDA / SCL | 50 / 51 | 60 / 61 | rechts oben | eigener Bus I2C1 |
-| Wandler, Variante I2C: DRDY | 52 | 62 | rechts oben | |
-| Akkuspannung | 48 | 58 | rechts | ADC1, Teiler plus 0,1 µF ([H] S. 16) |
-| Status-LED | 47 | 57 | rechts | gegen 3V3, aktiv low |
-| UART0 TX / RX | 58 / 59 | 68 / 69 | rechts oben | Testpunkte, 499 Ω in TX ([H] S. 12) |
-| BOOT | 61 | 71 | rechts oben | 10 kΩ nach 3V3, Testpunkt nach GND |
-| JTAG | 54 bis 57 | 64 bis 67 | rechts oben | optional Testpunkte |
-| frei | 0, 1, 7, 42, 46, 49, 53 | 8, 9, 13, 52, 56, 59, 63 | | 0/1 für einen 32-kHz-Quarz |
-| nicht beschalten | 36, 60 | 45, 70 | | Strapping |
+| Funktion | GPIO |
+|---|---|
+| LCD B3 bis B7, G2 bis G7, R3 | 8 bis 19 |
+| LCD R4 bis R7 | 33 bis 36 |
+| LCD PCLK, DE, HSYNC, VSYNC | 40, 43, 44, 45 |
+| LCD DISP, Hintergrundlicht PWM | 24, 25 |
+| Touch SDA, SCL, INT, RST | 20 bis 23 |
+| Wandler SCLK, DOUT | 0, 1 (LP) |
+| Drehgeber Taster, A, B | 2 (LP), 3 (LP), 39 |
+| Versorgung der Panel-Logik aus | 4 (LP) |
+| Selbsthaltung | 5 (LP) |
+| USB erkannt | 6 (LP) |
+| Brückenspeisung an (low) | 7 (LP) |
+| Akkumessung an, Akkuspannung | 42, 48 |
+| Laden, voll | 46, 49 |
+| CC1, CC2 der USB-Buchse (über 10 kΩ) | 50, 51 |
+| Status-LED | 47 |
+| Erweiterung: IO1, IO2, I2C SDA, SCL | 52, 53, 54, 55 |
+| UART0 TX, RX | 58, 59 |
+| Strapping, BOOT | 60, 61 |
+| frei | 38, 56, 57 |
 
 Anmerkungen:
 
-- Wandler am selben Bus wie der Touch geht auch (GPIO20/21 plus DRDY auf
-  GPIO52). Dann läuft der I2C-Bus aber von der Unterkante bis rechts oben
-  um das Modul. Ein eigener Bus hält die Leitungen kurz.
-- Die unteren Farbbits des Panels (R0 bis R2, G0 bis G1, B0 bis B2) auf GND.
-- Die Logikversorgung des Panels nicht schalten, nur das Hintergrundlicht.
-  Ein unversorgtes Panel belastet die Datenleitungen über seine
-  Schutzdioden.
-- Selbsthaltung und Taster: Der Taster muss die Versorgung einschalten und
-  zugleich auf GPIO2 lesbar sein. Wie das entkoppelt wird, klärt der
-  Schaltplan.
-- Der Wandler darf nicht in den Antennen-Freiraum (15 mm, [H] S. 28).
-- USB-Buchse und FPC-Stecker liegen beide an der Unterkante des Moduls. Ob
-  die Buchse dort in das Gehäuse passt, klärt die Mechanik.
-- Vor dem Schaltplan: die Zuordnung in einer Wegwerf-Firmware mit ESP-IDF
-  v6.1.1 und `esp_lcd_new_rgb_panel()` bauen. Das zeigt, ob der Treiber die
-  Pins annimmt.
+- Die unteren Farbbits des Panels (R0 bis R2, G0 bis G1, B0 bis B2) sind an
+  die oberen Bits gebrückt, nicht an GND.
+- Alle acht LP-GPIOs sind belegt. Eine Erweiterung kann nicht aus dem
+  Tiefschlaf wecken.
+- GPIO33/34 haben ab Reset den USB-Pull-up an; der LCD-Treiber übernimmt
+  die Pins.
+- Der Wandler sitzt außerhalb des Antennen-Freiraums, am weitesten vom
+  Modul entfernt, das die Platine erlaubt.
 
 ## Testboard vor der eigenen Platine
 
@@ -610,7 +581,8 @@ Anmerkungen:
   verschlüsseltem PSRAM (#19675) und OTG-Flashen (#19665). PPA in LVGL ist
   nur für den P4 als unterstützt geführt.
 - **Eine einzige Variante im Bestand.** Bei JLCPCB hat nur C55371223
-  (WROOM-3-N16R16V) Ware: 87 Stück, 9,1154 $ (2026-12-18). Alle anderen
+  (WROOM-3-N16R16V) Ware: am 2026-12-18 erst 87, am selben Tag noch 23 Stück,
+  9,12 $. Alle anderen
   S31-Module und -Chips stehen auf 0, auch der kleinere WROOM-1. Am Bestelltag
   neu prüfen; bei Bedarf beim Lieferanten vorbestellen lassen.
 - **Testboards knapp.** Korvo-1 und CoreBoard sind bei Mouser und DigiKey
@@ -618,9 +590,9 @@ Anmerkungen:
 - **Widersprüche in den Unterlagen.** PSRAM 250 MHz ([C] S. 5) gegen 200 MHz
   ([C] S. 93, [M] S. 48). Strapping-Liste mit oder ohne GPIO36 ([H] S. 12
   gegen [M] S. 18).
-- **Pixeltakt unbekannt.** Kein Dokument nennt das Maximum, und der
-  Vorschlag oben führt das LCD über die GPIO-Matrix. Am Testboard mit
-  Matrix-Pins messen, bevor die Platine bestellt wird.
+- **Pixeltakt unbekannt.** Kein Dokument nennt das Maximum. Die Platine
+  führt das LCD über den IO-MUX, wie das Waveshare-Testboard; am Testboard
+  messen.
 - **Footprint.** Kein KiCad-Standardteil. JLCPCBs Eckpads (0,7 mm) weichen
   vom Datenblatt (0,8 mm) ab; Espressifs Keep-out lässt In2.Cu aus; Vias
   im Thermalpad ohne Maße.
@@ -632,4 +604,5 @@ Anmerkungen:
   dokumentiert; Maße für die Variante "nur kupferfreie Zone" fehlen.
 - **Funkzulassung** (CE/RED) des WROOM-3 nicht geprüft.
 - **Akku und Reset.** Mit LiPo und langsamen Flanken empfiehlt Espressif
-  einen Spannungswächter auf EN ([H] S. 8).
+  einen Spannungswächter auf EN ([H] S. 8). Gebaut: TLV803EA30 mit 3,02 bis
+  3,14 V, dazu ein Taster-Reset nach 6 bis 9 s langem Druck (TPS3422).

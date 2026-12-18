@@ -13,11 +13,11 @@ Die **Hauptplatine** ist 173 x 48 mm groß, hat 4 Lagen (Signal, Masse, 3,3 V, S
 Die **Rückplatine** ist 72 x 32 mm groß (mit der Lasche unter der Buchse), hat 2 Lagen und ist einseitig bestückt. Sie liegt waagrecht am Boden an der Rückwand. Darauf sitzen:
 
 - die USB-C-Buchse mit CC-Widerständen und ESD-Schutz, bündig in der Rückwand;
-- Lader, Akkuschutz und Lastteilung;
+- Lader, Akkuschutz und Lastteilung über einen Power-Mux;
 - die Akkubuchse, die VBUS-Erkennung und der schaltbare Akkuteiler;
 - eine unbestückte Erweiterung: Qwiic, Stiftleiste und Lochraster.
 
-Ein 20 cm langes Flachkabel (FFC, 24-polig, 1,0 mm) verbindet die beiden Platinen.
+Ein 305 mm langes Flachkabel (FFC, 24-polig, 1,0 mm, Molex 0151670419) verbindet die beiden Platinen.
 
 Umriss, Löcher und die Lage von Modul, Displaysteckern, Drehgeber, Kabelstecker und Wägezellenbuchse kommen aus [../masse.toml](../masse.toml), Abschnitte [platine], [display], [drehgeber] und [rueckplatine]. Alle übrigen Teile hängen relativ an diesen Ankern. Ändert das Gehäuse dort eine Lage, genügt ein neuer Lauf der Skripte. Die Fertigungsprüfung meldet eine Platine, die nicht zum aktuellen masse.toml passt.
 
@@ -36,7 +36,7 @@ kcli sch export netlist -o styr-waage.net styr-waage.kicad_sch
 kpy scripts/waage_board.py                        # Umriss, Löcher, Platzierung, Sperrflächen, Flächen, Druck
 kpy scripts/route.py 40                           # Freerouting, danach Massevias
 kcli pcb drc --severity-all --schematic-parity -o fab/drc.rpt styr-waage.kicad_pcb
-kpy scripts/waage_fab.py                          # fab/jlcpcb-order, fab/checks.txt
+kpy scripts/waage_fab.py                          # Nutzen fab/nutzen, fab/jlcpcb-order, fab/checks.txt
 python scripts/checks/jlc_parts.py --bom fab/jlcpcb-order/styr-waage-bom.csv --boards 5 --standard
 
 python scripts/rueck_sch.py                       # Rückplatine
@@ -49,6 +49,8 @@ kpy scripts/waage_fab.py --rueck                  # fab/jlcpcb-order-rueck, fab/
 python scripts/checks/jlc_parts.py --bom fab/jlcpcb-order-rueck/styr-waage-rueck-bom.csv --boards 5
 
 python scripts/skizze_fpc.py                      # bilder/fpc40-pin1.png
+python scripts/skizze_kabel.py                    # bilder/kabel-lage.png
+kcli pcb render --side top --width 2400 --height 1100 --zoom 1.0 --quality high --background opaque -o bilder/haupt-nutzen.png fab/nutzen/styr-waage-nutzen.kicad_pcb
 kcli pcb render --side top --width 2400 --height 900 --zoom 1.0 --quality high --background opaque -o bilder/haupt-oben.png styr-waage.kicad_pcb
 kcli pcb render --side bottom --width 2400 --height 900 --zoom 1.0 --quality high --background opaque -o bilder/haupt-unten.png styr-waage.kicad_pcb
 kcli pcb render --side top --width 2400 --height 1600 --zoom 0.8 --rotate "-45,0,30" --perspective --quality high --background opaque -o bilder/haupt-3d.png styr-waage.kicad_pcb
@@ -66,19 +68,21 @@ FREEROUTING_JAVA=C:\Users\info\Tools\freerouting\jdk-25.0.5.1+2-jre\bin\java.exe
 
 Das Routing fällt von Lauf zu Lauf etwas anders aus. Deshalb nach jedem Routing DRC, Fertigungsskript und Renderings wiederholen. Die Hauptplatine braucht 15 bis 60 Minuten, die Rückplatine eine. JLCPCBs eigene Footprints für die Passprüfung liegen in fab/jlc_footprints; `python scripts/checks/easyeda_fp.py C1234` holt einen neuen. Die rohen Antworten der Teile-API in fab/jlc_parts enthalten signierte Adressen und sind nicht eingecheckt.
 
-Ergebnisse des letzten Laufs (2026-12-18), gegen masse.toml aus Commit 049ce89:
+Ergebnisse des letzten Laufs (2026-12-18, zweite Runde nach platine/PRUEFUNG.md), gegen masse.toml aus Commit b47ba99:
 
 | | Hauptplatine | Rückplatine |
 |---|---|---|
 | ERC | 0 Fehler, 0 Warnungen | 0 Fehler, 0 Warnungen |
 | DRC mit allen Stufen und Schaltplan-Parität | 0 Verstöße, 0 offen, 0 Footprint-Fehler | 0 Verstöße, 0 offen, 0 Footprint-Fehler |
 | Fertigungsskript | PROBLEMS: none | PROBLEMS: none |
-| Passung gegen JLCPCBs Footprints | alle 96 CPL-Teile ok | alle 29 CPL-Teile ok |
-| Umriss, Bohrungen | 173,0 x 48,0 mm geschlossen; 694 durchkontaktiert, 5 ohne Hülse | 72,0 x 32,0 mm geschlossen; 167 durchkontaktiert, 6 ohne Hülse |
+| Passung gegen JLCPCBs Footprints | alle 106 CPL-Teile ok | alle 31 CPL-Teile ok |
+| Umriss, Bohrungen | Nutzen 173 x 72 mm geschlossen (Platine 173 x 48 mm); 671 durchkontaktiert, 54 ohne Hülse | 72 x 32 mm geschlossen; 161 durchkontaktiert, 6 ohne Hülse |
 | Druck | 0,15 mm Linie, 1,0 mm Schrift | 0,15 mm Linie, 1,0 mm Schrift |
-| Bestand für 5 (jlc_parts.py) | alles lieferbar; knappstes Teil das Modul C55371223 mit 23 Stück | alles lieferbar; knappstes Teil der FFC-Stecker C5123103 mit 2984 |
+| Bahnbreiten | SYS 0,8 mm, 3V3 0,5 mm, Schaltknoten nur auf F.Cu | SYS, VBUS, VBAT 0,3 bis 0,6 mm |
+| Bestand für 5 (jlc_parts.py) | alles lieferbar; knappstes Teil das Modul C55371223 mit 23 Stück | alles lieferbar; knappstes Teil der FFC-Stecker C5123103 mit 2979 |
+| Pinprofil der Firmware (firmware/werkzeuge/pins-pruefen.py) | 42 Pins stimmen | |
 
-Die Gerberlagen beider Zips wurden einzeln gerastert (gerber_view.py) und angesehen, ebenso alle Renderings. Die Kollisionsprüfung des Gehäuses (gehaeuse/pruefen.py, mit Druckteilen) besteht mit diesen Werten, auf einer Kopie der Gehäuseskripte gerechnet.
+Die Gerberlagen beider Zips wurden einzeln gerastert (gerber_view.py) und angesehen, ebenso alle Renderings. Die Kollisionsprüfung des Gehäuses (gehaeuse/pruefen.py, mit Druckteilen) besteht mit diesen Werten, auf einer Kopie der Gehäuseskripte gerechnet; sie modelliert das Flachkabel noch als 3-mm-Strang ab x = 76.
 
 ![Hauptplatine von hinten](bilder/haupt-unten.png)
 ![Hauptplatine schräg](bilder/haupt-3d.png)
@@ -90,7 +94,7 @@ Die Regeln in den .kicad_pro- und .kicad_dru-Dateien sind mindestens so streng w
 
 | | JLCPCB | Regel der Platinen | Auf den Platinen |
 |---|---|---|---|
-| Bahnbreite / Abstand | 0,10 / 0,10 mm (2 Lagen), feiner bei 4 Lagen | 0,15 / 0,15 mm | Signale 0,2 mm, Display 0,15 mm, 3V3 0,5 mm, SYS 0,8 mm (Rückplatine 0,6 mm), Hintergrundlicht 0,4 mm |
+| Bahnbreite / Abstand | 0,10 / 0,10 mm (2 Lagen), feiner bei 4 Lagen | 0,15 / 0,15 mm | Signale 0,2 mm, Display 0,15 mm, 3V3 0,5 mm, SYS 0,8 mm (Rückplatine 0,3 bis 0,6 mm), Hintergrundlicht 0,4 mm |
 | Via Loch / Durchmesser | 0,15 / 0,25 mm, ab 0,3 mm ohne Aufpreis | 0,3 / 0,6 mm | 0,3 / 0,6 mm, abgedeckt |
 | Ring um ein Bauteilloch | 0,18 mm, empfohlen 0,25 mm | 0,2 mm | Drehgeber 0,35 mm, USB-Schirm 0,2 mm, Lochraster 0,4 mm |
 | Loch zu Bahn | 0,28 mm | 0,3 mm | |
@@ -102,15 +106,18 @@ Die Regeln in den .kicad_pro- und .kicad_dru-Dateien sind mindestens so streng w
 
 KiCads Footprints zeichnen den Druck 0,12 mm breit; gen_lib.py verbreitert ihn auf 0,15 mm. Freerouting kennt die Kantenregel und die Analogregel nicht: Sperrflächen halten 0,5 mm Rand an den Kanten, und route.py gibt Freerouting die Analogregel als Specctra-Klassenabstand von 1,6 mm.
 
+Freerouting schnürt Bahnen ein, wo es eng wird, und eine seiner Ausweichstrategien ("continue-auto-neck") schnürt ganze Strecken ein, auch Versorgungen. route.py setzt deshalb nach dem Import jede Bahn wieder auf die Breite ihrer Netzklasse, wo 0,25 mm Abstand zu fremdem Kupfer bleiben (1,6 mm zwischen Analog- und lauten Klassen), sonst so breit wie möglich. Auf der Rückplatine routet Freerouting die Versorgungen mit 0,3 mm, weil 0,6 mm nicht an die Pins des TPS2116 (0,5 mm Raster) passen; danach verbreitert route.py sie auf bis zu 0,6 mm. Die kleinen Verbraucher an SYS auf der Hauptplatine (Taster-Pull-up, C5, TPS3422) hängen aus demselben Grund an SYS_S hinter der 0-Ohm-Brücke R74.
+
 ## Aufbau der Hauptplatine
 
-Lagen: F.Cu Signale und Masse, In1 durchgehend Masse, In2 3,3 V als Fläche (unter dem Analogteil ausgespart), durchzogen vom langen Displaybus zwischen Modul und 40-poligem Stecker, der so direkt über der Masselage In1 läuft, B.Cu Signale und Masse. Die Masseflächen sind mit Vias vernäht.
+Lagen nach JLCPCBs Standardaufbau für 4 Lagen, 1,6 mm (Prepreg 0,21 mm, Kern 1,07 mm): F.Cu Signale und Masse, In1 durchgehend Masse, In2 durchgehend 3,3 V (unter dem Analogteil und unter den beiden Spulen ausgespart), B.Cu Signale und Masse. In2 ist eine reine Versorgungslage, Freerouting legt dort keine Bahnen. Damit liegt jede Bahn auf F.Cu 0,21 mm über der Masse In1 und jede Bahn auf B.Cu 0,21 mm über der 3,3-V-Fläche In2, die über die Abblockkondensatoren wechselstrommäßig an Masse hängt. Die Masseflächen sind mit Vias vernäht.
 
-- **Modul** rechts oben, die Platinenkante liegt 12,05 mm über der Padfeldmitte (Datenblatt S. 67: Antennenbereich ab 12,0 mm). Die Antenne steht über die Oberkante. Links und rechts der Antenne sind schmale Streifen frei von Kupfer, ohne die Massevias unter dem Modul zu verdrängen.
-- **Display**: 22-Ohm-Widerstände in allen Daten-, PCLK-, DE-, HSYNC- und VSYNC-Leitungen sitzen zweireihig direkt am Modul. Die Displayleitungen laufen auf F.Cu und B.Cu über die Masselage In1.
+- **Modul** rechts oben, die Platinenkante liegt 12,05 mm über der Padfeldmitte (Datenblatt S. 67: Antennenbereich ab 12,0 mm). Die Antenne steht 5,95 mm über die Oberkante. Links und rechts der Antenne sind schmale Streifen frei von Kupfer, ohne die Massevias unter dem Modul zu verdrängen.
+- **Display**: 22-Ohm-Widerstände in allen Daten-, PCLK-, DE-, HSYNC- und VSYNC-Leitungen sitzen zweireihig direkt am Modul.
 - **Wandler** CS1237 links neben dem Drehgeber, mit seiner Buchse an der Unterkante. Dieser Teil ist am weitesten von TPS61169, Modul und PCLK entfernt. Er hat seine eigene Masse GNDA, die nur über R60 (0 Ohm) an GND hängt; die Fertigungsprüfung stellt sicher, dass kein anderes Teil beide Netze berührt.
-- **Hintergrundlicht** links oben über dem 40-poligen Stecker, kurz zu den LED-Pins des Kabels.
-- **3,3-V-Wandler und Einschalten** rechts vom Drehgeber unter dem Modul, darunter der Kabelstecker zur Rückplatine. SYS kommt dort an und läuft als 0,8-mm-Bahn zum Hintergrundlicht am linken Ende.
+- **Hintergrundlicht** links oben über dem 40-poligen Stecker, kurz zu den LED-Pins des Kabels. Der Schaltknoten läuft 3 mm senkrecht von U6 Pin 1 in die Spule und 4,4 mm waagrecht zur Diode, beides als feste Bahn auf F.Cu.
+- **3,3-V-Wandler und Einschalten** rechts vom Drehgeber unter dem Modul, darunter der Kabelstecker zur Rückplatine. Der Schaltknoten des Wandlers ist 2 mm lang, auf F.Cu. SYS kommt am Kabelstecker an und läuft als 0,8-mm-Bahn zum Hintergrundlicht am linken Ende.
+- **Messbrücken** R70 (Modul), R71 (Panel-Logik) und R72 (Wandler mit Brücke), je 0 Ohm in 0805: auslöten und ein Strommessgerät an die beiden Pads legen.
 
 ## Pin 1 der Displaystecker
 
@@ -118,7 +125,7 @@ Lagen: F.Cu Signale und Masse, In1 durchgehend Masse, In2 3,3 V als Fläche (unt
 
 Das 40-polige Kabel tritt an der Unterkante des Displays aus und wird an der Wurzel um 180 Grad auf die Rückseite gelegt. Die Faltachse läuft waagrecht (entlang u). Deshalb bleibt links links: Von vorn gesehen liegt Kabelpin 1 nach der Faltung weiterhin links, und das Kabel kommt von unten in den Stecker. Die Kontakte zeigen nach der Faltung zur Platine.
 
-Der Stecker (XUNPU FPC-05FB-40PH20, C2856837) sitzt mit der Öffnung nach unten. Von vorn gesehen hat er dann Pad 1 rechts. Steckerpad p trägt also Kabelpin 41 − p. Der Bestückungsdruck zeigt neben dem Stecker "1" links und "40" rechts für die Kabelpins. Für den 6-poligen Touchstecker (Kinghelm C5123095) gilt dasselbe mit 7 − p.
+Der Stecker (XUNPU FPC-05FB-40PH20, C2856837) sitzt mit der Öffnung nach unten. Von vorn gesehen hat er dann Pad 1 rechts. Steckerpad p trägt also Kabelpin 41 − p. Der Bestückungsdruck zeigt neben dem Stecker "1" links und "40" rechts für die Kabelpins. Beim 6-poligen Touchstecker (Kinghelm C5123095) liegt Pad 1 links (Footprint x = −2,5): Pad p trägt Kabelpin p. Der Druck "1 TOUCH 6" stimmt damit überein.
 
 Das Datenblatt von C2856837 bei LCSC ist beschädigt und ließ sich nicht lesen. Die Lage von Kontakten und Öffnung stammt aus JLCPCBs eigenem Footprint und aus der Zeichnung des Kinghelm-Steckers gleicher Bauart (Kontakte hinten, Öffnung vorn). Vor dem ersten Stecken am Muster nachsehen.
 
@@ -128,13 +135,13 @@ Modulpads nach dem Datenblatt ESP32-S31-WROOM-3 v0.7, Zustand nach dem Reset aus
 
 | Pad | GPIO | Netz | Strapping, Beschaltung | Nach dem Reset |
 |---|---|---|---|---|
-| 3, 4 | | +3V3 | 22 uF und 100 nF am Modul | |
-| 5 | | CHIP_EN | 10 k nach 3V3, 1 uF, Reset-Taster, TLV803S | |
+| 3, 4 | | +3V3_MOD | über Messbrücke R70 an +3V3; 22 uF und 100 nF am Modul | |
+| 5 | | CHIP_EN | 10 k nach 3V3, 1 uF, Reset-Taster, Wächter TLV803EA30, Taster-Reset TPS3422 | |
 | 8 | 0 | WZ_SCLK | | IO |
 | 9 | 1 | WZ_DOUT | | IO |
 | 6 | 2 | ENC_SW (Taster des Drehgebers, LP-GPIO) | | IO |
 | 7 | 3 | ENC_A | 100 k hoch, 10 k / 10 nF | IO |
-| 10 | 4 | LCD_PWR_OFF (Panelversorgung, LP-GPIO) | 1 M nach GND: Panel an | IO |
+| 10 | 4 | LCD_PWR_OFF (Panelversorgung, LP-GPIO) | 1 M nach GND, 100 k und 10 nF zum Gate von Q5: Panel an | IO |
 | 11 | 5 | PWR_HOLD (Selbsthaltung, LP-GPIO) | | IO |
 | 12 | 6 | VBUS_DET | | IO |
 | 13 | 7 | WZ_EXC_N (Brückenspeisung) | 100 k nach 3V3A: aus | IO |
@@ -146,7 +153,7 @@ Modulpads nach dem Datenblatt ESP32-S31-WROOM-3 v0.7, Zustand nach dem Reset aus
 | 31 | 24 | LCD_DISP | 100 k nach GND: Panel im Standby | IE |
 | 32 | 25 | BL_PWM | | IE |
 | 40, 41 | | USB_DP, USB_DN (USB OTG) | | |
-| 42 bis 45 | 33 bis 36 | LCD R4 bis R7 | 22 Ohm; GPIO36 Strapping VDD_SPI, im Modul 10 k hoch | 33, 34: USB_PU, IE; 35, 36: IE |
+| 42 bis 45 | 33 bis 36 | LCD R4 bis R7 | 22 Ohm; GPIO36 Strapping VDD_SPI, im Modul 10 k an VDD33 (Datenblatt S. 60) | 33, 34: USB_PU, IE; 35, 36: IE |
 | 46 | 37 | IO37_PD | Strapping JTAG, 10 k nach GND | IE |
 | 49 | 38 | frei | | IE |
 | 50 | 39 | ENC_B | 100 k hoch, 10 k / 10 nF | IE |
@@ -171,23 +178,39 @@ Modulpads nach dem Datenblatt ESP32-S31-WROOM-3 v0.7, Zustand nach dem Reset aus
 | 70 | 60 | STRAP60 | Strapping, 10 k hoch | WPU, IE |
 | 71 | 61 | BOOT | Strapping, 10 k hoch, Taster BOOT | WPU, IE |
 
-Abweichungen vom Firmwareprofil:
-
-- ENC_B liegt auf GPIO39 statt GPIO4. GPIO4 schaltet jetzt die Versorgung der Panel-Logik.
-- Unverändert: Wandler GPIO0/1, Brückenspeisung GPIO7, Laden GPIO46, VBUS GPIO6, Akkuteiler GPIO42, LCD auf den IO-MUX-Pins.
-- Neu: CC1/CC2 auf GPIO50/51, STDBY auf GPIO49, Erweiterung auf GPIO52 bis 55.
+Die GPIO-Zuordnung ist seit der ersten Runde unverändert; die Firmware prüft ihr Profil gegen die Netzliste (firmware/werkzeuge/pins-pruefen.py).
 
 Für die Firmware:
 
 - GPIO33 und 34 haben nach dem Reset den USB-Pull-up an; der LCD-Treiber muss die Pins übernehmen.
 - GPIO54 und 55 sind JTAG-Pins; für I2C werden sie normal umgestellt.
 - USB läuft über die OTG-Pads 40/41 und das Flachkabel. Full Speed reicht und ist sicherer, siehe "Nicht geprüft".
+- PWR_HOLD früh setzen: Die Selbsthaltung hält EN nach dem Loslassen 2,3 bis 5,2 s, davon gehen 200 ms Wächterverzögerung ab.
+- Das Panel nicht durch GPIO4 low hart einschalten müssen: Das Gate-RC sorgt für den sanften Anlauf, GPIO4 low oder hochohmig genügt.
+- Im Tiefschlaf das Panel versorgt lassen (GPIO4 low halten) und über DISP in Standby schicken; siehe Strom im Tiefschlaf.
+- Langer Druck (6 bis 9 s) setzt das Modul unabhängig von der Firmware zurück. "Aus" muss mit einem kürzeren Druck auskommen (bis 5 s).
 
 Frei für Erweiterungen bleiben GPIO52 und 53 (an der Stiftleiste der Rückplatine), GPIO54 und 55 als I2C (Qwiic), dazu GPIO38, 56 und 57 ohne Anschluss. Kein LP-GPIO ist mehr frei: GPIO0 bis 7 sind belegt. Eine Erweiterung kann deshalb nicht selbst aus dem Tiefschlaf wecken.
 
 ## Kabel zur Rückplatine
 
-FFC 1,0 mm, 24-polig, 200 mm, Kontakte auf derselben Seite (SHOU HAN FFC-1.0-24P-200mm, LCSC C6936425, Kaufteil). Stecker an beiden Enden Kinghelm KH-FPC1.0-H2.0SMT-24P-QCHF (C5123103), 2,0 mm hoch, Kontakte oben und unten, 0,5 A je Kontakt. Auf beiden Platinen trägt Pad k den Kabelpin k. Beide Stecker liegen mit Pad 1 links (x klein, von vorn bzw. von oben gesehen); der Stecker der Hauptplatine sitzt an der Unterkante bei u = 82, Öffnung nach unten, der der Rückplatine an deren Vorderkante bei x = 44, Öffnung nach vorn. Das Kabel läuft ohne Verdrehung und wird nur um Achsen quer zu seiner Länge gebogen, so bleibt links links. Weil beide Stecker oben und unten Kontakte haben, ist gleich, welche Seite des Kabels oben liegt.
+![Lage des Flachkabels](bilder/kabel-lage.png)
+
+**Kabel:** Molex 0151670419 (Premo-Flex 15167), 24 Leiter, Raster 1,0 mm, 304,8 mm lang, Typ A (Kontakte an beiden Enden auf derselben Seite), Enden 0,30 mm dick mit Versteifung. DigiKey WM16432-ND, 762 Stück auf Lager, 3,25 $ einzeln, 2,76 $ ab 10, 2,35 $ ab 100 (abgefragt 2026-12-18). Zukaufteil, nicht von JLCPCB: Dort und bei LCSC endet diese Reihe bei 200 mm.
+
+**Warum 305 mm:** Das Gehäusemodell führt das Kabel rechts an Wägezelle und Träger vorbei (gehaeuse/zusammenbau.py, kabel_rueck). Von J3 der Rückplatine bis J1 der Hauptplatine ist dieser Weg 246 mm lang, die Luftlinie 200 mm. 200 mm reichen also auf keinen Fall. 305 mm lassen 59 mm Reserve; sie liegen als flache Schlaufe am Boden.
+
+**Stecker** an beiden Enden: Kinghelm KH-FPC1.0-H2.0SMT-24P-QCHF (C5123103), 2,0 mm hoch, Kontakte oben und unten, 0,5 A je Kontakt. Hauptplatine: J1 an der Unterkante bei u = 82, Öffnung nach unten. Rückplatine: J3 an der Vorderkante bei x = 64 (masse.toml kabel_x), Öffnung nach vorn; so weit rechts, wie der 31 mm breite Stecker auf die Rückplatine passt.
+
+**Lage des Kabels, eindeutig:**
+
+- An J1 (Hauptplatine) zeigen die Kontakte des Kabels **zur Platine**. Das Kabel verlässt J1 nach vorn unten, biegt um die Unterkante der Hauptplatine nach hinten und läuft am Boden zur Rückplatine. Die Kontaktseite bleibt dabei auf derselben Seite der Laufrichtung und zeigt am Boden nach oben.
+- An J3 (Rückplatine) zeigen die Kontakte **nach oben**.
+- Ader 1 liegt an beiden Enden links (kleines x, von vorn bzw. von oben gesehen); auf beiden Platinen trägt Pad k den Kabelpin k.
+- Den seitlichen Versatz von 18 mm (J3 bei x = 64, J1 bei x = 82) nehmen zwei Falten mit je 45 Grad im Bodenabschnitt auf, gegensinnig: Richtung und Kontaktseite sind danach wieder wie vorher, Ader 1 bleibt links. Keine Verdrehung um die Längsachse.
+- Der Druck sagt es an beiden Steckern: "1" und "24" an den Enden, dazwischen "KONTAKTE ZUR PLATINE" (J1) bzw. "KONTAKTE OBEN" (J3).
+
+Ein umgedreht eingelegtes Kabel (Typ A, um 180 Grad gedreht) verbindet Pad k mit Pad 25 − k. Die Versorgung ist spiegelbildlich belegt und bleibt richtig; die Signale nicht (USB D+ läge an 3,3 V der Rückplatine, TXD0 an CC1). Deshalb die Lage beim Einbau gegen den Druck prüfen.
 
 | Kabelpin | Netz | | Kabelpin | Netz |
 |---|---|---|---|---|
@@ -204,20 +227,28 @@ FFC 1,0 mm, 24-polig, 200 mm, Kontakte auf derselben Seite (SHOU HAN FFC-1.0-24P
 | 11 | STDBY_N | | 23 | SYS |
 | 12 | VBAT_ADC | | 24 | SYS |
 
-Die Versorgung liegt spiegelbildlich: Auch ein verkehrt eingelegtes Kabel verbindet SYS mit SYS und GND mit GND.
-
-SYS führt vier Kontakte, GND ebenso. Das sind 2 A gegen höchstens 1,2 A Spitzenstrom des Geräts. Ein Leiter des Kabels hat etwa 0,82 Ohm/m. Bei 20 cm und vier parallelen Leitern hin und vier zurück fallen bei 1,2 A etwa 0,1 V ab, bei Dauerlast (etwa 0,6 A) 0,05 V.
+**Strom und Spannungsabfall:** SYS und GND haben je vier Leiter. Molex gibt 0,8 A je Leiter an (alle belastet, 40 K Erwärmung, Spezifikation PS-15167-001), der Stecker 0,5 A je Kontakt; zusammen 2 A gegen höchstens 1,2 A Spitzenstrom des Geräts. Ein Leiter (0,7 x 0,035 mm Kupfer) hat 0,73 Ohm/m, auf 305 mm also 0,22 Ohm; vier parallel 0,056 Ohm je Richtung. Mit 30 mOhm je Steckkontakt (Kinghelm) kommen hin und zurück 0,14 Ohm zusammen: 0,17 V bei 1,2 A Spitze, 0,08 V bei 0,6 A Dauerlast.
 
 ## Versorgung
 
-- **Laden:** TP4056 (C16581) aus VBUS, 2,2 k an PROG. Das Datenblatt nennt dafür 425 bis 575 mA (S. 4), Mitte etwa 500 mA. CHG und STDBY gehen als offene Kollektoren an GPIO46 und 49.
-- **Lastteilung:** VBUS speist SYS über die Schottkydiode SS210. Der P-FET AO3401A verbindet den Akku mit SYS, solange kein USB steckt. Mit USB sperrt sein Gate (100 k nach GND, Gate an VBUS), der Lader lädt nur den Akku.
+- **Laden:** TP4056 (C16581) aus VBUS, 2,2 k an PROG. Das Datenblatt nennt dafür 425 bis 575 mA (S. 4). CHG und STDBY gehen als offene Kollektoren an GPIO46 und 49. Ladezeit für 2000 mAh etwa 4,5 bis 5,5 h (docs/anforderungen.md).
+- **Lastteilung:** Power-Mux TPS2116 (C3235557) im Prioritätsbetrieb: VIN1 = VBUS hat Vorrang, VIN2 = Akku, Ausgang SYS. PR1 über 330 k / 100 k an VBUS: Umschalten bei VBUS = 4,3 V (3,96 bis 4,64 V mit VREF 0,92 bis 1,08 V, S. 6). Mit USB speist VBUS über 50 mOhm das Gerät, der Lader sieht nur den Akku.
 - **Akkuschutz:** XB5353A (C80628) mit 100 Ohm und 100 nF an VDD, Tiefentladung ab 2,3 bis 2,5 V, Freigabe ab 3,0 V (Datenblatt S. 3), dazu Überladung, Überstrom und Kurzschluss, in der Minusleitung.
-- **3,3 V:** TLV62569 (C141836), Abwärtswandler 2 A, mit 2,2 uH (C83423) und 22 uF. Teiler 100 k / 22 k gibt 3,327 V. Ein RT9080 reicht für Modul und Display nicht: Modul 375 mA beim Senden, Panel-Logik und Touch bis 240 mA, LED-Treiber-Logik 12 mA ergeben 627 mA Spitze gegen 610 mA Mindest-Strombegrenzung. Dazu kämen bei 230 K/W und 1,1 V Abfall mehr als 150 K Erwärmung. Der Wandler arbeitet bis etwa 3,42 V Eingang mit voller Ausgangsspannung (3,3 V + 0,63 A x (0,1 Ohm FET + DCR)), darunter geht er in 100 % Tastgrad, und der Wächter TLV803S hält das Modul ab 2,93 V im Reset.
-- **Analog:** eigener RT9080-33 (C841192) aus SYS für CS1237 und Brücke, freigegeben von 3V3. Die Brücke wird über AO3401A (GPIO7) geschaltet. CS1237 misst ratiometrisch: REFIN an der Brückenspeisung, Eingänge über 100 Ohm mit 100 nF differentiell und 10 nF je Leitung gegen GNDA.
-- **Einschalten:** Der Taster des Drehgebers zieht PWR_BTN nach GND. Damit schaltet Q2 (P-FET) EN des Abwärtswandlers ein, R7 1 M und C6 1 uF halten ihn etwa 1,4 s. In dieser Zeit setzt die Firmware PWR_HOLD (GPIO5). Zum Ausschalten nimmt sie PWR_HOLD zurück. Der Taster ist über 1N4148 auch als ENC_SW (GPIO2) lesbar.
-- **Hintergrundlicht:** TPS61169 (C71045), Aufwärtswandler für 8 LEDs in Reihe, bis 27,2 V und 40 mA. RSET 5,1 Ohm gibt 40 mA (204 mV / 5,1 Ohm, Datenblatt S. 5). PWM von GPIO25 auf CTRL. 4,7 uH (Isat 2,5 A, 98 mOhm), SS210, 2 x 1 uF 50 V am Ausgang. Bei offenem Ausgang schaltet der Baustein bei 36 bis 39 V ab (Überspannungsschutz, Datenblatt S. 6); die Kondensatoren halten 50 V. Eingangsstrom bei 3,0 V Akku etwa 0,43 A, Spitze in der Spule etwa 0,67 A.
-- **Wächter:** TLV803S (C132016), offener Drain auf CHIP_EN, 2,93 V.
+- **3,3 V:** TLV62569 (C141836), Abwärtswandler 2 A, mit 2,2 uH (C83423) und 22 uF. Teiler 100 k / 22 k gibt 3,327 V. Ein RT9080 reicht für Modul und Display nicht: Modul 375 mA beim Senden, Panel-Logik und Touch bis 240 mA, LED-Treiber-Logik 12 mA ergeben 627 mA Spitze gegen 610 mA Mindest-Strombegrenzung. Dazu kämen bei 230 K/W und 1,1 V Abfall mehr als 150 K Erwärmung. Der Wandler regelt bis etwa 3,42 V Eingang (3,3 V + 0,63 A x (0,1 Ohm FET + DCR)), darunter geht er in 100 % Tastgrad.
+- **Wächter:** TLV803EA30 (C5218924), offener Drain auf CHIP_EN, 3,02 bis 3,14 V, 200 ms. Damit läuft das Modul nicht unter seiner Mindestversorgung von 3,0 V (Moduldatenblatt S. 44). Der Wandler liefert 3,24 V und mehr.
+- **Analog:** eigener RT9080-33 (C841192) aus SYS über die Messbrücke R72, freigegeben von 3V3. Die Brücke wird über AO3401A (GPIO7) geschaltet. CS1237 misst ratiometrisch: REFIN an der Brückenspeisung, Eingänge über 100 Ohm mit 100 nF differentiell und 10 nF je Leitung gegen GNDA.
+- **Einschalten:** Der Taster des Drehgebers zieht PWR_BTN nach GND. Damit schaltet Q2 (P-FET) EN des Abwärtswandlers ein. R7 1 M und C6 2,2 uF (0603, bei 3 V etwa 1,8 uF) halten EN nach dem Loslassen, bis es unter die Schwelle 0,4 bis 0,85 V fällt (TLV62569 S. 5): ab 3,0 bis 4,3 V sind das 2,3 bis 5,2 s. In dieser Zeit setzt die Firmware PWR_HOLD (GPIO5). Zum Ausschalten nimmt sie PWR_HOLD zurück. Der Taster ist über 1N4148 auch als ENC_SW (GPIO2) lesbar. C5 liegt zwischen Gate und Source von Q2: Springt SYS beim Einlegen des Akkus oder beim Anstecken von USB, springt das Gate mit, und Q2 bleibt aus.
+- **USB schaltet ein:** D7 (1N4148WS) von VBUS_DET an EN. VBUS_DET liegt mit 100 k / 100 k bei 2,5 V; EN kommt damit auf (2,5 V − Vf) x 1 M / 1,05 M = 1,9 bis 2,1 V, über VIH 1,2 V. Im ungünstigsten Fall (VBUS 4,4 V, −20 °C, Vf 0,6 V) sind es 1,5 V. Mit USB ist 3,3 V immer an: Das Gerät lässt sich am Kabel flashen und zeigt den Ladezustand; ausschalten geht am Kabel nicht, nur schlafen. Ohne USB liegt VBUS_DET auf 0 V, D7 sperrt, und aus EN fließt nur der Sperrstrom der Diode (Nanoampere). VBUS_DET liest am Teiler etwa 5 % weniger.
+- **Langer Druck:** TPS3422EG (C70288) aus SYS, Eingang PB1 direkt an PWR_BTN (gedrückt 0 V; VIL höchstens 0,3 V, interner Pull-up 65 k). TS an GND: Nach 6 bis 9 s (typisch 7,5 s) zieht RST CHIP_EN für 320 bis 480 ms auf GND, einmal je Druck. Das Modul startet neu, unabhängig davon, ob die Firmware hängt. Kurzer und mittellanger Druck (Tara, Aus, bis 5 s) bleiben unter der kleinsten Zeit von 6 s. Ruhestrom 0,35 uA bei 3,3 V, höchstens 1 uA bei 6,5 V bis 85 °C (S. 4).
+- **Panel-Logik:** Q5 (AO3401A) mit Gate-RC: R73 100 k und C38 10 nF. GPIO4 low entlädt das Gate mit 1,1 ms; der Ausgang steigt höchstens mit etwa 2,3 V/ms, das lädt die 11 uF an +3V3_LCD mit rund 25 mA. Ohne RC teilten sich 10 uF und die etwa 50 uF an 3V3 die Ladung, rechnerisch ein Einbruch von 0,5 V. Bei 25 mA aus dem Abwärtswandler bleibt 3V3 in Regelung. Hochohmiges GPIO4 (Reset) entlädt das Gate über R68 und R73 mit 11,7 ms; der Anstieg bleibt unter den 20 ms des Panels (S. 11).
+- **Hintergrundlicht:** TPS61169 (C71045), Aufwärtswandler für 8 LEDs in Reihe, bis 27,2 V und 40 mA. RSET 5,1 Ohm gibt 40 mA (204 mV / 5,1 Ohm, Datenblatt S. 5). PWM von GPIO25 auf CTRL. 4,7 uH (Isat 2,5 A, 98 mOhm), SS210, drei 1 uF 50 V am Ausgang (bei 27 V je etwa 0,4 uF, zusammen 1,2 uF gegen 1 bis 10 uF im Datenblatt, S. 4). Bei offenem Ausgang schaltet der Baustein bei 36 bis 39 V ab (S. 6). Eingangsstrom bei 3,0 V Akku etwa 0,43 A, Spitze in der Spule etwa 0,67 A.
+
+### Umschalten zwischen USB und Akku
+
+Der TPS2116 schaltet break-before-make: Für die Umschaltzeit tSW, typisch 6,2 bis 8 us (S. 7, kein Höchstwert angegeben), ist SYS von beiden Quellen getrennt und hängt nur an seinen Kondensatoren. Der neue Kanal schaltet erst ein, wenn SYS auf seine Eingangsspannung gefallen ist (S. 12). Rechnung für den ungünstigsten Fall: 1,2 A Last, tSW = 16 us (doppelte typische Zeit), C an SYS 56 uF (vier 22 uF 0805 auf der Rückplatine, bei 4 V je etwa 13 uF, und die Eingangskondensatoren der Hauptplatine). SYS sinkt in tSW um I x tSW / C = 0,34 V.
+
+- **USB abziehen:** VBUS fällt, bei VBUS = 3,96 bis 4,64 V schaltet der Mux um. SYS liegt dann noch bei mindestens 3,96 V und fällt in tSW höchstens auf 3,62 V. Ist der Akku tiefer, schaltet der Akkukanal ein, sobald SYS ihn erreicht. SYS bleibt also über min(VBAT; 3,62 V). Auf der Hauptplatine fehlen davon noch 0,17 V Kabelabfall: Der Wandler hat mindestens 3,45 V und regelt, solange der Akku über 3,6 V liegt. Darunter läuft er mit 100 % Tastgrad und folgt VBAT − 0,3 V; der Wächter löst erst unter VBAT = 3,3 bis 3,45 V aus. Das ist dieselbe Grenze wie ohne Umschalten, also bis zur Abschaltschwelle ohne Neustart.
+- **USB anstecken:** Der Akkukanal öffnet, SYS fällt für höchstens 16 us um höchstens 0,34 V unter VBAT, dann übernimmt VBUS. Bei VBAT = 3,6 V sind das 3,26 V an SYS und 3,09 V am Wandler. Seine Ausgangskondensatoren (C8 22 uF, C12 22 uF und die Abblockung, etwa 50 uF) halten 3V3 in dieser Zeit bei 0,63 A Last auf 0,2 V genau; 3V3 bleibt über 3,1 V. Im ungünstigsten Fall (VBAT knapp über der Abschaltschwelle, 1,2 A, doppelte Umschaltzeit) liegt das an der oberen Toleranz des Wächters; typisch (8 us, 0,8 A) sinkt SYS nur um 0,11 V.
 
 ### Strom im ausgeschalteten Zustand
 
@@ -227,32 +258,35 @@ Akku steckt, kein USB, Gerät aus (Abwärtswandler, RT9080 und TPS61169 abgescha
 |---|---|---|
 | XB5353A Akkuschutz | 2,8 uA | 6 uA |
 | TP4056, Rückstrom aus dem Akku | 1 uA | 2 uA |
+| TPS2116 Power-Mux, Akkukanal | 1,35 uA | 3,7 uA (bis 85 °C) |
 | TLV62569 abgeschaltet | 0,1 uA | 2 uA |
 | RT9080 abgeschaltet | 0,1 uA | 0,5 uA |
-| TPS61169 abgeschaltet | | 2 uA |
-| SS210 Sperrstrom | 1 uA | 1 uA |
-| AO3401A Lastteilung, Leckstrom | | 1 uA |
+| TPS61169 abgeschaltet | 1 uA | 2 uA |
+| TPS3422 Taster-Reset | 0,4 uA | 1 uA |
+| AO3401A Q2, 2N7002, Leckstrom | | 1 uA |
 | Akkuteiler: 1 M aus VBAT in die Schutzdiode des stromlosen Moduls | 3,2 uA | 3,7 uA |
-| Summe | etwa 9,6 uA | etwa 18 uA |
+| Summe | etwa 10 uA | 22 uA (Summe aller Höchstwerte, die meisten bis 85 °C) |
 
-Damit bleibt die Waage unter 20 uA. Ein Akku mit eigener Schutzplatine zieht deren Strom zusätzlich.
+Typisch bleibt die Waage bei 10 uA, unter der Forderung von 20 uA. Die Summe aller Höchstwerte liegt mit 22 uA darüber; sie gilt nur, wenn jedes Teil am Rand seiner Angabe und warm ist. Gegenüber dem ersten Entwurf ist der Sperrstrom der SS210 weggefallen, der bei 75 °C bis 60 uA erreichte. Ein Akku mit eigener Schutzplatine zieht deren Strom zusätzlich (höchstens 8 uA, docs/zukaufteile.md).
 
 ### Strom im Tiefschlaf
 
-Modul im Tiefschlaf, Panel über Q5 aus, Brücke aus.
+Modul im Tiefschlaf, Panel-Logik versorgt im Standby (DISP low), Brücke aus. Die Panel-Logik bleibt versorgt, weil der 10-k-Pull-up an GPIO36 im Modul an VDD33 hängt (Moduldatenblatt S. 60): Bei abgeschaltetem Panel triebe er bis (3,3 − 0,6) V / 10 k = 0,27 mA über die Schutzdioden in die Panelversorgung.
 
 | Teil | Strom |
 |---|---|
 | Modul | 12 uA |
 | TLV62569 Ruhestrom | 35 uA |
 | Teiler am Rückkopplungspin | 27 uA |
-| TLV803S | 9 bis 15 uA |
+| TLV803EA30 | 0,25 uA |
+| TPS3422 | 0,35 uA |
 | RT9080 Analog | 2 bis 4 uA |
 | Pull-ups des Drehgebers (je 33 uA, wenn ein Kontakt in der Rastlage geschlossen ist) | 0 bis 66 uA |
-| R68 am Gate von Q5 | 3,3 uA |
-| GPIO36: 10 k im Modul nach 3,3 V in den Eingang des stromlosen Panels | bis 0,27 mA |
+| TPS2116, XB5353A, TP4056, TPS61169 | etwa 6 uA |
+| Panel im Standby | nicht im Datenblatt, an R71 messen |
+| Prüfmessung der Waage: (8,25 + 2,11) mA x 7 ms je Sekunde | 73 uA |
 
-Ohne den letzten Posten sind es etwa 90 bis 160 uA. Ob der Pull-up an GPIO36 im Tiefschlaf Strom führt, hängt davon ab, ob VDD_SPI dabei abgeschaltet ist; das ist nicht geprüft. Den Ruhestrom des Panels ohne Logikversorgung nennt sein Datenblatt nicht.
+Ohne das Panel sind es etwa 160 bis 230 uA, unter der Forderung von 0,9 mA im Mittel. Was das Panel im Standby zieht, zeigt die Messbrücke R71; R70 und R72 zeigen Modul und Wandler einzeln.
 
 ### Akku verkehrt herum
 
@@ -283,24 +317,34 @@ fab/jlcpcb-order und fab/jlcpcb-order-rueck enthalten je das Gerber-Zip (Kupfer,
 
 Die beiden Platinen werden getrennt bestellt (Begründung unter Kosten).
 
+**Nutzen der Hauptplatine.** Standard-Bestückung verlangt Transportränder, Passmarken und mindestens 70 x 70 mm (jlcpcb.com/capabilities/pcb-assembly-capabilities, gelesen 2026-12-18). Die Hauptplatine ist 173 x 48 mm, und das Modul steht 5,95 mm über die Oberkante; Ränder, die JLCPCB an die langen Seiten setzt, lägen unter dem Modul. Deshalb kommt der Nutzen aus dem Fertigungsskript (fab/nutzen/styr-waage-nutzen.kicad_pcb, Gerber daraus):
+
+- 173 x 72 mm: oben und unten je ein 7 mm breiter Rand, verbunden über 5 mm breite Stege mit Bohrungen zum Ausbrechen (0,5 mm, Teilung 0,8 mm, am Platinenrand).
+- Oben ein 8 mm breiter Schlitz, in dem die Antenne frei liegt; unten 2 mm.
+- Stege oben bei u = −75 bis −70, −2,5 bis 2,5 und 93 bis 98 (nicht neben dem Modul), unten bei −75 bis −70, −42,5 bis −37,5, −12,5 bis −7,5, 50 bis 55 und 95,5 bis 98, also nicht dort, wo Displaykabel, Wägezellenkabel und Rückplatinenkabel (u 69,5 bis 94,5) über die Kante laufen. Nach dem Ausbrechen bleiben dort Reste von etwa 0,3 mm; die Kante an den Stegen glatt feilen.
+- Drei Passmarken (1 mm Kupfer, 2 mm Maske, 3,85 mm vom Rand) und vier Fixierlöcher 2,0 mm auf den Rändern.
+
+![Nutzen der Hauptplatine](bilder/haupt-nutzen.png)
+
 Hauptplatine:
 
 | Einstellung | Wert |
 |---|---|
 | Gerber-Datei | fab/jlcpcb-order/styr-waage-gerbers.zip |
 | Material, Lagen | FR-4, 4 |
-| Maße, Menge | 173 x 48 mm (aus dem Zip), 5 |
+| Maße, Menge | 173 x 72 mm (Nutzen, aus dem Zip), 5 |
 | Lagenaufbau | JLCPCBs Standard für 4 Lagen, 1,6 mm (In1 Masse, In2 3,3 V) |
-| Produktart, Lieferform | Industrie-/Konsumelektronik, Einzelplatine |
+| Produktart, Lieferform | Industrie-/Konsumelektronik, Nutzen vom Kunden ("Panel by Customer"), 1 Platine je Nutzen, keine weiteren Ränder |
 | Dicke | 1,6 mm |
 | Farbe, Druck | grün, weiß |
 | Oberfläche | ENIG (0,5-mm-Stecker und Modul mit Pads unter dem Gehäuse brauchen ebene Pads) |
 | Außenkupfer, Vias | 1 oz, abgedeckt |
 | Kennzeichnung | keine. JLCPCB druckt seit Mai 2026 keine Bestellnummer mehr und setzt ohne Auftrag keine; die Platine hat keinen Platzhalter |
 | Lötkanten, Kantenmetallisierung, Goldkontakte, Impedanz | nein |
-| Bestückung | ja, **Standard** (das Modul gibt es nur dort), Oberseite, 5 Stück, Fräsränder von JLCPCB, Bestückung bestätigen: ja |
-| BOM, CPL | styr-waage-bom.csv, styr-waage-cpl.csv |
+| Bestückung | ja, **Standard** (das Modul gibt es nur dort), Oberseite, 5 Stück, Ränder und Passmarken: vom Kunden, Bestückung bestätigen: ja |
+| BOM, CPL | styr-waage-bom.csv, styr-waage-cpl.csv (Koordinaten der Platine im Nutzen) |
 | Nicht bestückt | SW3 (Drehgeber, selbst löten); Testpunkte und Löcher haben keine Teile |
+| Bestellnotiz | "Panel by customer: edge rails top and bottom with mouse bites, 3 fiducials and 4 tooling holes on the rails. The ESP32 module overhangs the top board edge by 6 mm into the 8 mm routed slot, please do not add rails on the long sides. Do not depanel." |
 
 Rückplatine:
 
@@ -316,37 +360,40 @@ Rückplatine:
 | Außenkupfer, Vias | 1 oz, abgedeckt |
 | Kennzeichnung | keine (wie oben) |
 | Lötkanten, Kantenmetallisierung, Goldkontakte, Impedanz | nein |
-| Bestückung | ja, Economic, Oberseite, 5 Stück, Fräsränder von JLCPCB, Bestückung bestätigen: ja |
+| Bestückung | ja, Economic (keine Ränder nötig), Oberseite, 5 Stück, Bestückung bestätigen: ja |
 | BOM, CPL | styr-waage-rueck-bom.csv, styr-waage-rueck-cpl.csv |
 | Nicht bestückt | J4 (Qwiic), J5 (Stiftleiste), LR1 (Lochraster): nicht in BOM und CPL |
+| Bestellnotiz | "The USB-C receptacle J1 overhangs the tab edge by 0.4 mm on purpose (flush with the enclosure wall). Please use the four 3.2 mm mounting holes as tooling holes and do not add rails or extra holes." |
 
-Dazu als Teil im selben Warenkorb: 5 x FFC C6936425 (Kabel). In der Bestückungsvorschau Pin 1 und Polung gegen die Tabellen am Ende der Prüfdateien vergleichen, vor allem Modul, Spannungsregler, CS1237, Dioden, USB-Buchse und Akkubuchse.
+Das Flachkabel (5 x Molex 0151670419) kommt von DigiKey, nicht von JLCPCB. In der Bestückungsvorschau Pin 1 und Polung gegen die Tabellen am Ende der Prüfdateien vergleichen, vor allem Modul, Spannungsregler, CS1237, Dioden, USB-Buchse und Akkubuchse.
 
 ## Kosten
 
-Preise der JLCPCB-Teile-API vom 2026-12-18 in der Staffel für die Stückzahl, mit 10 % Zugabe. Gebühren nach jlcpcb.com/help/article/pcb-assembly-price (Stand der Seite 2026-10-22). Ohne Versand, Zoll und Steuer, ohne Display. Alle Preise sind Listenpreise, kein Angebot.
+Preise der JLCPCB-Teile-API vom 2026-12-18 in der Staffel für die Stückzahl, mit 10 % Zugabe. Gebühren nach jlcpcb.com/help/article/pcb-assembly-price (Stand der Seite 2026-10-22). Kabel zum DigiKey-Preis vom selben Tag. Ohne Versand, Zoll und Steuer, ohne Display. Alle Preise sind Listenpreise, kein Angebot.
 
 | | 5 Geräte | je Gerät | 100 Geräte | je Gerät |
 |---|---|---|---|---|
-| Hauptplatine: Teile (davon Modul 54,73 $ bzw. etwa 980 $) | 74,11 $ | | 1259,97 $ | |
+| Hauptplatine: Teile (davon Modul 54,73 $ bzw. 988,16 $) | 78,05 $ | | 1307,96 $ | |
 | Hauptplatine: Drehgeber zum Selbstlöten | 5,22 $ | | 59,44 $ | |
-| Hauptplatine: Standard-Bestückung | 89,91 $ | | 150,19 $ | |
-| Hauptplatine: Leiterplatte 4 Lagen, nur Flächenanteil (Untergrenze) | 2,93 $ | | 58,63 $ | |
-| **Hauptplatine** | **172,18 $** | **34,44 $** | **1528,22 $** | **15,28 $** |
-| Rückplatine: Teile | 7,03 $ | | 105,98 $ | |
-| Rückplatine: Economic-Bestückung | 23,35 $ | | 40,68 $ | |
+| Hauptplatine: Standard-Bestückung | 94,70 $ | | 158,74 $ | |
+| Hauptplatine: Leiterplatte 4 Lagen, Nutzen 173 x 72 mm, nur Flächenanteil (Untergrenze) | 4,40 $ | | 87,94 $ | |
+| **Hauptplatine** | **182,38 $** | **36,48 $** | **1614,08 $** | **16,14 $** |
+| Rückplatine: Teile | 9,31 $ | | 129,12 $ | |
+| Rückplatine: Economic-Bestückung | 26,49 $ | | 45,19 $ | |
 | Rückplatine: Leiterplatte 2 Lagen | 2,00 $ (Sonderpreis) | | 15,42 $ (Schätzung) | |
-| **Rückplatine** | **32,38 $** | **6,48 $** | **162,08 $** | **1,62 $** |
-| Kabel C6936425 | 1,21 $ | | 17,21 $ | |
-| **Summe** | **205,77 $** | **41,15 $** | **1707,51 $** | **17,08 $** |
+| **Rückplatine** | **37,80 $** | **7,56 $** | **189,73 $** | **1,90 $** |
+| Kabel Molex 0151670419 (DigiKey, 3,25 $ einzeln, 2,35 $ ab 100) | 16,25 $ | | 234,58 $ | |
+| **Summe** | **236,43 $** | **47,29 $** | **2038,39 $** | **20,38 $** |
 
 Für 100 Geräte reicht der heutige Bestand des Moduls nicht (23 Stück); die Zeile gilt, wenn JLCPCB nachbestellt oder das Modul beigestellt wird.
 
-**Standard statt Economic für die Hauptplatine:** Das Modul C55371223 bestückt JLCPCB nur in Standard. Economic ohne Modul kostet an Gebühren 46,30 $ statt 89,91 $ bei 5 Platinen. Standard kostet also 43,61 $ je Bestellung mehr (8,72 $ je Platine), bei 100 Platinen 58,90 $ (0,59 $ je Platine). Dafür lötet JLCPCB das Modul. Selbst einlöten ginge nur mit Heißluft oder Heizplatte: Alle 99 Pads liegen unter dem 22 x 24 mm großen Modul, ohne Lötkante.
+**Standard statt Economic für die Hauptplatine:** Das Modul C55371223 bestückt JLCPCB nur in Standard. Economic ohne Modul kostet an Gebühren 49,56 $ statt 94,70 $ bei 5 Platinen. Standard kostet also 45,14 $ je Bestellung mehr (9,03 $ je Platine), bei 100 Platinen 60,54 $ (0,61 $ je Platine). Dafür lötet JLCPCB das Modul. Selbst einlöten ginge nur mit Heißluft oder Heizplatte: Alle 99 Pads liegen unter dem 22 x 24 mm großen Modul, ohne Lötkante.
 
-**Getrennt bestellen statt im Nutzen:** Die Rückplatine im Nutzen der Hauptplatine würde mindestens kosten: 2,69 $ mehr Leiterplattenfläche (Nutzen 173 x 92 mm statt 173 x 48 mm, zur Untergrenze der 4-Lagen-Rate), 12,24 $ für 8 zusätzliche Teiletypen in Standard und 0,91 $ für 114 Lötstellen je Platine, zusammen 15,84 $. Getrennt kostet die Rückplatine an Gebühren und Leiterplatte 25,35 $. Der Nutzen spart also höchstens 9,51 $. Dagegen stehen: JLCPCBs Preis für 4 Lagen liegt deutlich über der Untergrenze und wächst mit der Fläche, verschiedene Designs in einem Nutzen kosten Aufpreis, und die Ausbrechstege ließen Reste an der Kante, an der die USB-Buchse bündig mit der Rückwand abschließen soll. Getrennt ist der sichere Weg.
+**Getrennt bestellen statt im Nutzen:** Die Rückplatine im Nutzen der Hauptplatine würde mindestens kosten: 2,08 $ mehr Leiterplattenfläche (34 mm mehr Höhe zur Untergrenze der 4-Lagen-Rate), 15,30 $ für 10 zusätzliche Teiletypen in Standard und 0,98 $ für 123 Lötstellen je Platine, zusammen 18,36 $. Getrennt kostet die Rückplatine an Gebühren und Leiterplatte 28,49 $. Der Nutzen spart also höchstens 10,13 $. Dagegen stehen: JLCPCBs Preis für 4 Lagen liegt deutlich über der Untergrenze und wächst mit der Fläche, verschiedene Designs in einem Nutzen kosten Aufpreis, und Ausbrechstege ließen Reste an der Kante, an der die USB-Buchse bündig mit der Rückwand abschließt. Getrennt ist der sichere Weg.
 
-**Warum die Hauptplatine teuer ist:** Gut die Hälfte sind Teile, davon 55 $ das Modul. Die Standard-Bestückung kostet je Bestellung fest 34 $ (Rüsten, Schablone) und 1,53 $ für jeden der 34 Teiletypen. Der Preis der 4-Lagen-Leiterplatte selbst steht erst im Angebot auf jlcpcb.com.
+**Warum die Hauptplatine teuer ist:** Gut die Hälfte sind Teile, davon 55 $ das Modul. Die Standard-Bestückung kostet je Bestellung fest 34 $ (Rüsten, Schablone) und 1,53 $ für jeden der 37 Teiletypen. Der Preis der 4-Lagen-Leiterplatte selbst steht erst im Angebot auf jlcpcb.com.
+
+**Gegenüber der ersten Runde:** 30,66 $ mehr je Bestellung von 5 Geräten. Davon 15,04 $ das längere Kabel von DigiKey, 5,42 $ die Rückplatine (vor allem der Power-Mux mit seiner Extended-Gebühr), 1,47 $ mehr Leiterplatte für die Ränder des Nutzens, 3,94 $ Teile und 4,79 $ Gebühren auf der Hauptplatine für Taster-Reset, Wächter, Messbrücken und Kondensatoren (drei neue Teiletypen).
 
 ## Mechanik und masse.toml
 
@@ -368,9 +415,10 @@ Die Löcher sind M3 mit 3,2 mm. Um jedes bleibt ein Kreis von 3,5 mm Radius frei
 | [platine] u_min | −75,0 | −75,0 | Zwischenzeitlich −79,5, solange das Display 4 mm weiter links saß (985344c); mit der endgültigen Lage (38a305f) wieder wie zuvor. |
 | [platine] loecher, Loch links unten | −71 / 52 | −44 / 52 | Lag im Weg des 40-poligen Kabels. Das Gehäuse hat es danach mit dem Display verschoben, zuletzt auf −39,76 / 52 (38a305f). |
 | [platine] usb_v, usb_kante, usb_mitte_n, usb_ueberstand, stecker_akku_u | | entfernt | USB-C, Lader und Akku sitzen auf der Rückplatine. |
-| [platine] kabel_rueck_u, kabel_rueck_laenge | | 82,0 und 200,0 | FFC-Stecker an der Unterkante, dort, wo das Gehäuse das Kabel rechts am Kabel der Wägezelle vorbeiführt. Bei u = 75 hätten sich die beiden Kabel im Gehäusemodell gekreuzt. |
+| [platine] kabel_rueck_u, kabel_rueck_laenge | | 82,0 und 305,0 | FFC-Stecker an der Unterkante, dort, wo das Gehäuse das Kabel rechts am Kabel der Wägezelle vorbeiführt. Bei u = 75 hätten sich die beiden Kabel im Gehäusemodell gekreuzt. |
 | [platine] loecher, Loch rechts unten | 93,5 / 52 | 93,5 / 44,5 | Platz für den Kabelstecker: sein rechtes Haltepad reicht bis u = 96,8, um das Loch bleiben 3,5 mm frei. Das Gehäuse erzeugt den Dom aus diesem Wert. |
 | [platine] stecker_hoehe, stecker_wiegezelle_u | | 5,5 und 37,0 | Die liegende JST-PH-Buchse der Wägezelle ist 5,5 mm hoch, mehr als hoehe_bauteile_max. |
+| [rueckplatine] kabel_x | | 64,0 | Mitte von J3 an der Vorderkante, so weit rechts wie es geht: weniger seitlicher Versatz zu J1 (u = 82), kürzerer Weg. |
 | [rueckplatine] loecher neben der Buchse | x 57 und 71, dann 55,5 und 72,5 | x 55 und 73 | Bei 57/71 überdeckte der Schraubenkopf das Buchsengehäuse, bei 55,5/72,5 überlappten sich noch die Sperrflächen von Kopf und Buchse (DRC). Jetzt 1,7 mm Luft. |
 
 fpc40_u, fpc6_u, fpc40_v und fpc6_v folgen aus [display]: u = linke Modulkante + kabel40/6_mitte_von_links, v = Modulunterkante − 38,85 (gleicher Kabelweg ab der Modulkante wie im ersten Entwurf). Das Gehäuse hat sie in a272f88 eingetragen; waage_fab.py prüft, dass sie zu [display] passen.
@@ -389,7 +437,11 @@ Hauptplatine:
 | U9 | CHIPSEA CS1237-SO | C7464028 | Vorgabe CS1237. 24 bit, ratiometrisch an der Brückenspeisung. Die bisher übliche Nummer C77801 wird nicht mehr gefertigt (JLCPCB, 2026-12-18). |
 | Q4, Q5 | AO3401A | C15127 | Brückenspeisung und Panel-Logik schalten; 85 mOhm schon bei 2,5 V Gatespannung. |
 | U6, L2 | TPS61169, 4,7 uH | C71045, C48427 | Hintergrundlicht, 8 LEDs in Reihe. |
-| U7 | TLV803S | C132016 | Wächter auf EN, 2,93 V. |
+| U7 | TLV803EA30 | C5218924 | Wächter auf EN, 3,02 bis 3,14 V, nicht unter der Mindestversorgung des Moduls. |
+| U10 | TPS3422EG | C70288 | Langer Druck (6 bis 9 s) setzt das Modul zurück, unabhängig von der Firmware. |
+| D7 | 1N4148WS | C2128 | USB schaltet den Abwärtswandler ein. |
+| R70 bis R72 | 0 Ohm 0805 | C17477 | Messbrücken für Modul, Panel-Logik und Wandler. |
+| R74 | 0 Ohm 0402 | C17168 | SYS_S für Taster-Pull-up, C5 und TPS3422: Mikroampere, Bahnen mit 0,2 mm passen an deren kleine Pads. |
 | R30 bis R49 | 22 Ohm 0402 | | Serienwiderstände der Displayleitungen. Basic hat keine Widerstandsnetzwerke unter 470 Ohm. |
 | J3 | XUNPU FPC-05FB-40PH20 | C2856837 | Vorgabe, 0,5 mm, 40-polig. |
 | J4 | Kinghelm KH-FPC1.0-H2.0SMT-6P | C5123095 | Vorgabe, Touch. |
@@ -406,7 +458,7 @@ Rückplatine:
 | U1 | SRV05-4A | C20615829 | ESD für D+, D− und VBUS; preferred, ohne Ladegebühr. |
 | U2 | TP4056 | C16581 | Vorgabe, 500 mA. |
 | U3 | XB5353A | C80628 | Vorgabe. Akkuschutz mit eingebautem FET. |
-| Q1, D1 | AO3401A, SS210 | C15127, C14996 | Lastteilung. |
+| U4 | TPS2116 | C3235557 | Power-Mux: USB hat Vorrang, Umschalten in beiden Richtungen ohne Neustart (siehe Versorgung). |
 | Q2 | 2N7002 | C8545 | Fußpunkt des Akkuteilers abschalten. |
 | J2 | JST B2B-PH-SM4-TB, stehend | C160352 | Akku. Stehend, weil auf der Rückplatine 12 mm frei sind. |
 | J3 | Kinghelm KH-FPC1.0-H2.0SMT-24P | C5123103 | Kabel zur Hauptplatine. |
@@ -417,7 +469,7 @@ Rückplatine:
 | Teil | Was | Wie |
 |---|---|---|
 | SW3 | Drehgeber Alps EC12D1524403 (C112349) | nach der Lieferung von Hand, von der Rückseite: 5 Kontakte und 2 Haltelaschen. Er steht in fab/jlcpcb-order/styr-waage-tht.csv, die nicht hochgeladen wird. |
-| Kabel | FFC 1,0 mm 24P 200 mm, Kontakte gleiche Seite (C6936425) | Kaufteil, 1 je Gerät; über JLCPCBs Teileshop oder LCSC |
+| Kabel | Molex 0151670419, FFC 1,0 mm, 24 Leiter, 305 mm, Typ A | Kaufteil, 1 je Gerät, DigiKey WM16432-ND; Lage siehe Kabel zur Rückplatine |
 | Display | Newhaven NHD-4.3-800480CF-ASXP-CTP | Kaufteil |
 | J4, J5, LR1 | Erweiterung auf der Rückplatine | nicht bestückt |
 
@@ -429,14 +481,17 @@ Alles hier beruht auf Datenblättern, Rechnung oder Annahmen und ist erst an ein
 - **Bestand des Moduls:** C55371223 gibt es nur mit Standard-Bestückung. Der Bestand fiel am 2026-12-18 innerhalb weniger Stunden von 87 auf 23 Stück. Für 5 Platinen (6 Teile) reicht er heute; vor der Bestellung neu abfragen. Für 100 Platinen (110 Teile) reicht er nicht; dann bei JLCPCB vorbestellen oder das Modul beistellen.
 - **CS1237 C7464028:** Die bisherige Nummer C77801 wird nicht mehr gefertigt. C7464028 ist derselbe CHIPSEA CS1237 im SOP-8, aber JLCPCB hat kein Datenblatt dazu hinterlegt. Pinbelegung aus dem Datenblatt von C77801; JLCPCBs Footprint passt Pad für Pad.
 - **Displaystecker C2856837:** Das Datenblatt bei LCSC ist beschädigt. Lage von Kontakten und Öffnung aus JLCPCBs Footprint und der Kinghelm-Zeichnung gleicher Bauart. Am Muster prüfen, bevor das Kabel gesteckt wird.
-- **Kabelrichtung:** Pin 1 der Displaykabel nach der Faltung ist hergeleitet, nicht am Muster gesehen. Ebenso, dass das FFC zur Rückplatine (Kontakte gleiche Seite) in beide Stecker mit den Kontakten richtig herum passt.
-- **Kabellänge:** 200 mm sind für den Weg von der Unterkante der Hauptplatine zur Vorderkante der Rückplatine gewählt. Das Gehäusemodell führt das Kabel als vereinfachten Strang; Länge und Faltung des 25 mm breiten Kabels sind nicht am Muster geprüft.
-- **USB über das Flachkabel:** D+ und D− laufen 20 cm über ein ungeschirmtes FFC ohne definierte Impedanz. Full Speed (12 Mbit/s) sollte gehen, High Speed nicht sicher. Empfehlung: in der Firmware auf Full Speed begrenzen.
-- **Strom im Tiefschlaf:** Der 10-k-Pull-up an GPIO36 im Modul kann bis 0,27 mA in das stromlose Panel treiben. Der Ruhestrom des Panels ist im Datenblatt nicht genannt. Messen.
+- **Kabelrichtung:** Pin 1 der Displaykabel nach der Faltung ist hergeleitet, nicht am Muster gesehen. Ebenso die Lage des Flachkabels zur Rückplatine mit den beiden Falten.
+- **Kabelweg im Gehäuse:** 246 mm im Gehäusemodell, das das Kabel als 3-mm-Strang führt. Das echte Kabel ist 25 mm breit; ob der Weg rechts an Wägezelle und Träger vorbei dafür Platz hat, ist am Gehäusemodell mit einem Band dieser Breite und an Muster zu prüfen.
+- **USB über das Flachkabel:** D+ und D− laufen 30 cm über ein ungeschirmtes FFC ohne definierte Impedanz. Full Speed (12 Mbit/s) sollte gehen, High Speed nicht sicher. In der Firmware auf Full Speed begrenzen; die erste Firmware über UART flashen.
+- **Umschalten des Power-Mux:** Die Rechnung nutzt die typische Umschaltzeit des TPS2116 mal zwei, einen Höchstwert nennt das Datenblatt nicht. Am Muster mit 1,2 A Last und niedrigem Akku das Anstecken und Abziehen messen.
+- **Strom im Tiefschlaf:** Standby-Strom des Panels steht nicht im Datenblatt. An R71 messen; Modul an R70, Wandler an R72.
 - **Abwärtswandler unter Last:** Die Rechnung mit 627 mA Spitze und 3,42 V Mindesteingang ist nicht gemessen; ebenso die Erwärmung von TLV62569 und TPS61169.
 - **Hintergrundlicht:** 40 mA bei 8 LEDs, Helligkeit und Spulenstrom bei leerem Akku nicht gemessen.
 - **Akku verkehrt herum:** Verhalten des XB5353A beruht auf der Herstellerangabe.
 - **Wägezelle:** Rauschen, Drift und Abstand des Analogteils zu den schnellen Leitungen sind nicht gemessen. Farben der Adern (rot E+, weiß S−, grün S+, schwarz E−) nach der üblichen Belegung; an der gelieferten Zelle prüfen.
 - **Funk:** Antenne über der Kante, Reichweite im Gehäuse nicht gemessen.
 - **Bestückungsvorschau:** Lage und Drehung der Teile wurden gegen JLCPCBs Footprints gerechnet, nicht in JLCPCBs Vorschau angesehen. "Confirm parts placement" bei der Bestellung einschalten.
+- **Langer Druck:** 6 bis 9 s nach Datenblatt; die Zeit am Muster messen und die Firmware für "Aus" darunter halten.
+- **Nutzen:** Ränder, Stege und Passmarken sind selbst gezeichnet (Abschnitt Bestelldateien). JLCPCBs DFM-Rückmeldung abwarten, bevor die Bestellung bestätigt wird.
 - **Firmware:** Keine Firmware auf der Platine gelaufen.
