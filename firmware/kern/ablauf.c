@@ -570,13 +570,17 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		break;
 
 	case SEITE_KENNWORT:
-		if (e == EINGABE_TEXT && text) {
+		if (e == EINGABE_DREHEN) {
+			if (a->auswahl <= 0 && wert > 0) a->auswahl = wert;
+			else a->auswahl += wert;
+		} else if (e == EINGABE_KNOPF) a->fokus_knopf++;
+		else if (e == EINGABE_TEXT && text) {
 			kopieren(a->kennwort, sizeof(a->kennwort), text);
 			a->menue = SEITE_VERBINDEN;
 			a->beschaeftigt = true;
 			a->fehler[0] = '\0';
 			befehl(a, BEFEHL_WLAN_VERBINDEN);
-		} else if (e == EINGABE_SCHLIESSEN) menue_schliessen(a);
+		} else if (e == EINGABE_SCHLIESSEN || e == EINGABE_KNOPF_LANG) menue_schliessen(a);
 		break;
 
 	case SEITE_VERBINDEN:
@@ -584,7 +588,10 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		break;
 
 	case SEITE_ADRESSE:
-		if (e == EINGABE_TEXT && text) {
+		if (e == EINGABE_DREHEN) {
+			a->auswahl += wert;
+		} else if (e == EINGABE_KNOPF) a->fokus_knopf++;
+		else if (e == EINGABE_TEXT && text) {
 			adresse_t ad;
 			if (a->beschaeftigt) {
 				/* Die Prüfung läuft noch. */
@@ -601,11 +608,14 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 			} else {
 				kopieren(a->fehler, sizeof(a->fehler), "Beginnt mit http:// oder https://");
 			}
-		} else if (e == EINGABE_SCHLIESSEN) menue_schliessen(a);
+		} else if (e == EINGABE_SCHLIESSEN || e == EINGABE_KNOPF_LANG) menue_schliessen(a);
 		break;
 
 	case SEITE_KOPPELCODE:
-		if (e == EINGABE_TEXT && text && !a->beschaeftigt) {
+		if (e == EINGABE_DREHEN) {
+			a->auswahl += wert;
+		} else if (e == EINGABE_KNOPF) a->fokus_knopf++;
+		else if (e == EINGABE_TEXT && text && !a->beschaeftigt) {
 			if (koppelcode_normalisieren(text, a->code)) {
 				a->beschaeftigt = true;
 				a->fehler[0] = '\0';
@@ -613,7 +623,7 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 			} else {
 				kopieren(a->fehler, sizeof(a->fehler), "Der Code hat zehn Zeichen");
 			}
-		} else if (e == EINGABE_SCHLIESSEN) menue_schliessen(a);
+		} else if (e == EINGABE_SCHLIESSEN || e == EINGABE_KNOPF_LANG) menue_schliessen(a);
 		break;
 
 	case SEITE_ZERTIFIKAT:

@@ -2,9 +2,9 @@
 
 | Ordner | Inhalt |
 |---|---|
-| `kern/` | Filter, Tara, Nullpunkt, Abgleich, Protokoll zu Styr, Vertrauen in die CA, Ablauf des Geräts. C11, ohne ESP-IDF, mit Tests |
-| `oberflaeche/` | Seiten in LVGL 9.6, 800 × 480, Schrift Nunito (`schriften/OFL.txt`) mit Symbolen aus Font Awesome 5 (SIL OFL 1.1, über LVGL) |
-| `oberflaeche/simulator/` | zeichnet jede Seite als PNG nach `bilder/` |
+| `kern/` | Filter, Tara, Nullpunkt, Abgleich, Einheiten, Zuwiegen, Timer, Stückzählen, Bäckerprozente, Kürzel, Protokoll zu Styr, Vertrauen in die CA, Ablauf des Geräts. C11, ohne ESP-IDF, mit Tests |
+| `oberflaeche/` | Seiten in LVGL 9.6, 800 × 480, Gestaltungssystem auf 8-px-Raster, Schrift Nunito (`schriften/OFL.txt`) mit einheitlichem Symbolsatz aus Font Awesome 5 (SIL OFL 1.1, über LVGL) |
+| `oberflaeche/simulator/` | zeichnet jede Seite als PNG nach `bilder/` (optional `--kuerzel <datei>` für die Kürzel-Belegung) |
 | `main/`, `components/` | ESP-IDF-Projekt für den ESP32-S31: Wandler CS1237, Panel, Touch, Drehgeber, Akku, WLAN, Styr, NVS, OTA, Schlafen, Messprogramm |
 | `main/board/` | je Platine eine Datei: eigene Platine, Testboard Waveshare ESP32-S31-Touch-LCD-4.3C |
 | `werkzeuge/` | `schriften.py` (Schriften erzeugen), `messen.py` (Messläufe auswerten), `esp-bauen.sh` (ESP-IDF in Docker), `pins-pruefen.py` (Pins gegen die Netzliste) |
@@ -60,11 +60,45 @@ Bilder aller Seiten nach `firmware/bilder/`:
 
 ```sh
 firmware/pc/build/simulator/Release/simulator      # unter Windows: simulator.exe
+firmware/pc/build/simulator/Release/simulator firmware/bilder --kuerzel kuerzel.conf
 ```
 
 Ohne LVGL nur die Tests: `cmake -S firmware/pc -B firmware/pc/build -DSTYR_SIMULATOR=OFF`.
 
 Schriften neu erzeugen (lädt Nunito, braucht Node.js): `python firmware/werkzeuge/schriften.py`.
+
+## Oberfläche, Funktionen, Kürzel und Gesten
+
+Alle Seiten folgen einem gemeinsamen 8-px-Raster (32 px Rand, 736 px Inhaltsbreite) mit drei festen Zonen: Kopfzeile (`0..84`), Inhaltszone (`85..376`) und Fußzeile (`384..460`, Schaltflächen `76 px` hoch, Radius `12 px`, mindestens `12 px` Abstand). Alle Seiten sind per Touch und vollständig über den Drehknopf mit sichtbarem Fokus bedienbar.
+
+### Funktionen
+
+- **Wiegen (Ruhezustand)**: große Zahl (`200 px`), ruhiger Grund, Griff unten mittig öffnet das Werkzeugblatt (`bilder/wiegen.png`).
+- **Einheiten**: `g`, `kg`, `ml` (Wasser, 1,00 g/ml), `ml` (Milch, 1,03 g/ml), `oz` (`bilder/wiegen-einheit-timer.png`). Standardeinheit in den Einstellungen wählbar.
+- **Freies Zielgewicht**: Ziel 10 bis 5000 g mit Fortschrittsbalken und Restanzeige auch ohne Styr (`bilder/wiegen-ziel.png`, `bilder/ziel-stellen.png`).
+- **Zuwiegen mit Zwischensummen**: bis zu 12 Zutaten nacheinander in eine Schüssel, jede einzeln tariert, laufende Liste und Gesamtsumme (`bilder/zuwiegen.png`, `bilder/wiegen-zuwiegen.png`).
+- **Küchentimer**: lokaler Countdown (10 s bis 99 min, Schnellwahl 1 bis 15 min), läuft beim Wiegen weiter und hält die Waage wach (`bilder/timer.png`, `bilder/timer-laeuft.png`).
+- **Bäckerprozente & Rezept-Skalierung**: Basisgewicht als 100 % setzen und Zutaten direkt in Prozent ablesen (`bilder/baecker.png`, `bilder/wiegen-baecker.png`). Im Styr-Kochmodus lassen sich Zielgewichte lokal von 50 % bis 200 % skalieren (`bilder/kochen-ziel-schokolade.png`).
+- **Stückzählen**: Referenzmenge (5, 10, 20 oder 50 Stück) einmessen und Stückzahl anzeigen (`bilder/stueck.png`, `bilder/wiegen-stueck.png`).
+- **Wert halten**: friert den angezeigten Messwert ein (`bilder/wiegen-halten.png`).
+- **Styr-Integration**: Kochschritte mit Ziel und Rezepttext/Foto (`bilder/kochen-ziel*.png`, `bilder/kochen-text*.png`), Vorratsaufträge (`bilder/vorrat*.png`), Gewicht an Styr anbieten (`bilder/wiegen-an-styr.png`), Einrichten mit CA-Fingerabdruck (`bilder/einrichten-*.png`, `bilder/zertifikat-geaendert.png`), Abgleich (`bilder/abgleich-*.png`) und Aktualisieren (`bilder/aktualisieren.png`).
+
+### Belegbare Kürzel und Gesten
+
+Unter *Einstellungen › Kürzel und Gesten* (`bilder/kuerzel.png`, `bilder/kuerzel-waehlen.png`) sind acht Auslöser im Wiegebildschirm frei belegbar und werden im NVS (im Simulator über `--kuerzel <datei>`) gespeichert. Fest bleibt **3 s Halten = Aus** (`kern/knopf.h`).
+
+| Auslöser | Voreinstellung |
+|---|---|
+| Knopf kurz | Tara |
+| Knopf lang (0,8 bis 3 s) | An Styr senden |
+| Drehen | Einheit wechseln |
+| Doppeltipp auf die Zahl | Wert halten |
+| Wischen links | Einheit wechseln |
+| Wischen rechts | Zuwiegen |
+| Wischen oben | Werkzeuge |
+| Wischen unten | Küchentimer |
+
+Wählbare Aktionen: *Aus*, *Tara*, *Einheit*, *Wert halten*, *An Styr senden*, *Werkzeuge*, *Küchentimer*, *Zielgewicht*, *Zuwiegen*, *Stückzählen*, *Bäckerprozente*, *Einstellungen* sowie (nur beim Drehen) *Helligkeit*.
 
 ## Gerät
 

@@ -1,11 +1,11 @@
 /*
  * Bildschirmtastatur für Kennwort, Styr-Adresse und Koppelcode.
  *
- * Ein Eingabefeld mit Unterstrich und darunter die Tasten, unten bündig.
- * Die Taste mit dem Häkchen schickt den Text als EINGABE_TEXT ab. Die
- * Belegung ist deutsch (QWERTZ mit Umlauten und ß); die Adresse hat
- * Doppelpunkt und Schrägstrich in der untersten Reihe, der Koppelcode nur
- * das Alphabet von Styr und setzt den Bindestrich selbst.
+ * Eingabefeld mit feiner Akzent-Unterlinie und darunter die Tasten, unten
+ * bündig. Deutsche Belegung (QWERTZ mit Umlauten und ß); Adresse mit
+ * Doppelpunkt und Schrägstrich, Koppelcode mit dem Styr-Alphabet und
+ * automatischem Bindestrich. Vollständig per Touch und per Drehknopf
+ * (Fokus auf der aktuellen Taste) bedienbar.
  */
 #ifndef STYR_TASTATUR_H
 #define STYR_TASTATUR_H
@@ -18,11 +18,15 @@ typedef enum {
 	TASTATUR_CODE,
 } tastatur_art_t;
 
-#define TASTATUR_HOEHE 280
+#define TASTATUR_HOEHE 292
 
 /* Gibt das Eingabefeld zurück. */
 lv_obj_t *tastatur_neu(lv_obj_t *seite, tastatur_art_t art, const char *vorbelegung, int32_t y_feld);
 /* Häkchen-Taste sperren, solange gearbeitet wird. */
 void tastatur_bereit(lv_obj_t *feld, bool bereit);
+/* Drehknopf-Fokus auf Taste (fokus < 0: kein sichtbarer Tastatur-Fokus). */
+void tastatur_fokus(lv_obj_t *feld, int fokus);
+/* Bestätigt die aktuell fokussierte Taste per Drehknopf. */
+void tastatur_ausloesen(lv_obj_t *feld);
 
 #endif

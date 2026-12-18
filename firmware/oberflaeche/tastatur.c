@@ -74,9 +74,25 @@ typedef struct {
 	lv_obj_t *tasten;
 	tastatur_art_t art;
 	int ebene;
+	int anzahl_tasten;
+	int fokus_id;
 } tastatur_t;
 
-/* Index einer Taste in der Karte, ohne die Zeilenumbrüche. */
+static const char *const *aktuelle_karte(const tastatur_t *t)
+{
+	return t->art == TASTATUR_KENNWORT ? KENNWORT[t->ebene]
+	       : t->art == TASTATUR_ADRESSE ? ADRESSE
+	                                    : CODE;
+}
+
+static int tasten_zaehlen(const char *const *karte)
+{
+	int i = 0;
+	for (int k = 0; karte[k][0]; k++)
+		if (strcmp(karte[k], "\n") != 0) i++;
+	return i;
+}
+
 static int tasten_index(const char *const *karte, const char *taste)
 {
 	int i = 0;
@@ -90,31 +106,21 @@ static int tasten_index(const char *const *karte, const char *taste)
 
 static void karte_setzen(tastatur_t *t)
 {
-	const char *const *karte;
-	const lv_buttonmatrix_ctrl_t *breiten;
-	if (t->art == TASTATUR_KENNWORT) {
-		karte = KENNWORT[t->ebene];
-		breiten = KENNWORT_BREITEN[t->ebene];
-	} else if (t->art == TASTATUR_ADRESSE) {
-		karte = ADRESSE;
-		breiten = ADRESSE_BREITEN;
-	} else {
-		karte = CODE;
-		breiten = CODE_BREITEN;
-	}
+	const char *const *karte = aktuelle_karte(t);
+	const lv_buttonmatrix_ctrl_t *breiten = t->art == TASTATUR_KENNWORT ? KENNWORT_BREITEN[t->ebene]
+	                                        : t->art == TASTATUR_ADRESSE ? ADRESSE_BREITEN
+	                                                                     : CODE_BREITEN;
 	lv_buttonmatrix_set_map(t->tasten, karte);
 	lv_buttonmatrix_set_ctrl_map(t->tasten, breiten);
+	t->anzahl_tasten = tasten_zaehlen(karte);
 	int f = tasten_index(karte, FERTIG);
 	if (f >= 0) lv_buttonmatrix_set_button_ctrl(t->tasten, (uint32_t)f, LV_BUTTONMATRIX_CTRL_CHECKED);
-	/* Umschalten zeigt, dass Großbuchstaben an sind. */
 	int u = tasten_index(karte, UMSCHALT);
 	if (u >= 0 && t->ebene == GROSS) lv_buttonmatrix_set_button_ctrl(t->tasten, (uint32_t)u, LV_BUTTONMATRIX_CTRL_CHECKED);
 }
 
-static void taste(lv_event_t *ev)
+static void taste_verarbeiten(tastatur_t *t, uint32_t id)
 {
-	tastatur_t *t = lv_event_get_user_data(ev);
-	uint32_t id = lv_buttonmatrix_get_selected_button(t->tasten);
 	if (id == LV_BUTTONMATRIX_BUTTON_NONE) return;
 	const char *txt = lv_buttonmatrix_get_button_text(t->tasten, id);
 	if (!txt) return;
@@ -144,11 +150,16 @@ static void taste(lv_event_t *ev)
 	}
 	lv_textarea_add_text(t->feld, txt);
 	if (t->art == TASTATUR_CODE && strlen(lv_textarea_get_text(t->feld)) == 5) lv_textarea_add_char(t->feld, '-');
-	/* Großbuchstabe getippt: zurück zu klein, wie am Telefon. */
 	if (t->art == TASTATUR_KENNWORT && t->ebene == GROSS) {
 		t->ebene = KLEIN;
 		karte_setzen(t);
 	}
+}
+
+static void taste(lv_event_t *ev)
+{
+	tastatur_t *t = lv_event_get_user_data(ev);
+	taste_verarbeiten(t, lv_buttonmatrix_get_selected_button(t->tasten));
 }
 
 static void weg(lv_event_t *ev)
@@ -159,21 +170,22 @@ static void weg(lv_event_t *ev)
 lv_obj_t *tastatur_neu(lv_obj_t *seite, tastatur_art_t art, const char *vorbelegung, int32_t y_feld)
 {
 	tastatur_t *t = lv_malloc(sizeof(tastatur_t));
+	memset(t, 0, sizeof(*t));
 	t->art = art;
 	t->ebene = KLEIN;
+	t->fokus_id = -1;
 
 	lv_obj_t *f = lv_textarea_create(seite);
 	lv_obj_remove_style_all(f);
 	lv_obj_set_pos(f, RAND, y_feld);
-	lv_obj_set_size(f, BREITE - 2 * RAND, 64);
+	lv_obj_set_size(f, INHALT_B, 52);
 	lv_textarea_set_one_line(f, true);
-	lv_obj_set_style_text_font(f, &styr_text_44, 0);
+	lv_obj_set_style_text_font(f, &styr_text_36, 0);
 	lv_obj_set_style_text_color(f, lv_color_hex(FARBE_TEXT), 0);
 	lv_obj_set_style_border_side(f, LV_BORDER_SIDE_BOTTOM, 0);
 	lv_obj_set_style_border_width(f, 2, 0);
 	lv_obj_set_style_border_color(f, lv_color_hex(FARBE_AKZENT), 0);
-	lv_obj_set_style_pad_bottom(f, 6, 0);
-	/* Schreibmarke als schmaler Strich vor dem nächsten Zeichen. */
+	lv_obj_set_style_pad_bottom(f, 4, 0);
 	lv_obj_set_style_bg_opa(f, LV_OPA_TRANSP, LV_PART_CURSOR);
 	lv_obj_set_style_border_side(f, LV_BORDER_SIDE_LEFT, LV_PART_CURSOR);
 	lv_obj_set_style_border_width(f, 3, LV_PART_CURSOR);
@@ -191,21 +203,24 @@ lv_obj_t *tastatur_neu(lv_obj_t *seite, tastatur_art_t art, const char *vorbeleg
 
 	lv_obj_t *k = lv_buttonmatrix_create(seite);
 	lv_obj_remove_style_all(k);
-	lv_obj_set_size(k, BREITE, TASTATUR_HOEHE);
-	lv_obj_set_pos(k, 0, HOEHE - TASTATUR_HOEHE);
-	lv_obj_set_style_pad_all(k, 8, 0);
-	lv_obj_set_style_pad_row(k, 8, 0);
-	lv_obj_set_style_pad_column(k, 8, 0);
+	lv_obj_set_size(k, BREITE - 2 * 8, TASTATUR_HOEHE);
+	lv_obj_set_pos(k, 8, HOEHE - TASTATUR_HOEHE);
+	lv_obj_set_style_pad_all(k, 6, 0);
+	lv_obj_set_style_pad_row(k, 6, 0);
+	lv_obj_set_style_pad_column(k, 6, 0);
 	lv_obj_set_style_bg_opa(k, LV_OPA_COVER, LV_PART_ITEMS);
-	lv_obj_set_style_bg_color(k, lv_color_hex(FARBE_SPUR), LV_PART_ITEMS);
+	lv_obj_set_style_bg_color(k, lv_color_hex(FARBE_FLAECHE), LV_PART_ITEMS);
 	lv_obj_set_style_bg_color(k, lv_color_hex(FARBE_GEDRUECKT), (lv_style_selector_t)LV_PART_ITEMS | (lv_style_selector_t)LV_STATE_PRESSED);
 	lv_obj_set_style_bg_color(k, lv_color_hex(FARBE_AKZENT), (lv_style_selector_t)LV_PART_ITEMS | (lv_style_selector_t)LV_STATE_CHECKED);
 	lv_obj_set_style_text_color(k, lv_color_hex(FARBE_AUF_AKZENT), (lv_style_selector_t)LV_PART_ITEMS | (lv_style_selector_t)LV_STATE_CHECKED);
 	lv_obj_set_style_bg_color(k, lv_color_hex(FARBE_RUHEND), (lv_style_selector_t)LV_PART_ITEMS | (lv_style_selector_t)LV_STATE_DISABLED);
 	lv_obj_set_style_text_color(k, lv_color_hex(FARBE_RUHEND_INHALT), (lv_style_selector_t)LV_PART_ITEMS | (lv_style_selector_t)LV_STATE_DISABLED);
-	lv_obj_set_style_radius(k, 12, LV_PART_ITEMS);
+	lv_obj_set_style_radius(k, 10, LV_PART_ITEMS);
 	lv_obj_set_style_text_color(k, lv_color_hex(FARBE_TEXT), LV_PART_ITEMS);
-	lv_obj_set_style_text_font(k, &styr_knopf_40, LV_PART_ITEMS);
+	lv_obj_set_style_text_font(k, &styr_aktion_34, LV_PART_ITEMS);
+	/* Sichtbarer Drehknopf-Fokus auf der gewählten Taste. */
+	lv_obj_set_style_outline_color(k, lv_color_hex(FARBE_AKZENT), (lv_style_selector_t)LV_PART_ITEMS | (lv_style_selector_t)LV_STATE_FOCUS_KEY);
+	lv_obj_set_style_outline_width(k, 2, (lv_style_selector_t)LV_PART_ITEMS | (lv_style_selector_t)LV_STATE_FOCUS_KEY);
 	t->tasten = k;
 	karte_setzen(t);
 	lv_obj_add_event_cb(k, taste, LV_EVENT_VALUE_CHANGED, t);
@@ -218,10 +233,30 @@ void tastatur_bereit(lv_obj_t *feld, bool bereit)
 {
 	tastatur_t *t = lv_obj_get_user_data(feld);
 	if (!t) return;
-	const char *const *karte = t->art == TASTATUR_KENNWORT ? KENNWORT[t->ebene] : t->art == TASTATUR_ADRESSE ? ADRESSE : CODE;
-	int f = tasten_index(karte, FERTIG);
+	int f = tasten_index(aktuelle_karte(t), FERTIG);
 	if (f < 0) return;
 	bool gesperrt = lv_buttonmatrix_has_button_ctrl(t->tasten, (uint32_t)f, LV_BUTTONMATRIX_CTRL_DISABLED);
 	if (bereit && gesperrt) lv_buttonmatrix_clear_button_ctrl(t->tasten, (uint32_t)f, LV_BUTTONMATRIX_CTRL_DISABLED);
 	if (!bereit && !gesperrt) lv_buttonmatrix_set_button_ctrl(t->tasten, (uint32_t)f, LV_BUTTONMATRIX_CTRL_DISABLED);
+}
+
+void tastatur_fokus(lv_obj_t *feld, int fokus)
+{
+	tastatur_t *t = lv_obj_get_user_data(feld);
+	if (!t || t->anzahl_tasten <= 0) return;
+	if (fokus < 0) {
+		t->fokus_id = -1;
+		return;
+	}
+	int id = ((fokus % t->anzahl_tasten) + t->anzahl_tasten) % t->anzahl_tasten;
+	t->fokus_id = id;
+	lv_buttonmatrix_set_selected_button(t->tasten, (uint32_t)id);
+	lv_obj_add_state(t->tasten, LV_STATE_FOCUS_KEY);
+}
+
+void tastatur_ausloesen(lv_obj_t *feld)
+{
+	tastatur_t *t = lv_obj_get_user_data(feld);
+	if (!t || t->fokus_id < 0) return;
+	taste_verarbeiten(t, (uint32_t)t->fokus_id);
 }

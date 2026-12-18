@@ -26,22 +26,28 @@ LVGL = WERKZEUG / "lvgl"
 NUNITO_URL = "https://cdn.jsdelivr.net/npm/@fontsource/nunito@5.1.0/files/nunito-latin-{w}-normal.woff"
 AWESOME = LVGL / "scripts" / "generators" / "built_in_font" / "FontAwesome5-Solid+Brands+Regular.woff"
 
-LATEIN = "0x20-0x7E,0xA0-0xFF,0x2013,0x201C,0x201E,0x2026,0x2212,0x20AC"
+LATEIN = "0x20-0x7E,0xA0-0xFF,0x2013,0x201C,0x201E,0x2022,0x2026,0x2212,0x20AC"
 ZIFFERN = "0x20,0x25,0x2C-0x2E,0x30-0x3A,0x2212"
 # "voll" auf der Ladeanzeige, so groß wie die Zahl.
 ZIFFERN_VOLL = ZIFFERN + ",0x6C,0x6F,0x76"
-# Häkchen, Schließen, Zahnrad, Neu laden, Pfeile, Rücktaste, Umschalten,
-# WLAN, Blitz, Akku in fünf Stufen.
-SYMBOLE = "0xF00C,0xF00D,0xF013,0xF021,0xF053,0xF054,0xF55A,0xF077,0xF1EB,0xF0E7,0xF240-0xF244"
+# Einheitlicher Symbolsatz aus Font Awesome 5 Solid (LVGL):
+# Liste, Häkchen, Schließen, Zahnrad, Neu laden, Abspielen, Pause, Stopp,
+# Pfeile, Plus, Minus, Warnung, Hoch, Runter, Hochladen, Menü, Blitz,
+# Glocke (Timer), WLAN, Akku in fünf Stufen, Papierkorb, Rücktaste.
+SYMBOLE = (
+    "0xF00B,0xF00C,0xF00D,0xF013,0xF021,0xF04B,0xF04C,0xF04D,"
+    "0xF053,0xF054,0xF067,0xF068,0xF071,0xF077,0xF078,0xF093,"
+    "0xF0C9,0xF0E7,0xF0F3,0xF1EB,0xF240-0xF244,0xF2ED,0xF55A"
+)
 
 SCHRIFTEN = [
     # Name, Schnitt, Größe, Zeichen, mit Symbolen
     ("styr_zahl_200", 600, 200, ZIFFERN_VOLL, False),
     ("styr_zahl_112", 600, 112, ZIFFERN, False),
-    ("styr_titel_64", 600, 64, LATEIN, False),
-    ("styr_text_44", 400, 44, LATEIN, False),
-    ("styr_knopf_40", 600, 40, LATEIN, True),
-    ("styr_klein_32", 400, 32, LATEIN, True),
+    ("styr_titel_48", 600, 48, LATEIN, False),
+    ("styr_text_36", 400, 36, LATEIN, False),
+    ("styr_aktion_34", 600, 34, LATEIN, True),
+    ("styr_klein_28", 400, 28, LATEIN, True),
 ]
 
 
