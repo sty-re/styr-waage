@@ -3,9 +3,10 @@
  *
  * Drei Stufen je Messung:
  *
- * 1. Median über die letzten fünf Werte. Er nimmt einzelne und doppelte
- *    Ausreißer heraus (Stoß gegen den Tisch, Störung auf der Leitung) und
- *    verzögert eine Rampe nur um zwei Messungen.
+ * 1. Median über die letzten fünf Werte (ab 60 Messungen/s) oder drei
+ *    (darunter, etwa 40 Hz beim CS1237). Er nimmt einzelne, bei fünf auch
+ *    doppelte Ausreißer heraus (Stoß gegen den Tisch, Störung auf der
+ *    Leitung) und verzögert eine Rampe nur um die Hälfte seiner Länge.
  * 2. Exponentielle Glättung, deren Stärke von der Änderung abhängt. Zwei
  *    Maße zählen: die Abweichung zwischen Median und geglättetem Wert
  *    (schnelle, große Änderungen) und ihr gleitendes Mittel über etwa
@@ -37,6 +38,7 @@
 
 typedef struct {
 	float takt_hz;       /* Messungen je Sekunde */
+	int median;          /* 3 oder 5 */
 	float band_g;        /* Abweichung, bis zu der stark geglättet wird */
 	float voll_g;        /* ab dieser Abweichung folgt der Filter ungeglättet */
 	float trend_band_g;  /* dasselbe für das gleitende Mittel der Abweichung */
@@ -52,7 +54,6 @@ typedef struct {
 	filter_param_t p;
 	float median_puffer[FILTER_MEDIAN];
 	int median_pos;
-	int median_anzahl;
 	float wert;          /* geglätteter Wert */
 	float trend;         /* gleitendes Mittel der Abweichung */
 	float alpha_nach;    /* abklingende Mindeststärke nach Bewegung */

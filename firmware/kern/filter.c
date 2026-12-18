@@ -7,6 +7,7 @@ filter_param_t filter_standard(float takt_hz)
 {
 	filter_param_t p = {
 		.takt_hz = takt_hz,
+		.median = takt_hz >= 60.0f ? 5 : 3,
 		.band_g = 0.5f,
 		.voll_g = 3.0f,
 		.trend_band_g = 0.1f,
@@ -17,13 +18,15 @@ filter_param_t filter_standard(float takt_hz)
 		.stabil_g = 1.0f,
 		.stabil_s = 0.5f,
 	};
-	/* Die Glättung ist je Messung angegeben. Bei einem anderen Takt bleibt
-	 * die Zeitkonstante gleich. */
-	if (takt_hz > 0.0f && fabsf(takt_hz - 80.0f) > 0.5f) {
-		float k = 80.0f / takt_hz;
-		p.alpha_ruhe = 1.0f - powf(1.0f - p.alpha_ruhe, k);
-		p.nachlauf = powf(p.nachlauf, k);
-		p.trend_mittel = powf(p.trend_mittel, k);
+	/* Unter 60 Messungen/s (CS1237 mit 40 Hz) eigene Werte: Es gibt
+	 * halb so viele Messungen zum Mitteln, und der Wandler verzögert
+	 * selbst schon um etwa 40 ms. Abgestimmt mit tests/test_filter.c. */
+	if (takt_hz < 60.0f) {
+		p.alpha_ruhe = 0.025f;
+		p.nachlauf = 0.72f;
+		p.trend_mittel = 0.88f;
+		p.trend_band_g = 0.14f;
+		p.trend_voll_g = 0.8f;
 	}
 	return p;
 }
@@ -42,7 +45,6 @@ void filter_neustart(filter_t *f, float g)
 {
 	for (int i = 0; i < FILTER_MEDIAN; i++) f->median_puffer[i] = g;
 	f->median_pos = 0;
-	f->median_anzahl = FILTER_MEDIAN;
 	f->wert = g;
 	f->trend = 0.0f;
 	f->alpha_nach = 0.0f;
@@ -59,11 +61,11 @@ void filter_verschieben(filter_t *f, float delta_g)
 	f->wert += delta_g;
 }
 
-static float median5(const float *w)
+static float median(const float *w, int n)
 {
 	float s[FILTER_MEDIAN];
-	memcpy(s, w, sizeof(s));
-	for (int i = 1; i < FILTER_MEDIAN; i++) {
+	memcpy(s, w, sizeof(float) * (size_t)n);
+	for (int i = 1; i < n; i++) {
 		float x = s[i];
 		int j = i - 1;
 		while (j >= 0 && s[j] > x) {
@@ -72,7 +74,7 @@ static float median5(const float *w)
 		}
 		s[j + 1] = x;
 	}
-	return s[FILTER_MEDIAN / 2];
+	return s[n / 2];
 }
 
 static float staerke(float alpha_ruhe, float abweichung, float band, float voll)
@@ -107,11 +109,12 @@ float filter_messung(filter_t *f, float g)
 		fenster_neu(f, g);
 		return g;
 	}
-	f->median_puffer[f->median_pos] = g;
-	f->median_pos = (f->median_pos + 1) % FILTER_MEDIAN;
-	float m = median5(f->median_puffer);
-
 	const filter_param_t *p = &f->p;
+	int n = p->median == 3 ? 3 : FILTER_MEDIAN;
+	f->median_puffer[f->median_pos] = g;
+	f->median_pos = (f->median_pos + 1) % n;
+	float m = median(f->median_puffer, n);
+
 	float d = m - f->wert;
 	f->trend = p->trend_mittel * f->trend + (1.0f - p->trend_mittel) * d;
 	float alpha = staerke(p->alpha_ruhe, d, p->band_g, p->voll_g);
