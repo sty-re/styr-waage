@@ -5,6 +5,11 @@ nur eine Außenfläche treffen (Gehäuse, Haube, Platte, Knopf, Glas, Kragen,
 Boden, Füße). Trifft er zuerst ein inneres Teil (Platine, Zelle, Träger,
 Kabel ...), führt von oben ein offener Weg ins Gerät: Das ist ein Leck.
 
+Trifft er ein Außenteil tiefer als TIEFE_LOCH unter der Hülle, steckt er in
+einer Öffnung. Liegt dort innerhalb von FUGE_NAH ein zweites Außenteil oder
+eine Dichtung, ist es eine Fuge, und deren Lippe oder Dichtung prüft
+pruefen.py. Sonst ist es ein Loch in der Außenhaut und zählt als Leck.
+
 python regen.py [--selbsttest]   (--selbsttest: Front mit den alten, durchgehenden Kernlöchern, muss scheitern)
 """
 import argparse
@@ -24,7 +29,8 @@ AUSSEN = {"gehaeuse", "front", "platte", "drehknopf", "achsbund", "display", "kr
 ABSICHT = {"usb_buchse"}     # gewollte Öffnung: die Buchse selbst
 DICHTUNG = {"dichtband", "knickdichtung"}   # Dichtungen dürfen tief liegen, sie schließen die Fuge
 RASTER = 1.5
-TIEFE_LOCH = 1.0             # Treffer tiefer als das unter der Hülle: Loch oder Fuge ins Innere
+TIEFE_LOCH = 1.0             # Treffer tiefer als das unter der Hülle: Loch oder Fuge
+FUGE_NAH = 0.7               # so nah liegt in einer Fuge das Gegenstück (Fugen 0,2 bis 0,6 mm)
 WINKEL = (0.0, 15.0, 30.0)
 RICHTUNGEN_JE_KEGEL = 12
 
@@ -58,6 +64,18 @@ def pruefen(alle):
         versatz += len(p)
     m = trimesh.Trimesh(np.vstack(punkte), np.vstack(flaechen), process=False)
     teil = np.concatenate(teil)
+    einzeln = {n: trimesh.Trimesh(p_, f_ - sum(len(q) for q in punkte[:i]), process=False)
+               for i, (n, p_, f_) in enumerate(zip(namen, punkte, flaechen))}
+    gegenstuecke = [n for n in namen if n in AUSSEN or n in DICHTUNG]
+
+    def in_fuge(o, n):
+        for g in gegenstuecke:
+            if g == n:
+                continue
+            _, d, _ = trimesh.proximity.closest_point(einzeln[g], o[None, :])
+            if d[0] <= FUGE_NAH:
+                return True
+        return False
     xs = np.arange(-BREITE / 2 - 6, BREITE / 2 + 6, RASTER)
     ys = np.arange(-TIEFE / 2 - 6, TIEFE / 2 + 6, RASTER)
     gx, gy = np.meshgrid(xs, ys)
@@ -69,7 +87,7 @@ def pruefen(alle):
     huelle = koerper(t, H - t, FASE - t * k, H - t / COS, FASE - t * k, Z_UNTEN + t)
     p_h, d_h = netz(huelle, 0.1)
     huelle_netz = trimesh.Trimesh(p_h, d_h, process=True)
-    lecks, absicht, gesamt = [], 0, 0
+    lecks, absicht, gesamt, fuge = [], 0, 0, 0
     treffer_je_teil = {}
     for r in richtungen():
         start = ziel - r * 200.0
@@ -82,11 +100,15 @@ def pruefen(alle):
             treffer_je_teil[n] = treffer_je_teil.get(n, 0) + 1
             if (n in AUSSEN and not ti) or n in DICHTUNG:
                 continue
+            if n in AUSSEN and in_fuge(o, n):
+                fuge += 1
+                continue
             if n in ABSICHT:
                 absicht += 1
                 continue
             lecks.append({"teil": n, "ort": [round(float(c), 1) for c in o], "richtung": [round(float(c), 2) for c in r]})
     return {"strahlen": gesamt, "raster_mm": RASTER, "winkel": list(WINKEL), "treffer_je_teil": treffer_je_teil,
+            "in_fugen_vor_lippe_oder_dichtung": fuge,
             "lecks": len(lecks), "lecks_beispiele": lecks[:20], "buchse_getroffen": absicht}
 
 
