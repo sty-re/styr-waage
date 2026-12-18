@@ -1,0 +1,245 @@
+#include "bildschirm.h"
+
+#include "ablauf.h"
+#include "beruehrung.h"
+#include "board.h"
+#include "driver/gpio.h"
+#include "driver/ledc.h"
+#include "esp_heap_caps.h"
+#include "esp_lcd_panel_ops.h"
+#include "esp_lcd_panel_rgb.h"
+#include "esp_log.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+#include "freertos/task.h"
+#include "geraet.h"
+#include "oberflaeche.h"
+
+static const char *TAG = "anzeige";
+
+#define STREIFEN 48
+#define LICHT_KANAL LEDC_CHANNEL_0
+#define LICHT_AUFLOESUNG LEDC_TIMER_10_BIT
+
+static esp_lcd_panel_handle_t panel;
+static lv_display_t *anzeige;
+static SemaphoreHandle_t lvgl_sperre;
+static i2c_master_bus_handle_t i2c;
+static int licht_prozent = 60;
+static bool an = true;
+
+bool bildschirm_sperren(uint32_t warte_ms)
+{
+	return xSemaphoreTakeRecursive(lvgl_sperre, pdMS_TO_TICKS(warte_ms)) == pdTRUE;
+}
+
+void bildschirm_freigeben(void)
+{
+	xSemaphoreGiveRecursive(lvgl_sperre);
+}
+
+i2c_master_bus_handle_t bildschirm_i2c(void)
+{
+	return i2c;
+}
+
+static void licht_setzen(int prozent)
+{
+	if (board.licht_pwm < 0) return;
+	uint32_t voll = (1u << LICHT_AUFLOESUNG) - 1;
+	ledc_set_duty(LEDC_LOW_SPEED_MODE, LICHT_KANAL, voll * (uint32_t)prozent / 100u);
+	ledc_update_duty(LEDC_LOW_SPEED_MODE, LICHT_KANAL);
+}
+
+void bildschirm_licht(int prozent)
+{
+	licht_prozent = prozent;
+	if (an) licht_setzen(prozent);
+}
+
+void bildschirm_aus(void)
+{
+	an = false;
+	licht_setzen(0);
+	if (board.lcd_disp >= 0) esp_lcd_panel_disp_on_off(panel, false);
+	if (board.anzeige_versorgung >= 0) gpio_set_level(board.anzeige_versorgung, 0);
+}
+
+void bildschirm_an(void)
+{
+	if (board.anzeige_versorgung >= 0) gpio_set_level(board.anzeige_versorgung, 1);
+	if (board.lcd_disp >= 0) esp_lcd_panel_disp_on_off(panel, true);
+	an = true;
+	if (bildschirm_sperren(100)) {
+		lv_obj_invalidate(lv_screen_active());
+		bildschirm_freigeben();
+	}
+	/* Licht erst nach einem Bild, sonst blitzt der alte Inhalt auf. */
+	vTaskDelay(pdMS_TO_TICKS(40));
+	licht_setzen(licht_prozent);
+}
+
+static void flush(lv_display_t *d, const lv_area_t *b, uint8_t *px)
+{
+	esp_lcd_panel_draw_bitmap(panel, b->x1, b->y1, b->x2 + 1, b->y2 + 1, px);
+	lv_display_flush_ready(d);
+}
+
+static uint32_t uhr(void)
+{
+	return (uint32_t)(esp_timer_get_time() / 1000);
+}
+
+static void beruehrung_lesen_lvgl(lv_indev_t *i, lv_indev_data_t *d)
+{
+	(void)i;
+	uint16_t x, y;
+	if (beruehrung_lesen(&x, &y)) {
+		d->point.x = x;
+		d->point.y = y;
+		d->state = LV_INDEV_STATE_PRESSED;
+	} else {
+		d->state = LV_INDEV_STATE_RELEASED;
+	}
+}
+
+static void tipp(void *ctx, eingabe_t e, int wert, const char *text)
+{
+	(void)ctx;
+	geraet_eingabe(e, wert, text);
+}
+
+static void bildschirm_aufgabe(void *arg)
+{
+	(void)arg;
+	sicht_t s;
+	for (;;) {
+		if (an) {
+			geraet_sperren();
+			ablauf_sicht(&ablauf, &s);
+			bildschirm_sperren(portMAX_DELAY);
+			oberflaeche_zeigen(&s);
+			bildschirm_freigeben();
+			geraet_freigeben();
+		}
+		bildschirm_sperren(portMAX_DELAY);
+		uint32_t warte = lv_timer_handler();
+		bildschirm_freigeben();
+		if (warte < 5) warte = 5;
+		if (warte > 15) warte = 15;
+		vTaskDelay(pdMS_TO_TICKS(warte));
+	}
+}
+
+static esp_err_t panel_start(void)
+{
+	esp_lcd_rgb_panel_config_t c = {
+		.clk_src = LCD_CLK_SRC_DEFAULT,
+		.timings =
+			{
+				.pclk_hz = board.pclk_hz,
+				.h_res = 800,
+				.v_res = 480,
+				.hsync_pulse_width = board.hsync_puls,
+				.hsync_back_porch = board.hsync_hinten,
+				.hsync_front_porch = board.hsync_vorn,
+				.vsync_pulse_width = board.vsync_puls,
+				.vsync_back_porch = board.vsync_hinten,
+				.vsync_front_porch = board.vsync_vorn,
+				.flags.pclk_active_neg = board.pclk_fallend,
+			},
+		.data_width = 16,
+		.in_color_format = LCD_COLOR_FMT_RGB565,
+		.out_color_format = LCD_COLOR_FMT_RGB565,
+		.num_fbs = 1,
+		.dma_burst_size = 64,
+		.hsync_gpio_num = board.lcd_hsync,
+		.vsync_gpio_num = board.lcd_vsync,
+		.de_gpio_num = board.lcd_de,
+		.pclk_gpio_num = board.lcd_pclk,
+		.disp_gpio_num = board.lcd_disp,
+		.flags.fb_in_psram = 1,
+	};
+	for (int i = 0; i < 16; i++) c.data_gpio_nums[i] = board.lcd_daten[i];
+	esp_err_t e = esp_lcd_new_rgb_panel(&c, &panel);
+	if (e != ESP_OK) return e;
+	ESP_ERROR_CHECK(esp_lcd_panel_reset(panel));
+	ESP_ERROR_CHECK(esp_lcd_panel_init(panel));
+	if (board.lcd_disp >= 0) esp_lcd_panel_disp_on_off(panel, true);
+	return ESP_OK;
+}
+
+static void licht_start(int helligkeit)
+{
+	if (board.licht_pwm < 0) return;
+	ledc_timer_config_t t = {
+		.speed_mode = LEDC_LOW_SPEED_MODE,
+		.duty_resolution = LICHT_AUFLOESUNG,
+		.timer_num = LEDC_TIMER_0,
+		.freq_hz = board.licht_pwm_hz,
+		.clk_cfg = LEDC_AUTO_CLK,
+	};
+	ESP_ERROR_CHECK(ledc_timer_config(&t));
+	ledc_channel_config_t k = {
+		.gpio_num = board.licht_pwm,
+		.speed_mode = LEDC_LOW_SPEED_MODE,
+		.channel = LICHT_KANAL,
+		.timer_sel = LEDC_TIMER_0,
+		.duty = 0,
+		.hpoint = 0,
+	};
+	ESP_ERROR_CHECK(ledc_channel_config(&k));
+	licht_prozent = helligkeit;
+}
+
+esp_err_t bildschirm_start(int helligkeit)
+{
+	lvgl_sperre = xSemaphoreCreateRecursiveMutex();
+	if (board.anzeige_versorgung >= 0) {
+		gpio_config_t g = {.pin_bit_mask = 1ULL << board.anzeige_versorgung, .mode = GPIO_MODE_OUTPUT};
+		gpio_config(&g);
+		gpio_set_level(board.anzeige_versorgung, 1);
+	}
+	licht_start(helligkeit);
+
+	i2c_master_bus_config_t bc = {
+		.i2c_port = -1,
+		.sda_io_num = board.i2c_sda,
+		.scl_io_num = board.i2c_scl,
+		.clk_source = I2C_CLK_SRC_DEFAULT,
+		.glitch_ignore_cnt = 7,
+		.flags.enable_internal_pullup = 1,
+	};
+	esp_err_t e = i2c_new_master_bus(&bc, &i2c);
+	if (e != ESP_OK) ESP_LOGE(TAG, "I2C für den Touch geht nicht: %s", esp_err_to_name(e));
+	else beruehrung_start(i2c, board.beruehrung, board.touch_adresse, board.touch_int, board.touch_rst);
+
+	e = panel_start();
+	if (e != ESP_OK) {
+		ESP_LOGE(TAG, "Panel geht nicht: %s", esp_err_to_name(e));
+		return e;
+	}
+
+	lv_init();
+	lv_tick_set_cb(uhr);
+	anzeige = lv_display_create(800, 480);
+	lv_display_set_color_format(anzeige, LV_COLOR_FORMAT_RGB565);
+	size_t groesse = 800 * STREIFEN * 2;
+	void *p1 = heap_caps_malloc(groesse, MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA);
+	void *p2 = heap_caps_malloc(groesse, MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA);
+	if (!p1 || !p2) return ESP_ERR_NO_MEM;
+	lv_display_set_buffers(anzeige, p1, p2, groesse, LV_DISPLAY_RENDER_MODE_PARTIAL);
+	lv_display_set_flush_cb(anzeige, flush);
+
+	lv_indev_t *finger = lv_indev_create();
+	lv_indev_set_type(finger, LV_INDEV_TYPE_POINTER);
+	lv_indev_set_read_cb(finger, beruehrung_lesen_lvgl);
+
+	oberflaeche_start(tipp, NULL);
+	xTaskCreate(bildschirm_aufgabe, "bildschirm", 8192, NULL, 5, NULL);
+	/* Erst zeichnen, dann Licht. */
+	vTaskDelay(pdMS_TO_TICKS(50));
+	licht_setzen(licht_prozent);
+	return ESP_OK;
+}

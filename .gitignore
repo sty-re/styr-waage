@@ -13,6 +13,7 @@ fp-info-cache
 *.bak
 .DS_Store
 .werkzeug/
+firmware/build*/
 # Platine: rohe JLCPCB-Antworten (signierte Adressen), Zwischenstände von Routing und Export
 platine/fab/jlc_parts/
 platine/fab/route/

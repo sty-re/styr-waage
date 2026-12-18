@@ -1,0 +1,684 @@
+#include "netz.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "aktualisieren.h"
+#include "bildschirm.h"
+#include "driver/jpeg_decode.h"
+#include "esp_app_desc.h"
+#include "esp_crt_bundle.h"
+#include "esp_event.h"
+#include "esp_heap_caps.h"
+#include "esp_http_client.h"
+#include "esp_log.h"
+#include "esp_mac.h"
+#include "esp_netif.h"
+#include "esp_ota_ops.h"
+#include "esp_wifi.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/event_groups.h"
+#include "freertos/queue.h"
+#include "freertos/semphr.h"
+#include "freertos/task.h"
+#include "geraet.h"
+#include "oberflaeche.h"
+#include "protokoll.h"
+#include "psa/crypto.h"
+#include "speicher.h"
+#include "sse.h"
+#include "stand.h"
+
+static const char *TAG = "netz";
+
+#define WLAN_DA BIT0
+#define WLAN_WEG BIT1
+#define RUHE BIT2
+
+#define BILD_MAX (160 * 1024)
+#define HTTP_WARTE_MS 4000
+#define KANAL_LESEN_MS (KANAL_STILLE_MS + 2000)
+
+typedef enum {
+	ARBEIT_SUCHEN,
+	ARBEIT_WLAN,
+	ARBEIT_KOPPELN,
+	ARBEIT_BILD,
+	ARBEIT_OTA,
+} arbeit_art_t;
+
+typedef struct {
+	arbeit_art_t art;
+	char a[STAND_BILD_MAX];
+	char b[96];
+} arbeit_t;
+
+static QueueHandle_t arbeiten;
+static EventGroupHandle_t zustand;
+static SemaphoreHandle_t zugang_sperre;
+static char basis[ABLAUF_EINGABE_MAX];   /* http://host:port ohne / am Ende */
+static char schluessel[64];
+static bool gekoppelt;
+static bool wlan_eingerichtet;
+static volatile bool ota_abbrechen;
+static volatile uint8_t trenngrund;
+static kanal_t kanal;
+
+/* --- Zugang ----------------------------------------------------------- */
+
+static void zugang_holen(char *b, size_t bn, char *auth, size_t an)
+{
+	xSemaphoreTake(zugang_sperre, portMAX_DELAY);
+	strlcpy(b, basis, bn);
+	snprintf(auth, an, "Bearer %s", schluessel);
+	xSemaphoreGive(zugang_sperre);
+}
+
+static void zugang_setzen(const char *adresse, const char *s)
+{
+	xSemaphoreTake(zugang_sperre, portMAX_DELAY);
+	strlcpy(basis, adresse, sizeof(basis));
+	size_t n = strlen(basis);
+	if (n > 0 && basis[n - 1] == '/') basis[n - 1] = '\0';
+	strlcpy(schluessel, s, sizeof(schluessel));
+	gekoppelt = basis[0] && schluessel[0];
+	xSemaphoreGive(zugang_sperre);
+}
+
+static bool bereit_fuer_styr(void)
+{
+	EventBits_t b = xEventGroupGetBits(zustand);
+	return gekoppelt && (b & WLAN_DA) && !(b & RUHE);
+}
+
+static esp_http_client_handle_t http_neu(const char *url, int warte_ms)
+{
+	esp_http_client_config_t c = {
+		.url = url,
+		.timeout_ms = warte_ms,
+		.keep_alive_enable = true,
+		.buffer_size = 2048,
+		.buffer_size_tx = 1024,
+	};
+	/* https geht heute nur mit einem Zertifikat einer öffentlichen
+	 * Stelle; der Fingerabdruck der Caddy-CA ist offen (schnittstelle.md). */
+	if (strncmp(url, "https://", 8) == 0) c.crt_bundle_attach = esp_crt_bundle_attach;
+	return esp_http_client_init(&c);
+}
+
+/* POST mit JSON, Antwort in "antwort". Gibt den HTTP-Status zurück, 0 ohne
+ * Antwort. */
+static int http_post(const char *url, const char *auth, const char *koerper, char *antwort, size_t groesse)
+{
+	esp_http_client_handle_t h = http_neu(url, HTTP_WARTE_MS);
+	if (!h) return 0;
+	esp_http_client_set_method(h, HTTP_METHOD_POST);
+	esp_http_client_set_header(h, "Content-Type", "application/json");
+	if (auth) esp_http_client_set_header(h, "Authorization", auth);
+	int status = 0, n = (int)strlen(koerper);
+	if (esp_http_client_open(h, n) == ESP_OK && esp_http_client_write(h, koerper, n) == n &&
+	    esp_http_client_fetch_headers(h) >= 0) {
+		status = esp_http_client_get_status_code(h);
+		int gelesen = 0;
+		if (antwort && groesse > 1) {
+			int r;
+			while (gelesen < (int)groesse - 1 && (r = esp_http_client_read(h, antwort + gelesen, (int)groesse - 1 - gelesen)) > 0)
+				gelesen += r;
+			antwort[gelesen] = '\0';
+		}
+	}
+	esp_http_client_close(h);
+	esp_http_client_cleanup(h);
+	return status;
+}
+
+/* --- WLAN ------------------------------------------------------------- */
+
+static void wlan_ereignis(void *arg, esp_event_base_t art, int32_t id, void *daten)
+{
+	(void)arg;
+	if (art == WIFI_EVENT && id == WIFI_EVENT_STA_START) {
+		if (wlan_eingerichtet) esp_wifi_connect();
+	} else if (art == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
+		wifi_event_sta_disconnected_t *d = daten;
+		trenngrund = d->reason;
+		xEventGroupClearBits(zustand, WLAN_DA);
+		xEventGroupSetBits(zustand, WLAN_WEG);
+		/* Weiter versuchen, solange die Waage wach ist; das WLAN der Küche
+		 * kommt nach einem Neustart des Routers von selbst wieder. */
+		if (wlan_eingerichtet && !(xEventGroupGetBits(zustand) & RUHE)) esp_wifi_connect();
+	} else if (art == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
+		xEventGroupClearBits(zustand, WLAN_WEG);
+		xEventGroupSetBits(zustand, WLAN_DA);
+	}
+}
+
+static void wlan_konfigurieren(const char *ssid, const char *kennwort)
+{
+	wifi_config_t c = {0};
+	strlcpy((char *)c.sta.ssid, ssid, sizeof(c.sta.ssid));
+	strlcpy((char *)c.sta.password, kennwort, sizeof(c.sta.password));
+	c.sta.threshold.authmode = kennwort[0] ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
+	esp_wifi_set_config(WIFI_IF_STA, &c);
+}
+
+static void suchen(void)
+{
+	wifi_scan_config_t c = {0};
+	wlan_netz_t netze[ABLAUF_WLAN_MAX];
+	int n = 0;
+	if (esp_wifi_scan_start(&c, true) == ESP_OK) {
+		uint16_t anzahl = 24;
+		wifi_ap_record_t *ap = calloc(anzahl, sizeof(wifi_ap_record_t));
+		if (ap && esp_wifi_scan_get_ap_records(&anzahl, ap) == ESP_OK) {
+			/* Nach Stärke sortiert; jeder Name nur einmal, versteckte nicht. */
+			for (int i = 0; i < anzahl && n < ABLAUF_WLAN_MAX; i++) {
+				if (!ap[i].ssid[0]) continue;
+				bool doppelt = false;
+				for (int k = 0; k < n; k++) doppelt |= strcmp(netze[k].ssid, (char *)ap[i].ssid) == 0;
+				if (doppelt) continue;
+				strlcpy(netze[n].ssid, (char *)ap[i].ssid, sizeof(netze[n].ssid));
+				netze[n].rssi = ap[i].rssi;
+				netze[n].offen = ap[i].authmode == WIFI_AUTH_OPEN;
+				n++;
+			}
+		}
+		free(ap);
+	}
+	geraet_sperren();
+	ablauf_wlan_liste(&ablauf, netze, n);
+	geraet_freigeben();
+}
+
+static void wlan_verbinden(const char *ssid, const char *kennwort)
+{
+	wlan_eingerichtet = true;
+	esp_wifi_disconnect();
+	xEventGroupClearBits(zustand, WLAN_DA | WLAN_WEG);
+	wlan_konfigurieren(ssid, kennwort);
+	esp_wifi_connect();
+	const char *fehler = NULL;
+	/* Bis zu drei Trennungen abwarten: Router lehnen den ersten Versuch
+	 * manchmal ab. */
+	for (int versuch = 0; versuch < 3; versuch++) {
+		EventBits_t b = xEventGroupWaitBits(zustand, WLAN_DA | WLAN_WEG, pdTRUE, pdFALSE, pdMS_TO_TICKS(15000));
+		if (b & WLAN_DA) {
+			xEventGroupSetBits(zustand, WLAN_DA);
+			fehler = NULL;
+			break;
+		}
+		if (!(b & WLAN_WEG)) {
+			fehler = "Keine Verbindung";
+			break;
+		}
+		uint8_t g = trenngrund;
+		fehler = g == WIFI_REASON_AUTH_FAIL || g == WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT || g == WIFI_REASON_HANDSHAKE_TIMEOUT
+		             ? "Kennwort falsch"
+		         : g == WIFI_REASON_NO_AP_FOUND ? "Netz nicht gefunden"
+		                                        : "Keine Verbindung";
+	}
+	if (!fehler) speicher_wlan_schreiben(ssid, kennwort);
+	geraet_sperren();
+	ablauf_wlan_ergebnis(&ablauf, fehler == NULL, fehler);
+	geraet_freigeben();
+}
+
+/* --- Koppeln ------------------------------------------------------------ */
+
+static void koppeln(const char *adresse, const char *code)
+{
+	uint8_t mac[6];
+	char geraet_id[13], koerper[160], antwort[512], url[160];
+	esp_read_mac(mac, ESP_MAC_WIFI_STA);
+	snprintf(geraet_id, sizeof(geraet_id), "%02x%02x%02x%02x%02x%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+	meldung_koppeln(koerper, sizeof(koerper), code, esp_app_get_description()->version, geraet_id);
+	char ziel[ABLAUF_EINGABE_MAX];
+	strlcpy(ziel, adresse, sizeof(ziel));
+	size_t n = strlen(ziel);
+	if (n > 0 && ziel[n - 1] == '/') ziel[n - 1] = '\0';
+	snprintf(url, sizeof(url), "%s/waage/v1/koppeln", ziel);
+
+	bool ok = false;
+	char text[96] = "";
+	if (!(xEventGroupGetBits(zustand) & WLAN_DA)) {
+		strlcpy(text, "Kein WLAN", sizeof(text));
+	} else {
+		int status = http_post(url, NULL, koerper, antwort, sizeof(antwort));
+		char s[64];
+		if (status == 200 && antwort_koppeln(antwort, strlen(antwort), s, sizeof(s), text, sizeof(text))) {
+			speicher_styr_schreiben(ziel, s);
+			zugang_setzen(ziel, s);
+			kanal_start(&kanal);
+			ok = true;
+		} else if (status == 0) {
+			strlcpy(text, "Styr antwortet nicht", sizeof(text));
+		} else if (status == 429) {
+			strlcpy(text, "Zu viele Versuche, gleich noch einmal", sizeof(text));
+		} else if (!antwort_fehler(antwort, strlen(antwort), text, sizeof(text))) {
+			snprintf(text, sizeof(text), "Styr antwortet mit %d", status);
+		}
+	}
+	geraet_sperren();
+	ablauf_koppel_ergebnis(&ablauf, ok, text);
+	geraet_freigeben();
+}
+
+/* --- Foto zum Kochschritt ------------------------------------------------- */
+
+static jpeg_decoder_handle_t jpeg;
+static lv_image_dsc_t bilder[2];
+static uint8_t *bild_speicher[2];
+static int bild_jetzt = -1;
+
+static bool bild_dekodieren(const uint8_t *daten, size_t n)
+{
+	jpeg_decode_picture_info_t info;
+	if (jpeg_decoder_get_info(daten, (uint32_t)n, &info) != ESP_OK) return false;
+	if (!jpeg) {
+		jpeg_decode_engine_cfg_t c = {.timeout_ms = 200};
+		if (jpeg_new_decoder_engine(&c, &jpeg) != ESP_OK) return false;
+	}
+	/* Der Dekoder rundet auf Vielfache von 16 auf. */
+	uint32_t b = (info.width + 15) & ~15u, h = (info.height + 15) & ~15u;
+	int frei = bild_jetzt == 0 ? 1 : 0;
+	if (bild_speicher[frei]) free(bild_speicher[frei]);
+	jpeg_decode_memory_alloc_cfg_t mc = {.buffer_direction = JPEG_DEC_ALLOC_OUTPUT_BUFFER};
+	size_t bekommen = 0;
+	bild_speicher[frei] = jpeg_alloc_decoder_mem(b * h * 2, &mc, &bekommen);
+	if (!bild_speicher[frei]) return false;
+	jpeg_decode_cfg_t dc = {
+		.output_format = JPEG_DECODE_OUT_FORMAT_RGB565,
+		.rgb_order = JPEG_DEC_RGB_ELEMENT_ORDER_BGR,
+		.conv_std = JPEG_YUV_RGB_CONV_STD_BT601,
+	};
+	uint32_t raus = 0;
+	if (jpeg_decoder_process(jpeg, &dc, daten, (uint32_t)n, bild_speicher[frei], (uint32_t)bekommen, &raus) != ESP_OK)
+		return false;
+	lv_image_dsc_t *d = &bilder[frei];
+	memset(d, 0, sizeof(*d));
+	d->header.magic = LV_IMAGE_HEADER_MAGIC;
+	d->header.cf = LV_COLOR_FORMAT_RGB565;
+	d->header.w = info.width;
+	d->header.h = info.height;
+	d->header.stride = b * 2;
+	d->data = bild_speicher[frei];
+	d->data_size = b * info.height * 2;
+	if (bildschirm_sperren(500)) {
+		oberflaeche_bild(d);
+		bildschirm_freigeben();
+		bild_jetzt = frei;
+	}
+	return true;
+}
+
+static void bild_laden(const char *pfad)
+{
+	char b[ABLAUF_EINGABE_MAX], auth[80], url[STAND_BILD_MAX + ABLAUF_EINGABE_MAX];
+	zugang_holen(b, sizeof(b), auth, sizeof(auth));
+	snprintf(url, sizeof(url), "%s%s", b, pfad);
+	bool ok = false;
+	uint8_t *daten = heap_caps_malloc(BILD_MAX, MALLOC_CAP_SPIRAM);
+	esp_http_client_handle_t h = daten ? http_neu(url, HTTP_WARTE_MS) : NULL;
+	if (h) {
+		esp_http_client_set_header(h, "Authorization", auth);
+		if (esp_http_client_open(h, 0) == ESP_OK && esp_http_client_fetch_headers(h) >= 0 &&
+		    esp_http_client_get_status_code(h) == 200) {
+			int n = 0, r;
+			while (n < BILD_MAX && (r = esp_http_client_read(h, (char *)daten + n, BILD_MAX - n)) > 0) n += r;
+			if (n > 0 && n < BILD_MAX) ok = bild_dekodieren(daten, (size_t)n);
+		}
+		esp_http_client_close(h);
+		esp_http_client_cleanup(h);
+	}
+	free(daten);
+	if (!ok) ESP_LOGW(TAG, "Foto %s nicht geladen", pfad);
+	geraet_sperren();
+	ablauf_bild(&ablauf, pfad, ok);
+	geraet_freigeben();
+}
+
+/* --- Aktualisieren ---------------------------------------------------------- */
+
+static void fortschritt(int prozent)
+{
+	geraet_sperren();
+	ablauf_ota_fortschritt(&ablauf, prozent);
+	geraet_freigeben();
+}
+
+static void gescheitert(const char *fassung, const char *grund)
+{
+	ESP_LOGW(TAG, "Aktualisieren auf %s: %s", fassung, grund);
+	geraet_sperren();
+	if (ablauf.ota_laeuft) ablauf_ota_gescheitert(&ablauf, fassung);
+	geraet_freigeben();
+}
+
+static bool hex_gleich(const uint8_t *summe, const char *hex)
+{
+	char eigen[65];
+	for (int i = 0; i < 32; i++) snprintf(eigen + 2 * i, 3, "%02x", summe[i]);
+	return strcmp(eigen, hex) == 0;
+}
+
+static void aktualisieren(const char *fassung)
+{
+	char b[ABLAUF_EINGABE_MAX], auth[80], url[ABLAUF_EINGABE_MAX + STAND_BILD_MAX + 32], antwort[256];
+	zugang_holen(b, sizeof(b), auth, sizeof(auth));
+	ota_abbrechen = false;
+
+	/* Was Styr bereithält, mit Größe und Prüfsumme. */
+	snprintf(url, sizeof(url), "%s/waage/v1/firmware", b);
+	firmware_info_t info;
+	esp_http_client_handle_t h = http_neu(url, HTTP_WARTE_MS);
+	bool info_ok = false;
+	if (h) {
+		esp_http_client_set_header(h, "Authorization", auth);
+		if (esp_http_client_open(h, 0) == ESP_OK && esp_http_client_fetch_headers(h) >= 0 &&
+		    esp_http_client_get_status_code(h) == 200) {
+			int n = 0, r;
+			while (n < (int)sizeof(antwort) - 1 && (r = esp_http_client_read(h, antwort + n, (int)sizeof(antwort) - 1 - n)) > 0) n += r;
+			antwort[n] = '\0';
+			info_ok = antwort_firmware(antwort, (size_t)n, &info) && strcmp(info.fassung, fassung) == 0;
+		}
+		esp_http_client_close(h);
+		esp_http_client_cleanup(h);
+	}
+	if (!info_ok) {
+		gescheitert(fassung, "keine passende Auskunft");
+		return;
+	}
+
+	const esp_partition_t *ziel = esp_ota_get_next_update_partition(NULL);
+	esp_ota_handle_t ota = 0;
+	if (!ziel || info.groesse > ziel->size || esp_ota_begin(ziel, OTA_WITH_SEQUENTIAL_WRITES, &ota) != ESP_OK) {
+		gescheitert(fassung, "keine freie Partition");
+		return;
+	}
+	psa_crypto_init();
+	psa_hash_operation_t summe = PSA_HASH_OPERATION_INIT;
+	psa_hash_setup(&summe, PSA_ALG_SHA_256);
+
+	snprintf(url, sizeof(url), "%s/waage/v1/firmware/%s.bin", b, fassung);
+	h = http_neu(url, 10000);
+	bool ok = false;
+	uint32_t geladen = 0;
+	char *puffer = malloc(4096);
+	if (h && puffer) {
+		esp_http_client_set_header(h, "Authorization", auth);
+		if (esp_http_client_open(h, 0) == ESP_OK && esp_http_client_fetch_headers(h) >= 0 &&
+		    esp_http_client_get_status_code(h) == 200) {
+			int r, zuletzt = -1;
+			while (!ota_abbrechen && (r = esp_http_client_read(h, puffer, 4096)) > 0) {
+				if (esp_ota_write(ota, puffer, (size_t)r) != ESP_OK) break;
+				psa_hash_update(&summe, (const uint8_t *)puffer, (size_t)r);
+				geladen += (uint32_t)r;
+				int p = (int)((uint64_t)geladen * 100 / info.groesse);
+				if (p != zuletzt) fortschritt(zuletzt = p);
+			}
+			ok = !ota_abbrechen && geladen == info.groesse;
+		}
+	}
+	if (h) {
+		esp_http_client_close(h);
+		esp_http_client_cleanup(h);
+	}
+	free(puffer);
+
+	uint8_t ergebnis[32];
+	size_t laenge = 0;
+	psa_hash_finish(&summe, ergebnis, sizeof(ergebnis), &laenge);
+	if (ota_abbrechen) {
+		/* Abgebrochen, weil jemand wiegt: kein Fehler, beim nächsten Mal wieder. */
+		esp_ota_abort(ota);
+		return;
+	}
+	if (!ok || laenge != 32 || !hex_gleich(ergebnis, info.sha256)) {
+		esp_ota_abort(ota);
+		gescheitert(fassung, ok ? "Prüfsumme falsch" : "Laden abgebrochen");
+		return;
+	}
+	if (esp_ota_end(ota) != ESP_OK || esp_ota_set_boot_partition(ziel) != ESP_OK) {
+		gescheitert(fassung, "Abbild ungültig");
+		return;
+	}
+	ESP_LOGI(TAG, "Fassung %s geladen, Neustart", fassung);
+	aktualisieren_neustart();
+}
+
+/* --- Kanal ------------------------------------------------------------------ */
+
+static sse_t sse;
+static stand_t neuer_stand;
+
+static void bei_ereignis(void *ctx, const char *art, const char *daten, size_t n)
+{
+	(void)ctx;
+	if (strcmp(art, "stand") != 0) return;
+	if (stand_lesen(daten, n, &neuer_stand) != STAND_OK) {
+		ESP_LOGW(TAG, "Stand nicht lesbar");
+		return;
+	}
+	geraet_sperren();
+	if (kanal_stand_annehmen(&kanal, neuer_stand.nr)) {
+		ablauf.jetzt_ms = geraet_ms();
+		ablauf_stand(&ablauf, &neuer_stand);
+	}
+	geraet_freigeben();
+}
+
+static void bei_kommentar(void *ctx, const char *text)
+{
+	(void)ctx;
+	(void)text;
+}
+
+static void kanal_aufgabe(void *arg)
+{
+	(void)arg;
+	char *puffer = malloc(2048);
+	char b[ABLAUF_EINGABE_MAX], auth[80], url[160];
+	for (;;) {
+		if (!bereit_fuer_styr() || !kanal_versuchen(&kanal, geraet_ms())) {
+			vTaskDelay(pdMS_TO_TICKS(200));
+			continue;
+		}
+		zugang_holen(b, sizeof(b), auth, sizeof(auth));
+		snprintf(url, sizeof(url), "%s/waage/v1/live", b);
+		esp_http_client_handle_t h = http_neu(url, KANAL_LESEN_MS);
+		int status = 0;
+		if (h) {
+			esp_http_client_set_header(h, "Authorization", auth);
+			esp_http_client_set_header(h, "Accept", "text/event-stream");
+			if (esp_http_client_open(h, 0) == ESP_OK && esp_http_client_fetch_headers(h) >= 0)
+				status = esp_http_client_get_status_code(h);
+		}
+		if (status == 200) {
+			kanal_verbunden(&kanal, geraet_ms());
+			geraet_sperren();
+			ablauf.jetzt_ms = geraet_ms();
+			ablauf_kanal(&ablauf, true);
+			geraet_freigeben();
+			sse_start(&sse, bei_ereignis, bei_kommentar, NULL);
+			for (;;) {
+				int r = esp_http_client_read(h, puffer, 2048);
+				if (r <= 0 || !bereit_fuer_styr()) break;
+				kanal_lebenszeichen(&kanal, geraet_ms());
+				sse_lesen(&sse, puffer, (size_t)r);
+				if (kanal_still(&kanal, geraet_ms())) break;
+			}
+		} else if (status == 401) {
+			geraet_sperren();
+			postausgang.nicht_gekoppelt = true;
+			geraet_freigeben();
+		}
+		if (h) {
+			esp_http_client_close(h);
+			esp_http_client_cleanup(h);
+		}
+		kanal_abriss(&kanal, geraet_ms());
+		geraet_sperren();
+		ablauf.jetzt_ms = geraet_ms();
+		ablauf_kanal(&ablauf, false);
+		geraet_freigeben();
+	}
+}
+
+/* --- Postausgang ---------------------------------------------------------- */
+
+static esp_http_client_handle_t melder;
+static char melder_url[160];
+
+static int melden(const char *koerper, size_t n)
+{
+	char b[ABLAUF_EINGABE_MAX], auth[80], url[160];
+	zugang_holen(b, sizeof(b), auth, sizeof(auth));
+	snprintf(url, sizeof(url), "%s/waage/v1/melden", b);
+	if (melder && strcmp(url, melder_url) != 0) {
+		esp_http_client_cleanup(melder);
+		melder = NULL;
+	}
+	if (!melder) {
+		melder = http_neu(url, HTTP_WARTE_MS);
+		if (!melder) return 0;
+		strlcpy(melder_url, url, sizeof(melder_url));
+		esp_http_client_set_method(melder, HTTP_METHOD_POST);
+		esp_http_client_set_header(melder, "Content-Type", "application/json");
+	}
+	esp_http_client_set_header(melder, "Authorization", auth);
+	esp_http_client_set_post_field(melder, koerper, (int)n);
+	if (esp_http_client_perform(melder) != ESP_OK) {
+		esp_http_client_cleanup(melder);
+		melder = NULL;
+		return 0;
+	}
+	return esp_http_client_get_status_code(melder);
+}
+
+static void post_aufgabe(void *arg)
+{
+	(void)arg;
+	static char koerper[MELDUNG_MAX], gewicht[128];
+	for (;;) {
+		vTaskDelay(pdMS_TO_TICKS(20));
+		size_t n = 0, gn = 0;
+		bool gewicht_da = false;
+		geraet_sperren();
+		uint32_t jetzt = geraet_ms();
+		const post_eintrag_t *e = post_faellig(&postausgang, jetzt);
+		if (e) {
+			memcpy(koerper, e->koerper, e->laenge + 1);
+			n = e->laenge;
+		}
+		gewicht_da = ablauf_gewicht_abholen(&ablauf, gewicht, sizeof(gewicht), &gn);
+		geraet_freigeben();
+
+		if (!bereit_fuer_styr()) {
+			/* Ohne Styr nichts aufheben: Der Postausgang gibt nach drei
+			 * Versuchen selbst auf. */
+			if (n) {
+				geraet_sperren();
+				post_ergebnis(&postausgang, 0, geraet_ms());
+				geraet_freigeben();
+			}
+			continue;
+		}
+		if (gewicht_da) {
+			int s = melden(gewicht, gn);
+			if (s == 401) {
+				geraet_sperren();
+				postausgang.nicht_gekoppelt = true;
+				geraet_freigeben();
+			}
+		}
+		if (n) {
+			int s = melden(koerper, n);
+			geraet_sperren();
+			post_ergebnis(&postausgang, s, geraet_ms());
+			geraet_freigeben();
+		}
+	}
+}
+
+/* --- Arbeit ------------------------------------------------------------------- */
+
+static void arbeit_aufgabe(void *arg)
+{
+	(void)arg;
+	arbeit_t a;
+	for (;;) {
+		if (xQueueReceive(arbeiten, &a, portMAX_DELAY) != pdTRUE) continue;
+		switch (a.art) {
+		case ARBEIT_SUCHEN: suchen(); break;
+		case ARBEIT_WLAN: wlan_verbinden(a.a, a.b); break;
+		case ARBEIT_KOPPELN: koppeln(a.a, a.b); break;
+		case ARBEIT_BILD: bild_laden(a.a); break;
+		case ARBEIT_OTA: aktualisieren(a.a); break;
+		}
+	}
+}
+
+static void auftrag(arbeit_art_t art, const char *x, const char *y)
+{
+	arbeit_t a = {.art = art};
+	if (x) strlcpy(a.a, x, sizeof(a.a));
+	if (y) strlcpy(a.b, y, sizeof(a.b));
+	if (xQueueSend(arbeiten, &a, 0) != pdTRUE) ESP_LOGW(TAG, "Netzarbeit voll, Auftrag %d verworfen", art);
+}
+
+void netz_suchen(void) { auftrag(ARBEIT_SUCHEN, NULL, NULL); }
+void netz_wlan_verbinden(const char *ssid, const char *kennwort) { auftrag(ARBEIT_WLAN, ssid, kennwort); }
+void netz_koppeln(const char *adresse, const char *code) { auftrag(ARBEIT_KOPPELN, adresse, code); }
+void netz_bild_laden(const char *pfad) { auftrag(ARBEIT_BILD, pfad, NULL); }
+void netz_aktualisieren(const char *fassung) { auftrag(ARBEIT_OTA, fassung, NULL); }
+void netz_aktualisieren_abbrechen(void) { ota_abbrechen = true; }
+
+void netz_ruhe(bool an)
+{
+	if (an) {
+		xEventGroupSetBits(zustand, RUHE);
+		esp_wifi_stop();
+	} else {
+		xEventGroupClearBits(zustand, RUHE);
+		esp_wifi_start();
+	}
+}
+
+int netz_rssi(void)
+{
+	wifi_ap_record_t ap;
+	if (!(xEventGroupGetBits(zustand) & WLAN_DA) || esp_wifi_sta_get_ap_info(&ap) != ESP_OK) return -127;
+	return ap.rssi;
+}
+
+esp_err_t netz_start(void)
+{
+	zustand = xEventGroupCreate();
+	zugang_sperre = xSemaphoreCreateMutex();
+	arbeiten = xQueueCreate(6, sizeof(arbeit_t));
+	kanal_start(&kanal);
+
+	char adresse[ABLAUF_EINGABE_MAX] = "", s[64] = "";
+	if (speicher_styr_lesen(adresse, sizeof(adresse), s, sizeof(s))) zugang_setzen(adresse, s);
+
+	ESP_ERROR_CHECK(esp_netif_init());
+	ESP_ERROR_CHECK(esp_event_loop_create_default());
+	esp_netif_create_default_wifi_sta();
+	wifi_init_config_t c = WIFI_INIT_CONFIG_DEFAULT();
+	ESP_ERROR_CHECK(esp_wifi_init(&c));
+	ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, wlan_ereignis, NULL));
+	ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, wlan_ereignis, NULL));
+	ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
+	ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
+	char ssid[33], kennwort[65];
+	if (speicher_wlan_lesen(ssid, kennwort)) {
+		wlan_eingerichtet = true;
+		wlan_konfigurieren(ssid, kennwort);
+	}
+	ESP_ERROR_CHECK(esp_wifi_start());
+
+	xTaskCreate(kanal_aufgabe, "kanal", 6144, NULL, 4, NULL);
+	xTaskCreate(post_aufgabe, "post", 6144, NULL, 4, NULL);
+	xTaskCreate(arbeit_aufgabe, "netzarbeit", 8192, NULL, 3, NULL);
+	return ESP_OK;
+}

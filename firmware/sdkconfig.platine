@@ -1,0 +1,6 @@
+# Eigene Platine. NVS verschlüsselt mit dem HMAC-Verfahren; beim ersten
+# Start brennt die Firmware den Schlüssel in eFuse-Block 0.
+CONFIG_STYR_BOARD_EIGENE=y
+CONFIG_NVS_ENCRYPTION=y
+CONFIG_NVS_SEC_KEY_PROTECT_USING_HMAC=y
+CONFIG_NVS_SEC_HMAC_EFUSE_KEY_ID=0

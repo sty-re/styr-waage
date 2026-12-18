@@ -1,0 +1,145 @@
+#include "speicher.h"
+
+#include <string.h>
+
+#include "esp_log.h"
+#include "nvs.h"
+#include "nvs_flash.h"
+#include "sdkconfig.h"
+#if CONFIG_NVS_ENCRYPTION
+#include "nvs_sec_provider.h"
+#endif
+
+static const char *TAG = "speicher";
+static const char *RAUM = "styr";
+
+esp_err_t speicher_start(void)
+{
+	esp_err_t e;
+#if CONFIG_NVS_ENCRYPTION
+	nvs_sec_cfg_t cfg = {0};
+	nvs_sec_scheme_t *verfahren = NULL;
+	nvs_sec_config_hmac_t hc = NVS_SEC_PROVIDER_CFG_HMAC_DEFAULT();
+	ESP_ERROR_CHECK(nvs_sec_provider_register_hmac(&hc, &verfahren));
+	e = nvs_flash_read_security_cfg_v2(verfahren, &cfg);
+	if (e != ESP_OK) {
+		/* Erster Start: Schlüssel aus dem HMAC-Schlüssel im eFuse ableiten. */
+		ESP_LOGW(TAG, "NVS-Schlüssel neu erzeugen");
+		ESP_ERROR_CHECK(nvs_flash_generate_keys_v2(verfahren, &cfg));
+	}
+	e = nvs_flash_secure_init(&cfg);
+	if (e == ESP_ERR_NVS_NO_FREE_PAGES || e == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+		ESP_ERROR_CHECK(nvs_flash_erase());
+		e = nvs_flash_secure_init(&cfg);
+	}
+#else
+	e = nvs_flash_init();
+	if (e == ESP_ERR_NVS_NO_FREE_PAGES || e == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+		ESP_ERROR_CHECK(nvs_flash_erase());
+		e = nvs_flash_init();
+	}
+#endif
+	return e;
+}
+
+static bool blob_lesen(const char *k, void *ziel, size_t groesse)
+{
+	nvs_handle_t h;
+	if (nvs_open(RAUM, NVS_READONLY, &h) != ESP_OK) return false;
+	size_t n = groesse;
+	bool ok = nvs_get_blob(h, k, ziel, &n) == ESP_OK && n == groesse;
+	nvs_close(h);
+	return ok;
+}
+
+static void blob_schreiben(const char *k, const void *quelle, size_t groesse)
+{
+	nvs_handle_t h;
+	if (nvs_open(RAUM, NVS_READWRITE, &h) != ESP_OK) return;
+	if (nvs_set_blob(h, k, quelle, groesse) == ESP_OK) nvs_commit(h);
+	else ESP_LOGE(TAG, "%s nicht gesichert", k);
+	nvs_close(h);
+}
+
+static bool text_lesen(nvs_handle_t h, const char *k, char *ziel, size_t groesse)
+{
+	size_t n = groesse;
+	return nvs_get_str(h, k, ziel, &n) == ESP_OK;
+}
+
+/* Im NVS steht der Abgleich als feste Struktur mit Kennung, damit eine
+ * spätere Fassung ein anderes Format erkennt. */
+typedef struct {
+	uint32_t kennung;
+	int32_t null_roh;
+	float faktor;
+} abgleich_nvs_t;
+#define ABGLEICH_KENNUNG 0x53574131u /* "SWA1" */
+
+bool speicher_abgleich_lesen(abgleich_t *a)
+{
+	abgleich_nvs_t n;
+	if (!blob_lesen("abgleich", &n, sizeof(n)) || n.kennung != ABGLEICH_KENNUNG) return false;
+	a->null_roh = n.null_roh;
+	a->faktor = n.faktor;
+	a->gueltig = true;
+	return true;
+}
+
+void speicher_abgleich_schreiben(const abgleich_t *a)
+{
+	abgleich_nvs_t n = {.kennung = ABGLEICH_KENNUNG, .null_roh = a->null_roh, .faktor = a->faktor};
+	blob_schreiben("abgleich", &n, sizeof(n));
+}
+
+void speicher_einstellungen_lesen(einstellungen_t *e)
+{
+	einstellungen_t n;
+	if (blob_lesen("einst", &n, sizeof(n)) && n.helligkeit >= 10 && n.helligkeit <= 100 && n.schlaf_min >= 1 &&
+	    n.schlaf_min <= 30)
+		*e = n;
+}
+
+void speicher_einstellungen_schreiben(const einstellungen_t *e)
+{
+	blob_schreiben("einst", e, sizeof(*e));
+}
+
+bool speicher_wlan_lesen(char ssid[33], char kennwort[65])
+{
+	nvs_handle_t h;
+	if (nvs_open(RAUM, NVS_READONLY, &h) != ESP_OK) return false;
+	bool ok = text_lesen(h, "ssid", ssid, 33);
+	if (!text_lesen(h, "kennwort", kennwort, 65)) kennwort[0] = '\0';
+	nvs_close(h);
+	return ok && ssid[0];
+}
+
+void speicher_wlan_schreiben(const char *ssid, const char *kennwort)
+{
+	nvs_handle_t h;
+	if (nvs_open(RAUM, NVS_READWRITE, &h) != ESP_OK) return;
+	nvs_set_str(h, "ssid", ssid);
+	nvs_set_str(h, "kennwort", kennwort);
+	nvs_commit(h);
+	nvs_close(h);
+}
+
+bool speicher_styr_lesen(char *adresse, size_t a_groesse, char *schluessel, size_t s_groesse)
+{
+	nvs_handle_t h;
+	if (nvs_open(RAUM, NVS_READONLY, &h) != ESP_OK) return false;
+	bool ok = text_lesen(h, "adresse", adresse, a_groesse) && text_lesen(h, "schluessel", schluessel, s_groesse);
+	nvs_close(h);
+	return ok && adresse[0] && schluessel[0];
+}
+
+void speicher_styr_schreiben(const char *adresse, const char *schluessel)
+{
+	nvs_handle_t h;
+	if (nvs_open(RAUM, NVS_READWRITE, &h) != ESP_OK) return;
+	nvs_set_str(h, "adresse", adresse);
+	nvs_set_str(h, "schluessel", schluessel);
+	nvs_commit(h);
+	nvs_close(h);
+}

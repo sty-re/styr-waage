@@ -1,0 +1,38 @@
+/*
+ * Alles mit WLAN und Styr (docs/schnittstelle.md):
+ *
+ * - WLAN als Station, Zugang im NVS; Suche und Verbinden für das
+ *   Einrichten.
+ * - Aufgabe "kanal": GET /waage/v1/live als Server-Sent Events, jeder
+ *   Stand geht in den Ablauf. Neuverbinden nach den Regeln aus
+ *   kern/protokoll.h (1 s, verdoppelt bis 30 s).
+ * - Aufgabe "post": leert den Postausgang (POST /waage/v1/melden, eine
+ *   Meldung je Aufruf, Keep-Alive) und schickt "gewicht" ohne Wiederholung.
+ * - Aufgabe "netzarbeit": Koppeln, Foto laden, Aktualisieren, WLAN
+ *   suchen und verbinden, eins nach dem anderen.
+ *
+ * Ohne WLAN oder ohne Styr läuft die Waage weiter; nichts hier hält die
+ * Messung oder die Anzeige auf.
+ */
+#ifndef STYR_NETZ_H
+#define STYR_NETZ_H
+
+#include <stdbool.h>
+
+#include "esp_err.h"
+
+esp_err_t netz_start(void);
+
+void netz_suchen(void);
+void netz_wlan_verbinden(const char *ssid, const char *kennwort);
+void netz_koppeln(const char *adresse, const char *code);
+void netz_bild_laden(const char *pfad);
+void netz_aktualisieren(const char *fassung);
+void netz_aktualisieren_abbrechen(void);
+
+/* WLAN aus für den Schlaf, und wieder an. */
+void netz_ruhe(bool an);
+
+int netz_rssi(void);
+
+#endif

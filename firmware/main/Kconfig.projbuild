@@ -1,0 +1,27 @@
+menu "Styr-Waage"
+
+	choice STYR_BOARD
+		prompt "Platine"
+		default STYR_BOARD_WAVESHARE
+		help
+			Pins, Panel, Touch und Akku je Platine stehen in main/board/.
+
+		config STYR_BOARD_EIGENE
+			bool "Eigene Platine (platine/)"
+		config STYR_BOARD_WAVESHARE
+			bool "Testboard Waveshare ESP32-S31-Touch-LCD-4.3C"
+	endchoice
+
+	config STYR_MESSPROGRAMM
+		bool "Messprogramm statt Waage"
+		default n
+		help
+			Gibt jede Messung als CSV auf der seriellen Schnittstelle aus,
+			für firmware/werkzeuge/messen.py.
+
+	config STYR_MESS_HZ
+		int "Messungen je Sekunde im Messprogramm (10, 40 oder 640)"
+		default 40
+		depends on STYR_MESSPROGRAMM
+
+endmenu

@@ -1,0 +1,216 @@
+#include "geraet.h"
+
+#include <string.h>
+
+#include "akku.h"
+#include "aktualisieren.h"
+#include "bildschirm.h"
+#include "board.h"
+#include "drehgeber.h"
+#include "esp_app_desc.h"
+#include "esp_log.h"
+#include "esp_random.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/queue.h"
+#include "freertos/semphr.h"
+#include "freertos/task.h"
+#include "netz.h"
+#include "schlafen.h"
+#include "speicher.h"
+#include "wandler.h"
+
+static const char *TAG = "geraet";
+
+waage_t waage;
+ablauf_t ablauf;
+postausgang_t postausgang;
+
+static SemaphoreHandle_t sperre;
+static QueueHandle_t eingaben;
+static int32_t null_gesichert;
+static bool bestaetigt;
+
+typedef struct {
+	eingabe_t e;
+	int wert;
+	char text[ABLAUF_EINGABE_MAX];
+} eingabe_eintrag_t;
+
+uint32_t geraet_ms(void)
+{
+	return (uint32_t)(esp_timer_get_time() / 1000);
+}
+
+void geraet_sperren(void)
+{
+	xSemaphoreTakeRecursive(sperre, portMAX_DELAY);
+}
+
+void geraet_freigeben(void)
+{
+	xSemaphoreGiveRecursive(sperre);
+}
+
+void geraet_eingabe(eingabe_t e, int wert, const char *text)
+{
+	eingabe_eintrag_t x = {.e = e, .wert = wert};
+	if (text) strlcpy(x.text, text, sizeof(x.text));
+	xQueueSend(eingaben, &x, 0);
+}
+
+static uint32_t zufall(void *ctx)
+{
+	(void)ctx;
+	return esp_random();
+}
+
+/* Führt aus, was der Ablauf verlangt. Teure Dinge (Netz) gehen an die
+ * Netzaufgabe, hier wird nichts blockiert. */
+void geraet_befehle(void)
+{
+	befehl_t liste[ABLAUF_BEFEHLE_MAX];
+	int n = 0;
+	char ssid[33], kennwort[65], adresse[ABLAUF_EINGABE_MAX], code[11], bild[STAND_BILD_MAX], fassung[STAND_FASSUNG_MAX];
+	einstellungen_t einst;
+	abgleich_t abgleich;
+
+	geraet_sperren();
+	while (n < ABLAUF_BEFEHLE_MAX && ablauf_befehl(&ablauf, &liste[n])) n++;
+	strlcpy(ssid, ablauf.ssid, sizeof(ssid));
+	strlcpy(kennwort, ablauf.kennwort, sizeof(kennwort));
+	strlcpy(adresse, ablauf.adresse, sizeof(adresse));
+	strlcpy(code, ablauf.code, sizeof(code));
+	strlcpy(bild, ablauf.bild_angefragt, sizeof(bild));
+	strlcpy(fassung, ablauf.stand.fassung, sizeof(fassung));
+	einst = ablauf.einst;
+	abgleich = waage.abgleich;
+	geraet_freigeben();
+
+	for (int i = 0; i < n; i++) {
+		switch (liste[i]) {
+		case BEFEHL_SICHERN_EINSTELLUNGEN: speicher_einstellungen_schreiben(&einst); break;
+		case BEFEHL_SICHERN_ABGLEICH:
+		case BEFEHL_SICHERN_NULLPUNKT:
+			speicher_abgleich_schreiben(&abgleich);
+			null_gesichert = abgleich.null_roh;
+			break;
+		case BEFEHL_HELLIGKEIT: bildschirm_licht(einst.helligkeit); break;
+		case BEFEHL_WLAN_SUCHEN: netz_suchen(); break;
+		case BEFEHL_WLAN_VERBINDEN: netz_wlan_verbinden(ssid, kennwort); break;
+		case BEFEHL_KOPPELN: netz_koppeln(adresse, code); break;
+		case BEFEHL_BILD_LADEN: netz_bild_laden(bild); break;
+		case BEFEHL_AKTUALISIEREN: netz_aktualisieren(fassung); break;
+		case BEFEHL_AKTUALISIEREN_ABBRECHEN: netz_aktualisieren_abbrechen(); break;
+		case BEFEHL_SCHLAFEN:
+			/* Die Schleife selbst läuft in der Aufgabe "messen". */
+			bildschirm_aus();
+			netz_ruhe(true);
+			break;
+		case BEFEHL_WECKEN:
+			bildschirm_an();
+			netz_ruhe(false);
+			break;
+		case BEFEHL_AUSSCHALTEN: schlafen_aus(); break;
+		}
+	}
+}
+
+static void messen(void *arg)
+{
+	(void)arg;
+	for (;;) {
+		int32_t roh;
+		bool voll;
+		esp_err_t e = wandler_lesen(&roh, &voll, 500);
+		if (e != ESP_OK) {
+			ESP_LOGW(TAG, "kein Wert vom Wandler");
+			continue;
+		}
+		geraet_sperren();
+		waage_messung(&waage, roh, voll);
+		ablauf_takt(&ablauf, geraet_ms());
+		bool schlaeft = ablauf.schlaeft;
+		bool bereit = waage_bereit(&waage);
+		/* Den Nullpunkt vom Einschalten sichern, damit ein Einschalten mit
+		 * Schüssel den richtigen hat. */
+		int32_t null_jetzt = waage.abgleich.null_roh;
+		bool null_neu = bereit && waage.abgleich.gueltig && null_jetzt != null_gesichert;
+		abgleich_t a = waage.abgleich;
+		geraet_freigeben();
+
+		if (null_neu) {
+			speicher_abgleich_schreiben(&a);
+			null_gesichert = null_jetzt;
+		}
+		/* Die neue Fassung hat bis zum ersten Gewicht durchgehalten. */
+		if (bereit && !bestaetigt) {
+			aktualisieren_bestaetigen();
+			bestaetigt = true;
+		}
+		if (schlaeft) {
+			geraet_befehle();
+			schlafen_schleife();
+		}
+	}
+}
+
+static void bedienung(void *arg)
+{
+	(void)arg;
+	uint32_t akku_ms = 0;
+	for (;;) {
+		int wert;
+		dreh_ereignis_t d = drehgeber_abfragen(&wert);
+		if (d != DREH_NICHTS) {
+			geraet_sperren();
+			ablauf.jetzt_ms = geraet_ms();
+			if (d == DREH_DREHEN) ablauf_eingabe(&ablauf, EINGABE_DREHEN, wert, NULL);
+			else ablauf_eingabe(&ablauf, d == DREH_LANG ? EINGABE_KNOPF_LANG : EINGABE_KNOPF, 0, NULL);
+			geraet_freigeben();
+		}
+		eingabe_eintrag_t x;
+		while (xQueueReceive(eingaben, &x, 0) == pdTRUE) {
+			geraet_sperren();
+			ablauf.jetzt_ms = geraet_ms();
+			ablauf_eingabe(&ablauf, x.e, x.wert, x.text);
+			geraet_freigeben();
+		}
+		uint32_t jetzt = geraet_ms();
+		if (jetzt - akku_ms >= 2000) {
+			akku_ms = jetzt;
+			akku_messen();
+			int rssi = netz_rssi();
+			geraet_sperren();
+			ablauf_zustand(&ablauf, akku_prozent(), akku_netzteil(), rssi);
+			geraet_freigeben();
+		}
+		geraet_befehle();
+		vTaskDelay(pdMS_TO_TICKS(10));
+	}
+}
+
+esp_err_t geraet_start(void)
+{
+	sperre = xSemaphoreCreateRecursiveMutex();
+	eingaben = xQueueCreate(16, sizeof(eingabe_eintrag_t));
+
+	abgleich_t a = {.null_roh = 0, .faktor = 0.0f, .gueltig = false};
+	if (!speicher_abgleich_lesen(&a)) ESP_LOGW(TAG, "noch nicht abgeglichen");
+	null_gesichert = a.null_roh;
+	einstellungen_t e = {.helligkeit = 60, .schlaf_min = 3};
+	speicher_einstellungen_lesen(&e);
+	char adresse[ABLAUF_EINGABE_MAX] = "", schluessel[64] = "";
+	bool gekoppelt = speicher_styr_lesen(adresse, sizeof(adresse), schluessel, sizeof(schluessel));
+
+	esp_err_t w = wandler_start(board.wandler_dout, board.wandler_sclk, board.wandler_bruecke, WANDLER_40HZ);
+	waage_start(&waage, &a, wandler_takt_hz());
+	post_start(&postausgang, zufall, NULL);
+	ablauf_start(&ablauf, &waage, &postausgang, &e, esp_app_get_description()->version, gekoppelt, adresse, geraet_ms());
+	aktualisieren_beim_start();
+	drehgeber_start(board.dreh_a, board.dreh_b, board.taster, board.zaehler_je_raste);
+
+	if (w == ESP_OK) xTaskCreate(messen, "messen", 6144, NULL, 10, NULL);
+	xTaskCreate(bedienung, "bedienung", 6144, NULL, 8, NULL);
+	return w;
+}
