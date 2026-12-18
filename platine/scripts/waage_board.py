@@ -56,10 +56,9 @@ MOD_V = V0 + 12.05
 FPC40 = (PL["fpc40_u"], PL["fpc40_v"] + 1.625)
 FPC6 = (PL["fpc6_u"], PL["fpc6_v"] + 1.54)
 ENC = (M["drehgeber"]["u"], M["drehgeber"]["v"])
-# Kabel zur Rückplatine: FFC-Stecker 24P, Öffnung zur Oberkante (Footprint um 180 Grad gedreht). Die Öffnung
-# (Footprint y = 3,5) liegt 0,6 mm innerhalb der Kante bei v_min; (kabel_rueck_u, v_min) aus masse.toml.
-
-J_KABEL = (PL["kabel_rueck_u"], V0 + 0.6 + 3.5)
+# Kabel zur Rückplatine: FFC-Stecker 24P an der Unterkante, Öffnung nach unten (Footprint ungedreht, Pad 1 links).
+# Die Öffnung (Footprint y = 3,5) liegt 0,6 mm innerhalb der Kante bei v_max; u = kabel_rueck_u aus masse.toml.
+J_KABEL = (PL["kabel_rueck_u"], V1 - 0.6 - 3.5)
 # JST PH liegend: Steckseite (Fab-Umriss y = 4,4) bei v = 55,5, die Haltepads (bis y = 4,6) 0,3 mm vor der Kante
 PH_V = V1 - 0.3 - 4.6
 J_WZ = (PL["stecker_wiegezelle_u"], PH_V)
@@ -71,7 +70,7 @@ fx, fy = FPC40
 wx, wy = J_WZ
 kx, ky = J_KABEL
 TP_AT = {
-    "VSYS": (kx + 17.6, ky + 2.9, (0, 1.8), None), "3V3": (mu - 32.4, mv - 9.45, (-1.4, 0), "right"),
+    "VSYS": (kx + 17.0, ky - 4.4, (1.4, 0), "left"), "3V3": (mu - 32.4, mv - 9.45, (-1.4, 0), "right"),
 
     "3V3A": (wx - 12.6, wy - 6.9, (0, -1.8), None), "LED+": (fx - 5.6, fy - 19.425, (0, -1.8), None),
     "GND1": (mu - 32.4, mv - 6.05, (-1.4, 0), "right"), "GND2": (fx - 2.2, fy - 19.425, (0, -1.8), None),
@@ -101,8 +100,8 @@ def placement():
     P["J3"] = FPC40 + (0,)
     P["J4"] = FPC6 + (0,)
     P["SW3"] = ENC + (0,)
-    P["J1"] = J_KABEL + (180,)
-    P["C2"] = (J_KABEL[0] + 13.0, J_KABEL[1] + 5.1, 0)        # SYS am Kabelstecker
+    P["J1"] = J_KABEL + (0,)
+    P["C2"] = (J_KABEL[0] + 13.5, J_KABEL[1] - 4.4, 0)        # SYS am Kabelstecker (Pins 23, 24 rechts)
     P["J5"] = J_WZ + (0,)
     for i, (x, y) in enumerate(HOLES):
         P["H%d" % (i + 1)] = (x, y, 0)
@@ -141,30 +140,33 @@ def placement():
         v = mv - (-10.2 + (pad - 48) * 0.85)
         P["R%d" % (30 + order.index(sig))] = (mu + 12.4 + (2.0 if pad % 2 else 0.0), v, 0)
 
-    # 3,3-V-Abwärtswandler und Einschalten zwischen Drehgeber und Modul: in u am Drehgeber, in v am Modul
-    P["U5"] = (ex + 14.2, mv + 16.95, 0)
-    P["C7"] = (ex + 11, mv + 17.15, 90)
-    P["L1"] = (ex + 18.8, mv + 17.35, 0)
-    P["C8"] = (ex + 22.6, mv + 14.55, 90)
-    P["R9"] = (ex + 14.2, mv + 14.15, 0)
-    P["R10"] = (ex + 14.2, mv + 19.35, 0)
-    P["Q2"] = (ex + 9.4, mv + 21.95, 0)
-    P["D2"] = (ex + 12.4, mv + 22.35, 90)
-    P["D3"] = (ex + 14.4, mv + 22.35, 90)
-    P["R7"] = (ex + 16.4, mv + 22.35, 90)
-    P["C6"] = (ex + 17.8, mv + 22.35, 90)
-    P["C5"] = (ex + 9.6, mv + 25.35, 90)
-    P["D4"] = (ex + 9.8, mv + 28.25, 90)
-    P["R6"] = (ex + 9.2, mv + 31.25, 90)
-    P["R8"] = (ex + 9.2, mv + 33.65, 90)
+    # 3,3-V-Abwärtswandler und Einschalten unter dem Modul, rechts vom Drehgeber, über dem Kabelstecker.
+    # In u am Drehgeber (rechte Kante des Gehäuses bei ex + 7), in v am Modul.
+    bx, by = ex + 11.9, mv + 21.0
+    P["U5"] = (bx, by, 0)
+    P["C7"] = (bx - 3.2, by + 0.2, 90)
+    P["L1"] = (bx + 4.6, by + 0.4, 0)
+    P["C8"] = (bx + 4.6, by + 4.4, 0)
+    P["R9"] = (bx, by - 2.8, 0)
+    P["R10"] = (bx, by + 2.4, 0)
+    qx, qy = ex + 21.0, mv + 19.6
+    P["Q2"] = (qx, qy, 0)
+    P["D2"] = (qx + 3.2, qy + 0.4, 90)
+    P["D3"] = (qx + 5.2, qy + 0.4, 90)
+    P["R7"] = (qx + 7.0, qy + 0.4, 90)
+    P["C6"] = (qx + 8.4, qy + 0.4, 90)
+    P["C5"] = (qx, qy + 4.4, 90)
+    P["D4"] = (qx + 2.2, qy + 4.4, 90)
+    P["R6"] = (qx + 4.6, qy + 4.4, 90)
+    P["R8"] = (qx + 6.4, qy + 4.4, 90)
 
     # Drehgeber-Entprellung: A links, B rechts neben dem Gehäuse
     P["R23"] = (ex - 8.4, ey - 6.85, 90)
     P["R25"] = (ex - 9.5, ey - 6.85, 90)
     P["C17"] = (ex - 9, ey - 9.65, 0)
-    P["R24"] = (ex + 8.6, ey - 7.4, 90)
-    P["R26"] = (ex + 9.8, ey - 7.4, 90)
-    P["C18"] = (ex + 11.0, ey - 7.4, 90)
+    P["R24"] = (ex + 8.6, ey - 5.4, 90)
+    P["R26"] = (ex + 9.8, ey - 5.4, 90)
+    P["C18"] = (ex + 11.0, ey - 5.4, 90)
 
     # --- Hintergrundlicht links oben, über dem linken Ende des 40-poligen Steckers (LED-Pins)
     P["L2"] = (fx - 12.3, fy - 15.125, 90)
@@ -361,11 +363,11 @@ def silkscreen(board, P):
     # Titel mit Revision und Datum, hinter dem Display (dort ist Platz)
     T(board, "Styr-Waage rev A", FPC6[0] + 11.0, V1 - 8.4, size=1.5, thick=0.22, justify="left", bold=True)
     T(board, REV_DATE, FPC6[0] + 11.0, V1 - 5.8, size=1.0, thick=0.15, justify="left")
-    # Kabel zur Rückplatine: Kabelpin 1 und 24 an den Enden (Steckerpad p = Kabelpin 25 - p)
+    # Kabel zur Rückplatine: Kabelpin 1 und 24 an den Enden (Steckerpad p = Kabelpin p)
     kx, ky = J_KABEL
-    T(board, "1", kx - 11.5, ky + 3.6, size=1.0, thick=0.15)
-    T(board, "24", kx + 11.5, ky + 3.6, size=1.0, thick=0.15)
-    T(board, "RUECKPLATINE", kx, ky + 3.6, size=1.0, thick=0.15)
+    T(board, "1", kx - 11.5, ky - 3.4, size=1.0, thick=0.15)
+    T(board, "24", kx + 11.5, ky - 3.4, size=1.0, thick=0.15)
+    T(board, "RUECKPLATINE", kx, ky - 3.4, size=1.0, thick=0.15)
 
 
     # Wiegezelle: Aderfunktion über jedem Pin

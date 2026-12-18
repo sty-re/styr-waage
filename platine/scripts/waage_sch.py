@@ -161,13 +161,14 @@ G.IC_WIDTH.update({"ESP32-S31-WROOM-3": 12.7, "FPC40": 7.62})
 # Verbindung zur Rückplatine (USB-C, Lader, Akku): FFC 1,0 mm, 24 Leiter, Kinghelm KH-FPC1.0-H2.0SMT-24P-QCHF
 # (C5123103, Kontakte oben und unten, 0,5 A je Kontakt). SYS und GND auf je vier Kontakten (2 A, Spitzenstrom des
 # Geräts 1,2 A), die Belegung ist spiegelsymmetrisch für die Versorgung: ein verdreht eingelegtes Kabel legt SYS
-# wieder auf SYS und GND auf GND. Kabelpin k = Steckerpad k auf der Rückplatine. Auf der Hauptplatine liegt Pad 1
-# rechts (Öffnung zur Oberkante), das Kabel kommt mit Kabelpin 1 links an: Steckerpad p trägt Kabelpin 25 - p.
+# wieder auf SYS und GND auf GND. Beide Stecker liegen mit Pad 1 links (kleines x, von vorn bzw. von oben gesehen),
+# das Kabel läuft ohne Verdrehung und wird nur um Achsen parallel zu x gebogen: links bleibt links, Kabelpin k =
+# Steckerpad k auf beiden Platinen. Die Kontakte oben und unten machen die Lage der Kabelseite gleichgültig.
 CABLE24 = {1: "SYS", 2: "SYS", 3: "GND", 4: "GND", 5: "USB_DP", 6: "USB_DN", 7: "CC1_ADC", 8: "CC2_ADC",
            9: "VBUS_DET", 10: "CHG_N", 11: "STDBY_N", 12: "VBAT_ADC", 13: "BAT_MESS_EN", 14: "EXT_SDA",
            15: "EXT_SCL", 16: "EXT_IO1", 17: "EXT_IO2", 18: "TXD0", 19: "RXD0", 20: "+3V3", 21: "GND", 22: "GND",
            23: "SYS", 24: "SYS"}
-conn = {str(25 - k): net for k, net in CABLE24.items()}
+conn = {str(k): net for k, net in CABLE24.items()}
 conn["25"] = conn["26"] = "GND"
 P("J1", G.PROJLIB, "FPC24", "KH-FPC1.0-24P", LIB + "FPC_Kinghelm_KH-FPC1.0-H2.0-24P", "C5123103", "versorgung", conn)
 C("C2", "22u 25V", "versorgung", "SYS", "GND")

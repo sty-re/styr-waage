@@ -104,10 +104,7 @@ knopf_hoehe = 9.0
 # Liegt parallel hinter der Front. Bauteile (SMD) und der Drehgeber
 # sitzen auf der Seite, die zur Front zeigt. Die Rückseite bleibt leer
 # bis auf die Lötstellen des Drehgebers.
-u_min = -79.5
-# Vom Platinenskript: bisher -75. Seit das Display 4 mm weiter links sitzt
-# (985344c), reicht der 40-polige Stecker bis u = -76 und die Gruppe für
-# das Hintergrundlicht links daneben bis -78,7.
+u_min = -75.0
 u_max = 98.0
 v_min = 8.0
 v_max = 56.0
@@ -137,12 +134,14 @@ fpc6_v = 35.32
 modul_u = 81.0
 modul_antenne_ueber_kante = "v_min"
 # USB-C, Lader und Akku sitzen auf der Rückplatine ([rueckplatine]).
-# Die Hauptplatine hat dafür an der Oberkante (v_min) einen FFC-Stecker
-# 24-polig, 1,0 mm, Mitte bei kabel_rueck_u, Öffnung nach oben (kleines v),
-# 2,0 mm hoch. Das Kabel (FFC 24P, 200 mm, Kontakte gleiche Seite,
-# SHOU HAN C6936425) geht dort nach oben aus der Platine und läuft zur
-# Vorderkante der Rückplatine.
-kabel_rueck_u = 0.0
+# Die Hauptplatine hat dafür an der Unterkante (v_max) einen FFC-Stecker
+# 24-polig, 1,0 mm, Mitte bei kabel_rueck_u, Öffnung nach unten, 2,0 mm
+# hoch. Das Kabel (FFC 24P, 200 mm, Kontakte gleiche Seite, SHOU HAN
+# C6936425) läuft von dort zur Vorderkante der Rückplatine. Das Gehäuse
+# plant den Weg bei u = 82; weiter rechts als 75 geht der Stecker nicht:
+# Sein rechtes Haltepad reicht bis Mitte + 14,8 mm, und um das Loch bei
+# (93,5 / 52) bleiben 3,5 mm frei.
+kabel_rueck_u = 75.0
 kabel_rueck_laenge = 200.0
 # Vom Gehäuseskript: Hier liegen Leisten des Klemmrahmens hinter dem
 # Display (die rechte trägt das Loch bei u = -44, die linke das bei
