@@ -254,6 +254,7 @@ zeigt dann "Styr antwortet nicht".
 | `weiter` | `id`, `seite` (die Seite, die die Waage gerade zeigt) | Blättert die Kochsitzung auf `seite + 1`. Zeigt Styr schon eine andere Seite, passiert nichts. |
 | `zurueck` | `id`, `seite` | Blättert auf `seite - 1`. |
 | `gewogen` | `id`, `zutat` (die `id` aus `wiegen`), `g` | Hakt die Zutat in der Kochsitzung ab. Das Gewicht steht im Stand, gebucht wird nichts. |
+| `kochen` | `id`, `rezept` (die `id` aus Entdecken) | Beginnt die Kochsitzung für dieses Rezept wie "Kochen" im Kochmodus, auf Seite 0. Läuft schon eine für dasselbe Rezept, geht sie dort weiter, wo sie steht. Danach trägt der Stand sie unter `kochen`. Ein unbekanntes Rezept bekommt `404`. |
 | `angebot` | `id`, `g`, `auftrag` (optional) | Bietet ein Gewicht für den Vorrat an. Mit `auftrag` gehört es zu der Bitte vom Telefon, ohne steht es fünf Minuten als "Auf der Waage: 412 g" auf der Vorratsseite bereit. |
 | `zustand` | `akku` (0 bis 100), `laedt` (bool), `fassung`, `platine`, `rssi` | Für die Anzeige unter Einstellungen › Waagen. Alle 60 s und nach dem Verbinden. |
 
@@ -275,6 +276,77 @@ ihrer Verpackung gewogen. Ein Leergewicht kann das Telefon vor dem
 
 Ein Angebot ohne Auftrag bucht nichts. Es steht nur bereit, bis jemand
 am Telefon eine Zeile dafür wählt.
+
+## Entdecken
+
+Am Gerät durch die Rezepte blättern, eins ansehen und das Kochen
+beginnen. Auch für Kinder gedacht, deshalb nur lesen: Über diese Wege
+lässt sich kein Rezept ändern oder löschen, und gebucht wird nichts.
+
+```
+GET /waage/v1/rezepte?ab=0&anzahl=20
+```
+
+```
+{
+  "gesamt": 42,
+  "rezepte": [
+    { "id": "<uuid>", "titel": "Pizzateig", "minuten": 45, "portionen": 4,
+      "bild": "/waage/v1/bild/rezept/<id>?b=400&h=240" }
+  ]
+}
+```
+
+- Reihenfolge wie die Rezeptübersicht in Styr: nach dem Titel, bei
+  gleichem Titel nach der `id`, damit die Seiten nicht springen.
+- `ab` zählt ab 0, Standard 0. `anzahl` ist Standard 20 und höchstens
+  50; mehr gilt als 50. Keine ganze Zahl ab 0 bekommt `400`.
+- `gesamt` ist die Zahl aller Rezepte, für "Seite 2 von 3".
+- `minuten` ist die Dauer, die im Rezept eingetragen ist, und fehlt ohne
+  sie. `bild` fehlt, wenn das Rezept kein Foto hat oder das Foto kein
+  JPEG ist.
+
+```
+GET /waage/v1/rezept/<id>
+```
+
+```
+{
+  "id": "<uuid>", "titel": "Pizzateig", "minuten": 45, "portionen": 4,
+  "bild": "/waage/v1/bild/rezept/<id>?b=800&h=480",
+  "zutaten": [ { "name": "Mehl", "menge": "500 g" }, { "name": "Salz" } ],
+  "schritte": [
+    { "text": "Teig 10 Minuten kneten.", "minuten": 10,
+      "bild": "/waage/v1/bild/schritt/<id>?b=800&h=480" }
+  ]
+}
+```
+
+- `zutaten` in der Reihenfolge des Rezepts. `menge` ist fertiger Text,
+  geschrieben wie in Styr ("500 g", "1,5 kg", "2 Dosen", "3"), und fehlt,
+  wenn keine Menge steht.
+- `schritte` sind die Schritte der Zubereitung, nicht die einzelnen
+  Sätze der Kochseiten: An ihnen hängen die Fotos. `minuten` ist die
+  Summe der Zeiten, die Styr im Text erkennt ("10 Minuten", "1 Stunde"),
+  auf ganze Minuten gerundet; ohne Zeit fehlt es. Bei "10 bis 15
+  Minuten" zählt die erste Zahl.
+- Ein unbekanntes Rezept bekommt `404`.
+
+```
+GET /waage/v1/bild/rezept/<id>?b=800&h=480
+```
+
+Das Rezeptfoto unter denselben Regeln wie das Schrittfoto: Baseline-JPEG,
+auf höchstens `b` × `h` verkleinert, höchstens 150 kB. `<id>` ist die
+Id des Fotos, nicht die des Rezepts, die Adresse ändert sich also mit
+dem Foto, und die Waage darf es behalten.
+
+Kochen beginnt die Waage mit der Meldung `kochen` (siehe Meldungen).
+Danach kommt der Stand mit `kochen` wie bei einer Sitzung, die am
+Telefon begonnen wurde. Die Waage ist dabei keine Person: Mitteilungen
+und "Ich mach das" hängen weiter nur an Menschen. Eine an der Waage
+begonnene Sitzung bleibt zwei Stunden nach der letzten Handlung
+bestehen, auch ohne Telefon; beenden kann sie nur ein Telefon.
 
 ## Aktualisieren
 
@@ -378,6 +450,8 @@ Für den Pull Request im Styr-Repo:
 - Vorratsblatt: "Mit der Waage wiegen" und "Übernehmen".
 - Kochmodus: das Gewicht der Waage auf der Seite, die etwas zu wiegen
   hat.
+- Entdecken: `GET /waage/v1/rezepte`, `GET /waage/v1/rezept/<id>`,
+  `GET /waage/v1/bild/rezept/<id>` und die Meldung `kochen`.
 - Tests: Koppeln (einmal, Frist, falscher Code), Schlüssel gilt nur
   unter `/waage/v1/`, doppelte `id` zählt einmal, `weiter` mit veralteter
   Seite, Übernehmen bucht genau den Unterschied über `buchen()`.
