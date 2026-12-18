@@ -323,9 +323,10 @@ P("U8", G.PROJLIB, "RT9080-33", "RT9080-33", "Package_TO_SOT_SMD:TSOT-23-5", "C8
 C("C30", "1u", "wandler", "SYS", "GND")
 C("C31", "10u 25V", "wandler", "+3V3A", "GNDA")              # mindestens 1 uF wirksam (S. 3)
 R("R60", "0", "wandler", "GNDA", "GND")
-# CS1237 (C77801): VDD an 3V3A, REFIN an der Brückenspeisung EXC (ratiometrisch), REFOUT offen (Firmware setzt
-# REFO_OFF = 1, Config-Bit 6, S. 17). Brücke über P-FET Q4 aus 3V3A, Gate an LP-GPIO7 (low = an), 100 k hält aus.
-P("U9", G.PROJLIB, "CS1237", "CS1237", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "C77801", "wandler",
+# CS1237 (C7464028, CHIPSEA CS1237-SO; C77801 wird nicht mehr gefertigt; Pinbelegung aus dem Datenblatt in
+# datasheets/lcsc_C77801, JLCPCB hat für C7464028 keines): VDD an 3V3A, REFIN an der Brückenspeisung EXC
+# (ratiometrisch), REFOUT offen (Firmware setzt REFO_OFF = 1, Config-Bit 6, S. 17). Brücke über P-FET Q4 aus 3V3A, Gate an LP-GPIO7 (low = an), 100 k hält aus.
+P("U9", G.PROJLIB, "CS1237", "CS1237", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "C7464028", "wandler",
   {"7": "+3V3A", "1": "EXC", "4": "WZ_INP", "3": "WZ_INN", "2": "GNDA", "5": "WZ_SCLK_A", "6": "WZ_DOUT_A",
    "8": "NC"})
 C("C32", "100n", "wandler", "+3V3A", "GNDA")
