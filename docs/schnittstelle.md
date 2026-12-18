@@ -255,6 +255,7 @@ zeigt dann "Styr antwortet nicht".
 | `zurueck` | `id`, `seite` | Blättert auf `seite - 1`. |
 | `gewogen` | `id`, `zutat` (die `id` aus `wiegen`), `g` | Hakt die Zutat in der Kochsitzung ab. Das Gewicht steht im Stand, gebucht wird nichts. |
 | `kochen` | `id`, `rezept` (die `id` aus Entdecken) | Beginnt die Kochsitzung für dieses Rezept wie "Kochen" im Kochmodus, auf Seite 0. Läuft schon eine für dasselbe Rezept, geht sie dort weiter, wo sie steht. Danach trägt der Stand sie unter `kochen`. Ein unbekanntes Rezept bekommt `404`. |
+| `beenden` | `id`, `rezept` | Beendet die Kochsitzung dieses Rezepts für alle, wie "Beenden" im Kochmodus. Offene Telefone zeigen "Die Waage „Küche“ hat das Kochen beendet." Anders als am Telefon fragt Styr danach nicht nach "Verbraucht" und bucht nichts. Läuft keine Sitzung für das Rezept, passiert nichts (`200`). Danach ist `kochen` im Stand `null`, wenn sonst niemand kocht. |
 | `angebot` | `id`, `g`, `auftrag` (optional) | Bietet ein Gewicht für den Vorrat an. Mit `auftrag` gehört es zu der Bitte vom Telefon, ohne steht es fünf Minuten als "Auf der Waage: 412 g" auf der Vorratsseite bereit. |
 | `zustand` | `akku` (0 bis 100), `laedt` (bool), `fassung`, `platine`, `rssi` | Für die Anzeige unter Einstellungen › Waagen. Alle 60 s und nach dem Verbinden. |
 
@@ -346,7 +347,8 @@ Danach kommt der Stand mit `kochen` wie bei einer Sitzung, die am
 Telefon begonnen wurde. Die Waage ist dabei keine Person: Mitteilungen
 und "Ich mach das" hängen weiter nur an Menschen. Eine an der Waage
 begonnene Sitzung bleibt zwei Stunden nach der letzten Handlung
-bestehen, auch ohne Telefon; beenden kann sie nur ein Telefon.
+bestehen, auch ohne Telefon. Beenden kann die Waage sie mit der Meldung
+`beenden`, jedes Telefon mit "Beenden" im Kochmodus.
 
 ## Aktualisieren
 
@@ -451,7 +453,8 @@ Für den Pull Request im Styr-Repo:
 - Kochmodus: das Gewicht der Waage auf der Seite, die etwas zu wiegen
   hat.
 - Entdecken: `GET /waage/v1/rezepte`, `GET /waage/v1/rezept/<id>`,
-  `GET /waage/v1/bild/rezept/<id>` und die Meldung `kochen`.
+  `GET /waage/v1/bild/rezept/<id>` und die Meldungen `kochen` und
+  `beenden`.
 - Tests: Koppeln (einmal, Frist, falscher Code), Schlüssel gilt nur
   unter `/waage/v1/`, doppelte `id` zählt einmal, `weiter` mit veralteter
   Seite, Übernehmen bucht genau den Unterschied über `buchen()`.
