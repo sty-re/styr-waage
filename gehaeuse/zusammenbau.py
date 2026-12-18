@@ -12,7 +12,7 @@ import pathlib
 import cadquery as cq
 
 import teile as T
-from geometrie import V, in_front, kasten, kasten_f, vereinige, walze, walze_f
+from geometrie import V, in_front, kasten, kasten_f, platte_xy, vereinige, walze, walze_f
 from masse import *  # noqa: F401,F403
 
 AUSGABE = pathlib.Path(__file__).resolve().parent / "ausgabe"
@@ -29,8 +29,7 @@ FARBEN = {
 # Druckteile: Name, Gruppe (fest oder bewegt), Farbrolle
 DRUCKTEILE = ["gehaeuse", "boden", "front", "platte", "traeger", "drehknopf", "kragen", "klemmrahmen",
               "akkudeckel"]
-BEWEGT = {"platte", "traeger", "alu_last", "zelle_last", "m6_last"}
-ANSCHLAEGE = {("traeger", "gehaeuse"), ("zelle_last", "anschlagschraube")}
+BEWEGT = {"platte", "traeger", "alu_last", "zelle_last", "m6_last", "fangbolzen", "magnete"}
 
 
 def _kette(punkte, r):
@@ -65,6 +64,17 @@ def zukaufteile(variante):
                     "stahl")
     z["anschlagschraube"] = (walze(T.ANSCHLAG_X, T.ANSCHLAG_Y, 1.5, Z_ZELLE_U - UEBERLAST_WEG - 6.0,
                                    Z_ZELLE_U - UEBERLAST_WEG), "stahl")
+    # Fangbolzen: M3x8, von unten durch die Brücke im Boden in den Dom der Spinne
+    kopf_o = T.FANG_BRUECKE_U - FANG_OBEN
+    kr, kh = KT["schraube_kopf_durchmesser"] / 2, KT["schraube_kopf_hoehe"]
+    z["fangbolzen"] = (vereinige([walze(x, y, kr, kopf_o - kh, kopf_o).fuse(walze(x, y, KT["kernloch"] / 2, kopf_o - 0.01,
+                                                                                    kopf_o + 8.0))
+                                  for x, y in T.FANG]), "stahl")
+    z["magnete"] = (vereinige([walze(x, y, T.MAGNET_R, PLATTE_U - T.MAGNET_H, PLATTE_U) for x, y in T.MAGNETE]
+                              + [walze(x, y, T.SCHEIBE_R, PLATTE_U, PLATTE_U + T.SCHEIBE_H) for x, y in T.MAGNETE]),
+                    "stahl")
+    z["akkupolster"] = (platte_xy(30.0, 20.0, 2.0, Z_BODEN + AK["dicke"], T.FACH_O - 2.0, T.FACH_X, T.FACH_Y),
+                        "gummi")
     # Akku, neu, mittig im Fach
     z["akku"] = (kasten(T.FACH_X - AK["laenge"] / 2, T.FACH_X + AK["laenge"] / 2, T.FACH_Y - AK["breite"] / 2,
                         T.FACH_Y + AK["breite"] / 2, Z_BODEN, Z_BODEN + AK["dicke"]), "akku")
@@ -117,10 +127,9 @@ def zukaufteile(variante):
     nu = PL["usb_mitte_n"]
     z["usb"] = (kasten_f(PL["u_max"] - 5.8, uu, PL["usb_v"] - 4.47, PL["usb_v"] + 4.47, nu - 1.63, nu + 1.63), "stahl")
     # JST-Buchsen mit gestecktem Stecker und Kabelbogen
-    jst = []
-    for u, b_ in ((PL["stecker_wiegezelle_u"], 12.0), (PL["stecker_akku_u"], 8.0)):
-        jst.append(kasten_f(u - b_ / 2, u + b_ / 2, PL["v_max"] - 6.0, PL["v_max"] + 10.0, nv - PL["stecker_hoehe"], nv))
-    z["stecker"] = (vereinige(jst), "bauteile")
+    for name, u, b_ in (("stecker_zelle", PL["stecker_wiegezelle_u"], 12.0), ("stecker_akku", PL["stecker_akku_u"], 8.0)):
+        z[name] = (kasten_f(u - b_ / 2, u + b_ / 2, PL["v_max"] - 6.0, PL["v_max"] + 10.0, nv - PL["stecker_hoehe"], nv),
+                   "bauteile")
     # Kabel der Wiegezelle: an der festen Seite abgefangen, lose Schlaufe, vorn
     # am Boden entlang (vor der Akkubuchse vorbei) und von unten in die Buchse
     bx, by = T.ZELLE_X1 + 14.0, T.ZELLE_Y1 - 6.0
@@ -130,11 +139,13 @@ def zukaufteile(variante):
         a = punkt(u, PL["v_max"] + 10.0 + r + 0.1, nv - PL["stecker_hoehe"] / 2)
         b_ = punkt(u, PL["v_max"] + 15.0, nv - PL["stecker_hoehe"] / 2)
         return [b_, a]
-    pfad = [(T.ZELLE_X1 + 2.1, by, 22.0), (bx - 6, by, 14.0), (bx, by, zk), (bx + 8, by + 6, zk), (88.0, 20.0, zk),
-            (86.0, 40.0, zk), (86.0, 45.0, zk), (88.0, 100.0, Z_BODEN + 2.5), (84.0, 122.0, Z_BODEN + 2.5),
-            (PL["stecker_wiegezelle_u"], 122.0, Z_BODEN + 2.5)] + buchse(PL["stecker_wiegezelle_u"], 2.0)
-    z["kabel_zelle"] = (_kette(pfad, 2.0), "kabel")
-    pfad = [(T.FACH_X + 14.0, T.FACH_Y + T.FACH_T / 2 + T.FACH_WAND + 1.3, T.FACH_O - 2.5), (45.0, 104.0, 9.0)]         + buchse(PL["stecker_akku_u"], 1.2)
+    pfad = [(T.ZELLE_X1 + 2.1, by, 22.0), (bx - 6, by, 14.0), (bx, by, zk), (84.0, by + 6, zk), (84.0, 20.0, 12.0),
+            (82.0, 40.0, zk), (82.0, 46.0, zk), (84.0, 100.0, Z_BODEN + 2.5), (72.0, 115.0, Z_BODEN + 2.5),
+            (48.0, 116.0, Z_BODEN + 2.5)] + buchse(PL["stecker_wiegezelle_u"], 2.0)
+    z["kabel_zelle"] = (_kette(pfad, 1.95), "kabel")
+    ende = punkt(PL["stecker_akku_u"], PL["v_max"] + 10.0 + 1.3, nv - PL["stecker_hoehe"] / 2)
+    pfad = [(T.FACH_X + 14.0, T.FACH_Y + T.FACH_T / 2 + T.FACH_WAND + 1.3, T.FACH_O - 4.0), (30.0, 85.0, 9.0),
+            (48.0, 103.0, 9.0), (58.0, 108.0, 13.0), (63.0, 112.5, 12.0), ende]
     z["kabel_akku"] = (_kette(pfad, 1.2), "kabel")
     return z
 
@@ -177,7 +188,7 @@ def aus_front(form):
 
 def drucklage(name, form):
     """Dreht ein Teil in seine Drucklage und legt es mittig auf z = 0."""
-    if name == "gehaeuse" or name == "platte" or name == "kragen":
+    if name in ("gehaeuse", "platte", "kragen", "traeger", "akkudeckel"):
         form = form.rotate(V(0, 0, 0), V(1, 0, 0), 180)       # Sichtseite nach unten
     elif name in ("front", "klemmrahmen", "drehknopf"):
         form = aus_front(form).rotate(V(0, 0, 0), V(1, 0, 0), 180)   # Außenseite nach unten

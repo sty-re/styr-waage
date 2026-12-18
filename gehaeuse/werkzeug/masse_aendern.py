@@ -77,6 +77,19 @@ ERSETZUNGEN = [
      "m6_kopf_hoehe = 3.3\n"
      "anschlag_schraube = \"ISO 4026 M3x10 mit Polyamid-Klemmteil\"\n"
      "schaumband_dicke = 1.5             # PE geschlossenzellig, einseitig klebend\n"),
+    ("dicke = 6.5             # als Sandwich gedruckt, 5 Decklagen, 20 % Füllung\n"
+     "spalt_rundum = 1.5      # Luft zwischen Plattenunterseite und Deck\n",
+     "dicke = 4.0             # liegt flächig auf dem Rippenträger (Spinne) unter dem Deck\n"
+     "spalt_rundum = 1.5      # Luft zwischen Schürze der Platte und Deck\n"),
+    ("# Labyrinth (Kragen 3 mm, Luft 1,5 mm darüber und darunter) und eine\n"
+     "# 6,5 mm dicke Platte, die als Sandwich gedruckt steif genug ist.\n",
+     "# Labyrinth (Kragenrahmen 2,5 mm über dem Deck, Luft 1,5 mm darüber und\n"
+     "# darunter) und die 4 mm dicke Platte auf dem Rippenträger.\n"),
+    ("anschlag_schraube = \"ISO 4026 M3x10 mit Polyamid-Klemmteil\"\n",
+     "anschlag_schraube = \"ISO 4026 M3x6 mit Polyamid-Klemmteil\"\n"
+     "magnet = \"Scheibenmagnet NdFeB N42, 10 x 3 mm\"   # 2 Stück im Rippenträger\n"
+     "stahlscheibe = \"Scheibe 1.4016 (ferritisch), 12 x 1 mm\"   # 2 Stück in der Platte\n"
+     "akku_polster = \"Schaumstoff PE 30 x 20 x 2 mm, einseitig klebend\"\n"),
 ]
 
 
@@ -84,7 +97,10 @@ def aendern(text):
     for alt, neu in ERSETZUNGEN:
         if neu in text:
             continue
-        if text.count(alt) != 1:
+        n = text.count(alt)
+        if n == 0:
+            continue    # von einer späteren Änderung schon ersetzt
+        if n != 1:
             raise SystemExit(f"Stelle nicht eindeutig gefunden:\n{alt}")
         text = text.replace(alt, neu)
     return text

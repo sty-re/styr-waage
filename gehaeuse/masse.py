@@ -49,28 +49,32 @@ X_LAST = Z_MITTE_X - WZ["lochabstand_laengs"] / 2          # Lochmitte Lastende
 X_FEST = Z_MITTE_X + WZ["lochabstand_laengs"] / 2
 ZELL_LOECHER_Y = (Z_MITTE_Y - WZ["lochabstand_paar"] / 2, Z_MITTE_Y + WZ["lochabstand_paar"] / 2)
 
-# Träger und Platte
+# Plattform: Platte liegt flächig auf einem Rippenträger (Spinne), der durch
+# einen großen Durchbruch im Deck reicht. Ein eingeklebter Kragenrahmen und
+# die Schürze der Platte bilden das Labyrinth.
 TRAEGER_U = Z_ZELLE_O + ALU          # Unterseite Träger = Oberseite Aluplatte am Lastende
-TRAEGER_D = 9.0
-TRAEGER_O = TRAEGER_U + TRAEGER_D
-ANSCHLAG_OBEN = 0.8                  # Luft Träger zu Anschlagring nach oben
-ANSCHLAG_SEITE = 0.5                 # Luft Pfosten zu Anschlagring seitlich
-PFOSTEN = 18.0                       # Vierkant, Kantenlänge
-PFOSTEN_OBEN = H_INNEN + 0.1         # Vierkant endet knapp über dem Anschlagring
-PFOSTEN_R = 10.0                     # Rundteil und Kegelfuß
-KEGEL_UNTEN, KEGEL_OBEN = 54.0, 57.5
 PLATTE_X, PLATTE_Y = 0.0, Z_MITTE_Y
 PLATTE_D = PT["dicke"]
-PLATTE_U = H_PLATTE_OBEN - PLATTE_D
-KRAGEN_RI, KRAGEN_RA, KRAGEN_O = 14.0, 16.0, H + 3.0
-KRAGEN_FLANSCH = 20.0
-NUT_RI, NUT_RA = KRAGEN_RI - LUFT, KRAGEN_FLANSCH + LUFT   # Ringtasche unter der Platte
-NUT_O = KRAGEN_O + LUFT
+PLATTE_U = H_PLATTE_OBEN - PLATTE_D  # Unterseite Platte = Oberseite Spinne
+OE_EINZUG = 6.0                      # Durchbruch im Deck: Plattenumriss minus 6 mm
+OE_B, OE_T, OE_R = PT["breite"] - 2 * OE_EINZUG, PT["tiefe"] - 2 * OE_EINZUG, PT["eckradius"] - OE_EINZUG
+KRAGEN_O = PLATTE_U - LUFT           # Oberkante Kragen
+SCHUERZE_U = H + LUFT                # Unterkante Schürze
+KRAGEN_INNEN = -2.2                  # Innenfläche Kragen, bezogen auf die Kante des Durchbruchs
+FLANSCH = 2.3                        # Flansch auf dem Deck, bis hier
+SCHUERZE_INNEN = FLANSCH + LUFT
+SPINNE_EINZUG = -KRAGEN_INNEN + LUFT # Spinne innerhalb des Kragens
+SPINNE_U = 23.5                      # Unterkante der Rippen, wo nichts darunter liegt
+SPINNE_HAUT = 1.5
+SPINNE_RIPPE = 2.0
+FANG_UNTEN, FANG_OBEN, FANG_SEITE = 1.0, 0.8, 0.5   # Fangbolzen: Wege bis zum Anschlag
+LIPPE, LIPPE_H, LIPPE_LUFT, EINFUEHR = 1.6, 2.8, 0.2, 0.5
+SCHATTEN = 0.4                       # sichtbare Fuge außen
 
 # Front: u nach rechts, v die Schräge hinab ab dem Knick, n ins Gerät
 FRONT_D = FR["dicke"]
 FRONT_RAND = 6.5                     # Tiefe des Rands mit Flansch unter den Fasen
-FUGE = 0.2                           # Fuge zwischen Front und Gehäuse
+FUGE = SCHATTEN                      # Fuge zwischen Front und Gehäuse
 
 # Display: Mitte und Ecken in der Front
 DX, DV = DI["u_mitte"], DI["v_mitte"]

@@ -32,7 +32,9 @@ MINDESTWAND = 1.2
 BRUECKE_MAX = 20.0
 ZUSAMMEN = {  # Paare, die sich berühren dürfen und gemeinsam bewegt werden (keine Luftforderung)
     frozenset(p) for p in [("alu_last", "zelle_mitte"), ("zelle_last", "zelle_mitte"), ("zelle_fest", "zelle_mitte")]}
-ANSCHLAG = {frozenset(("traeger", "gehaeuse")): 0.5, frozenset(("zelle_last", "anschlagschraube")): UEBERLAST_WEG}
+ANSCHLAG = {frozenset(("fangbolzen", "boden")): FANG_SEITE, frozenset(("traeger", "boden")): FANG_UNTEN,
+            frozenset(("zelle_last", "anschlagschraube")): UEBERLAST_WEG}
+STOPP_PAARE = {frozenset(("zelle_last", "anschlagschraube")), frozenset(("traeger", "boden"))}
 
 
 def abstand(a, b):
@@ -52,11 +54,18 @@ def schnitt(a, b):
         return float("nan")
 
 
+# Gewollte Überdeckung: Quetschrippen der D-Bohrung im Knopf auf der Achse (Presssitz)
+PRESSSITZ = {frozenset(("drehknopf", "drehgeber")): 5.0,
+             # jedes Kabel liegt im Bauraum seines eigenen Steckers
+             frozenset(("stecker_akku", "kabel_akku")): 1e9, frozenset(("stecker_zelle", "kabel_zelle")): 1e9}
+
+
 def kollisionen(alle):
     befunde = []
     for (na, (a, _)), (nb, (b, _)) in itertools.combinations(alle.items(), 2):
         v = schnitt(a, b)
-        if not (v < 1e-3):
+        grenze = PRESSSITZ.get(frozenset((na, nb)), 1e-3)
+        if not (v < grenze):
             befunde.append((na, nb, v))
     return befunde
 
@@ -114,6 +123,8 @@ def zusammenbau_pruefen(variante, selbsttest=False):
         if frozenset((a, b)) == frozenset(("zelle_last", "anschlagschraube")):
             if d > 0.02:
                 fehler.append(f"Anschlag trägt bei 120 % nicht: {d:.2f} mm")
+        elif frozenset((a, b)) in ANSCHLAG:
+            continue
         elif d < 0.3:
             fehler.append(f"bei 120 % setzt {a} auf {b} auf ({d:.2f} mm)")
     # Raum unter dem Displaykabel, USB-Stecker
