@@ -63,6 +63,10 @@ PRESSSITZ = {frozenset(("drehknopf", "drehgeber")): 5.0,
              frozenset(("stecker_zelle", "kabel_zelle")): 1e9,
              # das Flachkabel endet im Mund von J1 (Rundung der Bandkante an der Steckerkante)
              frozenset(("stecker_rueck", "kabel_rueck")): 0.05,
+             # die Litze kommt aus dem Stecker in J6
+             frozenset(("stecker_lautsprecher", "litze")): 1e9,
+             # Klemmrippen der Pfosten drücken 0,15 mm in den Lautsprecher (6 Rippen)
+             frozenset(("boden", "lautsprecher")): 6.0,
              # das Akkukabel steckt in seiner Buchse auf der Rückplatine (im Bauraum über ihr)
              frozenset(("rp_bauraum", "kabel_akku")): 1e9,
              # die FPC-Kabel laufen durch das Dichtband, der Schaum legt sich um sie
@@ -177,7 +181,64 @@ def knopf_pruefen(alle):
 
 # Stege des Nutzens der Hauptplatine (platine/README.md, Bestelldateien): Reste bis 0,5 mm
 STEGE_OBEN = [(-75.0, -70.0), (-2.5, 2.5), (93.0, 98.0)]
-STEGE_UNTEN = [(-75.0, -70.0), (-42.5, -37.5), (-12.5, -7.5), (50.0, 55.0), (95.5, 98.0)]
+STEGE_UNTEN = [(-75.0, -70.0), (-42.5, -37.5), (-12.5, -7.5), (57.5, 62.5), (95.5, 98.0)]
+
+
+def reset_pruefen(alle):
+    """Nadelloch: Nadel kommt frei bis zur Zunge, Zunge trifft den Stößel, Anschlag am Tastergehäuse."""
+    import cadquery as cq
+    import teile as T
+    x, z = RP["reset_x"], RP["reset_z"]
+    y_aussen = -TIEFE / 2
+    zunge_hinten = T.RESET_ZUNGE_VORN - T.RESET_ZUNGE_D
+    nadel = cq.Solid.makeCylinder(0.5, zunge_hinten - 0.02 - (y_aussen - 3), pnt=V(x, y_aussen - 3, z), dir=V(0, 1, 0))
+    geh = alle["gehaeuse"][0]
+    taster = alle["reset_taster"][0]
+    gedrueckt = geh.intersect(kasten(x - 5, x + 5, -TIEFE / 2 + WAND - 1.5, -110, T.RESET_ZUNGE_Z[0] - 0.01, 30))
+    gedrueckt = gedrueckt.translate(V(0, T.RESET_ANSCHLAG, 0))
+    bb_usb = RP["buchse_x"] - RP["schlitz"][0] / 2
+    erg = {"nadel_im_loch_mm3": round(schnitt(nadel, geh), 3),
+           "zunge_zum_stoessel": round(abstand(geh, taster), 3),
+           "hub": RP["reset_hub"], "anschlag_nach": round(T.RESET_ANSCHLAG, 2),
+           "gedrueckt_zum_tastergehaeuse": round(abstand(gedrueckt, taster.intersect(
+               kasten(-300, 300, T.RESET_GEHAEUSE_Y, 300, -300, 300))), 3),
+           "nadeltiefe_ab_aussen": round(zunge_hinten + T.RESET_ANSCHLAG - y_aussen, 2),
+           "abstand_zur_usb_oeffnung": round(bb_usb - (x + T.RESET_LOCH / 2), 2),
+           "achse_x_z": [x, z]}
+    fehler = []
+    if erg["nadel_im_loch_mm3"] > 1e-3:
+        fehler.append("Reset: Nadel stößt im Loch an")
+    if not 0.05 <= erg["zunge_zum_stoessel"] <= 0.15:
+        fehler.append(f"Reset: Zunge {erg['zunge_zum_stoessel']} mm vom Stößel")
+    if erg["gedrueckt_zum_tastergehaeuse"] > 0.02:
+        fehler.append("Reset: Stege liegen gedrückt nicht am Tastergehäuse an")
+    if erg["abstand_zur_usb_oeffnung"] < 12.0:
+        fehler.append(f"Reset: nur {erg['abstand_zur_usb_oeffnung']} mm zur USB-Öffnung")
+    return erg, fehler
+
+
+def lautsprecher_pruefen(alle):
+    import math as _m
+    import teile as T
+    import zusammenbau as Z2
+    w = Z2.litze_weg()
+    laenge = sum(_m.dist(a, b) for a, b in zip(w, w[1:]))
+    ls = alle["lautsprecher"][0]
+    erg = {"ort_mitte": [T.LS_X, T.LS_Y], "litze_weg": round(laenge, 1), "litze_teil": LS["kabel_laenge"],
+           "litze_zum_zellkabel": round(abstand(alle["litze"][0], alle["kabel_zelle"][0]), 1),
+           "lautsprecher_zum_zellkabel": round(abstand(ls, alle["kabel_zelle"][0]), 1),
+           "schlitze_ueber_tisch": round(Z_UNTEN, 1),
+           "schlitzflaeche_mm2": round(len(T.LS_SCHLITZE) * (T.LS_SCHLITZ[0] * (T.LS_SCHLITZ[1] - T.LS_SCHLITZ[0])
+                                                             + _m.pi * T.LS_SCHLITZ[0] ** 2 / 4), 1),
+           "ntc_zum_akku": round(abstand(alle["ntc"][0], alle["akku"][0]), 1)}
+    fehler = []
+    if abs(laenge - LS["kabel_laenge"]) > 2.0:
+        fehler.append(f"Litze: Weg {laenge:.1f} mm, Teil {LS['kabel_laenge']} mm")
+    if erg["litze_zum_zellkabel"] < 8.0:
+        fehler.append(f"Litze nur {erg['litze_zum_zellkabel']} mm vom Kabel der Wiegezelle")
+    if erg["ntc_zum_akku"] > 15.0:
+        fehler.append(f"NTC {erg['ntc_zum_akku']} mm vom Akku")
+    return erg, fehler
 
 
 def stegreste_pruefen(alle):
@@ -186,7 +247,7 @@ def stegreste_pruefen(alle):
     reste = [kasten_f(a, b, PL["v_min"] - 0.5, PL["v_min"], nv, nr) for a, b in STEGE_OBEN]
     reste += [kasten_f(a, b, PL["v_max"], PL["v_max"] + 0.5, nv, nr) for a, b in STEGE_UNTEN]
     erg, fehler = {}, []
-    for name in list(Z.DRUCKTEILE) + ["displaykabel", "kabel_rueck", "kabel_zelle"]:
+    for name in list(Z.DRUCKTEILE) + ["displaykabel", "kabel_rueck", "kabel_zelle", "litze"]:
         if name not in alle:
             continue
         d = min(abstand(r, alle[name][0]) for r in reste)
@@ -213,6 +274,9 @@ def zusammenbau_pruefen(variante, selbsttest=False):
     elif selbsttest == "lippe":
         import teile as T
         alle["boden"] = (T.boden(lippe_versatz=(0.5, 0.0)), alle["boden"][1])
+    elif selbsttest == "reset":
+        import teile as T
+        alle["gehaeuse"] = (T.gehaeuse(reset_versatz=1.0), alle["gehaeuse"][1])
     elif selbsttest == "band":
         f, r = alle["kabel_rueck"]
         alle["kabel_rueck"] = (f.translate(V(-8.0, 0, 0)), r)
@@ -271,6 +335,10 @@ def zusammenbau_pruefen(variante, selbsttest=False):
     fehler += f5
     erg["stegreste"], f6 = stegreste_pruefen(alle)
     fehler += f6
+    erg["reset"], f7 = reset_pruefen(alle)
+    fehler += f7
+    erg["lautsprecher"], f8 = lautsprecher_pruefen(alle)
+    fehler += f8
     erg["fehler"] = fehler
     return erg
 
@@ -362,7 +430,7 @@ def druckteile_pruefen(variante):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--variante", default=EMPFEHLUNG)
-    ap.add_argument("--selbsttest", choices=["traeger", "lippe", "bohrung", "band"], default=None,
+    ap.add_argument("--selbsttest", choices=["traeger", "lippe", "bohrung", "band", "reset"], default=None,
                     help="verstellt absichtlich ein Teil; die Prüfung muss dann scheitern")
     ap.add_argument("--ohne-druck", action="store_true")
     a = ap.parse_args()

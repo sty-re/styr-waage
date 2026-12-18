@@ -103,8 +103,9 @@ def pruefen(alle):
             if n in AUSSEN and in_fuge(o, n):
                 fuge += 1
                 continue
-            if n in ABSICHT:
-                absicht += 1
+            if n in ABSICHT or (n == "gehaeuse" and abs(o[0] - RP["reset_x"]) < 3.5
+                                and abs(o[2] - RP["reset_z"]) < 3.5 and o[1] < -TIEFE / 2 + WAND + 0.5):
+                absicht += 1          # Buchse und Nadelloch: waagerecht in der Rückwand, gewollt
                 continue
             lecks.append({"teil": n, "ort": [round(float(c), 1) for c in o], "richtung": [round(float(c), 2) for c in r]})
     return {"strahlen": gesamt, "raster_mm": RASTER, "winkel": list(WINKEL), "treffer_je_teil": treffer_je_teil,

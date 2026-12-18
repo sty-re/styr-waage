@@ -231,11 +231,17 @@ SCHNITTE = [
     ("schnitt-display-unterkante", (-20, 0, 0), (1, 0, 0), (-20, 116, 15), 8, None),
     ("schnitt-knopf", (DG["u"], 0, 0), (1, 0, 0), punkt(DG["u"], DG["v"], -2), 14, None),
     ("schnitt-usb", (64, 0, 0), (1, 0, 0), (64, -127, 15), 8, None),
-    ("schnitt-akkudeckel", (-68, 0, 0), (1, 0, 0), (-68, -97, 14), 14, None),
+    ("schnitt-akkudeckel", (-14, 0, 0), (1, 0, 0), (-14, -86, 14), 14, None),
     ("schnitt-platte-kragen", (0, -36, 0), (0, 1, 0), (86, -36, 52), 8, None),
     ("schnitt-platte-stift", (0, -70, 0), (0, 1, 0), (-55, -70, 52), 9, None),
     ("schnitt-wiegezelle", (0, -36, 0), (0, 1, 0), (0, -36, 28), 40, None),
     ("schnitt-fangbolzen", (40, 0, 0), (1, 0, 0), (40, -89, 15), 10, None),
+    # Nadelloch, Zunge und Reset-Taster, längs durch die Achse und quer vor dem Stößel
+    ("schnitt-reset", (46, 0, 0), (1, 0, 0), (46, -126.5, 16), 6, None),
+    ("schnitt-reset-quer", (0, -126.4, 0), (0, 1, 0), (46, -126.4, 16), 6, None),
+    # Lautsprecher in seiner Tasche, Schlitze darunter, Haken für die Litze
+    ("schnitt-lautsprecher", (0, 108.5, 0), (0, 1, 0), (72, 108.5, 9), 18, None),
+    ("schnitt-lautsprecher-laengs", (71.8, 0, 0), (1, 0, 0), (71.8, 113, 10), 14, None),
     # Flachkabel unter der Aluplatte des festen Endes, durch eine M6-Senkschraube
     ("schnitt-band-aluplatte", (0, -43.5, 0), (0, 1, 0), (64, -43.5, 10), 9, None),
     # Flachkabel: Schlaufe über der vorderen Rippe, Falten, Bogen in J1

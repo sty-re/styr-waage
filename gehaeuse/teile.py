@@ -67,7 +67,7 @@ BRUECKEN = [(ZELLKABEL_X, -3.0), (ZELLKABEL_X, 25.0), (ZELLKABEL_X_VORN, 44.0)]
 
 # Fangbolzen: Anschläge nach unten, oben und zur Seite nahe den Plattenecken
 # Die beiden rechten sitzen links vom Kanal des Flachkabels (x 51 bis 77).
-FANG = [(-30.0, -90.0), (40.0, -89.0), (-60.0, 16.0), (40.0, 16.0)]
+FANG = [(-45.0, -90.0), (40.0, -89.0), (-60.0, 16.0), (40.0, 16.0)]
 # Ein Zapfen am Dom der Spinne reicht durch das Loch der Brücke, darunter
 # klemmt die M3x8 eine große Scheibe gegen das Zapfenende. Alle drei Wege
 # legt der Druck fest: unten Dom auf Brücke, oben Scheibe an Brücke, seitlich
@@ -87,14 +87,14 @@ MAGNETE = [(-30.0, -90.0), (30.0, 20.0)]
 MAGNET_R, MAGNET_H = 5.0, 3.0
 SCHEIBE_R, SCHEIBE_H = 6.0, 1.0
 
-# Akkufach (Innenmaß), Mitte. Mittig vor der Zelle: Das Akkukabel (100 mm)
-# reicht bis zur Buchse bei u = 66, und der Akku bleibt weit von der Antenne.
+# Akkufach (Innenmaß), Mitte. Links neben der Rückplatine: Der Temperaturfühler
+# des Laders (TH1) sitzt an ihrem linken Rand und misst die Luft neben der Zelle.
 FACH_B, FACH_T = AK["breite"] + 1.5, AK["laenge"] + 1.5     # Akku längs y
-FACH_X, FACH_Y = -68.0, -97.0
+FACH_X, FACH_Y = -14.0, -86.0
 FACH_WAND = 1.6
 FACH_DECKELLIPPE = 2.5
 FACH_O = Z_BODEN + AK["fach_hoehe"] + FACH_DECKELLIPPE
-FACH_DOME = [(FACH_X + FACH_B / 2 + FACH_WAND + 2.8, FACH_Y), (FACH_X, FACH_Y + FACH_T / 2 + FACH_WAND + 2.8)]
+FACH_DOME = [(FACH_X + FACH_B / 2 + FACH_WAND + 2.8, FACH_Y), (FACH_X, FACH_Y - FACH_T / 2 - FACH_WAND - 2.8)]
 FACH_KABEL = (FACH_X + FACH_B / 2 - 1.0, FACH_X + FACH_B / 2 + FACH_WAND + 1.0, FACH_Y - 20.0, FACH_Y - 12.0)
 
 # Rückplatine an der Rückwand (Lage in masse.toml, [rueckplatine])
@@ -102,6 +102,34 @@ RP_O = RP["unterseite_z"] + RP["dicke"]          # Oberseite der Rückplatine
 RP_BUCHSE_Z = RP_O + RP["buchse_hoehe"] / 2      # Achse der USB-Buchse
 RP_FREI_O = RP_O + RP["freiraum_oben"]           # bis hier frei über der Platine
 RP_DOM_R = 3.5
+
+# Reset-Taster SW1 (Alps SKRTLAE010) hinter einem Nadelloch in der Rückwand, Lage aus
+# [rueckplatine] reset_*. Hinter dem Loch hängt in einer Tasche der Wand eine Zunge, mit dem
+# Gehäuse gedruckt. Die Nadel drückt die Zunge, die Zunge den Stößel; die Nadel muss den
+# Stößel also nicht selbst treffen. Nach Ruheluft und Hub liegen zwei Stege der Zunge links
+# und rechts des Stößels am Gehäuse des Tasters an: Mehr Kraft geht dorthin, nicht in den Stößel.
+RESET_LOCH = 2.0
+SKRT_STOESSEL = 0.83          # Stößel steht so weit vor dem Tastergehäuse (Ersatzmodell der Platine, Datenblatt)
+SKRT_B, SKRT_H = 4.5, 3.3     # Gehäuse des Tasters, Breite und Höhe über der Platine
+RESET_GEHAEUSE_Y = RP["reset_spitze_y"] + SKRT_STOESSEL
+RESET_RUHE = 0.1              # Luft zwischen Zunge und Stößel in Ruhe
+RESET_ANSCHLAG = RESET_RUHE + RP["reset_hub"]          # Weg der Zunge, bis die Stege anliegen
+RESET_ZUNGE_VORN = RP["reset_spitze_y"] - RESET_RUHE   # Fläche der Zunge vor dem Stößel
+RESET_ZUNGE_D = 1.0                                     # Dicke: rund 2 N für den Anschlagweg
+RESET_ZUNGE_B = 4.8                                     # Breite in x
+RESET_ZUNGE_Z = (RP["reset_z"] - 1.4, RP["reset_z"] + 5.5)   # frei hängend unten, oben an der Wand
+RESET_TASCHE_GRUND = -(TIEFE / 2) + 1.27                # Haut vor der Tasche: 1,27 mm
+RESET_STEG_Z1 = RP["unterseite_z"] + RP["dicke"] + SKRT_H - 0.4   # Stege bis knapp unter die Oberkante des Tasters
+
+# Lautsprecher: Membran nach unten in einer Tasche des Bodens vorn rechts, darunter
+# Schlitze. Die Litze von J6 (u = 52) führt nach rechts, weg vom Kabel der Wiegezelle.
+LS_X, LS_Y = 71.8, 114.2       # Mitte, lange Seite längs x
+LS_TASCHE = 1.0                # so tief sitzt die Membranseite im Boden
+LS_SPIEL = 0.2
+LS_SCHLITZE = [LS_X + 4.0 * k for k in (-2, -1, 0, 1, 2)]
+LS_SCHLITZ = (1.6, 12.0)
+LS_PFOSTEN = 1.0               # Pfosten mit Klemmrippen links und rechts
+LS_HAKEN_Y = (105.0, 112.0)    # hintere Pfosten mit Haken für die Litze
 AKKU_SCHAUM = 2.0              # Schaumstoff unter dem Deckel, auf 1,2 mm gedrückt
 
 # Rippen des Bodens
@@ -205,7 +233,7 @@ def zungen():
     return vereinige(teile).intersect(haube_innen(LIPPE_LUFT).fuse(kasten(-300, 300, -300, Y_HAUBE, -100, 300)))
 
 
-def gehaeuse():
+def gehaeuse(reset_versatz=0.0):
     aussen = _mit_fase(0, H, FASE, Z_BODEN - 5, FASE_HOCH).intersect(
         kasten(-300, 300, -300, Y_DECK, Z_BODEN, 300))
     schale = aussen.cut(gehaeuse_innen())
@@ -229,8 +257,9 @@ def gehaeuse():
     loecher = [oe(0.0, H_INNEN - 1, H + 1)]
     loecher += [einsatz_loch(x, y, Z_BODEN) for x, y in DOME_GEHAEUSE]
     loecher += usb_rueckwand_loecher()
+    loecher += reset_loecher(reset_versatz)
     loecher += kantenbruch_gehaeuse()
-    return abziehen(form, loecher)
+    return vereinige([abziehen(form, loecher), reset_zunge(reset_versatz)])
 
 
 def _bruch_xz(x, y, z0, z1, aussen_x, vorn):
@@ -274,6 +303,86 @@ def usb_rueckwand():
         teile.append(kasten(x + dx - 0.8, x + dx + 0.8, y_innen - 0.01, y_innen + 4.0, RP_FREI_O + 0.1,
                             H_INNEN + 0.01))
     return teile
+
+
+def _tropfen_y(r, x, z, y0, y1):
+    """Waagerechtes Loch längs y mit Spitze nach unten (im Gerät), damit es kopfüber ohne Stützen druckt."""
+    import math as _m
+    pts = [(r * _m.cos(_m.radians(a)), r * _m.sin(_m.radians(a))) for a in range(-45, 226, 15)]
+    pts.append((0.0, -r * _m.sqrt(2)))
+    w = cq.Workplane("XZ", origin=(0, y1, 0)).center(x, z).polyline(pts).close().extrude(y1 - y0)
+    return w.val()
+
+
+def reset_loecher(versatz=0.0):
+    """Nadelloch in der Haut (Tropfen, Spitze nach unten) und Tasche für die Zunge."""
+    x, z = RP["reset_x"] + versatz, RP["reset_z"]
+    y_aussen, y_innen = -TIEFE / 2, -(TIEFE / 2 - WAND)
+    b = RESET_ZUNGE_B / 2 + 0.5
+    z0, z1 = RESET_ZUNGE_Z
+    return [_tropfen_y(RESET_LOCH / 2, x, z, y_aussen - 1, RESET_TASCHE_GRUND + 0.01),
+            kasten(x - b, x + b, RESET_TASCHE_GRUND, y_innen + 0.01, z0 - 0.5, z1 - 0.3)]
+
+
+def reset_zunge(versatz=0.0):
+    """Zunge in der Tasche: oben an der Wand, unten frei; Stege links und rechts des Stößels."""
+    x = RP["reset_x"] + versatz
+    b = RESET_ZUNGE_B / 2
+    z0, z1 = RESET_ZUNGE_Z
+    y_hinten = RESET_ZUNGE_VORN - RESET_ZUNGE_D
+    zunge = kasten(x - b, x + b, y_hinten, RESET_ZUNGE_VORN, z0, z1)
+    steg_y = RESET_GEHAEUSE_Y - RESET_ANSCHLAG
+    lichte = RP["reset_stoessel_d"] / 2 + 0.1
+    stege = []
+    for xa, xb in ((x - b, x - lichte), (x + lichte, x + b)):
+        # oben 45° abgeschrägt, kopfüber ohne Stützen druckbar
+        tiefe = steg_y - RESET_ZUNGE_VORN
+        pts = [(RESET_ZUNGE_VORN - 0.01, z0), (steg_y, z0), (steg_y, RESET_STEG_Z1),
+               (RESET_ZUNGE_VORN - 0.01, RESET_STEG_Z1 + tiefe + 0.1)]
+        stege.append(polygon_yz(pts, xa, xb))
+    # Wurzel: Block von der Wand zur Zunge über der Tasche, oben 45° abgeschrägt
+    y_w = -(TIEFE / 2 - WAND) - 0.5
+    z_w = z1 - 0.3
+    wurzel = polygon_yz([(y_w, z_w), (RESET_ZUNGE_VORN, z_w), (RESET_ZUNGE_VORN, z_w + 1.8),
+                         (y_w, z_w + 1.8 + RESET_ZUNGE_VORN - y_w)], x - b, x + b)
+    return vereinige([zunge, wurzel] + stege)
+
+
+def lautsprecher_halter():
+    """Pfosten mit Klemmrippen links und rechts der Lautsprechertasche, hinten mit Haken für die Litze."""
+    import band as B
+    l2, b2 = LS["laenge"] / 2, LS["breite"] / 2
+    x0, x1 = LS_X - l2 - LS_SPIEL, LS_X + l2 + LS_SPIEL
+    oben_ls = Z_BODEN - LS_TASCHE + LS["hoehe"]
+    teile = []
+    for seite, x_innen in ((-1, x0), (+1, x1)):
+        xa, xb = sorted((x_innen, x_innen + seite * LS_PFOSTEN))
+        # vorne nur Klemmpfosten, hinten Klemmpfosten mit Haken für die Litze
+        teile.append(kasten(xa, xb, LS_Y + 4.0, LS_Y + 8.0, Z_BODEN - 0.01, Z_BODEN + 3.5))
+        y0, y1 = LS_HAKEN_Y
+        teile.append(kasten(xa, xb, y0, y1, Z_BODEN - 0.01, oben_ls + 4.2))
+        # Haken: Nase 2,5 mm über den Lautsprecher, Unterseite 45°, 1,1 mm über seiner Oberseite
+        xs = x_innen - seite * 2.5
+        pts = [(x_innen, oben_ls + 1.1), (xs, oben_ls + 3.6), (xs, oben_ls + 4.2), (x_innen + seite * LS_PFOSTEN,
+               oben_ls + 4.2), (x_innen + seite * LS_PFOSTEN, oben_ls + 1.1)]
+        teile.append(cq.Workplane("XZ", origin=(0, y1, 0)).polyline(pts).close().extrude(y1 - y0).val())
+        # Klemmrippen: drei Halbzylinder je Seite, 0,15 mm Übermaß
+        for ym in (LS_Y + 6.0, (y0 + y1) / 2 - 1.5, (y0 + y1) / 2 + 1.5):
+            teile.append(walze(x_innen + seite * 0.15, ym, 0.5, Z_BODEN - 0.01, Z_BODEN + 3.5).intersect(
+                kasten(min(x_innen, x_innen - seite), max(x_innen, x_innen - seite), ym - 1, ym + 1, 0, 20)))
+    return teile
+
+
+def lautsprecher_loecher():
+    """Tasche für die Membranseite (Auflage ringsum) und Schlitze in der Unterseite."""
+    l2, b2 = LS["laenge"] / 2 + LS_SPIEL, LS["breite"] / 2 + LS_SPIEL
+    erg = [kasten(LS_X - l2, LS_X + l2, LS_Y - b2, LS_Y + b2, Z_BODEN - LS_TASCHE, Z_BODEN + 0.5)]
+    sb, sl = LS_SCHLITZ
+    for x in LS_SCHLITZE:
+        sk = cq.Sketch().slot(sl - sb, sb, angle=90)
+        erg.append(cq.Workplane().workplane(offset=Z_UNTEN - 1).placeSketch(sk).extrude(Z_BODEN - LS_TASCHE - Z_UNTEN + 1.01)
+                   .val().translate(V(x, LS_Y, 0)))
+    return erg
 
 
 def usb_rueckwand_loecher():
@@ -377,6 +486,7 @@ def boden(lippe_versatz=(0.0, 0.0)):
         teile.append(kasten(bx - 3, bx + 3, by - 4, by + 4, Z_BODEN - 0.01, Z_BODEN + 3.5))
     import band as B
     teile += B.alle_haken()
+    teile += lautsprecher_halter()
     teile += rippen()
     for x, y in RP["loecher"]:
         teile.append(walze(x, y, RP_DOM_R, Z_BODEN - 0.01, RP["unterseite_z"]))
@@ -404,6 +514,7 @@ def boden(lippe_versatz=(0.0, 0.0)):
         loecher.append(walze(x, y, FANG_ZAPFEN_R + FANG_SEITE, FANG_BRUECKE_U - 1, FANG_BRUECKE_U + FANG_BRUECKE_D + 1))
     for x, y in ABLAEUFE:
         loecher.append(walze(x, y, 1.5, Z_UNTEN - 1, Z_BODEN + 1))
+    loecher += lautsprecher_loecher()
     for x, y in FACH_DOME:
         loecher.append(einsatz_loch(x, y, FACH_O, nach_oben=False))
     # Kabelauslass des Akkufachs nach vorn, Tunnel der Kabelbinderbrücken

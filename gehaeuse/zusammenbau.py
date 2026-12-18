@@ -37,6 +37,46 @@ DRUCKTEILE = ["gehaeuse", "boden", "front", "platte", "traeger", "drehknopf", "k
 BEWEGT = {"platte", "traeger", "alu_last", "zelle_last", "m6_last", "fangbolzen", "magnete"}
 
 
+# Lagen auf der Rückplatine aus ihrer Leiterplatte (platine/styr-waage-rueck.kicad_pcb)
+NTC_X, NTC_Y = 11.0, -112.0          # TH1, 0402, stehend gedreht
+J2_X, J2_Y = 49.9, -114.6            # Akkubuchse, JST PH 2-polig stehend, 6,6 mm hoch
+
+
+def litze_weg():
+    """Litze des Lautsprechers: vom Stecker in J6 nach rechts auf den Lautsprecher, dort in Reihen hin und
+    her, die hinteren unter den beiden Haken, zuletzt zum Anschluss an seiner linken Schmalseite.
+    Länge wie das Teil ([lautsprecher] kabel_laenge); die letzte Reihe nimmt den Rest auf."""
+    nv = PL["n_vorderseite"]
+    start = punkt(PL["stecker_lautsprecher_u"], PL["v_max"] + 1.5, nv - PL["stecker_hoehe"] / 2)
+    oben = Z_BODEN - T.LS_TASCHE + LS["hoehe"] + 1.15
+    xa, xb = T.LS_X - LS["laenge"] / 2 + 2.8, T.LS_X + LS["laenge"] / 2 - 2.8
+    y_min = T.LS_HAKEN_Y[0] + 1.3
+    reihe0 = T.LS_HAKEN_Y[1] + 4.75
+    x_ab = T.LS_X - LS["laenge"] / 2 - 1.8
+    anschluss = [(xa, T.LS_HAKEN_Y[1] + 1.4, oben), (x_ab, T.LS_HAKEN_Y[1] + 1.6, oben), (x_ab, T.LS_Y, Z_BODEN + 1.2)]
+
+    def laenge(pts):
+        return sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
+    weg = [start, (start[0] + 1.5, reihe0 - 0.5, oben + 2.2), (xa, reihe0, oben)]
+    y, nach_rechts = reihe0, True
+    while True:
+        ziel = xb if nach_rechts else xa
+        voll = weg + [(ziel, y, oben)]
+        zurueck = [] if nach_rechts is False else [(xa, y + 0.01, oben)]
+        if laenge(voll + zurueck + anschluss) >= LS["kabel_laenge"] or y - 2.25 < y_min:
+            break
+        weg = voll + [(ziel, y - 2.25, oben)]
+        y, nach_rechts = y - 2.25, not nach_rechts
+    # letzte Reihe nur so weit, wie die Länge reicht, und zurück zum linken Rand
+    x0 = weg[-1][0]
+    rest = LS["kabel_laenge"] - laenge(weg + [(x0, y + 0.01, oben)] + anschluss)
+    if x0 > T.LS_X:
+        weg += [(x0 - rest / 2, y, oben), (x0, y + 0.01, oben), (xa, y + 0.02, oben)]
+    else:
+        weg += [(x0 + rest / 2, y, oben), (x0, y + 0.01, oben)]
+    return weg + anschluss
+
+
 def _kette(punkte, r):
     """Kabel als Kette aus Zylindern und Kugeln (robuster als ein Sweep)."""
     teile = [cq.Solid.makeSphere(r, V(*p)) for p in punkte]
@@ -125,7 +165,7 @@ def zukaufteile(variante):
     frei += [kasten_f(a, b_, c, d, nv - 6, nv + 0.01) for a, b_, c, d, _ in PL["sperr_vorderseite"]]
     knopf_u, knopf_v = DG["u"], DG["v"]
     frei.append(kasten_f(knopf_u - 7, knopf_u + 7, knopf_v - 7.5, knopf_v + 7.5, nv - 7, nv + 0.01))
-    for u, b_ in ((PL["stecker_wiegezelle_u"], 12.0), (KABEL_RUECK_U, J1_BREITE)):
+    for u, b_ in ((PL["stecker_wiegezelle_u"], 12.0), (KABEL_RUECK_U, J1_BREITE), (PL["stecker_lautsprecher_u"], 8.2)):
         frei.append(kasten_f(u - b_ / 2 - 0.5, u + b_ / 2 + 0.5, v1 - 7.0, v1 + 1, nv - 6, nv + 0.01))
     bau = kasten_f(u0, u1, v0, v1, nv - PL["hoehe_bauteile_max"], nv).cut(*frei)
     sperr = [kasten_f(a, b_, c, max(d, c + 0.1), nv - h, nv) for a, b_, c, d, h in PL["sperr_vorderseite"]]
@@ -143,6 +183,9 @@ def zukaufteile(variante):
     u = PL["stecker_wiegezelle_u"]
     z["stecker_zelle"] = (kasten_f(u - 6.0, u + 6.0, PL["v_max"] - 6.0, PL["v_max"] + 10.0, nv - PL["stecker_hoehe"],
                                    nv), "bauteile")
+    u = PL["stecker_lautsprecher_u"]          # J6 mit gestecktem Stecker; die Litze tritt bei v_max + 1,5 aus
+    z["stecker_lautsprecher"] = (kasten_f(u - 4.1, u + 4.1, PL["v_max"] - 6.5, PL["v_max"] + 1.5,
+                                          nv - PL["stecker_hoehe"], nv), "bauteile")
     u = KABEL_RUECK_U
     z["stecker_rueck"] = (kasten_f(u - J1_BREITE / 2, u + J1_BREITE / 2, PL["v_max"] - J1_TIEFE, PL["v_max"],
                                    nv - J1_HOEHE, nv), "bauteile")
@@ -156,9 +199,24 @@ def zukaufteile(variante):
     sk = cq.Sketch().slot(RP["buchse_breite"] - RP["buchse_hoehe"], RP["buchse_hoehe"])
     z["usb_buchse"] = (cq.Workplane("XZ", origin=(0, yb, 0)).center(bx, rz1 + RP["buchse_hoehe"] / 2).placeSketch(sk)
                        .extrude(-RP["buchse_laenge"]).val(), "stahl")
-    z["rp_bauraum"] = (kasten(RP["x_min"] + 0.5, RP["x_max"] - 0.5, RP["y_min"] + 0.5, RP["y_max"] - 0.5, rz1,
-                              T.RP_FREI_O).cut(kasten(bx - 6, bx + 6, -200, yb + RP["buchse_laenge"] + 0.5, 0, 100)),
-                       "raum")
+    # Reset-Taster SW1 (Gehäuse 4,5 x 2,56 x 3,3 mm, Stößel Ø 2) und NTC TH1 (0402) als Körper
+    rx, rzz = RP["reset_x"], RP["reset_z"]
+    taster = kasten(rx - T.SKRT_B / 2, rx + T.SKRT_B / 2, T.RESET_GEHAEUSE_Y, T.RESET_GEHAEUSE_Y + 2.56, rz1,
+                    rz1 + T.SKRT_H).fuse(
+        cq.Solid.makeCylinder(RP["reset_stoessel_d"] / 2, T.SKRT_STOESSEL + 0.01,
+                              pnt=V(rx, RP["reset_spitze_y"], rzz), dir=V(0, 1, 0)))
+    z["reset_taster"] = (taster, "bauteile")
+    z["ntc"] = (kasten(NTC_X - 0.25, NTC_X + 0.25, NTC_Y - 0.5, NTC_Y + 0.5, rz1, rz1 + 0.35), "bauteile")
+    raum = kasten(RP["x_min"] + 0.5, RP["x_max"] - 0.5, RP["y_min"] + 0.5, RP["y_max"] - 0.5, rz1, T.RP_FREI_O)
+    raum = raum.cut(kasten(bx - 6, bx + 6, -200, yb + RP["buchse_laenge"] + 0.5, 0, 100))
+    raum = raum.cut(kasten(rx - 2.5, rx + 2.5, -200, T.RESET_GEHAEUSE_Y + 2.8, 0, 100))
+    raum = raum.cut(kasten(NTC_X - 0.5, NTC_X + 0.5, NTC_Y - 0.8, NTC_Y + 0.8, 0, rz1 + 0.6))
+    z["rp_bauraum"] = (raum, "raum")
+    # Lautsprecher in seiner Tasche, Membran nach unten, und seine Litze
+    l2, b2 = LS["laenge"] / 2, LS["breite"] / 2
+    zl = Z_BODEN - T.LS_TASCHE
+    z["lautsprecher"] = (kasten(T.LS_X - l2, T.LS_X + l2, T.LS_Y - b2, T.LS_Y + b2, zl, zl + LS["hoehe"]), "stahl")
+    z["litze"] = (_kette(litze_weg(), 1.1), "kabel")
     # Kabel der Wiegezelle: an der festen Seite abgefangen, rechts vom Flachkabel nach vorn,
     # vor der Spinne über das Flachkabel nach links, durch die vordere Rippe zum Stecker
     by = T.ZELLE_Y1 - 6.0
@@ -173,11 +231,11 @@ def zukaufteile(variante):
     pfad = [(T.ZELLE_X1 + 2.1, by, Z_ZELLE_U + 11.0), (74.0, by, 18.5), (xk, by + 4, Z_ZELLE_U + 2.2),
             (xk, T.ALU_FEST[3] + 2.0, Z_ZELLE_U + 2.0), (xk, -3.0, zk), (xk, 25.0, zk), (xk, 31.0, zk),
             (72.0, 37.0, zb), (54.0, 38.5, zb), (49.5, 38.5, zk), (xv, 41.0, zk), (xv, 48.0, zk), (xv, 56.0, 10.0), (xv, 62.0, Z_BODEN + 2.5),
-            (xv, 100.0, Z_BODEN + 2.5)] + buchse(PL["stecker_wiegezelle_u"], 2.0)
+            (40.0, 100.0, Z_BODEN + 2.5)] + buchse(PL["stecker_wiegezelle_u"], 2.0)
     z["kabel_zelle"] = (_kette(pfad, 1.95), "kabel")
     # Akku zur Rückplatine (kurz), Rückplatine zur Hauptplatine (rechts an Zelle und Spinne vorbei)
     ax = T.FACH_KABEL[1] + 1.5
-    pfad = [(ax, T.FACH_Y - 16.0, T.FACH_O - 4.0), (-20.0, -110.0, 12.5), (RP["x_min"] + 4.0, -110.0, rz1 + 2.0)]
+    pfad = [(ax, T.FACH_Y - 16.0, T.FACH_O - 4.0), (25.0, -108.0, 21.0), (J2_X, J2_Y, rz1 + 6.6 + 1.0)]
     z["kabel_akku"] = (_kette(pfad, 1.2), "kabel")
     import band as B
     z["kabel_rueck"] = (B.band()[0], "kabel")

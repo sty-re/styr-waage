@@ -167,7 +167,7 @@ def aussenhaut(alle):
     pruef = [
         ("front", "Schräge", (punkt(0, 40, 0), o), 2, "Displayausschnitt, Achsbund"),
         ("gehaeuse", "Deck", ((0, -60, H), (0, 0, 1)), 1, "Durchbruch der Platte"),
-        ("gehaeuse", "Rückwand", ((0, -TIEFE / 2, 20), (0, -1, 0)), 1, "USB-C"),
+        ("gehaeuse", "Rückwand", ((0, -TIEFE / 2, 20), (0, -1, 0)), 2, "USB-C, Nadelloch für den Reset"),
         ("gehaeuse", "Seitenwand rechts", ((BREITE / 2, 0, 20), (1, 0, 0)), 0, ""),
         ("gehaeuse", "Seitenwand links", ((-BREITE / 2, 0, 20), (-1, 0, 0)), 0, ""),
         ("front", "Schürze rechts", ((BREITE / 2, 100, 20), (1, 0, 0)), 0, ""),
@@ -183,12 +183,14 @@ def aussenhaut(alle):
     # Unterseite des Bodens: jede Öffnung an einer bekannten Stelle
     import teile as T2
     soll_orte = ([(x, y) for x, y in T2.FUESSE] + T2.DOME_GEHAEUSE + T2.DOME_FRONT + T2.DOME_FRONT_KURZ
-                 + T2.M3_ALU_FEST + [(T2.ANSCHLAG_X, T2.ANSCHLAG_Y)] + T2.FANG)
+                 + T2.M3_ALU_FEST + [(T2.ANSCHLAG_X, T2.ANSCHLAG_Y)] + T2.FANG
+                 + [(x, T2.LS_Y) for x in T2.LS_SCHLITZE])
     unten = _loecher_in(alle["boden"][0], ((0, 0, Z_UNTEN), (0, 0, -1)))
     fremd = [(round(c.x, 1), round(c.y, 1)) for c in unten
              if min((c.x - x) ** 2 + (c.y - y) ** 2 for x, y in soll_orte) > 0.5 ** 2]
     erg.append({"teil": "boden", "flaeche": "Unterseite", "oeffnungen": len(unten), "soll": len(soll_orte),
-                "gewollt": "Füße, Bodenschrauben, Zellenplatte, Anschlag, Kappen", "fremd": fremd})
+                "gewollt": "Füße, Bodenschrauben, Zellenplatte, Anschlag, Kappen, Schallschlitze",
+                "fremd": fremd})
     if fremd or len(unten) != len(soll_orte):
         fehler.append(f"Außenhaut Boden: {len(unten)} Öffnungen, soll {len(soll_orte)}, fremd {fremd}")
     return erg, fehler

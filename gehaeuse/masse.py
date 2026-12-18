@@ -14,9 +14,9 @@ import os  # noqa: E402
 with open(os.environ.get("STYR_MASSE", WURZEL / "masse.toml"), "rb") as f:
     M = tomllib.load(f)
 
-GE, FR, DI, DG, PL, WZ, PT, AK, KT, RP = (M[k] for k in (
+GE, FR, DI, DG, PL, WZ, PT, AK, KT, RP, LS = (M[k] for k in (
     "geraet", "front", "display", "drehgeber", "platine", "wiegezelle", "platte", "akku", "kleinteile",
-    "rueckplatine"))
+    "rueckplatine", "lautsprecher"))
 
 # Gerät
 BREITE, TIEFE, ECK, FASE, WAND = GE["breite"], GE["tiefe"], GE["eckradius"], GE["fase"], GE["wand"]
