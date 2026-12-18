@@ -1,0 +1,22 @@
+(kicad_sch
+	(version 20250114)
+	(generator "eeschema")
+	(generator_version "9.0")
+	(uuid "378ad3f8-2f09-552b-9890-86845731753c")
+	(paper "A4")
+	(title_block
+		(title "Styr-Waage")
+		(date "2026-12-18")
+		(rev "A")
+		(company "")
+	)
+	(lib_symbols
+
+	)
+	(sheet (at 38.1 40.64) (size 50.8 25.4) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (fields_autoplaced yes) (stroke (width 0.1524) (type solid)) (fill (color 0 0 0 0.0000)) (uuid "b4710b06-e74f-5457-a94a-7b450d537d69") (property "Sheetname" "versorgung" (at 38.1 39.94 0) (effects (font (size 1.27 1.27)) (justify left bottom))) (property "Sheetfile" "versorgung.kicad_sch" (at 38.1 66.64 0) (effects (font (size 1.27 1.27)) (justify left top))) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c" (page "2")))))
+	(sheet (at 114.3 40.64) (size 50.8 25.4) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (fields_autoplaced yes) (stroke (width 0.1524) (type solid)) (fill (color 0 0 0 0.0000)) (uuid "24e3f313-6a4d-561b-8bd2-ff8efed4b742") (property "Sheetname" "rechner" (at 114.3 39.94 0) (effects (font (size 1.27 1.27)) (justify left bottom))) (property "Sheetfile" "rechner.kicad_sch" (at 114.3 66.64 0) (effects (font (size 1.27 1.27)) (justify left top))) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c" (page "3")))))
+	(sheet (at 190.5 40.64) (size 50.8 25.4) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (fields_autoplaced yes) (stroke (width 0.1524) (type solid)) (fill (color 0 0 0 0.0000)) (uuid "48d796b3-3b6a-5fa6-9024-eb20fbd41f42") (property "Sheetname" "display" (at 190.5 39.94 0) (effects (font (size 1.27 1.27)) (justify left bottom))) (property "Sheetfile" "display.kicad_sch" (at 190.5 66.64 0) (effects (font (size 1.27 1.27)) (justify left top))) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c" (page "4")))))
+	(sheet (at 266.7 40.64) (size 50.8 25.4) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (fields_autoplaced yes) (stroke (width 0.1524) (type solid)) (fill (color 0 0 0 0.0000)) (uuid "1ed3744f-853d-5490-86b1-f16c865c361b") (property "Sheetname" "wandler" (at 266.7 39.94 0) (effects (font (size 1.27 1.27)) (justify left bottom))) (property "Sheetfile" "wandler.kicad_sch" (at 266.7 66.64 0) (effects (font (size 1.27 1.27)) (justify left top))) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c" (page "5")))))
+	(text "Styr-Waage rev A: ESP32-S31-WROOM-3, 4,3-Zoll-Display 800 x 480 RGB565, CS1237 an der Wiegezelle, LiPo mit Lader, USB-C. 4 Lagen, 173 x 48 mm." (exclude_from_sim no) (at 38.1 100 0) (effects (font (size 1.5 1.5)) (justify left bottom)) (uuid "e0852aec-5536-54c7-8494-b808293d7ca3"))
+	(sheet_instances (path "/" (page "1")))
+)

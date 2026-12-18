@@ -1,0 +1,23 @@
+(version 1)
+
+# Styr-Waage: Regeln, die die Projekteinstellungen nicht ausdrücken.
+
+# JLCPCB, mehrlagig: Loch zu Loch 0,2 mm zwischen Vias, 0,45 mm zwischen Padbohrungen. Projektregel 0,5 mm, für
+# Via zu Via 0,3 mm.
+(rule "via_via"
+    (condition "A.Type == 'via' && B.Type == 'via'")
+    (constraint hole_to_hole (min 0.3mm)))
+
+# JLCPCB: Ring um eine durchkontaktierte Bauteilbohrung mindestens 0,18 mm, empfohlen 0,25 mm.
+
+
+(rule "pth_annular_ring"
+    (condition "A.Type == 'pad' && A.isPlated() && A.Hole_Size_X > 0.4mm")
+    (constraint annular_width (min 0.2mm)))
+
+# Analogteil: Leiterbahnen und Vias der lauten Klassen (Display, Hintergrundlicht, USB) bleiben 1,5 mm von Bahnen und Pads des Wandlers weg
+# (route.py gibt Freerouting dieselbe Regel mit 1,6 mm).
+(rule "analog_abstand"
+    (condition "A.NetClass == 'ANALOG' && (B.NetClass == 'LCD' || B.NetClass == 'HV' || B.NetClass == 'USB') && B.Type != 'pad' && B.Type != 'zone'")
+    (constraint clearance (min 1.5mm)))
+

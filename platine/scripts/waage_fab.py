@@ -65,6 +65,22 @@ CPL_CORRECTIONS = {
     "C15850": (0, 0.0, 0.0), "C45783": (0, 0.0, 0.0), "C1525": (0, 0.0, 0.0),               # Kondensatoren
     "C25905": (0, 0.0, 0.0), "C26083": (0, 0.0, 0.0), "C25900": (0, 0.0, 0.0), "C25744": (0, 0.0, 0.0),
     "C25741": (0, 0.0, 0.0), "C25879": (0, 0.0, 0.0), "C25076": (0, 0.0, 0.0),             # Widerstände
+    # Hauptplatine (jlc_fit.py --derive, 2026-12-18); C15127, C14996, C5123103 und die gemeinsamen Passiven wie oben
+    "C55371223": (0, 0.0, 0.0),     # ESP32-S31-WROOM-3
+    "C141836": (180, 0.0, 0.0),     # TLV62569 SOT-23-5
+    "C71045": (180, 0.0, 0.0),      # TPS61169 SC-70-5
+    "C132016": (180, 0.0, 0.0),     # TLV803S SOT-23
+    "C841192": (270, 0.0, 0.0),     # RT9080 TSOT-23-5
+    "C7464028": (270, 0.0, 0.0),    # CS1237 SOP-8
+    "C2856837": (0, 0.0, 0.0),      # FPC 40P XUNPU
+    "C5123095": (0, 0.0, 0.0),      # FPC 6P Kinghelm
+    "C265104": (180, 0.0, 0.07),    # JST PH 5P liegend
+    "C83423": (0, 0.0, 0.0), "C48427": (0, 0.0, 0.0),                                       # Spulen 4 x 4
+    "C2128": (0, 0.0, 0.0), "C2286": (0, 0.0, 0.0),                                         # 1N4148WS, LED
+    "C318884": (0, 0.0, 0.0),                                                               # Taster
+    "C28323": (0, 0.0, 0.0), "C15195": (0, 0.0, 0.0), "C52923": (0, 0.0, 0.0),             # Kondensatoren
+    "C25768": (0, 0.0, 0.0), "C25197": (0, 0.0, 0.0), "C25117": (0, 0.0, 0.0), "C11702": (0, 0.0, 0.0),
+    "C25092": (0, 0.0, 0.0), "C17168": (0, 0.0, 0.0),                                       # Widerstände
 }
 
 
@@ -221,7 +237,7 @@ def cost_table(rows, boards):
     return lines, total, missing
 
 
-def order_cost(smd, tht, joints, area_cm2, boards):
+def order_cost(smd, tht, joints, area_cm2, boards, mod_joints=0):
     out = []
     pl, parts, miss = cost_table(smd, boards)
     tl, tparts, tmiss = cost_table(tht, boards)
@@ -251,14 +267,22 @@ def order_cost(smd, tht, joints, area_cm2, boards):
     out.append("  Standard-Bestückung: Rüsten %.2f + Schablone %.2f + %d Teiletypen x %.2f + %d Lötstellen x %d x %.4f"
                " + Bestätigung %.2f + Verpackung = %.2f $" % (STD["setup"], STD["stencil"], types, STD["feeder"],
                                                           joints, boards, STD["joint"], STD["confirm"], std_fees))
-    out.append("  Economic zum Vergleich (Modul von Hand): Rüsten %.2f + Schablone %.2f + %d Extended-Typen x %.2f"
-               " + Lötstellen = %.2f $" % (ECO["setup"], ECO["stencil"], len(ext_fee_types), ECO["ext"], eco_fees))
+    # Economic kann das Modul nicht bestücken (nur Standard): ohne seine Extended-Gebühr und seine Lötstellen, das Modul
+    # wird nach der Lieferung selbst eingelötet. Sein Teilepreis bleibt in der Summe (Kauf bei LCSC).
+    ext_ohne = [c for c in ext_fee_types if c != "C55371223"]
+    eco_ohne = ECO["setup"] + ECO["stencil"] + ECO["ext"] * len(ext_ohne) + ECO["joint"] * (joints - mod_joints) * boards +         ECO["confirm"]
+    out.append("  Economic zum Vergleich, Modul nicht bestückt: Rüsten %.2f + Schablone %.2f + %d Extended-Typen x %.2f"
+               " + %d Lötstellen x %d x %.4f + Bestätigung %.2f = %.2f $" % (
+                   ECO["setup"], ECO["stencil"], len(ext_ohne), ECO["ext"], joints - mod_joints, boards, ECO["joint"],
+                   ECO["confirm"], eco_ohne))
     out.append("  Leiterplatte 4 Lagen, nur Flächenanteil %.1f cm2 x %d x %.2f $/m2 = %.2f $ (Untergrenze, ohne Fixkosten)"
                % (area_cm2, boards, PCB_M2, pcb))
     tot = parts + tparts + std_fees + pcb
     out.append("  Summe Standard: %.2f $ je Bestellung, %.2f $ je Platine (ohne Versand, Zoll, Steuer, "
                "Leiterplatten-Fixkosten)" % (tot, tot / boards))
-    out.append("  Mehrkosten Standard gegen Economic: %.2f $ je Bestellung" % (std_fees - eco_fees))
+    out.append("  Mehrkosten Standard gegen Economic ohne Modul: %.2f $ je Bestellung, %.2f $ je Platine; dafür lötet "
+               "JLCPCB das Modul (%d Pads, alle unter dem Modul ohne Lötkante: von Hand nur mit Heißluft oder Heizplatte)"
+               % (std_fees - eco_ohne, (std_fees - eco_ohne) / boards, mod_joints))
     return pl, tl, out, miss + tmiss, tot
 
 
@@ -556,6 +580,8 @@ def main():
 
     joints = sum(len([p for p in fp.Pads() if p.GetNumber() and p.GetDrillSize().x == 0])
                  for fp in board.GetFootprints() if assembled(fp))
+    u1 = None if RUECK else board.FindFootprintByReference("U1")
+    mod_joints = len({p.GetNumber() for p in u1.Pads() if p.GetNumber() and p.GetDrillSize().x == 0}) if u1 else 0
     area = width * height / 100.0
     if RUECK:
         area = (width * (RP["y_max"] - RP["y_min"]) + (RP["lasche_x"][1] - RP["lasche_x"][0]) *
@@ -563,7 +589,7 @@ def main():
     problems = []
     totals = {}
     for boards in (5, 100):
-        pl, tl, ol, miss, tot = order_cost(smd, tht, joints, area, boards)
+        pl, tl, ol, miss, tot = order_cost(smd, tht, joints, area, boards, mod_joints)
         totals[boards] = tot
         out.append("")
         out.append("Kosten für %d Platinen (Teilepreis der Staffel für Platinen x Menge x 1,1, JLCPCB-API, fab/jlc_parts):"

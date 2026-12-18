@@ -74,7 +74,7 @@ def candidates(ref, kpads, epads, names):
         for j, e in enumerate(epads):
             by.setdefault(FUNC.get(names.get(e["num"], ""), "?"), []).append(j)
         return {i: by.get(k["func"], []) for i, k in enumerate(kpads)}
-    if ref == "J1":   # USB-C: JLCPCB benennt die Pads A1B12 usw.
+    if any(re.fullmatch(r"[AB]\d+", k["num"]) for k in kpads):   # USB-C: JLCPCB benennt die Pads A1B12 usw.
         m = {}
         for i, k in enumerate(kpads):
             if k["num"] == "SH":

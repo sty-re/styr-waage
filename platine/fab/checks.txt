@@ -1,0 +1,246 @@
+Styr-Waage Hauptplatine rev A, Fertigungsprüfungen (scripts/waage_fab.py)
+
+Gerber-Zip: 16 Dateien: styr-waage-B_Cu.gbl, styr-waage-B_Mask.gbs, styr-waage-B_Paste.gbp, styr-waage-B_Silkscreen.gbo, styr-waage-Edge_Cuts.gm1, styr-waage-F_Cu.gtl, styr-waage-F_Mask.gts, styr-waage-F_Paste.gtp, styr-waage-F_Silkscreen.gto, styr-waage-In1_Cu.g1, styr-waage-In2_Cu.g2, styr-waage-NPTH-drl_map.gbr, styr-waage-NPTH.drl, styr-waage-PTH-drl_map.gbr, styr-waage-PTH.drl, styr-waage-job.gbrjob
+CPL-Zeilen: 96 (alle oben)
+BOM-Zeilen (von JLCPCB bestückt): 34, Teile 96
+Von Hand: 1 Zeilen, 1 Teile: SW3 EC12D1524403 C112349
+Zeilen ohne LCSC-Nummer: keine
+CPL-Teile ohne JLCPCB-Korrektur: keine
+
+Kosten für 5 Platinen (Teilepreis der Staffel für Platinen x Menge x 1,1, JLCPCB-API, fab/jlc_parts):
+ SMD:
+  C45783     22u 25V                    x3   base    0.0621 $      1.06 $  Bestand 4410083 
+  C1525      100n                       x9   base    0.0021 $      0.10 $  Bestand 30451736
+  C52923     1u                         x4   base    0.0046 $      0.10 $  Bestand 11040820
+  C15850     10u 25V                    x4   base    0.0220 $      0.48 $  Bestand 7083856 
+  C28323     1u 50V                     x2   base    0.0232 $      0.26 $  Bestand 4101488 
+  C15195     10n                        x4   base    0.0029 $      0.06 $  Bestand 4968647 
+  C2128      1N4148WS                   x3   base    0.0097 $      0.16 $  Bestand 4851370 
+  C14996     SS210                      x1   base    0.0311 $      0.19 $  Bestand 672882  
+  C2286      rot                        x1   base    0.0076 $      0.05 $  Bestand 9684046 
+  C5123103   KH-FPC1.0-24P              x1   expand   0.2211 $      1.33 $  Bestand 2984    
+  C2856837   FPC-05FB-40PH20            x1   expand   0.2546 $      1.53 $  Bestand 84197   
+  C5123095   KH-FPC1.0-6P               x1   expand   0.1452 $      0.87 $  Bestand 2063    
+  C265104    Wiegezelle PH5             x1   expand   0.3399 $      2.04 $  Bestand 7038    
+  C83423     2.2u                       x1   expand   0.0538 $      0.32 $  Bestand 19152   
+  C48427     4.7u                       x1   expand   0.0577 $      0.35 $  Bestand 40709   
+  C15127     AO3401A                    x3   base    0.0788 $      1.34 $  Bestand 1277306 
+  C25900     4.7k                       x3   base    0.0012 $      0.02 $  Bestand 15403152
+  C26083     1M                         x2   base    0.0010 $      0.01 $  Bestand 2842259 
+  C25741     100k                       x7   base    0.0009 $      0.04 $  Bestand 12588557
+  C25768     22k                        x1   base    0.0010 $      0.01 $  Bestand 1897613 
+  C25197     5.1                        x1   base    0.0030 $      0.02 $  Bestand 720403  
+  C25744     10k                        x7   base    0.0009 $      0.04 $  Bestand 31583094
+  C25117     470                        x1   base    0.0009 $      0.01 $  Bestand 2109395 
+  C11702     1k                         x1   base    0.0010 $      0.01 $  Bestand 21959363
+  C25092     22                         x20  base    0.0010 $      0.11 $  Bestand 7390012 
+  C17168     0                          x1   base    0.0010 $      0.01 $  Bestand 14280861
+  C25076     100                        x4   base    0.0011 $      0.02 $  Bestand 8712146 
+  C318884    RESET/BOOT                 x2   base    0.0196 $      0.22 $  Bestand 427233  
+  C55371223  ESP32-S31-WROOM-3-N16R16V  x1   expand   9.1220 $     54.73 $  Bestand 23      
+  C141836    TLV62569                   x1   expand   0.0813 $      0.49 $  Bestand 555472  
+  C71045     TPS61169                   x1   expand   0.4159 $      2.50 $  Bestand 6136    
+  C132016    TLV803S                    x1   expand   0.1953 $      1.17 $  Bestand 22521   
+  C841192    RT9080-33                  x1   expand   0.1176 $      0.71 $  Bestand 11383   
+  C7464028   CS1237                     x1   expand   0.6315 $      3.79 $  Bestand 1176    
+ von Hand:
+  C112349    EC12D1524403               x1   expand   0.8707 $      5.22 $  Bestand 1863    
+  Teile SMD 74.11 $ (davon Modul siehe Zeile C55371223), von Hand 5.22 $
+  Standard-Bestückung: Rüsten 25.56 + Schablone 8.21 + 34 Teiletypen x 1.53 + 395 Lötstellen x 5 x 0.0016 + Bestätigung 0.45 + Verpackung = 89.91 $
+  Economic zum Vergleich, Modul nicht bestückt: Rüsten 8.18 + Schablone 1.53 + 11 Extended-Typen x 3.07 + 296 Lötstellen x 5 x 0.0016 + Bestätigung 0.45 = 46.30 $
+  Leiterplatte 4 Lagen, nur Flächenanteil 83.0 cm2 x 5 x 70.60 $/m2 = 2.93 $ (Untergrenze, ohne Fixkosten)
+  Summe Standard: 172.18 $ je Bestellung, 34.44 $ je Platine (ohne Versand, Zoll, Steuer, Leiterplatten-Fixkosten)
+  Mehrkosten Standard gegen Economic ohne Modul: 43.61 $ je Bestellung, 8.72 $ je Platine; dafür lötet JLCPCB das Modul (99 Pads, alle unter dem Modul ohne Lötkante: von Hand nur mit Heißluft oder Heizplatte)
+
+Kosten für 100 Platinen (Teilepreis der Staffel für Platinen x Menge x 1,1, JLCPCB-API, fab/jlc_parts):
+ SMD:
+  C45783     22u 25V                    x3   base    0.0528 $     17.42 $  Bestand 4410083 
+  C1525      100n                       x9   base    0.0021 $      2.08 $  Bestand 30451736
+  C52923     1u                         x4   base    0.0046 $      2.03 $  Bestand 11040820
+  C15850     10u 25V                    x4   base    0.0167 $      7.36 $  Bestand 7083856 
+  C28323     1u 50V                     x2   base    0.0186 $      4.11 $  Bestand 4101488 
+  C15195     10n                        x4   base    0.0029 $      1.28 $  Bestand 4968647 
+  C2128      1N4148WS                   x3   base    0.0097 $      3.20 $  Bestand 4851370 
+  C14996     SS210                      x1   base    0.0311 $      3.45 $  Bestand 672882  
+  C2286      rot                        x1   base    0.0076 $      0.84 $  Bestand 9684046 
+  C5123103   KH-FPC1.0-24P              x1   expand   0.1727 $     19.17 $  Bestand 2984    
+  C2856837   FPC-05FB-40PH20            x1   expand   0.1975 $     21.92 $  Bestand 84197   
+  C5123095   KH-FPC1.0-6P               x1   expand   0.1156 $     12.83 $  Bestand 2063    
+  C265104    Wiegezelle PH5             x1   expand   0.2754 $     30.57 $  Bestand 7038    
+  C83423     2.2u                       x1   expand   0.0438 $      4.86 $  Bestand 19152   
+  C48427     4.7u                       x1   expand   0.0477 $      5.29 $  Bestand 40709   
+  C15127     AO3401A                    x3   base    0.0536 $     17.69 $  Bestand 1277306 
+  C25900     4.7k                       x3   base    0.0012 $      0.40 $  Bestand 15403152
+  C26083     1M                         x2   base    0.0010 $      0.22 $  Bestand 2842259 
+  C25741     100k                       x7   base    0.0009 $      0.69 $  Bestand 12588557
+  C25768     22k                        x1   base    0.0010 $      0.11 $  Bestand 1897613 
+  C25197     5.1                        x1   base    0.0030 $      0.33 $  Bestand 720403  
+  C25744     10k                        x7   base    0.0009 $      0.69 $  Bestand 31583094
+  C25117     470                        x1   base    0.0009 $      0.10 $  Bestand 2109395 
+  C11702     1k                         x1   base    0.0010 $      0.11 $  Bestand 21959363
+  C25092     22                         x20  base    0.0008 $      1.76 $  Bestand 7390012 
+  C17168     0                          x1   base    0.0010 $      0.11 $  Bestand 14280861
+  C25076     100                        x4   base    0.0011 $      0.49 $  Bestand 8712146 
+  C318884    RESET/BOOT                 x2   base    0.0149 $      3.29 $  Bestand 427233  
+  C55371223  ESP32-S31-WROOM-3-N16R16V  x1   expand   8.9023 $    988.16 $  Bestand 23        ZU WENIG (111 nötig)
+  C141836    TLV62569                   x1   expand   0.0656 $      7.28 $  Bestand 555472  
+  C71045     TPS61169                   x1   expand   0.3099 $     34.40 $  Bestand 6136    
+  C132016    TLV803S                    x1   expand   0.1578 $     17.52 $  Bestand 22521   
+  C841192    RT9080-33                  x1   expand   0.0956 $     10.61 $  Bestand 11383   
+  C7464028   CS1237                     x1   expand   0.3565 $     39.57 $  Bestand 1176    
+ von Hand:
+  C112349    EC12D1524403               x1   expand   0.5355 $     59.44 $  Bestand 1863    
+  Teile SMD 1259.97 $ (davon Modul siehe Zeile C55371223), von Hand 59.44 $
+  Standard-Bestückung: Rüsten 25.56 + Schablone 8.21 + 34 Teiletypen x 1.53 + 395 Lötstellen x 100 x 0.0016 + Bestätigung 0.45 + Verpackung = 150.19 $
+  Economic zum Vergleich, Modul nicht bestückt: Rüsten 8.18 + Schablone 1.53 + 11 Extended-Typen x 3.07 + 296 Lötstellen x 100 x 0.0016 + Bestätigung 0.45 = 91.29 $
+  Leiterplatte 4 Lagen, nur Flächenanteil 83.0 cm2 x 100 x 70.60 $/m2 = 58.63 $ (Untergrenze, ohne Fixkosten)
+  Summe Standard: 1528.22 $ je Bestellung, 15.28 $ je Platine (ohne Versand, Zoll, Steuer, Leiterplatten-Fixkosten)
+  Mehrkosten Standard gegen Economic ohne Modul: 58.90 $ je Bestellung, 0.59 $ je Platine; dafür lötet JLCPCB das Modul (99 Pads, alle unter dem Modul ohne Lötkante: von Hand nur mit Heißluft oder Heizplatte)
+  Bestand reicht nicht für 100 Platinen: C55371223
+
+Bauhöhen (3D-Modell über der Platine) und Grenzen aus masse.toml:
+  SW3   17.50 mm  Drehgeber            Grenze -
+  J5     5.50 mm  JST-Buchse           Grenze 5.5 mm
+  U1     3.50 mm  außerhalb            Grenze 4.0 mm
+  D5     2.22 mm  hinter dem Display   Grenze 4.5 mm
+  L2     2.00 mm  hinter dem Display   Grenze 4.5 mm
+  L1     2.00 mm  außerhalb            Grenze 4.0 mm
+  J4     2.00 mm  Sperrbereich Gehäuse Grenze 2.0 mm
+  J3     2.00 mm  Sperrbereich Gehäuse Grenze 2.0 mm
+  J1     2.00 mm  außerhalb            Grenze 4.0 mm
+  U9     1.75 mm  außerhalb            Grenze 4.0 mm
+  U5     1.55 mm  außerhalb            Grenze 4.0 mm
+  SW2    1.50 mm  außerhalb            Grenze 4.0 mm
+
+styr-waage-NPTH.drl: metrisch, Werkzeuge 3.2 mm
+styr-waage-PTH.drl: metrisch, Werkzeuge 0.3, 0.3, 1.05, 2.05 mm
+Löcher in den Bohrdateien: 694 durchkontaktiert, 5 ohne Hülse (Platine: 694, 5)
+Umriss: 4 Segmente, geschlossen, 173.00 x 48.00 mm
+Bestückungsdruck: 325 Elemente, dünnste Linie 0.15 mm, kleinste Schrift 1.00 mm (JLCPCB 0.15, 1.0)
+Fläche GNDA_F   (GNDA): 2 Stück(e), kleinstes 4.4 mm2, nur an SMD-Pad oder Bahn: 1, ohne Halt: 0
+Fläche GND_F    (GND): 22 Stück(e), kleinstes 0.2 mm2, nur an SMD-Pad oder Bahn: 1, ohne Halt: 0
+Fläche GNDA_B   (GNDA): 1 Stück(e), kleinstes 216.5 mm2, nur an SMD-Pad oder Bahn: 0, ohne Halt: 0
+Fläche GND_B    (GND): 1 Stück(e), kleinstes 6956.1 mm2, nur an SMD-Pad oder Bahn: 0, ohne Halt: 0
+Fläche GND_IN1  (GND): 1 Stück(e), kleinstes 7719.8 mm2, nur an SMD-Pad oder Bahn: 0, ohne Halt: 0
+Fläche 3V3_IN2  (+3V3): 2 Stück(e), kleinstes 540.0 mm2, nur an SMD-Pad oder Bahn: 0, ohne Halt: 0
+GNDA-Verbindung zu GND: nur R60
+Lagen und Displaystecker gegen masse.toml (masse.toml aus 049ce89, Arbeitskopie geändert): ok
+
+JLCPCB footprint fit (gate G4): CPL rotation / Mid X,Y vs JLCPCB's own footprint on the board pads
+ref   LCSC      side    KiCad  CPL    rms mm   origin next rotation (rms)      fitted origin      verdict
+C2    C45783    Top         0    0     0.050    0.000 90 (0.950)               (150.000, 9.800)   ok
+C5    C1525     Top         0    0     0.060    0.000 90 (0.480)               (159.630, 9.200)   ok
+C6    C52923    Top        90   90     0.060    0.000 0 (0.480)                (169.430, 17.550)  ok
+C7    C15850    Top        90   90     0.050    0.000 0 (0.950)                (148.330, 14.750)  ok
+C8    C45783    Top         0    0     0.050    0.000 90 (0.950)               (156.130, 10.550)  ok
+C9    C15850    Top        90   90     0.050    0.000 0 (0.950)                (9.170, 28.280)    ok
+C10   C28323    Top        90   90     0.050    0.000 0 (0.950)                (11.470, 27.780)   ok
+C11   C28323    Top        90   90     0.050    0.000 0 (0.950)                (13.570, 27.780)   ok
+C12   C45783    Top        90   90     0.050    0.000 0 (0.950)                (142.400, 44.100)  ok
+C13   C1525     Top        90   90     0.060    0.000 0 (0.480)                (144.000, 44.300)  ok
+C14   C52923    Top         0    0     0.060    0.000 90 (0.480)               (141.900, 39.900)  ok
+C15   C1525     Top        90   90     0.060    0.000 0 (0.480)                (135.800, 40.600)  ok
+C16   C1525     Top         0    0     0.060    0.000 90 (0.480)               (170.400, 34.200)  ok
+C17   C15195    Top         0    0     0.060    0.000 90 (0.480)               (130.630, 25.080)  ok
+C18   C15195    Top        90   90     0.060    0.000 0 (0.480)                (150.630, 20.830)  ok
+C19   C15850    Top        90   90     0.050    0.000 0 (0.950)                (5.570, 21.080)    ok
+C20   C1525     Top        90   90     0.060    0.000 0 (0.480)                (5.570, 18.280)    ok
+C21   C1525     Top        90   90     0.060    0.000 0 (0.480)                (40.170, 24.340)   ok
+C30   C52923    Top        90   90     0.060    0.000 0 (0.480)                (98.800, 18.800)   ok
+C31   C15850    Top         0    0     0.050    0.000 90 (0.950)               (101.600, 15.600)  ok
+C32   C1525     Top         0    0     0.060    0.000 90 (0.480)               (110.000, 25.600)  ok
+C33   C52923    Top        90   90     0.060    0.000 0 (0.480)                (103.600, 12.000)  ok
+C34   C1525     Top        90   90     0.060    0.000 0 (0.480)                (104.800, 12.000)  ok
+C35   C1525     Top        90   90     0.060    0.000 0 (0.480)                (112.300, 15.700)  ok
+C36   C15195    Top         0    0     0.060    0.000 90 (0.480)               (114.600, 15.800)  ok
+C37   C15195    Top         0    0     0.060    0.000 90 (0.480)               (110.000, 15.800)  ok
+D2    C2128     Top        90   90     0.122    0.000 0 (1.574)                (164.230, 17.550)  ok
+D3    C2128     Top        90   90     0.122    0.000 0 (1.574)                (166.230, 17.550)  ok
+D4    C2128     Top         0    0     0.123    0.000 90 (1.574)               (162.430, 9.200)   ok
+D5    C14996    Top        90   90     0.200    0.000 0 (2.973)                (11.470, 33.780)   ok
+D6    C2286     Top         0    0     0.037    0.000 90 (1.088)               (123.600, 31.400)  ok
+J1    C5123103  Top         0    0     0.000    0.000 90 (10.953)              (157.000, 4.100)   ok
+J3    C2856837  Top         0    0     0.000    0.000 90 (8.751)               (19.370, 19.055)   ok
+J4    C5123095  Top         0    0     0.000    0.000 90 (4.520)               (44.370, 19.140)   ok
+J5    C265104   Top         0  180     0.102    0.003 270 (5.505)              (112.000, 4.827)   ok
+L1    C83423    Top         0    0     0.100    0.000 90 (1.500)               (156.130, 14.550)  ok
+L2    C48427    Top        90   90     0.300    0.000 0 (1.500)                (7.070, 34.180)    ok
+Q2    C15127    Top         0  180     0.200    0.071 270 (1.778)              (161.101, 17.950)  ok
+Q4    C15127    Top         0  180     0.200    0.071 90 (1.778)               (105.671, 14.800)  ok
+Q5    C15127    Top         0  180     0.200    0.071 90 (1.778)               (19.441, 35.680)   ok
+R6    C25900    Top        90   90     0.077    0.000 0 (0.510)                (164.630, 9.200)   ok
+R7    C26083    Top        90   90     0.077    0.000 0 (0.510)                (168.030, 17.550)  ok
+R8    C25741    Top        90   90     0.077    0.000 0 (0.510)                (158.630, 10.950)  ok
+R9    C25741    Top         0    0     0.077    0.000 90 (0.510)               (151.530, 17.750)  ok
+R10   C25768    Top         0    0     0.077    0.000 90 (0.510)               (151.530, 12.550)  ok
+R11   C25197    Top        90   90     0.072    0.000 0 (0.825)                (6.570, 25.880)    ok
+R12   C25744    Top         0    0     0.077    0.000 90 (0.510)               (141.900, 41.400)  ok
+R13   C25744    Top         0    0     0.077    0.000 90 (0.510)               (168.400, 45.600)  ok
+R14   C25744    Top         0    0     0.077    0.000 90 (0.510)               (168.400, 44.400)  ok
+R15   C25744    Top        90   90     0.077    0.000 0 (0.510)                (165.200, 22.600)  ok
+R16   C25117    Top         0    0     0.077    0.000 90 (0.510)               (168.400, 42.800)  ok
+R17   C11702    Top         0    0     0.077    0.000 90 (0.510)               (123.600, 29.800)  ok
+R23   C25741    Top        90   90     0.077    0.000 0 (0.510)                (131.230, 22.280)  ok
+R24   C25741    Top        90   90     0.077    0.000 0 (0.510)                (148.230, 20.830)  ok
+R25   C25744    Top        90   90     0.077    0.000 0 (0.510)                (130.130, 22.280)  ok
+R26   C25744    Top        90   90     0.077    0.000 0 (0.510)                (149.430, 20.830)  ok
+R30   C25092    Top         0    0     0.077    0.000 90 (0.510)               (143.100, 35.100)  ok
+R31   C25092    Top         0    0     0.077    0.000 90 (0.510)               (141.100, 34.250)  ok
+R32   C25092    Top         0    0     0.077    0.000 90 (0.510)               (143.100, 33.400)  ok
+R33   C25092    Top         0    0     0.077    0.000 90 (0.510)               (141.100, 32.550)  ok
+R34   C25092    Top         0    0     0.077    0.000 90 (0.510)               (143.100, 31.700)  ok
+R35   C25092    Top         0    0     0.077    0.000 90 (0.510)               (141.100, 30.850)  ok
+R36   C25092    Top         0    0     0.077    0.000 90 (0.510)               (143.100, 30.000)  ok
+R37   C25092    Top         0    0     0.077    0.000 90 (0.510)               (141.100, 29.150)  ok
+R38   C25092    Top         0    0     0.077    0.000 90 (0.510)               (143.100, 28.300)  ok
+R39   C25092    Top         0    0     0.077    0.000 90 (0.510)               (141.100, 27.450)  ok
+R40   C25092    Top         0    0     0.077    0.000 90 (0.510)               (143.100, 26.600)  ok
+R41   C25092    Top         0    0     0.077    0.000 90 (0.510)               (141.100, 25.750)  ok
+R42   C25092    Top        90   90     0.077    0.000 0 (0.510)                (160.675, 22.650)  ok
+R43   C25092    Top        90   90     0.077    0.000 0 (0.510)                (161.525, 20.650)  ok
+R44   C25092    Top        90   90     0.077    0.000 0 (0.510)                (162.375, 22.650)  ok
+R45   C25092    Top        90   90     0.077    0.000 0 (0.510)                (163.225, 20.650)  ok
+R46   C25092    Top         0    0     0.077    0.000 90 (0.510)               (170.400, 28.300)  ok
+R47   C25092    Top         0    0     0.077    0.000 90 (0.510)               (170.400, 30.000)  ok
+R48   C25092    Top         0    0     0.077    0.000 90 (0.510)               (168.400, 30.850)  ok
+R49   C25092    Top         0    0     0.077    0.000 90 (0.510)               (170.400, 31.700)  ok
+R50   C25741    Top        90   90     0.077    0.000 0 (0.510)                (35.370, 25.680)   ok
+R51   C25900    Top        90   90     0.077    0.000 0 (0.510)                (41.770, 24.340)   ok
+R52   C25900    Top        90   90     0.077    0.000 0 (0.510)                (42.970, 24.340)   ok
+R53   C25744    Top        90   90     0.077    0.000 0 (0.510)                (45.770, 24.340)   ok
+R54   C25741    Top        90   90     0.077    0.000 0 (0.510)                (46.970, 24.340)   ok
+R60   C17168    Top         0    0     0.077    0.000 90 (0.510)               (98.400, 15.400)   ok
+R61   C25076    Top         0    0     0.077    0.000 90 (0.510)               (115.600, 26.000)  ok
+R62   C25076    Top         0    0     0.077    0.000 90 (0.510)               (115.600, 24.800)  ok
+R63   C25741    Top         0    0     0.077    0.000 90 (0.510)               (105.600, 17.400)  ok
+R64   C25076    Top        90   90     0.077    0.000 0 (0.510)                (112.000, 13.400)  ok
+R65   C25076    Top        90   90     0.077    0.000 0 (0.510)                (110.000, 13.400)  ok
+R68   C26083    Top         0    0     0.077    0.000 90 (0.510)               (19.370, 33.080)   ok
+SW1   C318884   Top         0    0     0.025    0.000 90 (1.609)               (130.500, 42.600)  ok
+SW2   C318884   Top         0    0     0.025    0.000 90 (1.609)               (130.500, 34.400)  ok
+U1    C55371223 Top         0    0     0.000    0.000 270 (17.506)             (156.000, 35.950)  ok
+U5    C141836   Top         0  180     0.159    0.033 90 (2.076)               (151.563, 14.950)  ok
+U6    C71045    Top         0  180     0.257    0.053 270 (1.585)              (6.623, 29.080)    ok
+U7    C132016   Top         0  180     0.059    0.021 270 (1.695)              (138.621, 40.600)  ok
+U8    C841192   Top         0  270     0.010    0.002 0 (1.988)                (101.602, 18.800)  ok
+U9    C7464028  Top        90    0     0.208    0.000 90 (4.166)               (112.000, 20.700)  ok
+
+pin-1 / polarity prediction for the JLCPCB assembly preview (board position; direction from the part centre)
+ref   side   feature                            at (x, y)        top view    bottom view
+D2    Top    cathode (pad 1)                    (164.23,  16.50) south       south
+D3    Top    cathode (pad 1)                    (166.23,  16.50) south       south
+D4    Top    cathode (pad 1)                    (161.38,   9.20) west        east
+D5    Top    cathode (pad 1)                    ( 11.47,  31.78) south       south
+D6    Top    cathode (pad 1)                    (122.81,  31.40) west        east
+Q2    Top    pin 1                              (160.09,  18.90) north-west  north-east
+Q4    Top    pin 1                              (104.66,  15.75) north-west  north-east
+Q5    Top    pin 1                              ( 18.43,  36.63) north-west  north-east
+U1    Top    pin 1                              (145.70,  46.15) north-west  north-east
+U5    Top    pin 1                              (150.39,  15.90) north-west  north-east
+U6    Top    pin 1                              (  5.73,  29.73) north-west  north-east
+U7    Top    pin 1                              (137.66,  41.55) north-west  north-east
+U8    Top    pin 1                              (100.46,  19.75) north-west  north-east
+U9    Top    pin 1                              (110.09,  18.23) south-west  south-east
+JLCPCB fit problems: none
+
+PROBLEMS: none

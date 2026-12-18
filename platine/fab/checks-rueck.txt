@@ -9,25 +9,25 @@ CPL-Teile ohne JLCPCB-Korrektur: keine
 
 Kosten für 5 Platinen (Teilepreis der Staffel für Platinen x Menge x 1,1, JLCPCB-API, fab/jlc_parts):
  SMD:
-  C15850     10u 25V                    x2   base    0.0220 $      0.24 $  Bestand 7121225 
-  C45783     22u 25V                    x1   base    0.0620 $      0.37 $  Bestand 4442428 
-  C1525      100n                       x3   base    0.0021 $      0.04 $  Bestand 30759309
-  C14996     SS210                      x1   base    0.0311 $      0.19 $  Bestand 613767  
-  C165948    TYPE-C-31-M-12             x1   expand   0.1859 $      1.12 $  Bestand 166592  
-  C160352    Akku PH2                   x1   expand   0.2048 $      1.23 $  Bestand 109096  
+  C15850     10u 25V                    x2   base    0.0220 $      0.24 $  Bestand 7083856 
+  C45783     22u 25V                    x1   base    0.0621 $      0.37 $  Bestand 4410083 
+  C1525      100n                       x3   base    0.0021 $      0.04 $  Bestand 30451736
+  C14996     SS210                      x1   base    0.0311 $      0.19 $  Bestand 672882  
+  C165948    TYPE-C-31-M-12             x1   expand   0.1859 $      1.12 $  Bestand 166506  
+  C160352    Akku PH2                   x1   expand   0.2048 $      1.23 $  Bestand 109056  
   C5123103   KH-FPC1.0-24P              x1   expand   0.2211 $      1.33 $  Bestand 2984    
-  C15127     AO3401A                    x1   base    0.0788 $      0.47 $  Bestand 879793  
-  C8545      2N7002                     x1   base    0.0150 $      0.09 $  Bestand 4755845 
-  C25905     5.1k                       x2   base    0.0008 $      0.01 $  Bestand 9356602 
-  C25744     10k                        x2   base    0.0009 $      0.01 $  Bestand 31737216
-  C25741     100k                       x3   base    0.0009 $      0.02 $  Bestand 12634486
-  C25879     2.2k                       x1   base    0.0010 $      0.01 $  Bestand 3291081 
-  C25076     100                        x1   base    0.0011 $      0.01 $  Bestand 8810069 
-  C26083     1M                         x3   base    0.0010 $      0.02 $  Bestand 2858881 
-  C25900     4.7k                       x2   base    0.0012 $      0.01 $  Bestand 15479288
-  C20615829  SRV05-4A                   x1   pref    0.0482 $      0.29 $  Bestand 37976   
-  C16581     TP4056                     x1   pref    0.1824 $      1.09 $  Bestand 141633  
-  C80628     XB5353A                    x1   expand   0.0832 $      0.50 $  Bestand 3004    
+  C15127     AO3401A                    x1   base    0.0788 $      0.47 $  Bestand 1277306 
+  C8545      2N7002                     x1   base    0.0150 $      0.09 $  Bestand 4740691 
+  C25905     5.1k                       x2   base    0.0008 $      0.01 $  Bestand 9339638 
+  C25744     10k                        x2   base    0.0009 $      0.01 $  Bestand 31583094
+  C25741     100k                       x3   base    0.0009 $      0.02 $  Bestand 12588557
+  C25879     2.2k                       x1   base    0.0010 $      0.01 $  Bestand 3279502 
+  C25076     100                        x1   base    0.0011 $      0.01 $  Bestand 8712146 
+  C26083     1M                         x3   base    0.0010 $      0.02 $  Bestand 2842259 
+  C25900     4.7k                       x2   base    0.0012 $      0.01 $  Bestand 15403152
+  C20615829  SRV05-4A                   x1   pref    0.0482 $      0.29 $  Bestand 37858   
+  C16581     TP4056                     x1   pref    0.1825 $      1.09 $  Bestand 141618  
+  C80628     XB5353A                    x1   expand   0.0832 $      0.50 $  Bestand 3023    
  von Hand:
   Teile SMD 7.03 $, von Hand 0.00 $
   Economic-Bestückung: Rüsten 8.18 + Schablone 1.53 + 4 Extended-Typen x 3.07 (C165948, C160352, C5123103, C80628) + 114 Lötstellen x 5 x 0.0016 + Bestätigung 0.45 = 23.35 $
@@ -37,30 +37,30 @@ Kosten für 5 Platinen (Teilepreis der Staffel für Platinen x Menge x 1,1, JLCP
 
 Kosten für 100 Platinen (Teilepreis der Staffel für Platinen x Menge x 1,1, JLCPCB-API, fab/jlc_parts):
  SMD:
-  C15850     10u 25V                    x2   base    0.0166 $      3.67 $  Bestand 7121225 
-  C45783     22u 25V                    x1   base    0.0620 $      6.88 $  Bestand 4442428 
-  C1525      100n                       x3   base    0.0021 $      0.69 $  Bestand 30759309
-  C14996     SS210                      x1   base    0.0311 $      3.45 $  Bestand 613767  
-  C165948    TYPE-C-31-M-12             x1   expand   0.1468 $     16.29 $  Bestand 166592  
-  C160352    Akku PH2                   x1   expand   0.1636 $     18.16 $  Bestand 109096  
+  C15850     10u 25V                    x2   base    0.0167 $      3.69 $  Bestand 7083856 
+  C45783     22u 25V                    x1   base    0.0621 $      6.89 $  Bestand 4410083 
+  C1525      100n                       x3   base    0.0021 $      0.69 $  Bestand 30451736
+  C14996     SS210                      x1   base    0.0311 $      3.45 $  Bestand 672882  
+  C165948    TYPE-C-31-M-12             x1   expand   0.1468 $     16.29 $  Bestand 166506  
+  C160352    Akku PH2                   x1   expand   0.1636 $     18.16 $  Bestand 109056  
   C5123103   KH-FPC1.0-24P              x1   expand   0.1727 $     19.17 $  Bestand 2984    
-  C15127     AO3401A                    x1   base    0.0620 $      6.88 $  Bestand 879793  
-  C8545      2N7002                     x1   base    0.0150 $      1.67 $  Bestand 4755845 
-  C25905     5.1k                       x2   base    0.0008 $      0.18 $  Bestand 9356602 
-  C25744     10k                        x2   base    0.0009 $      0.20 $  Bestand 31737216
-  C25741     100k                       x3   base    0.0009 $      0.30 $  Bestand 12634486
-  C25879     2.2k                       x1   base    0.0010 $      0.11 $  Bestand 3291081 
-  C25076     100                        x1   base    0.0011 $      0.12 $  Bestand 8810069 
-  C26083     1M                         x3   base    0.0010 $      0.33 $  Bestand 2858881 
-  C25900     4.7k                       x2   base    0.0012 $      0.27 $  Bestand 15479288
-  C20615829  SRV05-4A                   x1   pref    0.0392 $      4.35 $  Bestand 37976   
-  C16581     TP4056                     x1   pref    0.1440 $     15.98 $  Bestand 141633  
-  C80628     XB5353A                    x1   expand   0.0649 $      7.20 $  Bestand 3004    
+  C15127     AO3401A                    x1   base    0.0621 $      6.89 $  Bestand 1277306 
+  C8545      2N7002                     x1   base    0.0150 $      1.67 $  Bestand 4740691 
+  C25905     5.1k                       x2   base    0.0008 $      0.18 $  Bestand 9339638 
+  C25744     10k                        x2   base    0.0009 $      0.20 $  Bestand 31583094
+  C25741     100k                       x3   base    0.0009 $      0.30 $  Bestand 12588557
+  C25879     2.2k                       x1   base    0.0010 $      0.11 $  Bestand 3279502 
+  C25076     100                        x1   base    0.0011 $      0.12 $  Bestand 8712146 
+  C26083     1M                         x3   base    0.0010 $      0.33 $  Bestand 2842259 
+  C25900     4.7k                       x2   base    0.0012 $      0.27 $  Bestand 15403152
+  C20615829  SRV05-4A                   x1   pref    0.0393 $      4.36 $  Bestand 37858   
+  C16581     TP4056                     x1   pref    0.1441 $     16.00 $  Bestand 141618  
+  C80628     XB5353A                    x1   expand   0.0650 $      7.21 $  Bestand 3023    
  von Hand:
-  Teile SMD 105.91 $, von Hand 0.00 $
+  Teile SMD 105.98 $, von Hand 0.00 $
   Economic-Bestückung: Rüsten 8.18 + Schablone 1.53 + 4 Extended-Typen x 3.07 (C165948, C160352, C5123103, C80628) + 114 Lötstellen x 100 x 0.0016 + Bestätigung 0.45 = 40.68 $
   Leiterplatte 2 Lagen: Schätzung Flächenanteil 21.8 cm2 x 100 x 70.60 $/m2 = 15.42 $
-  Summe Economic: 162.01 $ je Bestellung, 1.62 $ je Platine (ohne Versand, Zoll, Steuer)
+  Summe Economic: 162.08 $ je Bestellung, 1.62 $ je Platine (ohne Versand, Zoll, Steuer)
   Zum Vergleich Standard: 82.10 $ Gebühren statt 40.68 $
 
 Bauhöhen (3D-Modell über der Platine) und Grenzen aus masse.toml:

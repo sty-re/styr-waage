@@ -1,0 +1,2183 @@
+(kicad_sch
+	(version 20250114)
+	(generator "eeschema")
+	(generator_version "9.0")
+	(uuid "48d796b3-3b6a-5fa6-9024-eb20fbd41f42")
+	(paper "A3")
+	(title_block
+		(title "Styr-Waage - display")
+		(date "2026-12-18")
+		(rev "A")
+		(company "")
+	)
+	(lib_symbols
+		(symbol "Device:R"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "R"
+				(at 2.032 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "R"
+				(at 0 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at -1.778 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Resistor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "R res resistor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "R_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "R_0_1"
+				(rectangle
+					(start -1.016 -2.54)
+					(end 1.016 2.54)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "R_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 1.27)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 1.27)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "StyrWaage:FPC40"
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "J"
+				(at -7.62 29.21 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "FPC40"
+				(at -7.62 -31.75 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "StyrWaage:FPC_XUNPU_FPC-05FB-40PH20"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "FPC 40P 0.5 mm"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "FPC40_0_1"
+				(rectangle
+					(start -7.62 27.94)
+					(end 7.62 -30.48)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "FPC40_1_1"
+				(pin passive line
+					(at -12.7 25.4 0)
+					(length 5.08)
+					(name "P1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 22.86 0)
+					(length 5.08)
+					(name "P2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 20.32 0)
+					(length 5.08)
+					(name "P3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 17.78 0)
+					(length 5.08)
+					(name "P4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 15.24 0)
+					(length 5.08)
+					(name "P5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 12.7 0)
+					(length 5.08)
+					(name "P6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 10.16 0)
+					(length 5.08)
+					(name "P7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 7.62 0)
+					(length 5.08)
+					(name "P8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 5.08 0)
+					(length 5.08)
+					(name "P9"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "9"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 2.54 0)
+					(length 5.08)
+					(name "P10"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "10"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 0 0)
+					(length 5.08)
+					(name "P11"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "11"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 -2.54 0)
+					(length 5.08)
+					(name "P12"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "12"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 -5.08 0)
+					(length 5.08)
+					(name "P13"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "13"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 -7.62 0)
+					(length 5.08)
+					(name "P14"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "14"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 -10.16 0)
+					(length 5.08)
+					(name "P15"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "15"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 -12.7 0)
+					(length 5.08)
+					(name "P16"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "16"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 -15.24 0)
+					(length 5.08)
+					(name "P17"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "17"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 -17.78 0)
+					(length 5.08)
+					(name "P18"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "18"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 -20.32 0)
+					(length 5.08)
+					(name "P19"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "19"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -12.7 -22.86 0)
+					(length 5.08)
+					(name "P20"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "20"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 25.4 180)
+					(length 5.08)
+					(name "P21"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "21"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 22.86 180)
+					(length 5.08)
+					(name "P22"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "22"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 20.32 180)
+					(length 5.08)
+					(name "P23"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "23"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 17.78 180)
+					(length 5.08)
+					(name "P24"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "24"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 15.24 180)
+					(length 5.08)
+					(name "P25"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "25"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 12.7 180)
+					(length 5.08)
+					(name "P26"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "26"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 10.16 180)
+					(length 5.08)
+					(name "P27"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "27"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 7.62 180)
+					(length 5.08)
+					(name "P28"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "28"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 5.08 180)
+					(length 5.08)
+					(name "P29"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "29"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 2.54 180)
+					(length 5.08)
+					(name "P30"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "30"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 0 180)
+					(length 5.08)
+					(name "P31"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "31"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 -2.54 180)
+					(length 5.08)
+					(name "P32"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "32"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 -5.08 180)
+					(length 5.08)
+					(name "P33"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "33"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 -7.62 180)
+					(length 5.08)
+					(name "P34"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "34"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 -10.16 180)
+					(length 5.08)
+					(name "P35"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "35"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 -12.7 180)
+					(length 5.08)
+					(name "P36"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "36"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 -15.24 180)
+					(length 5.08)
+					(name "P37"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "37"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 -17.78 180)
+					(length 5.08)
+					(name "P38"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "38"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 -20.32 180)
+					(length 5.08)
+					(name "P39"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "39"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 -22.86 180)
+					(length 5.08)
+					(name "P40"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "40"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 -27.94 180)
+					(length 5.08)
+					(name "MP"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "41"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 12.7 -27.94 180)
+					(length 5.08)
+					(hide yes)
+					(name "MP"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "42"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+		)
+		(symbol "power:GND"
+			(power global)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "#PWR"
+				(at 0 -6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "GND"
+				(at 0 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "global power"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "GND_0_1"
+				(polyline
+					(pts
+						(xy 0 0)
+						(xy 0 -1.27)
+						(xy 1.27 -1.27)
+						(xy 0 -2.54)
+						(xy -1.27 -1.27)
+						(xy 0 -1.27)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "GND_1_1"
+				(pin power_in line
+					(at 0 0 270)
+					(length 0)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Transistor_FET:AO3401A"
+			(pin_names
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "Q"
+				(at 5.08 1.905 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "AO3401A"
+				(at 5.08 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+				(at 5.08 -1.905 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+						(italic yes)
+					)
+					(justify left)
+				)
+			)
+			(property "Datasheet" "http://www.aosmd.com/pdfs/datasheet/AO3401A.pdf"
+				(at 5.08 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Description" "-4.0A Id, -30V Vds, P-Channel MOSFET, SOT-23"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "P-Channel MOSFET"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "SOT?23*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "AO3401A_0_1"
+				(polyline
+					(pts
+						(xy 0.254 1.905)
+						(xy 0.254 -1.905)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.254 0)
+						(xy -2.54 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 2.286)
+						(xy 0.762 1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 1.778)
+						(xy 3.302 1.778)
+						(xy 3.302 -1.778)
+						(xy 0.762 -1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 0.508)
+						(xy 0.762 -0.508)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 -1.27)
+						(xy 0.762 -2.286)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 1.651 0)
+					(radius 2.794)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.286 0)
+						(xy 1.27 0.381)
+						(xy 1.27 -0.381)
+						(xy 2.286 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.54 2.54)
+						(xy 2.54 1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 2.54 1.778)
+					(radius 0.254)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(circle
+					(center 2.54 -1.778)
+					(radius 0.254)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.54 -2.54)
+						(xy 2.54 0)
+						(xy 0.762 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.794 -0.508)
+						(xy 2.921 -0.381)
+						(xy 3.683 -0.381)
+						(xy 3.81 -0.254)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 3.302 -0.381)
+						(xy 2.921 0.254)
+						(xy 3.683 0.254)
+						(xy 3.302 -0.381)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "AO3401A_1_1"
+				(pin input line
+					(at -5.08 0 0)
+					(length 2.54)
+					(name "G"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 -5.08 90)
+					(length 2.54)
+					(name "S"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 5.08 270)
+					(length 2.54)
+					(name "D"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "power:+3V3"
+			(power global)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "#PWR"
+				(at 0 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "+3V3"
+				(at 0 3.556 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Power symbol creates a global label with name \"+3V3\""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "global power"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "+3V3_0_1"
+				(polyline
+					(pts
+						(xy -0.762 1.27)
+						(xy 0 2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 2.54)
+						(xy 0.762 1.27)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 0)
+						(xy 0 2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "+3V3_1_1"
+				(pin power_in line
+					(at 0 0 90)
+					(length 0)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Device:C"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0.254)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "C"
+				(at 0.635 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "C"
+				(at 0.635 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at 0.9652 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Unpolarized capacitor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "cap capacitor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "C_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "C_0_1"
+				(polyline
+					(pts
+						(xy -2.032 0.762)
+						(xy 2.032 0.762)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -2.032 -0.762)
+						(xy 2.032 -0.762)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "C_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 2.794)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 2.794)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "StyrWaage:FPC6"
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "J"
+				(at -10.16 8.89 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "FPC6"
+				(at -10.16 -11.43 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "StyrWaage:FPC_Kinghelm_KH-FPC1.0-H2.0-6P"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "FPC 6P 1.0 mm"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "FPC6_0_1"
+				(rectangle
+					(start -10.16 7.62)
+					(end 10.16 -10.16)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "FPC6_1_1"
+				(pin passive line
+					(at -15.24 5.08 0)
+					(length 5.08)
+					(name "P1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -15.24 2.54 0)
+					(length 5.08)
+					(name "P2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -15.24 0 0)
+					(length 5.08)
+					(name "P3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -15.24 -2.54 0)
+					(length 5.08)
+					(name "P4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -15.24 -5.08 0)
+					(length 5.08)
+					(name "P5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -15.24 -7.62 0)
+					(length 5.08)
+					(name "P6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 5.08 180)
+					(length 5.08)
+					(name "MP"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 5.08 180)
+					(length 5.08)
+					(hide yes)
+					(name "MP"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+		)
+	)
+	(symbol (lib_id "Device:R") (at 45.72 33.02 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "89bb4ba0-8f41-51b5-b7b6-c8db9f40d0a6") (property "Reference" "R30" (at 46.99 31.75 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22" (at 46.99 34.29 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 45.72 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 45.72 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 45.72 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25092" (at 45.72 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF220JTCE" (at 45.72 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "97f6b0a9-05ef-5c2a-a9cf-84960f622ceb"))(pin "2" (uuid "683dc60c-7e59-5ad2-a34b-feb49569a418")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R30") (unit 1)))))
+	(wire (pts (xy 41.91 33.02) (xy 39.37 33.02)) (stroke (width 0) (type default)) (uuid "c4196780-db57-5e7f-a166-e537e81afa74"))
+	(global_label "LCD_B3_M" (shape bidirectional) (at 39.37 33.02 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "78dfe9de-243e-5d04-b245-f7b18449ee38") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 39.37 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 49.53 33.02) (xy 52.07 33.02)) (stroke (width 0) (type default)) (uuid "b232c92d-d0d6-5881-9c38-4b787e5ca0b4"))
+	(label "LCD_B3" (at 52.07 33.02 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "beffd289-e7f6-52a7-bab2-cb5d4496b7e9"))
+	(symbol (lib_id "Device:R") (at 86.36 33.02 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "670a41a9-90eb-5f81-9228-c9868a8f4d3a") (property "Reference" "R31" (at 87.63 31.75 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22" (at 87.63 34.29 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 86.36 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 86.36 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 86.36 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25092" (at 86.36 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF220JTCE" (at 86.36 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "2bf5c1a3-cbfd-5de1-8346-ace7f5abe164"))(pin "2" (uuid "716dff3d-707a-5c6a-9036-082677f77754")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R31") (unit 1)))))
+	(wire (pts (xy 82.55 33.02) (xy 80.01 33.02)) (stroke (width 0) (type default)) (uuid "3bfc145d-e9ff-5692-8c24-bfbbfea12fc2"))
+	(global_label "LCD_B4_M" (shape bidirectional) (at 80.01 33.02 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "8d71c744-bf5c-5db0-b810-95caa5b60f9f") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 80.01 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 90.17 33.02) (xy 92.71 33.02)) (stroke (width 0) (type default)) (uuid "be12afd1-7c2d-57c2-8f1d-27bafe70bb47"))
+	(label "LCD_B4" (at 92.71 33.02 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "ae429deb-6e34-5925-ab4b-4678c4cfaeb1"))
+	(symbol (lib_id "Device:R") (at 129.54 33.02 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "4417a7cc-914f-5f42-b0e7-9c4de9cffdbe") (property "Reference" "R32" (at 130.81 31.75 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22" (at 130.81 34.29 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 129.54 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 129.54 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 129.54 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25092" (at 129.54 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF220JTCE" (at 129.54 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "baecc2fc-db83-5e97-a384-42d3ae080417"))(pin "2" (uuid "98e50241-693e-5b27-80ee-8e2313ec8945")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R32") (unit 1)))))
+	(wire (pts (xy 125.73 33.02) (xy 123.19 33.02)) (stroke (width 0) (type default)) (uuid "cb4b3807-f02f-53e3-9e9a-08220d5829ef"))
+	(global_label "LCD_B5_M" (shape bidirectional) (at 123.19 33.02 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "8f581368-6a36-5c1c-bbbf-d1dd677ebb8e") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 123.19 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 133.35 33.02) (xy 135.89 33.02)) (stroke (width 0) (type default)) (uuid "796d6d10-5476-5e55-ace4-b0db246f9b5f"))
+	(label "LCD_B5" (at 135.89 33.02 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "ebd3d83e-0bc7-5134-8887-c343c2594e08"))
+	(symbol (lib_id "Device:R") (at 170.18 33.02 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "4a34d762-ceb1-50b1-8f23-079d03462f76") (property "Reference" "R33" (at 171.45 31.75 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22" (at 171.45 34.29 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 170.18 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 170.18 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 170.18 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25092" (at 170.18 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF220JTCE" (at 170.18 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "3da1cf05-a633-5487-a71c-32b6cbe0d40d"))(pin "2" (uuid "0976907b-4d3b-565d-8107-da13060abdbd")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R33") (unit 1)))))
+	(wire (pts (xy 166.37 33.02) (xy 163.83 33.02)) (stroke (width 0) (type default)) (uuid "01c4c0b6-e62f-558a-834f-423aad3c5d18"))
+	(global_label "LCD_B6_M" (shape bidirectional) (at 163.83 33.02 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "dec698dd-a653-508e-9dbc-b25e2ed1ed6c") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 163.83 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 173.99 33.02) (xy 176.53 33.02)) (stroke (width 0) (type default)) (uuid "47c48204-a085-572f-a23d-d24c52c0112c"))
+	(label "LCD_B6" (at 176.53 33.02 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "15ea49e2-6b21-581d-9d6f-710b9d78d537"))
+	(symbol (lib_id "Device:R") (at 213.36 33.02 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "9c982e97-abc0-5830-aef8-28480ffbfa21") (property "Reference" "R34" (at 214.63 31.75 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22" (at 214.63 34.29 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 213.36 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 213.36 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 213.36 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25092" (at 213.36 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF220JTCE" (at 213.36 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "d9f9652f-6eb6-5674-8f98-c39302cdb575"))(pin "2" (uuid "1d964da4-f8f7-5b77-bcbc-684a52ed4201")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R34") (unit 1)))))
+	(wire (pts (xy 209.55 33.02) (xy 207.01 33.02)) (stroke (width 0) (type default)) (uuid "f02edf77-79cc-586c-8616-edeba7299566"))
+	(global_label "LCD_B7_M" (shape bidirectional) (at 207.01 33.02 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "6939a08d-6963-525c-884a-e74e2fc33f5e") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 207.01 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 217.17 33.02) (xy 219.71 33.02)) (stroke (width 0) (type default)) (uuid "e902eefa-cd2e-5d36-89b4-2d8415815f2a"))
+	(label "LCD_B7" (at 219.71 33.02 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "90eb40db-d969-5122-ae2c-0cebd4ece835"))
+	(symbol (lib_id "Device:R") (at 254 33.02 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "cc991711-e5e2-5785-9e78-f9e2d6ecec23") (property "Reference" "R35" (at 255.27 31.75 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22" (at 255.27 34.29 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 254 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 254 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 254 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25092" (at 254 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF220JTCE" (at 254 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "6a08acb1-8d22-56ad-8131-3f2d3febd4e3"))(pin "2" (uuid "6030423e-d20d-5632-af2a-160f95a523b0")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R35") (unit 1)))))
+	(wire (pts (xy 250.19 33.02) (xy 247.65 33.02)) (stroke (width 0) (type default)) (uuid "e95f3b85-0fcd-525d-b3ac-7007f68c7816"))
+	(global_label "LCD_G2_M" (shape bidirectional) (at 247.65 33.02 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "b478c0db-6345-553a-82ca-8d3517c53fe9") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 247.65 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 257.81 33.02) (xy 260.35 33.02)) (stroke (width 0) (type default)) (uuid "ba791a50-fdae-5462-9cd5-145613fa1f5a"))
+	(label "LCD_G2" (at 260.35 33.02 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "90f10d2a-50c2-5c2d-8743-bddc4dffd239"))
+	(symbol (lib_id "Device:R") (at 297.18 33.02 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "71f1ef60-63f8-5809-b0ab-f03830d9bab6") (property "Reference" "R36" (at 298.45 31.75 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22" (at 298.45 34.29 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 297.18 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 297.18 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 297.18 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25092" (at 297.18 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF220JTCE" (at 297.18 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "766b886b-a36b-51d8-9a01-b2d9ef25dc6f"))(pin "2" (uuid "919d9033-2cee-51c4-a65e-9d4b9e679bcf")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R36") (unit 1)))))
+	(wire (pts (xy 293.37 33.02) (xy 290.83 33.02)) (stroke (width 0) (type default)) (uuid "77811f0a-8e6b-531e-96af-8db498fceebf"))
+	(global_label "LCD_G3_M" (shape bidirectional) (at 290.83 33.02 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "c9434bf6-82ff-5945-8ae7-890ae1f4ba61") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 290.83 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 300.99 33.02) (xy 303.53 33.02)) (stroke (width 0) (type default)) (uuid "b8a065d7-d7c0-5412-a0d0-d8b15e2905a4"))
+	(label "LCD_G3" (at 303.53 33.02 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b512c8c4-e542-53b0-a097-967ac95cf470"))
+	(symbol (lib_id "Device:R") (at 337.82 33.02 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "86f775ea-7703-5dd7-905d-ff263c8e26cc") (property "Reference" "R37" (at 339.09 31.75 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22" (at 339.09 34.29 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 337.82 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 337.82 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 337.82 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25092" (at 337.82 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF220JTCE" (at 337.82 33.02 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "721cb9c8-c53c-57e9-a514-63391cdf992d"))(pin "2" (uuid "b6c476e2-1f2c-51ae-92d4-a63592770e53")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R37") (unit 1)))))
+	(wire (pts (xy 334.01 33.02) (xy 331.47 33.02)) (stroke (width 0) (type default)) (uuid "0b275a8b-7822-532e-868e-bd99315e812c"))
+	(global_label "LCD_G4_M" (shape bidirectional) (at 331.47 33.02 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "86809475-bb9c-5457-bd0a-05b7425f7d2b") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 331.47 33.02 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 341.63 33.02) (xy 344.17 33.02)) (stroke (width 0) (type default)) (uuid "84a89b28-6c46-527e-a5fd-d74d8f46dbd2"))
+	(label "LCD_G4" (at 344.17 33.02 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "9523e374-df50-5f66-abfc-4136ebfd7598"))
+	(symbol (lib_id "Device:R") (at 45.72 50.8 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "3777d101-30a9-53f9-9100-85179ed079dd") (property "Reference" "R38" (at 46.99 49.53 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22" (at 46.99 52.07 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 45.72 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 45.72 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 45.72 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25092" (at 45.72 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF220JTCE" (at 45.72 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "5859cf83-e4aa-596d-8c8e-6abc5e181c89"))(pin "2" (uuid "d7ecc030-e08f-5fa6-ad3c-5f000f82a3b5")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R38") (unit 1)))))
+	(wire (pts (xy 41.91 50.8) (xy 39.37 50.8)) (stroke (width 0) (type default)) (uuid "4fdb1b85-7b5c-5085-bc57-3bc24af7efd5"))
+	(global_label "LCD_G5_M" (shape bidirectional) (at 39.37 50.8 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "f0c96035-0f72-52da-99b8-061fe073f393") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 39.37 50.8 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 49.53 50.8) (xy 52.07 50.8)) (stroke (width 0) (type default)) (uuid "31f5ce96-db47-5940-9da4-b468c344e6ee"))
+	(label "LCD_G5" (at 52.07 50.8 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "46355dab-b061-5b4d-9605-3eae23491a35"))
+	(symbol (lib_id "Device:R") (at 86.36 50.8 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "344123c9-4b36-52a9-a9b3-2c818b7739fb") (property "Reference" "R39" (at 87.63 49.53 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22" (at 87.63 52.07 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 86.36 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 86.36 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 86.36 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25092" (at 86.36 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF220JTCE" (at 86.36 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "6105f2a7-0059-5fde-8ab0-0f247cb58428"))(pin "2" (uuid "a2157e71-e8c0-51d9-9024-1d921bdf1ac0")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R39") (unit 1)))))
+	(wire (pts (xy 82.55 50.8) (xy 80.01 50.8)) (stroke (width 0) (type default)) (uuid "5a96bc01-8d37-5ea4-ba66-357c104cfd57"))
+	(global_label "LCD_G6_M" (shape bidirectional) (at 80.01 50.8 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "40d20601-9a3a-5369-b495-6ca1004ddd0a") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 80.01 50.8 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 90.17 50.8) (xy 92.71 50.8)) (stroke (width 0) (type default)) (uuid "7d5b0b19-64f8-5001-a8b8-2ac7c92d55ca"))
+	(label "LCD_G6" (at 92.71 50.8 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "5984ada8-79a0-5dc2-b608-fe65480cdb64"))
+	(symbol (lib_id "Device:R") (at 129.54 50.8 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "dfed43e8-fe30-5f2b-8f3b-41b50b22eb78") (property "Reference" "R40" (at 130.81 49.53 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22" (at 130.81 52.07 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 129.54 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 129.54 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 129.54 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25092" (at 129.54 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF220JTCE" (at 129.54 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "46f61f28-2b9f-5332-adde-683d6b4206cf"))(pin "2" (uuid "4e7e760d-97c3-5820-9ac2-4bfda38153dc")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R40") (unit 1)))))
+	(wire (pts (xy 125.73 50.8) (xy 123.19 50.8)) (stroke (width 0) (type default)) (uuid "9512dcb4-4a5e-5e9a-88c2-7ea353f227ac"))
+	(global_label "LCD_G7_M" (shape bidirectional) (at 123.19 50.8 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "e4b8eb62-8cc4-5050-8706-8e03dfaeff14") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 123.19 50.8 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 133.35 50.8) (xy 135.89 50.8)) (stroke (width 0) (type default)) (uuid "68a98265-445d-5295-b362-eee89419c08f"))
+	(label "LCD_G7" (at 135.89 50.8 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "83c3795b-a863-55e3-8c51-ddcbb44f3ad6"))
+	(symbol (lib_id "Device:R") (at 170.18 50.8 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "be41f36d-35ed-5a89-a5b5-30c09dd11318") (property "Reference" "R41" (at 171.45 49.53 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22" (at 171.45 52.07 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 170.18 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 170.18 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 170.18 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25092" (at 170.18 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF220JTCE" (at 170.18 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "730e2f56-4cda-59ca-9e37-1f928ec8df6a"))(pin "2" (uuid "0c326a08-2e3b-594a-b763-8fe9ee88045a")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R41") (unit 1)))))
+	(wire (pts (xy 166.37 50.8) (xy 163.83 50.8)) (stroke (width 0) (type default)) (uuid "8394a38b-01b3-5922-9fa7-487f73aab307"))
+	(global_label "LCD_R3_M" (shape bidirectional) (at 163.83 50.8 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "f11f9bc5-7826-52f3-985d-6c0582a3a9b2") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 163.83 50.8 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 173.99 50.8) (xy 176.53 50.8)) (stroke (width 0) (type default)) (uuid "5e601684-1a95-50ed-a495-1d33481f4322"))
+	(label "LCD_R3" (at 176.53 50.8 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "876211f6-f051-5722-ab06-94c86b688cf8"))
+	(symbol (lib_id "Device:R") (at 213.36 50.8 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "523ab993-be0d-5c6c-99fe-fec5117a48bd") (property "Reference" "R42" (at 214.63 49.53 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22" (at 214.63 52.07 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 213.36 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 213.36 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 213.36 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25092" (at 213.36 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF220JTCE" (at 213.36 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "3f4869ce-57d5-53f0-97bc-6dc30b0f34f9"))(pin "2" (uuid "5a65fcf8-2960-5d02-acc9-7193b6305078")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R42") (unit 1)))))
+	(wire (pts (xy 209.55 50.8) (xy 207.01 50.8)) (stroke (width 0) (type default)) (uuid "afc4277c-148c-5b80-868d-247192d36c54"))
+	(global_label "LCD_R4_M" (shape bidirectional) (at 207.01 50.8 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "2a0b3133-36f1-5004-adbc-84cef7eaa1a4") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 207.01 50.8 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 217.17 50.8) (xy 219.71 50.8)) (stroke (width 0) (type default)) (uuid "5df72586-c3a0-5f73-83e4-f499e0d822ac"))
+	(label "LCD_R4" (at 219.71 50.8 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "c05d3eb3-e244-56ec-8b5e-1a41d57eb1b7"))
+	(symbol (lib_id "Device:R") (at 254 50.8 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "97a74289-b415-57ab-b466-de8a9eb43975") (property "Reference" "R43" (at 255.27 49.53 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22" (at 255.27 52.07 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 254 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 254 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 254 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25092" (at 254 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF220JTCE" (at 254 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "974b7edc-6207-55b7-af7d-0469be1683aa"))(pin "2" (uuid "db664a14-a91c-580c-b5df-8402e8e4f2e9")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R43") (unit 1)))))
+	(wire (pts (xy 250.19 50.8) (xy 247.65 50.8)) (stroke (width 0) (type default)) (uuid "a9187bd8-ac86-5811-8e06-bf8203a7d691"))
+	(global_label "LCD_R5_M" (shape bidirectional) (at 247.65 50.8 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "f1d5889d-d204-5676-a751-dde1866ac8db") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 247.65 50.8 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 257.81 50.8) (xy 260.35 50.8)) (stroke (width 0) (type default)) (uuid "6beed97c-1e85-59bd-9e2f-d619a66c7471"))
+	(label "LCD_R5" (at 260.35 50.8 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "6963fc2d-3fe4-54bb-9e75-be2efd0135ad"))
+	(symbol (lib_id "Device:R") (at 297.18 50.8 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "f21a0516-857e-589d-b737-214ac81205d2") (property "Reference" "R44" (at 298.45 49.53 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22" (at 298.45 52.07 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 297.18 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 297.18 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 297.18 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25092" (at 297.18 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF220JTCE" (at 297.18 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "94022a6b-cac5-51cb-8ab8-3aa52afcaabd"))(pin "2" (uuid "1d219fac-61cc-564a-8747-96b44b2d0998")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R44") (unit 1)))))
+	(wire (pts (xy 293.37 50.8) (xy 290.83 50.8)) (stroke (width 0) (type default)) (uuid "0d41d452-517a-5dae-96dc-e05835c3de20"))
+	(global_label "LCD_R6_M" (shape bidirectional) (at 290.83 50.8 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "12694f07-5a07-5ea5-bd89-2d0d56c1ab38") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 290.83 50.8 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 300.99 50.8) (xy 303.53 50.8)) (stroke (width 0) (type default)) (uuid "73b14cbb-40c1-5ca3-b430-8e82f3a57d57"))
+	(label "LCD_R6" (at 303.53 50.8 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "05303c27-a02e-5c97-a147-31748cb2cecd"))
+	(symbol (lib_id "Device:R") (at 337.82 50.8 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "04a8ea12-5787-524b-ada5-4c03e98ed70f") (property "Reference" "R45" (at 339.09 49.53 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22" (at 339.09 52.07 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 337.82 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 337.82 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 337.82 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25092" (at 337.82 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF220JTCE" (at 337.82 50.8 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "f22a2699-bc00-5c3d-a9dc-cac04adda3f4"))(pin "2" (uuid "9aac0a0b-0469-5a78-9e0c-9736f7293d16")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R45") (unit 1)))))
+	(wire (pts (xy 334.01 50.8) (xy 331.47 50.8)) (stroke (width 0) (type default)) (uuid "51c7cd77-ca0a-5af1-8026-a5811d1e62e9"))
+	(global_label "LCD_R7_M" (shape bidirectional) (at 331.47 50.8 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "313c8126-c1fe-591f-9121-cebf194e3e84") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 331.47 50.8 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 341.63 50.8) (xy 344.17 50.8)) (stroke (width 0) (type default)) (uuid "2466005a-21b3-5259-937d-77731c762646"))
+	(label "LCD_R7" (at 344.17 50.8 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "31082764-69b1-592c-8047-68ba770df723"))
+	(symbol (lib_id "Device:R") (at 48.26 66.04 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "165b35b5-4098-52ab-9356-672071887b00") (property "Reference" "R46" (at 49.53 64.77 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22" (at 49.53 67.31 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 48.26 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 48.26 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 48.26 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25092" (at 48.26 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF220JTCE" (at 48.26 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "efcde73b-883b-5fa4-84a7-646cf8dc3fa0"))(pin "2" (uuid "de5ce743-b60e-5635-9b41-c68094f2c225")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R46") (unit 1)))))
+	(wire (pts (xy 44.45 66.04) (xy 41.91 66.04)) (stroke (width 0) (type default)) (uuid "658537ce-0709-52bc-82f8-7d1c79237ea3"))
+	(global_label "LCD_PCLK_M" (shape bidirectional) (at 41.91 66.04 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "9bfa8012-e434-5f3c-b4a5-cb6e8f001a98") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 41.91 66.04 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 52.07 66.04) (xy 54.61 66.04)) (stroke (width 0) (type default)) (uuid "65d8bf2e-e07c-5e98-9d0d-6b24d124d783"))
+	(label "LCD_PCLK" (at 54.61 66.04 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "a9f8c589-f6dc-50a3-9114-a276382bc6ca"))
+	(symbol (lib_id "Device:R") (at 91.44 66.04 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "3e4a36ad-fe98-5806-8d72-72dcb9a26977") (property "Reference" "R47" (at 92.71 64.77 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22" (at 92.71 67.31 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 91.44 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 91.44 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 91.44 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25092" (at 91.44 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF220JTCE" (at 91.44 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "fcfaec57-fe34-5746-abc8-ca94fe3de9b2"))(pin "2" (uuid "5dc9dbd1-94a9-5d8e-bb26-7db9a73f6649")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R47") (unit 1)))))
+	(wire (pts (xy 87.63 66.04) (xy 85.09 66.04)) (stroke (width 0) (type default)) (uuid "ac2f5397-8520-5a30-b503-cd21acfac48a"))
+	(global_label "LCD_DE_M" (shape bidirectional) (at 85.09 66.04 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "6f505cb2-d39b-5f24-988b-6587826e70d7") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 85.09 66.04 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 95.25 66.04) (xy 97.79 66.04)) (stroke (width 0) (type default)) (uuid "b5d259ae-e847-5b1d-b3e9-059a9fc45cbe"))
+	(label "LCD_DE" (at 97.79 66.04 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "327eba4c-472f-5c4b-8042-75efdb745876"))
+	(symbol (lib_id "Device:R") (at 137.16 66.04 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "63a31b23-951f-5668-b4e9-4db436b46ec8") (property "Reference" "R48" (at 138.43 64.77 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22" (at 138.43 67.31 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 137.16 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 137.16 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 137.16 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25092" (at 137.16 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF220JTCE" (at 137.16 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "2d01aec7-c535-518c-999d-a7cefcd94fc5"))(pin "2" (uuid "0be3d5d1-7d79-5d47-aa25-86398ef8888d")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R48") (unit 1)))))
+	(wire (pts (xy 133.35 66.04) (xy 130.81 66.04)) (stroke (width 0) (type default)) (uuid "b74bf5ce-5d1e-53d1-9759-98c8614ac98f"))
+	(global_label "LCD_HSYNC_M" (shape bidirectional) (at 130.81 66.04 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "1e84dc69-f180-51c0-8175-3def4b8aed9d") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 130.81 66.04 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 140.97 66.04) (xy 143.51 66.04)) (stroke (width 0) (type default)) (uuid "157bb251-e653-5374-bbf4-6b88f56e6d78"))
+	(label "LCD_HSYNC" (at 143.51 66.04 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "81ed87df-2bfc-584e-86d8-47893ede0cea"))
+	(symbol (lib_id "Device:R") (at 187.96 66.04 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "ff3923cd-ce96-5be4-8bf0-b069a82dee48") (property "Reference" "R49" (at 189.23 64.77 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "22" (at 189.23 67.31 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 187.96 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 187.96 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 187.96 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25092" (at 187.96 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF220JTCE" (at 187.96 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "ea724159-9c1a-50d2-b706-b88bde731811"))(pin "2" (uuid "98de3f8d-3b0f-5b28-ada1-0144eb940f37")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R49") (unit 1)))))
+	(wire (pts (xy 184.15 66.04) (xy 181.61 66.04)) (stroke (width 0) (type default)) (uuid "6f7ee234-98bf-539c-aa9d-372c93882051"))
+	(global_label "LCD_VSYNC_M" (shape bidirectional) (at 181.61 66.04 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "6ffe983c-dda0-50cc-903e-76b613bcac19") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 181.61 66.04 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 191.77 66.04) (xy 194.31 66.04)) (stroke (width 0) (type default)) (uuid "01c1520f-aa0e-50a2-a79e-6f421e4831b1"))
+	(label "LCD_VSYNC" (at 194.31 66.04 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "13057125-b135-577e-958c-35ff0a2b8cf3"))
+	(symbol (lib_id "StyrWaage:FPC40") (at 243.84 91.44 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "48360c0d-bbfd-5dc9-bd24-214e6248c06a") (property "Reference" "J3" (at 245.11 64.77 0) (effects (font (size 1.27 1.27)))) (property "Value" "FPC-05FB-40PH20" (at 243.84 87.63 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "StyrWaage:FPC_XUNPU_FPC-05FB-40PH20" (at 243.84 91.44 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 243.84 91.44 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "FPC 40P 0.5 mm" (at 243.84 91.44 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "LCSC" "C2856837" (at 243.84 91.44 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "MPN" "FPC-05FB-40PH20" (at 243.84 91.44 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "32974dd4-920a-552b-a118-6b84d2f8112e"))(pin "2" (uuid "6a24c217-5468-5097-aac5-98973ac7e901"))(pin "3" (uuid "d3e1b21f-1017-56fe-b223-bdecbe74b532"))(pin "4" (uuid "8cd03905-f84a-5106-8f12-3b1baef6db22"))(pin "5" (uuid "c7701bb4-b220-58e9-bf23-2ac01324f10e"))(pin "6" (uuid "e03d8020-7bbf-5ecc-b10e-e6fe3ffbeba9"))(pin "7" (uuid "1526e76a-3a1c-54a8-a459-1b486b0c7d05"))(pin "8" (uuid "9de9912b-cb48-58cb-be3e-b21e68b567b6"))(pin "9" (uuid "c7de5584-91ef-59e5-aa64-f5ccb73d67d7"))(pin "10" (uuid "bee0e63f-6456-538f-bd26-ac0cfb7f64b0"))(pin "11" (uuid "cc0fab32-4c4b-51d4-93cc-1ff2df63939c"))(pin "12" (uuid "ac8f32d4-f3ee-57eb-8883-ca2c15550657"))(pin "13" (uuid "62ecca37-b934-550f-ae20-b08213485b29"))(pin "14" (uuid "2d07bcb9-d5c8-5666-8238-06a83a282286"))(pin "15" (uuid "74e51701-5849-5bae-bffd-b917013bde6f"))(pin "16" (uuid "9efe9ce3-cdb2-5ad4-b1e3-7870298f181d"))(pin "17" (uuid "da74ab7e-2f67-5164-8899-92e9d4fc8599"))(pin "18" (uuid "f77d30b1-2b1b-519d-9ad6-7045914f7c6c"))(pin "19" (uuid "f12681d9-0798-5995-a848-fa75f0e62582"))(pin "20" (uuid "73b02f8d-fea4-5925-ba95-b190d1019056"))(pin "21" (uuid "5f11dd28-f19b-5658-8a11-821ee8c304ba"))(pin "22" (uuid "2be29f91-c817-512b-910b-99bd5f78cc31"))(pin "23" (uuid "87b3634e-a7b3-5cb5-884c-ccf3c0c2297e"))(pin "24" (uuid "e4f894cb-5418-545a-a8ad-bb365c3ea707"))(pin "25" (uuid "f1c664a8-96df-5e23-bfd0-b17e7e4a44d9"))(pin "26" (uuid "a2f696f0-8414-57c7-a0df-083adc858f7a"))(pin "27" (uuid "255f6064-e238-57be-99a9-7224336b4de7"))(pin "28" (uuid "ffaf6c47-0987-575a-be20-12f0b6a93b77"))(pin "29" (uuid "d306a1d6-2f0b-5c5a-a2af-81a3a1bc1826"))(pin "30" (uuid "c72b831b-cb27-505a-b939-3855751bdeaf"))(pin "31" (uuid "70c6190b-7417-56a4-942a-8a64c594e446"))(pin "32" (uuid "bd066d3b-6912-58f8-86fa-158efc8d2432"))(pin "33" (uuid "c10c565b-4beb-5c14-9a71-676921b1ef57"))(pin "34" (uuid "5755e92d-ec80-58bc-8265-88a42d6723cf"))(pin "35" (uuid "1ce214c4-f3a0-518d-92ca-977d279ec215"))(pin "36" (uuid "75c58b86-77bb-58cb-b96d-5a2b8aa3ed04"))(pin "37" (uuid "8547ab29-4871-56b8-a74b-e994e5fcb2a7"))(pin "38" (uuid "a29e2875-20a8-57a0-a909-e7fd45d9bef0"))(pin "39" (uuid "48693a2a-fcc6-5e7c-873e-fddc898451d2"))(pin "40" (uuid "82073ebc-b24b-5c20-be9f-6231fddede8c"))(pin "41" (uuid "b96d36cd-1e09-5451-a79d-a8fa631b95f7"))(pin "42" (uuid "a915bc1e-81c3-5e53-9f51-5a1cc0784cad")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "J3") (unit 1)))))
+	(no_connect (at 231.14 66.04) (uuid "a84cc6f5-b108-5110-8d79-7a8035f2e77c"))
+	(no_connect (at 231.14 68.58) (uuid "5f8b9e81-57fe-52b5-8e59-57d4bf73e28c"))
+	(no_connect (at 231.14 71.12) (uuid "fdf7db1b-8007-5f88-ac16-cda80e6f0b2a"))
+	(no_connect (at 231.14 73.66) (uuid "1767e7c0-f35d-5cd6-a724-03f831bdba66"))
+	(wire (pts (xy 231.14 76.2) (xy 228.6 76.2)) (stroke (width 0) (type default)) (uuid "9ab39724-e43d-5268-907a-ec2dcdf17d9c"))
+	(symbol (lib_id "power:GND") (at 228.6 76.2 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "f10cd59e-a532-5b16-ad54-6d8ca65acdd4") (property "Reference" "#PWR072" (at 229.87 74.93 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 224.79 76.2 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 228.6 76.2 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 228.6 76.2 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 228.6 76.2 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "fb809f7d-4206-5f96-b916-81e24b70dfa4")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "#PWR072") (unit 1)))))
+	(wire (pts (xy 231.14 78.74) (xy 228.6 78.74)) (stroke (width 0) (type default)) (uuid "31dd8c2d-7a34-5b21-8d15-923902f21199"))
+	(symbol (lib_id "power:GND") (at 228.6 78.74 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "945c1f86-4b11-5bd8-a2c3-8dcf8c02ae36") (property "Reference" "#PWR073" (at 229.87 77.47 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 224.79 78.74 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 228.6 78.74 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 228.6 78.74 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 228.6 78.74 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "f0b0be9b-8225-598c-8672-0e9ababcdaa0")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "#PWR073") (unit 1)))))
+	(wire (pts (xy 231.14 81.28) (xy 228.6 81.28)) (stroke (width 0) (type default)) (uuid "21495c1a-f9cf-5d98-a385-e893860d2e72"))
+	(label "LCD_DE" (at 228.6 81.28 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "5f9c4f32-36e0-55bf-b03b-3df8a039618f"))
+	(wire (pts (xy 231.14 83.82) (xy 228.6 83.82)) (stroke (width 0) (type default)) (uuid "e3cf7952-8541-5dd8-a221-9169188beba6"))
+	(label "LCD_VSYNC" (at 228.6 83.82 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "826ee321-3444-56f0-b3f5-44e56cebfe5c"))
+	(wire (pts (xy 231.14 86.36) (xy 228.6 86.36)) (stroke (width 0) (type default)) (uuid "3f82b6da-7b7f-561a-b9d0-8be2c8d129e1"))
+	(label "LCD_HSYNC" (at 228.6 86.36 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "94ecbf77-9e16-5e1c-9b0c-3f798e23b574"))
+	(wire (pts (xy 231.14 88.9) (xy 228.6 88.9)) (stroke (width 0) (type default)) (uuid "2015f920-8718-5673-adbe-9440f26f8fc5"))
+	(global_label "LCD_DISP" (shape bidirectional) (at 228.6 88.9 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "dfdda62b-7764-528f-afe6-66be687bbf3e") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 228.6 88.9 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 231.14 91.44) (xy 228.6 91.44)) (stroke (width 0) (type default)) (uuid "f7106098-ed5c-56bb-b11c-0737c28efe58"))
+	(label "LCD_PCLK" (at 228.6 91.44 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "46f0852f-4028-5d0c-916b-4d0bb3b07e7c"))
+	(wire (pts (xy 231.14 93.98) (xy 228.6 93.98)) (stroke (width 0) (type default)) (uuid "e9f1d060-6cc3-5e65-85dd-49cf40029972"))
+	(symbol (lib_id "power:GND") (at 228.6 93.98 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "d7553462-0f24-5e36-b0d7-e7401599c05d") (property "Reference" "#PWR074" (at 229.87 92.71 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 224.79 93.98 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 228.6 93.98 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 228.6 93.98 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 228.6 93.98 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "44dba832-5792-5e64-9f8f-2c7225660082")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "#PWR074") (unit 1)))))
+	(wire (pts (xy 231.14 96.52) (xy 228.6 96.52)) (stroke (width 0) (type default)) (uuid "3033be51-6a08-5043-afa8-770eb548634b"))
+	(label "LCD_B7" (at 228.6 96.52 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "eec5cd33-6894-5ed0-abbd-25ac4e7bebb0"))
+	(wire (pts (xy 231.14 99.06) (xy 228.6 99.06)) (stroke (width 0) (type default)) (uuid "8de5e95a-8285-566d-9e6d-686e7c3cd2b9"))
+	(label "LCD_B6" (at 228.6 99.06 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "829c0786-2c0e-52c2-a969-329701732eae"))
+	(wire (pts (xy 231.14 101.6) (xy 228.6 101.6)) (stroke (width 0) (type default)) (uuid "0119037d-ad33-538b-8909-12c5cee5ad2f"))
+	(label "LCD_B5" (at 228.6 101.6 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "6378aac0-ccd8-5cf4-a5f2-d09d28cc31a5"))
+	(wire (pts (xy 231.14 104.14) (xy 228.6 104.14)) (stroke (width 0) (type default)) (uuid "66893ee1-9129-5a6b-99ed-f23c0cb8c042"))
+	(label "LCD_B4" (at 228.6 104.14 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "cc58c593-9c8c-53ab-9725-ef093d29c741"))
+	(wire (pts (xy 231.14 106.68) (xy 228.6 106.68)) (stroke (width 0) (type default)) (uuid "69372c59-6109-5f90-8fca-6ebe65683cb6"))
+	(label "LCD_B3" (at 228.6 106.68 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "61fe81ff-7483-5691-995f-02437e80cbf6"))
+	(wire (pts (xy 231.14 109.22) (xy 228.6 109.22)) (stroke (width 0) (type default)) (uuid "15b373bc-d5c5-5642-835b-a955a88b5a4e"))
+	(label "LCD_B7" (at 228.6 109.22 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "33188dd2-cbed-57d0-9c90-2123f2e3839b"))
+	(wire (pts (xy 231.14 111.76) (xy 228.6 111.76)) (stroke (width 0) (type default)) (uuid "e1eb89e8-8633-5c02-813a-128a3a01546b"))
+	(label "LCD_B6" (at 228.6 111.76 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "c8a29d24-5ae2-511a-8a76-70b9f8ba940e"))
+	(wire (pts (xy 231.14 114.3) (xy 228.6 114.3)) (stroke (width 0) (type default)) (uuid "b2f716d8-5d8a-54dd-908f-61f1de1c7c9e"))
+	(label "LCD_B5" (at 228.6 114.3 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "d875b08b-a156-51be-a4f1-4100b54e421f"))
+	(wire (pts (xy 256.54 66.04) (xy 259.08 66.04)) (stroke (width 0) (type default)) (uuid "eccd8c76-77e0-5886-9fce-4cba75a04a7d"))
+	(label "LCD_G7" (at 259.08 66.04 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "e0da5f39-d73e-5b79-8c1d-125bcb164c74"))
+	(wire (pts (xy 256.54 68.58) (xy 259.08 68.58)) (stroke (width 0) (type default)) (uuid "9cbd4098-3044-5947-9aeb-f3db08b1034b"))
+	(label "LCD_G6" (at 259.08 68.58 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "f7c7962e-734d-5f6f-9168-59d4d73eb615"))
+	(wire (pts (xy 256.54 71.12) (xy 259.08 71.12)) (stroke (width 0) (type default)) (uuid "452d9f0e-8285-54a0-9497-15df257be4d6"))
+	(label "LCD_G5" (at 259.08 71.12 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "6e000388-0474-599e-843b-3339c043851d"))
+	(wire (pts (xy 256.54 73.66) (xy 259.08 73.66)) (stroke (width 0) (type default)) (uuid "20cedecc-160a-5e96-9831-22c2c1982525"))
+	(label "LCD_G4" (at 259.08 73.66 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "c1758804-513a-5c29-92a7-ef08334aaf2d"))
+	(wire (pts (xy 256.54 76.2) (xy 259.08 76.2)) (stroke (width 0) (type default)) (uuid "4019da9a-51b8-5529-9fe5-441e0b7aee0c"))
+	(label "LCD_G3" (at 259.08 76.2 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "dca7f091-5c81-5213-8602-cefe431de431"))
+	(wire (pts (xy 256.54 78.74) (xy 259.08 78.74)) (stroke (width 0) (type default)) (uuid "78961d4b-da5d-5693-94e0-4f78d2c4b0c1"))
+	(label "LCD_G2" (at 259.08 78.74 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "7b9a9969-5165-5f3b-a6ac-6598346861a5"))
+	(wire (pts (xy 256.54 81.28) (xy 259.08 81.28)) (stroke (width 0) (type default)) (uuid "22a3de7b-1200-55c8-bd03-3a9de50fe680"))
+	(label "LCD_G7" (at 259.08 81.28 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "6a1a696c-e9b5-5193-b593-7c3fe4acd7fa"))
+	(wire (pts (xy 256.54 83.82) (xy 259.08 83.82)) (stroke (width 0) (type default)) (uuid "d40d368c-bf18-5e99-a4e5-3f71ebba313d"))
+	(label "LCD_G6" (at 259.08 83.82 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "8dfc2c5e-f46f-502b-bab2-58921259cc8b"))
+	(wire (pts (xy 256.54 86.36) (xy 259.08 86.36)) (stroke (width 0) (type default)) (uuid "6aa18c6d-35b5-5179-9a34-cad28e141a3d"))
+	(label "LCD_R7" (at 259.08 86.36 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "9815fffb-d042-5be9-a87f-ef2c5bff3253"))
+	(wire (pts (xy 256.54 88.9) (xy 259.08 88.9)) (stroke (width 0) (type default)) (uuid "b3e8784f-e65f-5b59-8bf8-e5a7f54cef73"))
+	(label "LCD_R6" (at 259.08 88.9 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "4b5f2327-d796-5020-bf5d-95680da4ea29"))
+	(wire (pts (xy 256.54 91.44) (xy 259.08 91.44)) (stroke (width 0) (type default)) (uuid "c8315f43-8bf6-5528-b055-3bf53e1b178f"))
+	(label "LCD_R5" (at 259.08 91.44 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "457a327b-2d2d-57b0-9b4a-e00652f2acb4"))
+	(wire (pts (xy 256.54 93.98) (xy 259.08 93.98)) (stroke (width 0) (type default)) (uuid "a2af4ab6-f30d-533d-98ea-77f366e7f798"))
+	(label "LCD_R4" (at 259.08 93.98 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "7db53427-498e-5668-874e-4ba28217dbe0"))
+	(wire (pts (xy 256.54 96.52) (xy 259.08 96.52)) (stroke (width 0) (type default)) (uuid "99e83703-4b5e-5469-99a3-5616f1417b3e"))
+	(label "LCD_R3" (at 259.08 96.52 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "08cfea63-b241-5745-b930-94a50b20bef8"))
+	(wire (pts (xy 256.54 99.06) (xy 259.08 99.06)) (stroke (width 0) (type default)) (uuid "de005702-6b82-5b69-9af1-1e66f5310a5d"))
+	(label "LCD_R7" (at 259.08 99.06 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "a3d8a225-845a-54f0-9c84-98cfb0e26629"))
+	(wire (pts (xy 256.54 101.6) (xy 259.08 101.6)) (stroke (width 0) (type default)) (uuid "282073b5-30e0-52dd-9012-6803bee9ecfb"))
+	(label "LCD_R6" (at 259.08 101.6 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "7d5f3d11-fc70-5b7d-ad7f-231ea42e3ad4"))
+	(wire (pts (xy 256.54 104.14) (xy 259.08 104.14)) (stroke (width 0) (type default)) (uuid "69c3ce5a-5a44-53b5-971a-132d38b352fb"))
+	(label "LCD_R5" (at 259.08 104.14 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "55f8dcc6-a86e-560c-8318-9055a67f2a30"))
+	(wire (pts (xy 256.54 106.68) (xy 259.08 106.68)) (stroke (width 0) (type default)) (uuid "10ffbe09-fd46-5eed-a474-dc3eed711844"))
+	(label "+3V3_LCD" (at 259.08 106.68 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "4d139f43-6d78-5760-949a-aa02fba7f828"))
+	(wire (pts (xy 256.54 109.22) (xy 259.08 109.22)) (stroke (width 0) (type default)) (uuid "eea99f03-dca0-5c3a-a2e2-c98bdb37b820"))
+	(symbol (lib_id "power:GND") (at 259.08 109.22 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "c483f427-79bc-50a8-b1f1-a487a40c08b1") (property "Reference" "#PWR075" (at 260.35 107.95 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 262.89 109.22 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 259.08 109.22 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 259.08 109.22 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 259.08 109.22 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "297dc0e7-c49a-52ce-be88-60a82bfa675f")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "#PWR075") (unit 1)))))
+	(wire (pts (xy 256.54 111.76) (xy 259.08 111.76)) (stroke (width 0) (type default)) (uuid "837435e4-0b3b-5aaf-a16d-b94166995513"))
+	(global_label "LED_A" (shape bidirectional) (at 259.08 111.76 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "efedb88d-61ab-58eb-86b4-66969b31841a") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 259.08 111.76 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 256.54 114.3) (xy 259.08 114.3)) (stroke (width 0) (type default)) (uuid "ed5a162d-79d5-5d79-a122-e76d50df0f2d"))
+	(global_label "LED_K" (shape bidirectional) (at 259.08 114.3 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "06a9b049-c618-51b2-9ce8-49abebddb6b6") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 259.08 114.3 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 256.54 119.38) (xy 259.08 119.38)) (stroke (width 0) (type default)) (uuid "a7fb4da3-1b78-5372-aaac-53ac954ce35f"))
+	(symbol (lib_id "power:GND") (at 259.08 119.38 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "e99d36ae-3da4-53db-bf00-f60ff27b35c1") (property "Reference" "#PWR076" (at 260.35 118.11 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 262.89 119.38 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 259.08 119.38 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 259.08 119.38 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 259.08 119.38 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "167678d1-e5b1-5b62-a30c-64cac2cc2373")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "#PWR076") (unit 1)))))
+	(symbol (lib_id "Transistor_FET:AO3401A") (at 302.26 83.82 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "c1d8f7be-ca3a-5bb3-85b3-318dcbe296b1") (property "Reference" "Q5" (at 302.26 77.47 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "AO3401A" (at 302.26 90.17 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Package_TO_SOT_SMD:SOT-23" (at 302.26 83.82 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "http://www.aosmd.com/pdfs/datasheet/AO3401A.pdf" (at 302.26 83.82 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "-4.0A Id, -30V Vds, P-Channel MOSFET, SOT-23" (at 302.26 83.82 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C15127" (at 302.26 83.82 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "AO3401A" (at 302.26 83.82 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "7856ac11-3d1d-5a2e-a4c0-da8885b984e7"))(pin "2" (uuid "6b0aa7e5-6c9e-5577-9bb7-b64b9954cdec"))(pin "3" (uuid "3a575c70-3267-5ce5-a7e3-3a1c8df78991")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "Q5") (unit 1)))))
+	(wire (pts (xy 297.18 83.82) (xy 294.64 83.82)) (stroke (width 0) (type default)) (uuid "84d15b52-4a81-5670-801c-e0646ec51fbe"))
+	(global_label "LCD_PWR_OFF" (shape bidirectional) (at 294.64 83.82 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "0caee4ff-01ef-54dc-a6d8-1456b9b64b47") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 294.64 83.82 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 304.8 88.9) (xy 304.8 91.44)) (stroke (width 0) (type default)) (uuid "fb7ae328-76ae-55dd-92dd-32d8bce0d2d9"))
+	(symbol (lib_id "power:+3V3") (at 304.8 91.44 180) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "164a105a-bdd9-56e8-bb59-26947e704531") (property "Reference" "#PWR077" (at 306.07 90.17 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "+3V3" (at 304.8 95.25 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 304.8 91.44 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 304.8 91.44 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"+3V3\"" (at 304.8 91.44 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "9c0008df-5a77-58af-bd36-b13033acefad")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "#PWR077") (unit 1)))))
+	(wire (pts (xy 304.8 78.74) (xy 304.8 76.2)) (stroke (width 0) (type default)) (uuid "4a0cfe08-e18b-5a34-bb86-6d984f6ed855"))
+	(label "+3V3_LCD" (at 304.8 76.2 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "3106c32f-5b9c-5db5-8c79-78f6d860899d"))
+	(symbol (lib_id "Device:R") (at 340.36 66.04 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "ced3d4ab-e2aa-5bbc-aabe-236c0a425187") (property "Reference" "R68" (at 341.63 64.77 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "1M" (at 341.63 67.31 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 340.36 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 340.36 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 340.36 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C26083" (at 340.36 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF1004TCE" (at 340.36 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "477c5cd6-8c87-5907-8d79-39b22b3bc373"))(pin "2" (uuid "8ec6f0f9-feb7-5ba6-95d3-664ef08d9ff2")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R68") (unit 1)))))
+	(wire (pts (xy 336.55 66.04) (xy 334.01 66.04)) (stroke (width 0) (type default)) (uuid "4c157148-2cf2-596f-85cd-7980a5658122"))
+	(global_label "LCD_PWR_OFF" (shape bidirectional) (at 334.01 66.04 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "c6bca1b9-569f-5de3-bf45-187ecf699d1a") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 334.01 66.04 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 344.17 66.04) (xy 346.71 66.04)) (stroke (width 0) (type default)) (uuid "836e191e-3213-5904-b9ee-f683b82e0b61"))
+	(symbol (lib_id "power:GND") (at 346.71 66.04 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "241df250-a598-51d7-bebe-29768b1ee364") (property "Reference" "#PWR078" (at 347.98 64.77 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 350.52 66.04 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 346.71 66.04 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 346.71 66.04 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 346.71 66.04 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "a8ff1218-5053-56da-a93a-79a0db630d6b")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "#PWR078") (unit 1)))))
+	(symbol (lib_id "Device:C") (at 375.92 66.04 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "135673b2-b096-520b-9e35-eb89e8b41668") (property "Reference" "C19" (at 377.19 64.77 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "10u 25V" (at 377.19 67.31 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Capacitor_SMD:C_0805_2012Metric" (at 375.92 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 375.92 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Unpolarized capacitor" (at 375.92 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C15850" (at 375.92 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "CL21A106KAYNNNE" (at 375.92 66.04 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "83fdab3e-3098-5a23-8b6f-65ee3e336b35"))(pin "2" (uuid "80ac610c-bdc0-59a4-a727-37027f67a577")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "C19") (unit 1)))))
+	(wire (pts (xy 372.11 66.04) (xy 369.57 66.04)) (stroke (width 0) (type default)) (uuid "ab48ac37-edb8-5202-8e14-e5353e00ab86"))
+	(label "+3V3_LCD" (at 369.57 66.04 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "3a8d4254-73bb-54a2-867d-dadd3f7fa39e"))
+	(wire (pts (xy 379.73 66.04) (xy 382.27 66.04)) (stroke (width 0) (type default)) (uuid "1f581851-8983-5dc1-a857-80a0ce59a66b"))
+	(symbol (lib_id "power:GND") (at 382.27 66.04 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "524eb259-ad01-5d0c-8700-e170b671d96e") (property "Reference" "#PWR079" (at 383.54 64.77 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 386.08 66.04 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 382.27 66.04 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 382.27 66.04 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 382.27 66.04 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "ef7df2d1-5435-5399-a7d2-10dd1be52e05")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "#PWR079") (unit 1)))))
+	(symbol (lib_id "Device:C") (at 45.72 134.62 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "842e7e4b-8a48-5a78-b312-3ee139b4801d") (property "Reference" "C20" (at 46.99 133.35 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "100n" (at 46.99 135.89 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 45.72 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 45.72 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Unpolarized capacitor" (at 45.72 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C1525" (at 45.72 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "CL05B104KO5NNNC" (at 45.72 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "08eb5a89-4bf4-57d3-9fa4-63e2e07d548d"))(pin "2" (uuid "2d571810-0d95-5184-9154-7a0d5ecc04b3")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "C20") (unit 1)))))
+	(wire (pts (xy 41.91 134.62) (xy 39.37 134.62)) (stroke (width 0) (type default)) (uuid "ff11d999-3469-5caa-adb4-e2a9921ba3a7"))
+	(label "+3V3_LCD" (at 39.37 134.62 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "49847f96-db60-5b42-888f-ef76efeddc8a"))
+	(wire (pts (xy 49.53 134.62) (xy 52.07 134.62)) (stroke (width 0) (type default)) (uuid "721aeecf-e3d0-5c58-ba41-2893fa8a2367"))
+	(symbol (lib_id "power:GND") (at 52.07 134.62 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "3a253246-4d1e-536e-9d99-97a564c8f66e") (property "Reference" "#PWR080" (at 53.34 133.35 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 55.88 134.62 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 52.07 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 52.07 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 52.07 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "d72c7fc9-ab79-5250-ac54-efc4b4d37e3c")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "#PWR080") (unit 1)))))
+	(symbol (lib_id "Device:R") (at 81.28 134.62 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "d6dc295e-ae46-5af4-9532-b1b196c62958") (property "Reference" "R50" (at 82.55 133.35 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "100k" (at 82.55 135.89 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 81.28 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 81.28 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 81.28 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25741" (at 81.28 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF1003TCE" (at 81.28 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "2b5dc35f-8a2c-5176-87ef-c373a350dc47"))(pin "2" (uuid "7afb3e15-9086-51e7-b088-30e4a04d1f0e")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R50") (unit 1)))))
+	(wire (pts (xy 77.47 134.62) (xy 74.93 134.62)) (stroke (width 0) (type default)) (uuid "b87787b3-ea58-54f2-a695-7f44747460e5"))
+	(global_label "LCD_DISP" (shape bidirectional) (at 74.93 134.62 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "8df19194-220a-5867-b870-355151a51f3f") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 74.93 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 85.09 134.62) (xy 87.63 134.62)) (stroke (width 0) (type default)) (uuid "f6c14b2a-7482-51b5-84ad-b2714c341db2"))
+	(symbol (lib_id "power:GND") (at 87.63 134.62 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "bb467833-2fa2-5f66-996e-2bac0bdb810d") (property "Reference" "#PWR081" (at 88.9 133.35 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 91.44 134.62 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 87.63 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 87.63 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 87.63 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "d43b7e78-0c7e-56b0-a1b8-1cbaa5d31c7c")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "#PWR081") (unit 1)))))
+	(symbol (lib_id "StyrWaage:FPC6") (at 127 139.7 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "f8c11b06-0d3c-5bb8-be0b-6df32ea7174b") (property "Reference" "J4" (at 128.27 133.35 0) (effects (font (size 1.27 1.27)))) (property "Value" "KH-FPC1.0-6P" (at 127 135.89 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "StyrWaage:FPC_Kinghelm_KH-FPC1.0-H2.0-6P" (at 127 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 127 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "FPC 6P 1.0 mm" (at 127 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "LCSC" "C5123095" (at 127 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "MPN" "KH-FPC1.0-H2.0SMT-6P-QCHF" (at 127 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "85c8f1f3-42be-5474-9138-65403b668526"))(pin "2" (uuid "7f81d6f4-8f52-5105-b2e1-471845fb8516"))(pin "3" (uuid "bb7290e6-4c99-586c-88de-d0f9fa331046"))(pin "4" (uuid "4ec2fa69-6ba4-5f7b-8796-47e022b2f264"))(pin "5" (uuid "ee725ed3-ed44-5d24-ad9d-19576566af9d"))(pin "6" (uuid "2e04ec6f-f4c5-568a-aedd-0d8916c56756"))(pin "7" (uuid "4723c792-4028-54c6-ab51-056d0e3e004e"))(pin "8" (uuid "116f1ad5-3bc8-5a4e-b2c8-51f8e7ddff69")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "J4") (unit 1)))))
+	(wire (pts (xy 111.76 134.62) (xy 109.22 134.62)) (stroke (width 0) (type default)) (uuid "f3678c33-9503-5af8-821e-c7d678a89f03"))
+	(symbol (lib_id "power:+3V3") (at 109.22 134.62 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "557ff567-c53c-5707-afba-1f6ebeb64a05") (property "Reference" "#PWR082" (at 110.49 133.35 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "+3V3" (at 105.41 134.62 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 109.22 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 109.22 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"+3V3\"" (at 109.22 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "2248d7e8-e674-53df-8d17-0ad17e8d3912")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "#PWR082") (unit 1)))))
+	(wire (pts (xy 111.76 137.16) (xy 109.22 137.16)) (stroke (width 0) (type default)) (uuid "426c74ba-9e99-5c52-bd32-80e8a5b1bcfe"))
+	(symbol (lib_id "power:GND") (at 109.22 137.16 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "1cf95600-2ada-5abd-8b9f-2dc170aa3f4f") (property "Reference" "#PWR083" (at 110.49 135.89 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 105.41 137.16 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 109.22 137.16 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 109.22 137.16 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 109.22 137.16 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "aa107090-836b-5583-b76a-fd614f49f457")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "#PWR083") (unit 1)))))
+	(wire (pts (xy 111.76 139.7) (xy 109.22 139.7)) (stroke (width 0) (type default)) (uuid "e2816703-e5a4-5b9f-8c85-4a3badca6e92"))
+	(global_label "TP_SCL" (shape bidirectional) (at 109.22 139.7 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "20dc4cfd-4776-500a-9fe1-170f14660338") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 109.22 139.7 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 111.76 142.24) (xy 109.22 142.24)) (stroke (width 0) (type default)) (uuid "6ce2e0cf-6bcc-595e-969a-6d77a5b4d268"))
+	(global_label "TP_SDA" (shape bidirectional) (at 109.22 142.24 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "9b698722-604f-54ac-85be-62fe2a64bcf1") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 109.22 142.24 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 111.76 144.78) (xy 109.22 144.78)) (stroke (width 0) (type default)) (uuid "b0ed953d-d907-59bb-ac2a-f87e7f18e199"))
+	(global_label "TP_INT" (shape bidirectional) (at 109.22 144.78 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "d10c2320-9d11-5428-83b5-b3c4ff38a216") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 109.22 144.78 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 111.76 147.32) (xy 109.22 147.32)) (stroke (width 0) (type default)) (uuid "6c9513d3-2702-5836-a9f1-449246ed6e89"))
+	(global_label "TP_RST" (shape bidirectional) (at 109.22 147.32 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "b89b37c6-9200-5a5a-bde4-602b90097bae") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 109.22 147.32 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 142.24 134.62) (xy 144.78 134.62)) (stroke (width 0) (type default)) (uuid "0f3b82d9-5632-50b1-b0f5-0bca454d640e"))
+	(symbol (lib_id "power:GND") (at 144.78 134.62 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "15996d81-f1dc-525a-a354-c1987c6768a9") (property "Reference" "#PWR084" (at 146.05 133.35 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 148.59 134.62 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 144.78 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 144.78 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 144.78 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "e7cd43cd-3bdc-5c2f-9239-f34d89b55e6b")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "#PWR084") (unit 1)))))
+	(symbol (lib_id "Device:C") (at 165.1 134.62 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "3c2b85ea-982b-52a8-9efb-00c803e8af08") (property "Reference" "C21" (at 166.37 133.35 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "100n" (at 166.37 135.89 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 165.1 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 165.1 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Unpolarized capacitor" (at 165.1 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C1525" (at 165.1 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "CL05B104KO5NNNC" (at 165.1 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "2f3cc3ca-a015-5293-adac-3467c1402bca"))(pin "2" (uuid "bbd57bc8-b701-5fb2-babf-8473a33ed279")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "C21") (unit 1)))))
+	(wire (pts (xy 161.29 134.62) (xy 158.75 134.62)) (stroke (width 0) (type default)) (uuid "ce511f6c-6ca8-5c61-82f1-3aaa9e7fb5d7"))
+	(symbol (lib_id "power:+3V3") (at 158.75 134.62 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "75580a57-7f97-570b-bc01-06744c8816a3") (property "Reference" "#PWR085" (at 160.02 133.35 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "+3V3" (at 154.94 134.62 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 158.75 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 158.75 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"+3V3\"" (at 158.75 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "1d386ab6-9291-51c1-b9ad-591d70ee5c38")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "#PWR085") (unit 1)))))
+	(wire (pts (xy 168.91 134.62) (xy 171.45 134.62)) (stroke (width 0) (type default)) (uuid "505d8772-6971-51f5-b554-82e6ba2fd0b0"))
+	(symbol (lib_id "power:GND") (at 171.45 134.62 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "7c7919e1-2e9f-59d7-ab83-77c57aec96d9") (property "Reference" "#PWR086" (at 172.72 133.35 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 175.26 134.62 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 171.45 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 171.45 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 171.45 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "342b5ab4-46cb-5966-acbb-e97096c705f3")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "#PWR086") (unit 1)))))
+	(symbol (lib_id "Device:R") (at 193.04 134.62 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "d964da8c-ca07-5598-b9dc-f6edb57a9d7a") (property "Reference" "R51" (at 194.31 133.35 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "4.7k" (at 194.31 135.89 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 193.04 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 193.04 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 193.04 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25900" (at 193.04 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF4701TCE" (at 193.04 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "5e37530d-3123-5b4a-932c-7cb2b6498cf7"))(pin "2" (uuid "1b5f8bee-2647-5adf-9ef9-7a8108917b4f")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R51") (unit 1)))))
+	(wire (pts (xy 189.23 134.62) (xy 186.69 134.62)) (stroke (width 0) (type default)) (uuid "8b27c60e-18e5-517a-983b-e0689016da3a"))
+	(symbol (lib_id "power:+3V3") (at 186.69 134.62 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "81add0ef-46a6-5ce6-a3d0-cb0554697494") (property "Reference" "#PWR087" (at 187.96 133.35 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "+3V3" (at 182.88 134.62 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 186.69 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 186.69 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"+3V3\"" (at 186.69 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "03bb93fa-5337-5a8f-a141-dfeeed3acf4b")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "#PWR087") (unit 1)))))
+	(wire (pts (xy 196.85 134.62) (xy 199.39 134.62)) (stroke (width 0) (type default)) (uuid "aa8be121-a70d-572b-bdf5-6f69ca489729"))
+	(global_label "TP_SDA" (shape bidirectional) (at 199.39 134.62 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "9dc8d88b-0579-5e4e-bad6-de28adc41fe0") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 199.39 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(symbol (lib_id "Device:R") (at 226.06 134.62 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "d5d9d871-ab59-5f92-81d2-8d3bb6f3a0b3") (property "Reference" "R52" (at 227.33 133.35 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "4.7k" (at 227.33 135.89 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 226.06 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 226.06 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 226.06 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25900" (at 226.06 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF4701TCE" (at 226.06 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "1daa495a-a48d-536f-b47d-69f1a63aa8e7"))(pin "2" (uuid "5928f21f-2adc-5880-b83a-c63b4f684b77")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R52") (unit 1)))))
+	(wire (pts (xy 222.25 134.62) (xy 219.71 134.62)) (stroke (width 0) (type default)) (uuid "d6d78cf8-7791-50ab-9529-b2bd27976502"))
+	(symbol (lib_id "power:+3V3") (at 219.71 134.62 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "2251d112-e1ff-5a27-99f5-deec0ddfc6e0") (property "Reference" "#PWR088" (at 220.98 133.35 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "+3V3" (at 215.9 134.62 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 219.71 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 219.71 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"+3V3\"" (at 219.71 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "78c38bba-ac60-54a1-9ca5-861b8e49b64f")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "#PWR088") (unit 1)))))
+	(wire (pts (xy 229.87 134.62) (xy 232.41 134.62)) (stroke (width 0) (type default)) (uuid "72b37ce8-8e02-51ff-b746-7f1ca3e4890c"))
+	(global_label "TP_SCL" (shape bidirectional) (at 232.41 134.62 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "161fa736-f524-5eb1-b3d0-2c7882c5d50b") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 232.41 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(symbol (lib_id "Device:R") (at 261.62 134.62 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "eb7ab9aa-28b4-5284-84b4-dc85132eed46") (property "Reference" "R53" (at 262.89 133.35 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "10k" (at 262.89 135.89 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 261.62 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 261.62 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 261.62 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25744" (at 261.62 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF1002TCE" (at 261.62 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "2d399e2b-32b0-521f-ac99-fd8767deb6c9"))(pin "2" (uuid "54c3eddb-fe08-5ada-90a5-672dcbbef4ab")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R53") (unit 1)))))
+	(wire (pts (xy 257.81 134.62) (xy 255.27 134.62)) (stroke (width 0) (type default)) (uuid "8f461977-40d4-5f41-945c-688028ce0039"))
+	(symbol (lib_id "power:+3V3") (at 255.27 134.62 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "e24b3702-4a85-5b52-a97f-42362e2ef099") (property "Reference" "#PWR089" (at 256.54 133.35 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "+3V3" (at 251.46 134.62 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 255.27 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 255.27 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"+3V3\"" (at 255.27 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "42c22651-ed13-556d-b0f9-482e27a979cc")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "#PWR089") (unit 1)))))
+	(wire (pts (xy 265.43 134.62) (xy 267.97 134.62)) (stroke (width 0) (type default)) (uuid "061aa429-81b7-5c97-b605-f797cb88663e"))
+	(global_label "TP_INT" (shape bidirectional) (at 267.97 134.62 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "91db7317-9134-5499-aae7-0ee7f86971dd") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 267.97 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(symbol (lib_id "Device:R") (at 299.72 134.62 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "f816d8a5-d2d0-556c-8579-5aeb0edd3720") (property "Reference" "R54" (at 300.99 133.35 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Value" "100k" (at 300.99 135.89 0) (effects (font (size 1.27 1.27)) (justify left))) (property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 299.72 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Datasheet" "" (at 299.72 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "Description" "Resistor" (at 299.72 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "LCSC" "C25741" (at 299.72 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (property "MPN" "0402WGF1003TCE" (at 299.72 134.62 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes))) (pin "1" (uuid "e23a3559-6319-5016-ac44-6971b7c69c20"))(pin "2" (uuid "da8580ea-58cb-5d83-b06a-113715e4fe49")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "R54") (unit 1)))))
+	(wire (pts (xy 295.91 134.62) (xy 293.37 134.62)) (stroke (width 0) (type default)) (uuid "6057f976-5103-550b-8b27-500580333637"))
+	(global_label "TP_RST" (shape bidirectional) (at 293.37 134.62 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "e5d1e808-a499-5406-a355-8f5e1225d4b0") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 293.37 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 303.53 134.62) (xy 306.07 134.62)) (stroke (width 0) (type default)) (uuid "9fcd9a52-60fa-5a24-a77f-1d2cfb78af43"))
+	(symbol (lib_id "power:GND") (at 306.07 134.62 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "145a680a-3b6e-5c26-b579-6c51dc40be64") (property "Reference" "#PWR090" (at 307.34 133.35 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "GND" (at 309.88 134.62 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (at 306.07 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Datasheet" "" (at 306.07 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Description" "Power symbol creates a global label with name \"GND\" , ground" (at 306.07 134.62 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "89bdddce-1888-57e8-9f1d-eb11943378ec")) (instances (project "styr-waage" (path "/378ad3f8-2f09-552b-9890-86845731753c/48d796b3-3b6a-5fa6-9024-eb20fbd41f42" (reference "#PWR090") (unit 1)))))
+	(text "RGB565 über die IO-MUX-Pins mit 22 Ohm, 40-poliges FPC (Steckerpad p = Kabelpin 41 - p), Touch-FPC." (exclude_from_sim no) (at 22.86 20.32 0) (effects (font (size 2 2)) (justify left bottom)) (uuid "5cc926c4-a217-5e58-a3ca-d6810535ced8"))
+)
