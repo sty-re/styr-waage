@@ -1,3 +1,0 @@
-#VRML V2.0 utf8
-# Styr-Waage Ersatzmodell, boxes in mm (KiCad frame): -3.950 -3.200 3.950 4.400 0.000 5.500
-Transform { translation 0.00000 -0.23622 1.08268 children [ Shape { appearance Appearance { material Material { diffuseColor 0.20 0.20 0.20 } } geometry Box { size 3.11024 2.99213 2.16535 } } ] }

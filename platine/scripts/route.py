@@ -22,10 +22,17 @@ import pcbnew
 HERE = os.path.dirname(os.path.abspath(__file__))
 HW = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-import waage_board as B  # noqa: E402
+# route.py [rueck] [Durchgänge]: ohne "rueck" die Hauptplatine
+RUECK = len(sys.argv) > 1 and sys.argv[1] == "rueck"
+if RUECK:
+    sys.argv.pop(1)
+    import rueck_board as B  # noqa: E402
+else:
+    import waage_board as B  # noqa: E402
 
-BOARD = os.path.join(HW, "styr-waage.kicad_pcb")
-WORK = os.path.join(HW, "fab", "route")
+NAME = "styr-waage-rueck" if RUECK else "styr-waage"
+BOARD = os.path.join(HW, NAME + ".kicad_pcb")
+WORK = os.path.join(HW, "fab", "route-rueck" if RUECK else "route")
 KICAD_CLI = os.path.join(os.path.dirname(sys.executable), "kicad-cli.exe")
 mm = pcbnew.FromMM
 VIA_D, VIA_DRILL, GRID = 0.6, 0.3, 4.0
@@ -43,6 +50,7 @@ class Copper:
 
     def __init__(self, board):
         self.items = []
+        self.cls = {}
         for fp in board.GetFootprints():
             for pad in fp.Pads():
                 for layer in CU:
@@ -52,14 +60,20 @@ class Copper:
             for layer in CU:
                 if t.IsOnLayer(layer):
                     self.items.append((t.GetNetname(), layer, t.GetEffectiveShape(layer), t))
+                    self.cls[t.GetNetname()] = t.GetNetClassName()
 
     def free(self, layer, test, own, own_gap=0.25, other_gap=0.4):
         for net, lay, shp, it in self.items:
             if lay != layer:
                 continue
-            if test(shp, mm(own_gap if net == own else other_gap)):
+            gap = own_gap if net == own else other_gap
+            # GNDA-Vias halten die Regel analog_abstand (1,5 mm) zu Bahnen der lauten Klassen ein
+            if own == "GNDA" and net != own and self.cls.get(net, "").split(",")[0] in ("LCD", "HV", "USB"):
+                gap = 1.6
+            if test(shp, mm(gap)):
                 return False
         return True
+
 
 
 def inside(poly, x, y):
@@ -102,12 +116,22 @@ def in_keepout(x, y):
     return False
 
 
+def no_via_areas(board):
+    """Sperrflächen, die Vias verbieten (Löcher, Kanten, Antenne, Lochraster)."""
+    return [z for z in board.Zones() if z.GetIsRuleArea() and z.GetDoNotAllowVias()]
+
+
+def in_no_via(areas, c):
+    return any(z.Outline().Collide(c, mm(VIA_D / 2 + 0.05)) for z in areas)
+
+
 def stitch(board):
     """Vias auf einem Raster: GND außerhalb, GNDA innerhalb des Analogteils; jedes Via geht durch alle Lagen,
     also nur dort, wo auf allen vier Lagen nichts Fremdes im Weg ist."""
     nets = {"GND": board.FindNet("GND"), "GNDA": board.FindNet("GNDA")}
     cu = Copper(board)
     holes = holes_of(board)
+    areas = no_via_areas(board)
     added = {"GND": 0, "GNDA": 0}
     u = B.U0 + 2.0
     while u < B.U1:
@@ -120,7 +144,7 @@ def stitch(board):
                     continue
                 net = "GNDA" if ana else "GND"
                 c = B.V(u, v)
-                ok = all((c - h).EuclideanNorm() >= mm(VIA_DRILL / 2 + 0.6) + d / 2 for h, d in holes)
+                ok = all((c - h).EuclideanNorm() >= mm(VIA_DRILL / 2 + 0.6) + d / 2 for h, d in holes) and                     not in_no_via(areas, c)
                 if ok:
                     for layer in CU:
                         if layer == pcbnew.In1_Cu and net == "GND":
@@ -142,6 +166,7 @@ def stitch_islands(board):
     durchkontaktiertes Pad seines Netzes hält (wo eines hineinpasst)."""
     holes = holes_of(board)
     cu = Copper(board)
+    areas = no_via_areas(board)
     added = 0
     for z in board.Zones():
         if z.GetIsRuleArea() or z.GetNetname() not in ("GND", "GNDA"):
@@ -166,7 +191,7 @@ def stitch_islands(board):
                     x = bb.GetLeft() + step
                     while x < bb.GetRight() and not done:
                         c = pcbnew.VECTOR2I(int(x), int(y))
-                        if o.PointInside(c) and \
+                        if o.PointInside(c) and not in_no_via(areas, c) and \
                                 all((c - h).EuclideanNorm() >= mm(VIA_DRILL / 2 + 0.6) + d / 2 for h, d in holes) and \
                                 all(cu.free(l_, lambda shp, g: shp.Collide(c, g + mm(VIA_D / 2)), net, 0.0, 0.4)
                                     for l_ in CU if not (l_ == pcbnew.In1_Cu and net == "GND")) and \
@@ -282,8 +307,8 @@ def main():
     if not jar or not os.path.exists(jar):
         raise SystemExit("FREEROUTING_JAR auf freerouting-2.6.0.jar setzen (und FREEROUTING_JAVA auf ein Java-25-java.exe)")
     os.makedirs(WORK, exist_ok=True)
-    dsn = os.path.join(WORK, "styr-waage.dsn")
-    ses = os.path.join(WORK, "styr-waage.ses")
+    dsn = os.path.join(WORK, NAME + ".dsn")
+    ses = os.path.join(WORK, NAME + ".ses")
 
     board = pcbnew.LoadBoard(BOARD)
     for t_ in [t_ for t_ in board.GetTracks() if not t_.IsLocked()]:
@@ -293,7 +318,8 @@ def main():
     fill(board)
     if not pcbnew.ExportSpecctraDSN(board, dsn):
         raise SystemExit("DSN-Export fehlgeschlagen")
-    add_class_class(dsn)
+    if not RUECK:
+        add_class_class(dsn)
     print("DSN", dsn)
     if os.path.exists(ses):
         os.remove(ses)
@@ -306,6 +332,8 @@ def main():
     board = pcbnew.LoadBoard(BOARD)
     for t_ in [t_ for t_ in board.GetTracks() if not t_.IsLocked()]:
         board.Delete(t_)
+    for z in [z for z in board.Zones() if not z.GetIsRuleArea() and z.GetZoneName() != "GND_IN1"]:
+        board.Delete(z)                     # add_pours legt sie neu an, sonst lägen sie doppelt
     if not pcbnew.ImportSpecctraSES(board, ses):
         raise SystemExit("SES-Import fehlgeschlagen")
     thin = [t_ for t_ in board.GetTracks() if t_.GetClass() == "PCB_TRACK" and t_.GetWidth() < mm(MIN_TRACK)]

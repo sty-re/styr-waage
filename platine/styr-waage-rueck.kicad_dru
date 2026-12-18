@@ -1,0 +1,9 @@
+(version 1)
+
+# Styr-Waage Rückplatine: JLCPCB-Ring um durchkontaktierte Bauteilbohrungen, Via zu Via 0,3 mm.
+(rule "pth_annular_ring"
+    (condition "A.Type == 'pad' && A.isPlated() && A.Hole_Size_X > 0.4mm")
+    (constraint annular_width (min 0.2mm)))
+(rule "via_via"
+    (condition "A.Type == 'via' && B.Type == 'via'")
+    (constraint hole_to_hole (min 0.3mm)))

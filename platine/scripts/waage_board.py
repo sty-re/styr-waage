@@ -3,8 +3,10 @@
   "C:\\Program Files\\KiCad\\10.0\\bin\\python.exe" scripts/waage_board.py
 
 Liest styr-waage.net (kicad-cli sch export netlist) und ../masse.toml. Umriss, Löcher und die Lage von
-Displaysteckern, Drehgeber, Modul, USB-C und den beiden JST-Buchsen kommen aus masse.toml, Abschnitt
-[platine] und [drehgeber]; alles andere ist hier festgelegt. Die Leiterbahnen legt scripts/route.py.
+Displaysteckern, Drehgeber, Modul, Kabelstecker zur Rückplatine und Wiegezellenbuchse kommen aus masse.toml, Abschnitt
+[platine] und [drehgeber]. Alle übrigen Teile, Testpunkte, die Analogfläche und der Titel hängen relativ an
+diesen Ankern; ändert das Gehäuse eine Lage in masse.toml, genügt ein neuer Lauf von waage_board.py und route.py.
+Die Leiterbahnen legt scripts/route.py.
 
 Koordinaten im Skript sind die der Front aus masse.toml: u nach rechts, v nach unten (die Schräge
 hinab), in mm. Die Bestückungsseite zeigt zur Front, KiCads Draufsicht ist also der Blick von vorn
@@ -54,27 +56,29 @@ MOD_V = V0 + 12.05
 FPC40 = (PL["fpc40_u"], PL["fpc40_v"] + 1.625)
 FPC6 = (PL["fpc6_u"], PL["fpc6_v"] + 1.54)
 ENC = (M["drehgeber"]["u"], M["drehgeber"]["v"])
-# USB-C, 1,6 mm versenkt: Footprint um 90 Grad gedreht, Steckgesicht (Footprint y = 4,676) bei
-# u_max + usb_ueberstand; das Gehäuse sitzt in einem Ausschnitt 9,30 mm breit ab Footprint y = -1,824.
-USB_FACE = 4.676
-USB = (U1 + PL["usb_ueberstand"] - USB_FACE, PL["usb_v"])
-USB_NOTCH = (USB[0] - 1.824, USB[1] - 4.65, USB[1] + 4.65)          # u innen, v oben, v unten
+# Kabel zur Rückplatine: FFC-Stecker 24P, Öffnung zur Oberkante (Footprint um 180 Grad gedreht). Die Öffnung
+# (Footprint y = 3,5) liegt 0,6 mm innerhalb der Kante bei v_min; (kabel_rueck_u, v_min) aus masse.toml.
+
+J_KABEL = (PL["kabel_rueck_u"], V0 + 0.6 + 3.5)
 # JST PH liegend: Steckseite (Fab-Umriss y = 4,4) bei v = 55,5, die Haltepads (bis y = 4,6) 0,3 mm vor der Kante
 PH_V = V1 - 0.3 - 4.6
-J_BAT = (PL["stecker_akku_u"], PH_V)
 J_WZ = (PL["stecker_wiegezelle_u"], PH_V)
 
 
-# Testpunkte: (u, v, Lage der Beschriftung relativ zum Pad (du, dv), Ausrichtung)
+# Testpunkte: (u, v, Lage der Beschriftung relativ zum Pad (du, dv), Ausrichtung), je an einem Anker
+mu, mv = MOD_U, MOD_V
+fx, fy = FPC40
+wx, wy = J_WZ
+kx, ky = J_KABEL
 TP_AT = {
-    "VBUS": (88.8, 54.2, (0, -1.8), None), "VBAT": (75.8, 45.6, (-1.4, 0), "right"),
-    "VSYS": (84.6, 45.8, (-1.4, 0), "right"), "3V3": (48.6, 10.6, (-1.4, 0), "right"),
-    "3V3A": (24.4, 44.2, (0, -1.8), None), "LED+": (-65.6, 14.2, (0, -1.8), None),
-    "GND1": (48.6, 14.0, (-1.4, 0), "right"), "GND2": (-62.2, 14.2, (0, -1.8), None),
-    "TX": (96.6, 10.2, (0, 1.8), None), "RX": (96.6, 14.2, (0, 1.8), None),
-    "EN": (48.6, 17.4, (-1.4, 0), "right"), "BOOT": (48.6, 20.8, (-1.4, 0), "right"),
-    "SCLK": (32.0, 30.0, (-1.4, 0), "right"), "DOUT": (32.0, 33.2, (-1.4, 0), "right"),
-    "E+": (28.4, 46.6, (1.4, 0), "left"), "GNDA": (24.4, 47.0, (-1.4, 0), "right")}
+    "VSYS": (kx + 17.6, ky + 2.9, (0, 1.8), None), "3V3": (mu - 32.4, mv - 9.45, (-1.4, 0), "right"),
+
+    "3V3A": (wx - 12.6, wy - 6.9, (0, -1.8), None), "LED+": (fx - 5.6, fy - 19.425, (0, -1.8), None),
+    "GND1": (mu - 32.4, mv - 6.05, (-1.4, 0), "right"), "GND2": (fx - 2.2, fy - 19.425, (0, -1.8), None),
+    "TX": (mu + 15.6, mv - 9.85, (0, 1.8), None), "RX": (mu + 15.6, mv - 5.85, (0, 1.8), None),
+    "EN": (mu - 32.4, mv - 2.65, (-1.4, 0), "right"), "BOOT": (mu - 32.4, mv + 0.75, (-1.4, 0), "right"),
+    "SCLK": (wx - 5, wy - 21.1, (-1.4, 0), "right"), "DOUT": (wx - 5, wy - 17.9, (-1.4, 0), "right"),
+    "E+": (wx - 8.6, wy - 4.5, (1.4, 0), "left"), "GNDA": (wx - 12.6, wy - 4.1, (-1.4, 0), "right")}
 
 
 def tp_key(i):
@@ -86,13 +90,19 @@ def tp_key(i):
 
 def placement():
     P = {}
+    # Jede Gruppe hängt an ihrem Anker aus masse.toml und wandert mit ihm: Modul, 40- und 6-poliger
+    # Displaystecker, Drehgeber, Wiegezellenbuchse
     mu, mv = MOD_U, MOD_V
+    fx, fy = FPC40
+    tx, ty = FPC6
+    ex, ey = ENC
+    wx, wy = J_WZ
     P["U1"] = (mu, mv, 0)
     P["J3"] = FPC40 + (0,)
     P["J4"] = FPC6 + (0,)
     P["SW3"] = ENC + (0,)
-    P["J1"] = USB + (90,)
-    P["J2"] = J_BAT + (0,)
+    P["J1"] = J_KABEL + (180,)
+    P["C2"] = (J_KABEL[0] + 13.0, J_KABEL[1] + 5.1, 0)        # SYS am Kabelstecker
     P["J5"] = J_WZ + (0,)
     for i, (x, y) in enumerate(HOLES):
         P["H%d" % (i + 1)] = (x, y, 0)
@@ -101,21 +111,23 @@ def placement():
         P["TP%d" % (i + 1)] = (u, v, 0)
 
     # --- Rechner: Abblockung am 3V3 (Pads 3/4 links oben), EN mit Wächter, Taster und Status-LED links
-    P["C12"] = (67.4, 11.9, 90)
-    P["C13"] = (69.0, 11.7, 90)
-    P["U7"] = (63.6, 15.4, 0)
-    P["C15"] = (60.8, 15.4, 90)
-    P["R12"] = (66.9, 14.6, 0)
-    P["C14"] = (66.9, 16.1, 0)
-    P["SW1"] = (55.5, 13.4, 0)
-    P["SW2"] = (55.5, 21.6, 0)
-    P["D6"] = (48.6, 24.6, 0)
-    P["R17"] = (48.6, 26.2, 0)
+    P["C12"] = (mu - 13.6, mv - 8.15, 90)
+    P["C13"] = (mu - 12, mv - 8.35, 90)
+    P["U7"] = (mu - 17.4, mv - 4.65, 0)
+    P["C15"] = (mu - 20.2, mv - 4.65, 90)
+    P["R12"] = (mu - 14.1, mv - 5.45, 0)
+    P["C14"] = (mu - 14.1, mv - 3.95, 0)
+    P["SW1"] = (mu - 25.5, mv - 6.65, 0)
+    P["SW2"] = (mu - 25.5, mv + 1.55, 0)
+    P["D6"] = (mu - 32.4, mv + 4.55, 0)
+    P["R17"] = (mu - 32.4, mv + 6.15, 0)
+    P["C16"] = (mu + 14.4, mv + 1.75, 0)                                  # 100 nF am ADC-Pin VBAT_ADC (Pad 58)
     # Strapping, UART rechts vom Modul (Pads 68-71 bei u = mu + 10,3)
-    P["R13"] = (93.4, 10.4, 0)
-    P["R14"] = (93.4, 11.6, 0)
-    P["R16"] = (93.4, 13.2, 0)
-    P["R15"] = (90.2, 33.4, 90)
+
+    P["R13"] = (mu + 12.4, mv - 9.65, 0)
+    P["R14"] = (mu + 12.4, mv - 8.45, 0)
+    P["R16"] = (mu + 12.4, mv - 6.85, 0)
+    P["R15"] = (mu + 9.2, mv + 13.35, 90)
     # Serienwiderstände der Displayleitungen, zweireihig am Modul: links (B3..R3, Pads 14-25), unten (R4..R7,
     # Pads 42-45), rechts (PCLK, DE, HSYNC, VSYNC, Pads 51, 53-55)
     order = list(S.LCD_IO)
@@ -128,97 +140,71 @@ def placement():
     for sig, pad in (("PCLK", 51), ("DE", 53), ("HSYNC", 54), ("VSYNC", 55)):
         v = mv - (-10.2 + (pad - 48) * 0.85)
         P["R%d" % (30 + order.index(sig))] = (mu + 12.4 + (2.0 if pad % 2 else 0.0), v, 0)
-    # Akkuteiler rechts unter den Display-Widerständen
-    P["Q3"] = (96.0, 31.0, 0)
 
-    P["C16"] = (93.4, 30.4, 90)
-    P["R18"] = (92.6, 33.9, 0)
-    P["R19"] = (95.4, 33.6, 0)
-    P["R20"] = (95.4, 34.8, 0)
-
-    # USB-Erkennung unter dem Modul
-    P["R21"] = (77.6, 33.4, 90)
-    P["R22"] = (78.8, 33.4, 90)
-
-    # --- USB, ESD, Lader, Lastteilung (rechts unten)
-    ux, uy = USB
-    P["U2"] = (87.6, uy, 90)
-    P["R1"] = (88.4, uy - 4.3, 0)
-    P["R2"] = (88.4, uy + 4.3, 0)
-    P["C1"] = (88.0, 49.0, 90)
-    P["D1"] = (82.0, 49.6, 0)
-    P["U3"] = (79.6, 40.6, 90)
-    P["R4"] = (75.6, 41.6, 90)
-    P["C3"] = (75.0, 38.2, 90)
-    P["Q1"] = (80.4, 53.6, 90)
-    P["R3"] = (83.6, 53.8, 0)
-    P["C2"] = (77.4, 52.0, 90)
-    # Akkuschutz rechts neben der Akkubuchse
-    P["U4"] = (72.8, 49.6, 90)
-    P["R5"] = (72.8, 47.0, 0)
-    P["C4"] = (72.8, 52.9, 0)
     # 3,3-V-Abwärtswandler unter dem Modul links
-    P["U5"] = (66.2, 37.0, 0)
-    P["C7"] = (63.0, 37.2, 90)
-    P["L1"] = (70.8, 37.4, 0)
-    P["C8"] = (74.6, 34.6, 90)
-    P["R9"] = (66.2, 34.2, 0)
-    P["R10"] = (66.2, 39.4, 0)
+    P["U5"] = (mu - 14.8, mv + 16.95, 0)
+    P["C7"] = (mu - 18, mv + 17.15, 90)
+    P["L1"] = (mu - 10.2, mv + 17.35, 0)
+    P["C8"] = (mu - 6.4, mv + 14.55, 90)
+    P["R9"] = (mu - 14.8, mv + 14.15, 0)
+    P["R10"] = (mu - 14.8, mv + 19.35, 0)
     # Einschalten zwischen Drehgeber und Akkubuchse
-    P["Q2"] = (61.4, 42.0, 0)
-    P["D2"] = (64.4, 42.4, 90)
-    P["D3"] = (66.4, 42.4, 90)
-    P["R7"] = (68.4, 42.4, 90)
-    P["C6"] = (69.8, 42.4, 90)
-    P["C5"] = (60.0, 45.4, 90)
-    P["D4"] = (60.2, 48.3, 90)
-    P["R6"] = (59.6, 51.3, 90)
-    P["R8"] = (59.6, 53.7, 90)
+    P["Q2"] = (mu - 19.6, mv + 21.95, 0)
+    P["D2"] = (mu - 16.6, mv + 22.35, 90)
+    P["D3"] = (mu - 14.6, mv + 22.35, 90)
+    P["R7"] = (mu - 12.6, mv + 22.35, 90)
+    P["C6"] = (mu - 11.2, mv + 22.35, 90)
+    P["C5"] = (mu - 21, mv + 25.35, 90)
+    P["D4"] = (mu - 20.8, mv + 28.25, 90)
+    P["R6"] = (mu - 21.4, mv + 31.25, 90)
+    P["R8"] = (mu - 21.4, mv + 33.65, 90)
 
     # Drehgeber-Entprellung: A links, B rechts neben dem Gehäuse
-    ex, ey = ENC
-    P["R23"] = (43.6, 30.4, 90)
-    P["R25"] = (42.5, 30.4, 90)
-    P["C17"] = (43.0, 27.6, 0)
+    P["R23"] = (ex - 8.4, ey - 6.85, 90)
+    P["R25"] = (ex - 9.5, ey - 6.85, 90)
+    P["C17"] = (ex - 9, ey - 9.65, 0)
     P["R24"] = (ex + 8.6, ey - 7.4, 90)
     P["R26"] = (ex + 9.8, ey - 7.4, 90)
     P["C18"] = (ex + 11.0, ey - 7.4, 90)
 
     # --- Hintergrundlicht links oben, über dem linken Ende des 40-poligen Steckers (LED-Pins)
-    P["L2"] = (-72.3, 18.5, 90)
-    P["D5"] = (-67.9, 18.9, 90)
-    P["U6"] = (-72.8, 23.6, 0)
-    P["C9"] = (-70.2, 24.4, 90)
-    P["C10"] = (-67.9, 24.9, 90)
-    P["C11"] = (-65.8, 24.9, 90)
-    P["R11"] = (-72.8, 26.8, 90)
+    P["L2"] = (fx - 12.3, fy - 15.125, 90)
+    P["D5"] = (fx - 7.9, fy - 14.725, 90)
+    P["U6"] = (fx - 12.8, fy - 10.025, 0)
+    P["C9"] = (fx - 10.2, fy - 9.225, 90)
+    P["C10"] = (fx - 7.9, fy - 8.725, 90)
+    P["C11"] = (fx - 5.8, fy - 8.725, 90)
+    P["R11"] = (fx - 12.8, fy - 6.825, 90)
+    # Schalter der Panel-Logik über dem 40-poligen Stecker
+    P["Q5"] = (fx, fy - 16.625, 0)
+    P["R68"] = (fx, fy - 14.025, 0)
     # Displayversorgung links neben dem Stecker
-    P["C19"] = (-73.8, 31.6, 90)
-    P["C20"] = (-73.8, 34.4, 90)
-    P["R50"] = (-44.0, 27.0, 90)
+
+    P["C19"] = (fx - 13.8, fy - 2.025, 90)
+    P["C20"] = (fx - 13.8, fy + 0.775, 90)
+    P["R50"] = (tx - 9, ty - 6.54, 90)
     # Touch: Pull-ups über dem 6-poligen Stecker
-    tx, ty = FPC6
     for ref, dx in (("C21", -4.2), ("R51", -2.6), ("R52", -1.4), ("R53", 1.4), ("R54", 2.6)):
         P[ref] = (tx + dx, ty - 5.2, 90)
 
     # --- Wandler bei der Wiegezellenbuchse, außerhalb des Displays
-    P["U9"] = (37.0, 35.3, 90)          # CS1237: unten von links REFIN, GND, AINN, AINP
-    P["C32"] = (35.0, 30.4, 0)
-    P["R61"] = (40.6, 30.0, 0)
-    P["R62"] = (40.6, 31.2, 0)
-    P["C37"] = (35.0, 40.2, 0)
-    P["C35"] = (37.3, 40.3, 90)
-    P["C36"] = (39.6, 40.2, 0)
-    P["R65"] = (35.0, 42.6, 90)         # S- (Pin 2, u 35) -> AINN
-    P["R64"] = (37.0, 42.6, 90)         # S+ (Pin 3, u 37) -> AINP
-    P["Q4"] = (30.6, 41.2, 0)
-    P["R63"] = (30.6, 38.6, 0)
-    P["C33"] = (28.6, 44.0, 90)
-    P["C34"] = (29.8, 44.0, 90)
-    P["U8"] = (26.6, 37.2, 0)           # RT9080 analog
-    P["C30"] = (23.8, 37.2, 90)
-    P["C31"] = (26.6, 40.4, 0)
-    P["R60"] = (23.4, 40.6, 0)          # der eine Massepunkt GNDA-GND
+    P["U9"] = (wx, wy - 15.8, 90)          # CS1237: unten von links REFIN, GND, AINN, AINP
+    P["C32"] = (wx - 2, wy - 20.7, 0)
+    P["R61"] = (wx + 3.6, wy - 21.1, 0)
+    P["R62"] = (wx + 3.6, wy - 19.9, 0)
+    P["C37"] = (wx - 2, wy - 10.9, 0)
+    P["C35"] = (wx + 0.3, wy - 10.8, 90)
+    P["C36"] = (wx + 2.6, wy - 10.9, 0)
+    P["R65"] = (wx - 2, wy - 8.5, 90)         # S- (Pin 2, u 35) -> AINN
+    P["R64"] = (wx, wy - 8.5, 90)         # S+ (Pin 3, u 37) -> AINP
+    P["Q4"] = (wx - 6.4, wy - 9.9, 0)
+    P["R63"] = (wx - 6.4, wy - 12.5, 0)
+    P["C33"] = (wx - 8.4, wy - 7.1, 90)
+    P["C34"] = (wx - 7.2, wy - 7.1, 90)
+    P["U8"] = (wx - 10.4, wy - 13.9, 0)           # RT9080 analog
+    P["C30"] = (wx - 13.2, wy - 13.9, 90)
+    P["C31"] = (wx - 10.4, wy - 10.7, 0)
+    P["R60"] = (wx - 13.6, wy - 10.5, 0)          # der eine Massepunkt GNDA-GND
     return P
 
 
@@ -359,12 +345,11 @@ def rect(u0, v0, u1, v1):
     return [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
 
 
-# Umriss mit dem Ausschnitt für die USB-C-Buchse in der rechten Kante
-OUTLINE = [(U0, V0), (U1, V0), (U1, USB_NOTCH[1]), (USB_NOTCH[0], USB_NOTCH[1]), (USB_NOTCH[0], USB_NOTCH[2]),
-           (U1, USB_NOTCH[2]), (U1, V1), (U0, V1)]
+OUTLINE = rect(U0, V0, U1, V1)
 
 # Analogteil (Wandler, Analogregler, Buchse): eigene GNDA-Fläche auf den Außenlagen
-ANALOG_AREA = [(22.0, 29.2), (41.6, 29.2), (41.6, 44.6), (44.3, 44.6), (44.3, V1 - 0.6), (22.0, V1 - 0.6)]
+ANALOG_AREA = [(wx - 15.0, wy - 21.9), (wx + 4.6, wy - 21.9), (wx + 4.6, wy - 6.5), (wx + 7.3, wy - 6.5),
+               (wx + 7.3, V1 - 0.6), (wx - 15.0, V1 - 0.6)]
 # Kabelbereiche unter den FPC-Steckern: die Kabel liegen dort auf, keine Bauteile
 CABLE40 = rect(FPC40[0] - 10.75, FPC40[1] + 3.9, FPC40[0] + 10.75, V1)
 CABLE6 = rect(FPC6[0] - 4.0, FPC6[1] + 3.9, FPC6[0] + 4.0, V1)
@@ -375,13 +360,13 @@ CABLE6 = rect(FPC6[0] - 4.0, FPC6[1] + 3.9, FPC6[0] + 4.0, V1)
 def silkscreen(board, P):
     T = add_text
     # Titel mit Revision und Datum, hinter dem Display (dort ist Platz)
-    T(board, "Styr-Waage rev A", -12.0, 12.6, size=1.5, thick=0.22, justify="left", bold=True)
-    T(board, REV_DATE, -12.0, 15.0, size=1.0, thick=0.15, justify="left")
-    # Akku: Plus und Minus groß neben den Pins, die Polung käuflicher Akkus ist nicht genormt
-    bx, by = J_BAT
-    T(board, "+", bx - 1.0, by - 6.1, size=1.6, thick=0.3, bold=True)
-    T(board, "-", bx + 1.0, by - 6.1, size=1.6, thick=0.3, bold=True)
-    T(board, "AKKU", bx - 4.9, by + 1.8, size=1.0, thick=0.15, angle=90)
+    T(board, "Styr-Waage rev A", FPC6[0] + 11.0, V1 - 8.4, size=1.5, thick=0.22, justify="left", bold=True)
+    T(board, REV_DATE, FPC6[0] + 11.0, V1 - 5.8, size=1.0, thick=0.15, justify="left")
+    # Kabel zur Rückplatine: Kabelpin 1 und 24 an den Enden (Steckerpad p = Kabelpin 25 - p)
+    kx, ky = J_KABEL
+    T(board, "1", kx - 11.5, ky + 3.6, size=1.0, thick=0.15)
+    T(board, "24", kx + 11.5, ky + 3.6, size=1.0, thick=0.15)
+    T(board, "RUECKPLATINE", kx, ky + 3.6, size=1.0, thick=0.15)
 
 
     # Wiegezelle: Aderfunktion über jedem Pin
@@ -476,9 +461,17 @@ def build():
         add_line(board, x1, y1, x2, y2, pcbnew.Edge_Cuts, 0.1)
     for x, y in HOLES:
         add_keepout(board, circle(x, y, HOLE_KEEPOUT_R), "loch")
-    # Freerouting kennt die 0,3-mm-Kantenregel an Innenecken nicht: Sperrfläche 0,4 mm um den USB-Ausschnitt
-    nu, nv0, nv1 = USB_NOTCH
-    add_keepout(board, rect(nu - 0.4, nv0 - 0.4, U1 + 1.0, nv1 + 0.4), "usb_ausschnitt", fill=False)
+    # Freerouting hält die Kantenregel nicht sicher ein: 0,5 mm breiter Streifen ohne Bahnen und Vias an allen Kanten
+    for r in (rect(U0, V0, U1, V0 + 0.5), rect(U0, V1 - 0.5, U1, V1), rect(U0, V0, U0 + 0.5, V1),
+              rect(U1 - 0.5, V0, U1, V1)):
+        add_keepout(board, r, "kante", fill=False)
+    # Antenne: links und rechts neben dem Modul an der Oberkante keine Bahnen und Vias (Masse darf bleiben,
+    # [H] S. 28). Über den Modulpads selbst nicht, dort liegen die Massepads der oberen Reihe.
+    add_keepout(board, rect(MOD_U - 25.0, V0, MOD_U - 11.3, V0 + 2.2), "antenne_links", fill=False)
+    add_keepout(board, rect(MOD_U + 11.3, V0, U1, V0 + 1.4), "antenne_rechts", fill=False)
+
+    # Analogteil: auf In2 keine Bahnen und keine 3V3-Fläche, damit dort keine Displayleitung durchläuft
+    add_keepout(board, ANALOG_AREA, "analog_in2", layers=(pcbnew.In2_Cu,), tracks=True, vias=False, fill=True)
     add_keepout(board, CABLE40, "kabel40", layers=(pcbnew.F_Cu,), tracks=False, vias=False, fill=False,
 
                 footprints=True)

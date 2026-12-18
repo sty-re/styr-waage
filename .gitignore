@@ -17,6 +17,7 @@ firmware/build*/
 # Platine: rohe JLCPCB-Antworten (signierte Adressen), Zwischenstände von Routing und Export
 platine/fab/jlc_parts/
 platine/fab/route/
+platine/fab/route-rueck/
 platine/fab/gerbers/
 platine/werkzeuge/__pycache__/
 platine/scripts/__pycache__/

@@ -1,6 +1,9 @@
 """Bestelldateien für JLCPCB und die Prüfungen der Styr-Waage rev A (nach dem Beispiel heizkreis-lite).
 
-  "C:\\Program Files\\KiCad\\10.0\\bin\\python.exe" scripts/waage_fab.py [--derive]
+  "C:\\Program Files\\KiCad\\10.0\\bin\\python.exe" scripts/waage_fab.py [--rueck] [--derive]
+
+Ohne --rueck die Hauptplatine (4 Lagen, Standard-Bestückung, fab/jlcpcb-order, fab/checks.txt), mit --rueck die
+Rückplatine (2 Lagen, Economic, fab/jlcpcb-order-rueck, fab/checks-rueck.txt).
 
 Schreibt nach fab/jlcpcb-order/:
   styr-waage-gerbers.zip   4 Kupferlagen, Maske, Paste, Druck, Umriss, Bohrdateien (kicad-cli, Hilfsursprung)
@@ -28,26 +31,41 @@ HW = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import wrl  # noqa: E402
 
-NAME = "styr-waage"
+RUECK = "--rueck" in sys.argv
+NAME = "styr-waage-rueck" if RUECK else "styr-waage"
 PCB = os.path.join(HW, NAME + ".kicad_pcb")
 FAB = os.path.join(HW, "fab")
-ORDER = os.path.join(FAB, "jlcpcb-order")
+ORDER = os.path.join(FAB, "jlcpcb-order-rueck" if RUECK else "jlcpcb-order")
 POS = os.path.join(FAB, NAME + "-pos.csv")
 CPL = os.path.join(ORDER, NAME + "-cpl.csv")
 BOM = os.path.join(ORDER, NAME + "-bom.csv")
 THT = os.path.join(ORDER, NAME + "-tht.csv")
 ZIP = os.path.join(ORDER, NAME + "-gerbers.zip")
-CHECKS = os.path.join(FAB, "checks.txt")
+CHECKS = os.path.join(FAB, "checks-rueck.txt" if RUECK else "checks.txt")
 PARTS = os.path.join(FAB, "jlc_parts")
 BIN = os.path.dirname(sys.executable)
 KICAD_CLI = os.path.join(BIN, "kicad-cli.exe")
 MODEL_DIR = os.path.join(os.path.dirname(BIN), "share", "kicad", "3dmodels")
-LAYERS = "F.Cu,In1.Cu,In2.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts"
+LAYERS = ("F.Cu,B.Cu," if RUECK else "F.Cu,In1.Cu,In2.Cu,B.Cu,") + "F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts"
 OX, OY = 100.0, 20.0
 
 # CPL-Korrekturen je LCSC-Nummer {LCSC: (Drehversatz, dx, dy)}, aus checks/jlc_fit.py --derive (JLCPCBs eigener
 # Footprint auf die Pads der Platine gelegt). jlc_fit.py prüft die geschriebene CPL in jedem Lauf.
-CPL_CORRECTIONS = {}
+CPL_CORRECTIONS = {
+    # Rückplatine (jlc_fit.py --rueck --derive, 2026-12-18)
+    "C165948": (0, 0.0, 1.54),      # USB-C HRO: JLCPCBs Ursprung 1,54 mm zur Platine hin
+    "C160352": (180, 0.0, -0.63),   # JST PH 2P stehend
+    "C5123103": (0, 0.0, 0.0),      # FFC 24P Kinghelm
+    "C15127": (180, 0.0, 0.0),      # AO3401A SOT-23
+    "C8545": (180, 0.0, 0.0),       # 2N7002 SOT-23
+    "C20615829": (270, 0.0, 0.0),   # SRV05-4A SOT-23-6
+    "C16581": (270, 0.0, 0.0),      # TP4056 ESOP-8
+    "C80628": (180, 0.0, 0.0),      # XB5353A SOT-23-5
+    "C14996": (0, 0.0, 0.0),        # SS210 SMA
+    "C15850": (0, 0.0, 0.0), "C45783": (0, 0.0, 0.0), "C1525": (0, 0.0, 0.0),               # Kondensatoren
+    "C25905": (0, 0.0, 0.0), "C26083": (0, 0.0, 0.0), "C25900": (0, 0.0, 0.0), "C25744": (0, 0.0, 0.0),
+    "C25741": (0, 0.0, 0.0), "C25879": (0, 0.0, 0.0), "C25076": (0, 0.0, 0.0),             # Widerstände
+}
 
 
 def run(cmd):
@@ -180,6 +198,10 @@ HAND = {"joint": 0.0164, "labour": 3.58}
 # kleine Mengen 4-lagig 70,60 $ je m2 Plattenpreis (jlcpcb.com/news/discount-on-quality-4-layer-pcbs, 2024) und
 # nennt keine Fixkosten. Gerechnet wird nur der Flächenanteil, im Bericht als Untergrenze bezeichnet.
 PCB_M2 = 70.60
+# Rückplatine, 2 Lagen, 72 x 32 mm: JLCPCBs Sonderpreis 2,00 $ für 5 Stück bis 100 x 100 mm (jlcpcb.com, Startseite
+# und references/jlcpcb.md, kein Angebot). Für 100 Stück ist kein Preis veröffentlicht: der Flächenanteil der
+# vierlagigen Rate dient als obere Schätzung und ist so bezeichnet.
+PCB_2L_5 = 2.00
 
 
 def cost_table(rows, boards):
@@ -212,6 +234,19 @@ def order_cost(smd, tht, joints, area_cm2, boards):
     eco_fees = ECO["setup"] + ECO["stencil"] + ECO["ext"] * len(ext_fee_types) + ECO["joint"] * joints * boards + \
         ECO["confirm"]
     std_fees = max(std_fees, eco_fees + STD["min_extra"])
+    if RUECK:
+        pcb = PCB_2L_5 if boards <= 5 else PCB_M2 * area_cm2 / 1e4 * boards
+        out.append("  Teile SMD %.2f $, von Hand %.2f $" % (parts, tparts))
+        out.append("  Economic-Bestückung: Rüsten %.2f + Schablone %.2f + %d Extended-Typen x %.2f (%s) + %d Lötstellen x "
+                   "%d x %.4f + Bestätigung %.2f = %.2f $" % (ECO["setup"], ECO["stencil"], len(ext_fee_types), ECO["ext"],
+                                                             ", ".join(ext_fee_types), joints, boards, ECO["joint"],
+                                                             ECO["confirm"], eco_fees))
+        out.append("  Leiterplatte 2 Lagen: %s = %.2f $" % ("Sonderpreis 5 Stück" if boards <= 5 else
+                                                          "Schätzung Flächenanteil %.1f cm2 x %d x %.2f $/m2" % (area_cm2, boards, PCB_M2), pcb))
+        tot = parts + tparts + eco_fees + pcb
+        out.append("  Summe Economic: %.2f $ je Bestellung, %.2f $ je Platine (ohne Versand, Zoll, Steuer)" % (tot, tot / boards))
+        out.append("  Zum Vergleich Standard: %.2f $ Gebühren statt %.2f $" % (std_fees, eco_fees))
+        return pl, tl, out, miss + tmiss, tot
     out.append("  Teile SMD %.2f $ (davon Modul siehe Zeile C55371223), von Hand %.2f $" % (parts, tparts))
     out.append("  Standard-Bestückung: Rüsten %.2f + Schablone %.2f + %d Teiletypen x %.2f + %d Lötstellen x %d x %.4f"
                " + Bestätigung %.2f + Verpackung = %.2f $" % (STD["setup"], STD["stencil"], types, STD["feeder"],
@@ -295,12 +330,14 @@ def heights(board, limits):
 
 # ------------------------------------------------------------------ Prüfungen der Bestelldateien
 SILK_MIN_W, SILK_MIN_H = 0.15, 1.0
-NEEDED = {"F_Cu.gtl": 5000, "In1_Cu": 5000, "In2_Cu": 5000, "B_Cu.gbl": 5000, "F_Mask.gts": 500, "B_Mask.gbs": 500,
+NEEDED = {"F_Cu.gtl": 5000, "B_Cu.gbl": 5000, "F_Mask.gts": 500, "B_Mask.gbs": 500,
           "F_Paste.gtp": 500, "F_Silkscreen.gto": 500, "Edge_Cuts.gm1": 100, "PTH.drl": 100, "NPTH.drl": 50}
 
 
 def order_file_checks(board, width, height):
     lines, problems = [], []
+    if not RUECK:
+        NEEDED.update({"In1_Cu": 5000, "In2_Cu": 5000})
     with zipfile.ZipFile(ZIP) as z:
         names = {n: z.getinfo(n).file_size for n in z.namelist()}
         drl = {n: z.read(n).decode("ascii", "replace") for n in names if n.endswith(".drl")}
@@ -365,41 +402,68 @@ def order_file_checks(board, width, height):
         problems.append("Drucklinie %.3f mm, Minimum %.2f" % (min(widths), SILK_MIN_W))
     if min(hts) < SILK_MIN_H - 1e-6:
         problems.append("Druckschrift %.2f mm hoch, Minimum %.1f" % (min(hts), SILK_MIN_H))
-    if "Styr-Waage rev A" not in texts:
-        problems.append("Revision 'Styr-Waage rev A' fehlt im Druck")
+    rev_text = "Styr-Waage Rueckplatine rev A" if RUECK else "Styr-Waage rev A"
+    if rev_text not in texts:
+        problems.append("Revision '%s' fehlt im Druck" % rev_text)
     if not any(re.fullmatch(r"\d{4}-\d{2}-\d{2}", t) for t in texts):
         problems.append("Datum fehlt im Druck")
     if any(it.GetLayer() == pcbnew.B_SilkS for it in items if it.GetClass() in ("PCB_TEXT", "PCB_SHAPE")):
         lines.append("Rückseite: Druck vorhanden")
-    # Flächen: jedes Stück hält ein Via oder Bohrpad seines Netzes, wenigstens ein SMD-Pad
-    anchors, smd = {}, {}
-    for t in board.GetTracks():
-        if t.GetClass() == "PCB_VIA":
-            anchors.setdefault(t.GetNetname(), []).append(t.GetPosition())
-    for fp in board.GetFootprints():
-        for p in fp.Pads():
-            if p.GetDrillSize().x > 0 and p.GetNetname():
-                anchors.setdefault(p.GetNetname(), []).append(p.GetPosition())
-            elif p.GetNetname():
-                smd.setdefault((p.GetNetname(), p.GetLayer()), []).append(p.GetPosition())
+    # Flächen: jedes Stück berührt ein Via oder Bohrpad seines Netzes, wenigstens ein SMD-Pad oder eine Bahn. Geprüft
+    # wird die Überschneidung der Kupferformen, nicht nur die Padmitte (ein Stück am Padrand hängt auch).
+    lines_, problems_ = pour_pieces(board)
+    return lines + lines_, problems + problems_
+
+
+def _shape(item, layer):
+    ps = pcbnew.SHAPE_POLY_SET()
+    item.TransformShapeToPolygon(ps, layer, 0, pcbnew.FromMM(0.005), pcbnew.ERROR_INSIDE)
+    return ps
+
+
+def pour_pieces(board):
+    lines, problems = [], []
     for z in board.Zones():
         if z.GetIsRuleArea():
             continue
+        net = z.GetNetname()
         for layer in (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu):
             if not z.IsOnLayer(layer):
                 continue
+            strong, weak = [], []
+            for t in board.GetTracks():
+                if t.GetNetname() == net and t.IsOnLayer(layer):
+                    (strong if t.GetClass() == "PCB_VIA" else weak).append(_shape(t, layer))
+            for fp in board.GetFootprints():
+                for p in fp.Pads():
+                    if p.GetNetname() == net and p.IsOnLayer(layer):
+                        (strong if p.GetDrillSize().x > 0 else weak).append(_shape(p, layer))
             polys = z.GetFilledPolysList(layer)
             n = polys.OutlineCount()
-            loose = [i for i in range(n) if not any(polys.Outline(i).PointInside(a) for a in anchors.get(z.GetNetname(), []))]
-            bare = [i for i in loose if not any(polys.Outline(i).PointInside(a) for a in smd.get((z.GetNetname(), layer), []))]
+
+            def touches(i, shapes):
+                bb = polys.Outline(i).BBox()
+                one = pcbnew.SHAPE_POLY_SET()
+                one.AddOutline(polys.Outline(i))
+                for sh in shapes:
+                    if not bb.Intersects(sh.BBox()):
+                        continue
+                    x = one.CloneDropTriangulation()
+                    x.BooleanIntersection(sh)
+                    if x.OutlineCount():
+                        return True
+                return False
+            loose = [i for i in range(n) if not touches(i, strong)]
+            bare = [i for i in loose if not touches(i, weak)]
             small = min(polys.Outline(i).Area() for i in range(n)) / 1e12 if n else 0
-            lines.append("Fläche %-8s (%s): %d Stück(e), kleinstes %.1f mm2, nur an SMD-Pad: %d, ohne Halt: %d"
-                         % (z.GetZoneName(), z.GetNetname(), n, small, len(loose) - len(bare), len(bare)))
+            lines.append("Fläche %-8s (%s): %d Stück(e), kleinstes %.1f mm2, nur an SMD-Pad oder Bahn: %d, ohne Halt: %d"
+                         % (z.GetZoneName(), net, n, small, len(loose) - len(bare), len(bare)))
             if not n:
                 problems.append("Fläche %s ist leer" % z.GetZoneName())
             if bare:
-                problems.append("Fläche %s: %d Stück(e) ohne Pad oder Via von %s" % (z.GetZoneName(), len(bare), z.GetNetname()))
+                problems.append("Fläche %s: %d Stück(e) ohne Pad, Bahn oder Via von %s" % (z.GetZoneName(), len(bare), net))
     return lines, problems
+
 
 
 def gnda_tie_check(board):
@@ -417,10 +481,16 @@ def main():
     import tomllib
     M = tomllib.load(open(os.path.join(os.path.dirname(HW), "masse.toml"), "rb"))
     PL = M["platine"]
-    width, height = PL["u_max"] - PL["u_min"], PL["v_max"] - PL["v_min"]
-    disp_u1 = M["display"]["u_mitte"] + M["display"]["breite"] / 2
-    limits = {"display": 4.5, "sonst": PL["hoehe_bauteile_max"], "stecker": PL["stecker_hoehe"], "display_u1": disp_u1,
-              "sperr": PL.get("sperr_vorderseite", [])}
+    if RUECK:
+        RP = M["rueckplatine"]
+        width, height = RP["x_max"] - RP["x_min"], RP["y_max"] - RP["lasche_y_min"]
+        limits = {"display": RP["freiraum_oben"], "sonst": RP["freiraum_oben"], "stecker": RP["freiraum_oben"],
+                  "display_u1": -1e9, "sperr": []}
+    else:
+        width, height = PL["u_max"] - PL["u_min"], PL["v_max"] - PL["v_min"]
+        disp_u1 = M["display"]["u_mitte"] + M["display"]["breite"] / 2
+        limits = {"display": 4.5, "sonst": PL["hoehe_bauteile_max"], "stecker": PL["stecker_hoehe"],
+                  "display_u1": disp_u1, "sperr": PL.get("sperr_vorderseite", [])}
 
 
     files = export()
@@ -431,7 +501,8 @@ def main():
     write_csv(BOM, smd, ["Comment", "Designator", "Footprint", "LCSC Part #"])
     write_csv(THT, tht, ["Comment", "Designator", "Footprint", "LCSC Part #", "qty"])
 
-    out = ["Styr-Waage rev A, Fertigungsprüfungen (scripts/waage_fab.py)", ""]
+    out = ["Styr-Waage %s rev A, Fertigungsprüfungen (scripts/waage_fab.py%s)" % (
+        "Rückplatine" if RUECK else "Hauptplatine", " --rueck" if RUECK else ""), ""]
     out.append("Gerber-Zip: %d Dateien: %s" % (len(files), ", ".join(files)))
     out.append("CPL-Zeilen: %d (%s)" % (len(cpl), "alle oben" if all(r["Layer"] == "Top" for r in cpl) else "BEIDE SEITEN"))
     out.append("BOM-Zeilen (von JLCPCB bestückt): %d, Teile %d" % (len(smd), sum(r["qty"] for r in smd)))
@@ -448,6 +519,9 @@ def main():
     joints = sum(len([p for p in fp.Pads() if p.GetNumber() and p.GetDrillSize().x == 0])
                  for fp in board.GetFootprints() if assembled(fp))
     area = width * height / 100.0
+    if RUECK:
+        area = (width * (RP["y_max"] - RP["y_min"]) + (RP["lasche_x"][1] - RP["lasche_x"][0]) *
+                (RP["y_min"] - RP["lasche_y_min"])) / 100.0
     problems = []
     totals = {}
     for boards in (5, 100):
@@ -475,8 +549,9 @@ def main():
     ol, op = order_file_checks(board, width, height)
     out.append("")
     out += ol
-    tie = gnda_tie_check(board)
-    out.append("GNDA-Verbindung zu GND: nur R60%s" % ("" if not tie else " NICHT: " + "; ".join(tie)))
+    tie = [] if RUECK else gnda_tie_check(board)
+    if not RUECK:
+        out.append("GNDA-Verbindung zu GND: nur R60%s" % ("" if not tie else " NICHT: " + "; ".join(tie)))
     problems += hp + op + tie + ["CPL: keine JLCPCB-Korrektur für %s" % u for u in unknown] + \
         ["keine LCSC-Nummer: %s" % n for n in nolcsc]
     if bom_refs != cpl_refs:
@@ -486,7 +561,7 @@ def main():
     open(CHECKS, "w", encoding="utf-8").write("\n".join(out) + "\n")
     print("\n".join(out))
     fit = subprocess.run([sys.executable, os.path.join(HERE, "checks", "jlc_fit.py")] +
-                         [a for a in sys.argv[1:] if a == "--derive"])
+                         [a for a in sys.argv[1:] if a in ("--derive", "--rueck")])
     return 1 if problems or fit.returncode else 0
 
 

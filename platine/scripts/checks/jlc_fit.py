@@ -10,7 +10,7 @@ Je CPL-Zeile werden JLCPCBs Pads den Pads der Platine nach Funktion zugeordnet (
 nach Kathode, die USB-C-Pads nach A/B-Namen, JST- und FPC-Stecker nach Nummer mit den Haltepads "MP" gegen JLCPCBs
 übrige Pads, Widerstände, Kondensatoren, Spulen und Taster als symmetrische Gruppe), dann Lage und Drehung
 R in {0, 90, 180, 270} gefittet: Pad = O + Rot(R) * e. Bestanden: bei der CPL-Drehung rms <= 0,5 mm, O höchstens
-0,3 mm von Mid X/Y, jede nicht gleichwertige Drehung mindestens 1 mm schlechter (0,5 mm bei symmetrischen Teilen).
+0,3 mm von Mid X/Y, jede nicht gleichwertige Drehung mindestens 1 mm schlechter (0,3 mm bei symmetrischen Teilen, sonst fielen 0402 durch).
 Das Massepad 95 des Moduls bleibt draußen.
 
 --derive druckt die Tabelle {LCSC: (Drehversatz, dx, dy)} für CPL_CORRECTIONS in waage_fab.py. Das Ergebnis
@@ -34,7 +34,8 @@ from sexp import parse, children, child  # noqa: E402
 FAB = os.path.join(HW, "fab")
 # rms 0.5: JLCPCB's SOIC land patterns put the pad centres up to 0.4 mm further out than KiCad's (longer pads),
 # which is not a placement error; the position (0.3) and the margin to the other rotations stay strict
-TOL_RMS, TOL_POS, MARGIN, MARGIN_SYM = 0.5, 0.3, 1.0, 0.5
+# MARGIN_SYM 0,3: bei 0402 liegt eine um 90 Grad verdrehte Lage nur 0,48 mm (rms) neben den Pads (Pads +-0,5 mm)
+TOL_RMS, TOL_POS, MARGIN, MARGIN_SYM = 0.5, 0.3, 1.0, 0.3
 FUNC = {"K": "K", "-": "K", "C": "K", "A": "A", "+": "A"}
 SYMMETRIC = ("R", "C", "SW", "L", "F")   # ungepolt: Widerstände, Kondensatoren, Taster, Spulen
 
@@ -43,9 +44,12 @@ BIDIRECTIONAL_LCSC = {"C78418"}   # SMBJ30CA: bidirectional TVS, pins "1"/"2"
 ORDER = os.path.join(FAB, "jlcpcb-order")
 POLARIZED_LCSC = set()     # keine Tantal- oder Elektrolytkondensatoren auf der Styr-Waage
 POLARIZED = set()          # filled from POLARIZED_LCSC
-FILES = {"pcb": os.path.join(HW, "styr-waage.kicad_pcb"), "net": os.path.join(HW, "styr-waage.net"),
-         "pos": os.path.join(FAB, "styr-waage-pos.csv"), "cpl": os.path.join(ORDER, "styr-waage-cpl.csv"),
-         "checks": os.path.join(FAB, "checks.txt")}
+_R = "--rueck" in sys.argv
+_N = "styr-waage-rueck" if _R else "styr-waage"
+_O = os.path.join(FAB, "jlcpcb-order-rueck" if _R else "jlcpcb-order")
+FILES = {"pcb": os.path.join(HW, _N + ".kicad_pcb"), "net": os.path.join(HW, _N + ".net"),
+         "pos": os.path.join(FAB, _N + "-pos.csv"), "cpl": os.path.join(_O, _N + "-cpl.csv"),
+         "checks": os.path.join(FAB, "checks-rueck.txt" if _R else "checks.txt")}
 
 
 def kind(ref):

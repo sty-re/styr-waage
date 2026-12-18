@@ -125,40 +125,27 @@ fpc6_v = 32.0
 # (kleines v), weg von Display und Akku.
 modul_u = 81.0
 modul_antenne_ueber_kante = "v_min"
-# USB-C an der rechten Kante, Steckrichtung +u. Durch die Neigung der
-# Platine ist die Buchse in der Seitenwand um 30° um ihre Steckachse
-# gedreht.
-usb_v = 42.0
-usb_kante = "u_max"
-# Vom Gehäuseskript: Die Buchse muss als Mid-Mount in einem Ausschnitt
-# der Platine sitzen, Mitte der Buchse in der Platinenebene. Eine auf
-# der Bestückungsseite liegende Buchse (Mitte bei n = 9,4) sitzt so
-# dicht unter der Schräge, dass die runde Senkung für einen Stecker mit
-# 12,5 x 7 mm Griff in die Fase schneidet. Bei n = 11,8 bleiben 0,6 mm.
-usb_mitte_n = 11.0
-# Vom Platinenskript: Eine Buchse mit der Mitte in der Platinenebene
-# (n = 11,8) gibt es bei JLCPCB nicht. Die am tiefsten versenkte lieferbare
-# ist SHOU HAN TYPE-C 16P CB1.6 (C2906290): Gehäuse 3,16 mm hoch, 1,60 mm
-# unter der Bestückungsseite, Mitte bei n = 11,0.
+# USB-C, Lader und Akku sitzen auf der Rückplatine ([rueckplatine]).
+# Die Hauptplatine hat dafür an der Oberkante (v_min) einen FFC-Stecker
+# 24-polig, 1,0 mm, Mitte bei kabel_rueck_u, Öffnung nach oben (kleines v),
+# 2,0 mm hoch. Das Kabel (FFC 24P, 200 mm, Kontakte gleiche Seite,
+# SHOU HAN C6936425) geht dort nach oben aus der Platine und läuft zur
+# Vorderkante der Rückplatine.
+kabel_rueck_u = 0.0
+kabel_rueck_laenge = 200.0
 # Vom Gehäuseskript: Hier liegen Leisten des Klemmrahmens hinter dem
 # Display (die rechte trägt das Loch bei u = -44, die linke das bei
 # u = -71) und der versteifte Teil des 40-poligen Kabels. Je Zeile
 # u_min, u_max, v_min, v_max, größte Bauteilhöhe auf der Vorderseite.
 sperr_vorderseite = [[-47.5, -40.5, 3.0, 55.0, 2.0], [-74.5, -67.5, 3.0, 15.5, 2.0], [-70.5, -49.5, 45.0, 56.0, 3.0]]
 # Ergänzt vom Platinenskript (platine/README.md, Abschnitt Mechanik):
-# Das Steckgesicht der USB-C-Buchse steht 0,7 mm über u_max (bei u = 98,7).
-# Mehr geht nicht: Die vorderen Haltelaschen der Buchse müssen 0,3 mm
-# innerhalb der Platinenkante bleiben. Die Buchse sitzt in einem
-# Ausschnitt der Platine, 9,3 mm breit (v 37,35 bis 46,65), 5,8 mm tief.
-usb_ueberstand = 0.7
-# Akku und Wiegezelle stecken an JST-PH-Buchsen, liegend, Öffnung zur
-# Unterkante (v_max). Sie sind 5,5 mm hoch, mehr als hoehe_bauteile_max;
-# eine stehende JST-PH-Buchse wäre 6,6 mm hoch. Beide liegen außerhalb des
+# Die Wiegezelle steckt an einer JST-PH-Buchse, liegend, Öffnung zur
+# Unterkante (v_max). Sie ist 5,5 mm hoch, mehr als hoehe_bauteile_max;
+# eine stehende JST-PH-Buchse wäre 6,6 mm hoch. Sie liegt außerhalb des
 # Displays. u ist die Mitte der Buchse, die Steckseite schließt bei
 # v = 55,5 ab. Gesteckter Stecker mit Kabelbogen braucht unterhalb
 # v_max etwa 10 mm Platz in der Ebene der Platine.
 stecker_hoehe = 5.5
-stecker_akku_u = 66.0
 stecker_wiegezelle_u = 37.0
 
 [wiegezelle]
@@ -240,10 +227,12 @@ unterseite_z = 10.5            # auf 4,5 mm hohen Domen über dem Boden (innen z
 # Lasche unter der Buchse, reicht in eine Tasche der Rückwand
 lasche_x = [58.0, 70.0]
 lasche_y_min = -129.3
-loecher = [[55.5, -123.5], [72.5, -123.5], [12.0, -123.5], [12.0, -101.0]]   # M3, zwei neben der Buchse
+loecher = [[55.0, -123.5], [73.0, -123.5], [12.0, -123.5], [12.0, -101.0]]   # M3, zwei neben der Buchse
 # Vom Platinenskript: Die Löcher neben der Buchse lagen bei x = 57 und 71. Ein
 # Schraubenkopf (5,6 mm) hätte dort das Buchsengehäuse (x 59,5 bis 68,5) um
-# 0,3 mm überdeckt und die hinteren Schirmlaschen berührt. Jetzt 1,2 mm Luft.
+# 0,3 mm überdeckt und die hinteren Schirmlaschen berührt. Bei 55,5 und 72,5
+# überlappten sich noch die Sperrflächen von Schraubenkopf und Buchse
+# (DRC). Jetzt 1,7 mm Luft zwischen Kopf und Buchsengehäuse.
 loch_durchmesser = 3.2
 freiraum_oben = 12.0           # über der Platine frei bis zum Rippenträger (dieser hält 1,5 mm Luft darüber)
 anschlag_y = -97.1             # Rippe des Bodens vor der Vorderkante, nimmt die Steckkraft

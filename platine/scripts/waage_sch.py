@@ -125,8 +125,8 @@ G.IC_SYMBOLS.update({
     # TI TLV803S SOT-23-3 (DBZ): 1 GND, 2 RESET (offener Drain), 3 VDD; Schwelle 2,93 V (S. 3, S. 5)
     "TLV803S": ("U", SOT23, "", "voltage supervisor 2.93 V, open drain",
                 [("3", "VDD", "power_in"), ("1", "GND", "power_in")], [("2", "~{RESET}", "open_collector")]),
-    # USB-C, USB 2.0, 16 Pins (Belegung nach der USB-C-Norm, Pinnamen wie in JLCPCBs Teiledaten zu C2906290)
-    "USB_C_HRO_16P": ("J", LIB + "USB_C_SHOU_TYPE-C-16P-CB1.6", "", "USB 2.0 Type-C receptacle",
+    # USB-C, USB 2.0, 16 Pins (HRO TYPE-C-31-M-12 auf der Rückplatine)
+    "USB_C_HRO_16P": ("J", LIB + "USB_C_Receptacle_HRO_TYPE-C-31-M-12", "", "USB 2.0 Type-C receptacle",
                       [("A4+B9+A9+B4", "VBUS", "passive"), None, ("A5", "CC1", "bidirectional"),
                        ("B5", "CC2", "bidirectional"), None, ("A6+B6", "D+", "bidirectional"),
                        ("A7+B7", "D-", "bidirectional"), None, ("A8", "SBU1", "bidirectional"),
@@ -136,14 +136,21 @@ G.IC_SYMBOLS.update({
     "FPC40": ("J", LIB + "FPC_XUNPU_FPC-05FB-40PH20", "", "FPC 40P 0.5 mm",
               [("%d" % k, "P%d" % k, "passive") for k in range(1, 21)],
               [("%d" % k, "P%d" % k, "passive") for k in range(21, 41)] + [None, ("41+42", "MP", "passive")]),
+    "FPC24": ("J", LIB + "FPC_Kinghelm_KH-FPC1.0-H2.0-24P", "", "FPC 24P 1.0 mm",
+              [("%d" % k, "P%d" % k, "passive") for k in range(1, 13)],
+              [("%d" % k, "P%d" % k, "passive") for k in range(13, 25)] + [None, ("25+26", "MP", "passive")]),
     "FPC6": ("J", LIB + "FPC_Kinghelm_KH-FPC1.0-H2.0-6P", "", "FPC 6P 1.0 mm",
              [("%d" % k, "P%d" % k, "passive") for k in range(1, 7)], [("7+8", "MP", "passive")]),
     # Alps EC12D: A, B Spuren, C gemeinsam, D/E Taster (Katalog S. 288-289), MP Haltelaschen
     "EC12D": ("SW", LIB + "Alps_EC12D_Switch_Vertical", "", "rotary encoder with push switch",
               [("A", "A", "passive"), ("C", "C", "passive"), ("B", "B", "passive")],
               [("E", "S1", "passive"), ("D", "S2", "passive"), ("MP", "MP", "passive")]),
-    "JST_PH_2": ("J", LIB + "JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal", "", "JST PH 2P side entry",
+    "JST_PH_2": ("J", LIB + "JST_PH_B2B-PH-SM4-TB_1x02-1MP_P2.00mm_Vertical", "", "JST PH 2P top entry",
                  [("1", "1", "passive"), ("2", "2", "passive")], [("MP", "MP", "passive")]),
+    # JST SH 4P liegend (Qwiic) auf der Rückplatine
+    "JST_SH_4": ("J", "Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal", "", "JST SH 4P (Qwiic)",
+                 [("1", "1", "passive"), ("2", "2", "passive"), ("3", "3", "passive"), ("4", "4", "passive")],
+                 [("MP", "MP", "passive")]),
     "JST_PH_5": ("J", LIB + "JST_PH_S5B-PH-SM4-TB_1x05-1MP_P2.00mm_Horizontal", "", "JST PH 5P side entry",
                  [("1", "1", "passive"), ("2", "2", "passive"), ("3", "3", "passive"), ("4", "4", "passive"),
                   ("5", "5", "passive")], [("MP", "MP", "passive")]),
@@ -151,40 +158,19 @@ G.IC_SYMBOLS.update({
 G.IC_WIDTH.update({"ESP32-S31-WROOM-3": 12.7, "FPC40": 7.62})
 
 # ============================================================================= Versorgung
-# USB-C, 1,6 mm versenkt (SHOU HAN TYPE-C 16P CB1.6, C2906290): Das Gehäuse verlangt die Buchse in der Platinenebene
-# (masse.toml, usb_mitte_n). 5,1 k an CC1 und CC2 (Gerät, 5 V Standardstrom), ESD-Array an D+, D-, CC1, CC2.
-P("J1", G.PROJLIB, "USB_C_HRO_16P", "TYPE-C 16P CB1.6", LIB + "USB_C_SHOU_TYPE-C-16P-CB1.6", "C2906290",
-  "versorgung", {"A4": "VBUS", "B9": "VBUS", "A9": "VBUS", "B4": "VBUS", "A5": "CC1", "B5": "CC2", "A6": "USB_DP",
-                 "B6": "USB_DP", "A7": "USB_DN", "B7": "USB_DN", "A8": "NC", "B8": "NC", "A1": "GND", "A12": "GND",
-                 "B1": "GND", "B12": "GND", "SH": "GND"})
-R("R1", "5.1k", "versorgung", "CC1", "GND")
-R("R2", "5.1k", "versorgung", "CC2", "GND")
-P("U2", G.PROJLIB, "SRV05-4A", "SRV05-4A", "Package_TO_SOT_SMD:SOT-23-6", "C20615829", "versorgung",
-  {"1": "USB_DP", "3": "USB_DN", "4": "CC2", "6": "CC1", "2": "GND", "5": "VBUS"})
-C("C1", "10u 25V", "versorgung", "VBUS", "GND")              # USB: höchstens 10 uF an VBUS
-# Lastteilung: Schottky VBUS -> SYS; P-FET zwischen Akku und SYS, Gate an VBUS mit 100 k nach GND. Mit USB ist
-# Vgs = VBUS - SYS = +Vf, der FET sperrt, seine Bodydiode (Drain = Akku) liegt in Sperrrichtung. Ohne USB zieht
-# der 100 k das Gate auf GND, Vgs = -VBAT, der FET leitet.
-P("D1", "Device", "D_Schottky", "SS210", "Diode_SMD:D_SMA", L_SS210, "versorgung", {"1": "SYS", "2": "VBUS"})
-P("Q1", "Transistor_FET", "AO3401A", "AO3401A", SOT23, L_AO3401, "versorgung", {"1": "VBUS", "2": "SYS", "3": "VBAT"})
-R("R3", "100k", "versorgung", "VBUS", "GND")
+# Verbindung zur Rückplatine (USB-C, Lader, Akku): FFC 1,0 mm, 24 Leiter, Kinghelm KH-FPC1.0-H2.0SMT-24P-QCHF
+# (C5123103, Kontakte oben und unten, 0,5 A je Kontakt). SYS und GND auf je vier Kontakten (2 A, Spitzenstrom des
+# Geräts 1,2 A), die Belegung ist spiegelsymmetrisch für die Versorgung: ein verdreht eingelegtes Kabel legt SYS
+# wieder auf SYS und GND auf GND. Kabelpin k = Steckerpad k auf der Rückplatine. Auf der Hauptplatine liegt Pad 1
+# rechts (Öffnung zur Oberkante), das Kabel kommt mit Kabelpin 1 links an: Steckerpad p trägt Kabelpin 25 - p.
+CABLE24 = {1: "SYS", 2: "SYS", 3: "GND", 4: "GND", 5: "USB_DP", 6: "USB_DN", 7: "CC1_ADC", 8: "CC2_ADC",
+           9: "VBUS_DET", 10: "CHG_N", 11: "STDBY_N", 12: "VBAT_ADC", 13: "BAT_MESS_EN", 14: "EXT_SDA",
+           15: "EXT_SCL", 16: "EXT_IO1", 17: "EXT_IO2", 18: "TXD0", 19: "RXD0", 20: "+3V3", 21: "GND", 22: "GND",
+           23: "SYS", 24: "SYS"}
+conn = {str(25 - k): net for k, net in CABLE24.items()}
+conn["25"] = conn["26"] = "GND"
+P("J1", G.PROJLIB, "FPC24", "KH-FPC1.0-24P", LIB + "FPC_Kinghelm_KH-FPC1.0-H2.0-24P", "C5123103", "versorgung", conn)
 C("C2", "22u 25V", "versorgung", "SYS", "GND")
-# Lader TP4056 (C16581): 2,2 k an PROG = 425 bis 575 mA (S. 4), TEMP an GND schaltet die Temperaturmessung ab
-# (S. 8), CE an VCC
-P("U3", G.PROJLIB, "TP4056", "TP4056", LIB + "SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm", "C16581", "versorgung",
-  {"4": "VBUS", "8": "VBUS", "1": "GND", "2": "PROG", "3": "GND", "9": "GND", "5": "VBAT", "7": "CHG_N",
-   "6": "STDBY_N"})
-R("R4", "2.2k", "versorgung", "PROG", "GND")
-C("C3", "10u 25V", "versorgung", "VBAT", "GND")
-# Akku an JST PH 2-polig, liegend (C54582899): Pin 1 Plus, Pin 2 Minus (SparkFun-Belegung, docs/zukaufteile.md).
-# XB5353A (C80628) auf der Minusseite: GND an Zellminus (BATN), VM an die Masse der Platine, VDD über 100 Ohm vom
-# Pluspol, 100 nF zwischen VDD und GND (Typische Schaltung S. 1).
-P("J2", G.PROJLIB, "JST_PH_2", "Akku PH2", LIB + "JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal", "C54582899",
-  "versorgung", {"1": "VBAT", "2": "BATN", "MP": "NC"})
-P("U4", G.PROJLIB, "XB5353A", "XB5353A", "Package_TO_SOT_SMD:SOT-23-5", "C80628", "versorgung",
-  {"1": "NC", "2": "BATN", "3": "XB_VDD", "4": "GND", "5": "GND"})
-R("R5", "100", "versorgung", "VBAT", "XB_VDD")
-C("C4", "100n", "versorgung", "XB_VDD", "BATN")
 # Einschalten: Taster des Drehgebers zieht PWR_BTN auf GND. Q2 (P-FET, Source an SYS) schaltet dann EN_3V3 über D2
 # ein. Der Rechner hält EN_3V3 über GPIO5 und D3. 1 M und 1 uF halten EN nach kurzem Druck etwa 1,4 s
 # (bis EN unter 0,85 V fällt, TLV62569 S. 4), genug bis die Firmware GPIO5 setzt. GPIO2 liest den Taster über D4:
@@ -221,7 +207,7 @@ P("D5", "Device", "D_Schottky", "SS210", "Diode_SMD:D_SMA", L_SS210, "versorgung
 C("C10", "1u 50V", "versorgung", "LED_A", "GND")
 C("C11", "1u 50V", "versorgung", "LED_A", "GND")
 R("R11", "5.1", "versorgung", "LED_K", "GND", fp=R06, lcsc="C25197")
-for i, net in enumerate(("GND", "VBUS", "VBAT", "BATN", "SYS", "+3V3", "XB_VDD")):
+for i, net in enumerate(("GND", "SYS", "+3V3")):
     P("#FLG%d" % (i + 1), "power", "PWR_FLAG", "PWR_FLAG", "", None, "versorgung", {"1": net})
 
 # ============================================================================= Rechner
@@ -231,18 +217,20 @@ LCD_IO = {"B3": "14", "B4": "15", "B5": "16", "B6": "17", "B7": "18", "G2": "19"
 # RGB565 über die festen IO-MUX-Pins des LCD-Controllers (Hardware Design Guidelines v0.4, Tabelle 11, S. 20):
 # B3-B7 = GPIO8-12, G2-G7 = GPIO13-18, R3-R7 = GPIO19, 33, 34, 35, 36, PCLK 40, DE 43, HSYNC 44, VSYNC 45.
 ESP = {"3": "+3V3", "4": "+3V3", "5": "CHIP_EN",
-       "8": "WZ_SCLK", "9": "WZ_DOUT", "6": "ENC_SW", "7": "ENC_A", "10": "ENC_B", "11": "PWR_HOLD",
+       "8": "WZ_SCLK", "9": "WZ_DOUT", "6": "ENC_SW", "7": "ENC_A", "10": "LCD_PWR_OFF", "11": "PWR_HOLD",
        "12": "VBUS_DET", "13": "WZ_EXC_N",
        "27": "TP_SDA", "28": "TP_SCL", "29": "TP_INT", "30": "TP_RST", "31": "LCD_DISP", "32": "BL_PWM",
-       "40": "USB_DP", "41": "USB_DN", "46": "IO37_PD", "49": "NC", "50": "NC",
+       "40": "USB_DP", "41": "USB_DN", "46": "IO37_PD", "49": "NC", "50": "ENC_B",
        "52": "BAT_MESS_EN", "56": "CHG_N", "57": "LED_STAT", "58": "VBAT_ADC", "59": "STDBY_N",
+       "60": "CC1_ADC", "61": "CC2_ADC",
        "68": "TXD0_M", "69": "RXD0", "70": "STRAP60", "71": "BOOT"}
 for k in GND_PADS.split("+"):
     ESP[k] = "GND"
 for sig, pad in LCD_IO.items():
     ESP[pad] = "LCD_%s_M" % sig
-for pad in range(60, 68):
-    ESP[str(pad)] = "NC"
+# Erweiterung auf der Rückplatine: zwei freie GPIOs und ein eigener I2C (GPIO52 bis 55); kein LP-GPIO ist mehr frei
+for pad, net in (("62", "EXT_IO1"), ("63", "EXT_IO2"), ("64", "EXT_SDA"), ("65", "EXT_SCL"), ("66", "NC"), ("67", "NC")):
+    ESP[pad] = net
 P("U1", G.PROJLIB, "ESP32-S31-WROOM-3", "ESP32-S31-WROOM-3-N16R16V", LIB + "ESP32-S31-WROOM-3", "C55371223",
   "rechner", ESP)
 C("C12", "22u 25V", "rechner", "+3V3", "GND")                # Modul: 22 uF und 0,1 uF an 3V3 ([M] S. 62)
@@ -267,16 +255,9 @@ R("R16", "470", "rechner", "TXD0_M", "TXD0")
 # Status-LED rot (KT-0603R) gegen 3V3, aktiv low an GPIO47: (3,3 - 2,0) V / 1 k = 1,3 mA
 P("D6", "Device", "LED", "rot", "LED_SMD:LED_0603_1608Metric", "C2286", "rechner", {"1": "LED_STAT_K", "2": "+3V3"})
 R("R17", "1k", "rechner", "LED_STAT_K", "LED_STAT")
-# Akkuspannung: Teiler 1 M / 1 M, Fußpunkt über 2N7002 abschaltbar, 100 nF am ADC-Pin ([H] S. 16).
-P("Q3", "Transistor_FET", "2N7002", "2N7002", SOT23, L_2N7002, "rechner", {"1": "BAT_MESS_EN", "2": "GND",
-                                                                         "3": "BATDIV_LO"})
-R("R18", "1M", "rechner", "VBAT", "VBAT_ADC")
-R("R19", "1M", "rechner", "VBAT_ADC", "BATDIV_LO")
-R("R20", "1M", "rechner", "BAT_MESS_EN", "GND")
+# Akkuspannung: Der Teiler mit abschaltbarem Fußpunkt sitzt auf der Rückplatine, hier nur 100 nF am ADC-Pin
+# ([H] S. 16). CC1/CC2 (über 10 k) und VBUS_DET kommen ebenfalls von dort.
 C("C16", "100n", "rechner", "VBAT_ADC", "GND")
-# USB erkennen: 100 k / 100 k von VBUS, 2,5 bis 2,75 V am LP-GPIO6 (weckt beim Einstecken)
-R("R21", "100k", "rechner", "VBUS", "VBUS_DET")
-R("R22", "100k", "rechner", "VBUS_DET", "GND")
 # Drehgeber EC12D (C112349, von Hand): C an GND, A und B mit 100 k nach 3V3 (in Rastlage kann ein Kontakt
 # geschlossen sein: 33 uA statt 330 uA bei 10 k), 10 k / 10 nF als Entprellung (1,1 ms steigend, 0,1 ms fallend).
 # Taster D-E zwischen GND und PWR_BTN.
@@ -298,7 +279,7 @@ for i, sig in enumerate(LCD_IO):
 # 40-poliges Kabel, Belegung Datenblatt S. 4-5 (docs/display.md). Das Kabel kommt nach der Faltung von unten in
 # den Stecker; von vorn gesehen liegt Kabelpin 1 links. Der Stecker hat mit der Öffnung nach unten Pad 1 rechts
 # (gen_lib.fpc40): Steckerpad p trägt Kabelpin 41 - p.
-CABLE40 = {1: "LED_K", 2: "LED_A", 3: "GND", 4: "+3V3",
+CABLE40 = {1: "LED_K", 2: "LED_A", 3: "GND", 4: "+3V3_LCD",
            5: "LCD_R5", 6: "LCD_R6", 7: "LCD_R7",                     # R0-R2 an R5-R7 gebrückt
            8: "LCD_R3", 9: "LCD_R4", 10: "LCD_R5", 11: "LCD_R6", 12: "LCD_R7",
            13: "LCD_G6", 14: "LCD_G7",                                # G0-G1 an G6-G7
@@ -311,8 +292,17 @@ FPC40_PAD_OF_CABLE = {c: 41 - c for c in CABLE40}
 conn = {str(FPC40_PAD_OF_CABLE[c]): net for c, net in CABLE40.items()}
 conn["41"] = conn["42"] = "GND"
 P("J3", G.PROJLIB, "FPC40", "FPC-05FB-40PH20", LIB + "FPC_XUNPU_FPC-05FB-40PH20", "C2856837", "display", conn)
-C("C19", "10u 25V", "display", "+3V3", "GND")               # Panel-Logik 80 bis 240 mA (Datenblatt S. 6)
-C("C20", "100n", "display", "+3V3", "GND")
+# Versorgung der Panel-Logik schaltbar (docs/bauteile.md, Display im Schlaf stromlos): P-FET Q5 aus 3V3, Gate an
+# LP-GPIO4 mit 1 M nach GND (im Schlaf hält GPIO4 das Gate high, 3,3 uA statt 33 uA bei 100 k). Ohne Ansteuerung,
+# also beim Einschalten und nach jedem Reset, ist das Panel versorgt:
+# GPIO36 (R7, Strapping VDD_SPI) liest dann sicher 1. Im Tiefschlaf hält GPIO4 das Gate high (Panel aus).
+# Panel-Logik 80 bis 240 mA (Datenblatt S. 6): AO3401A mit 85 mOhm bei 2,5 V Gatespannung, 20 mV Abfall.
+P("Q5", "Transistor_FET", "AO3401A", "AO3401A", SOT23, L_AO3401, "display", {"1": "LCD_PWR_OFF", "2": "+3V3",
+                                                                          "3": "+3V3_LCD"})
+R("R68", "1M", "display", "LCD_PWR_OFF", "GND")
+
+C("C19", "10u 25V", "display", "+3V3_LCD", "GND")
+C("C20", "100n", "display", "+3V3_LCD", "GND")
 R("R50", "100k", "display", "LCD_DISP", "GND")               # DISP bleibt bis zur Firmware low (Standby)
 # Touch-Kabel 6-polig, Pad k = Kabelpin k (Pin 1 von vorn links, Stecker Pad 1 links): 1 VDD, 2 GND, 3 SCL,
 # 4 SDA, 5 /INT, 6 /RESET (S. 5). I2C 4,7 k, INT 10 k nach 3V3, RESET 100 k nach GND ("Do not tie to VDD", S. 17)
@@ -362,7 +352,7 @@ P("J5", G.PROJLIB, "JST_PH_5", "Wiegezelle PH5", LIB + "JST_PH_S5B-PH-SM4-TB_1x0
 
 # ============================================================================= Testpunkte, Löcher
 TP_FP = "TestPoint:TestPoint_Pad_D1.5mm"
-TEST_PADS = (("VBUS", "VBUS"), ("VBAT", "VBAT"), ("SYS", "VSYS"), ("+3V3", "3V3"), ("+3V3A", "3V3A"),
+TEST_PADS = (("SYS", "VSYS"), ("+3V3", "3V3"), ("+3V3A", "3V3A"),
              ("LED_A", "LED+"), ("GND", "GND"), ("GND", "GND"), ("TXD0", "TX"), ("RXD0", "RX"), ("CHIP_EN", "EN"),
              ("BOOT", "BOOT"), ("WZ_SCLK", "SCLK"), ("WZ_DOUT", "DOUT"), ("EXC", "E+"), ("GNDA", "GNDA"))
 for i, (net, label) in enumerate(TEST_PADS):
@@ -392,10 +382,10 @@ for p in PARTS.values():
 G.GLOBAL_NETS = {n for n, s in _sheets_of.items() if len(s) > 1}
 
 NOTES = {
-    "versorgung": "USB-C 5 V mit ESD, Lader TP4056 500 mA, Lastteilung SS210 + AO3401A, Akku an JST PH mit XB5353A, "
-                  "Einschalten über den Drehgebertaster mit Selbsthaltung, TLV62569 3,3 V, TPS61169 Hintergrundlicht.",
+    "versorgung": "SYS und Signale von der Rückplatine über FFC 24P, Einschalten über den Drehgebertaster mit "
+                  "Selbsthaltung, TLV62569 3,3 V, TPS61169 Hintergrundlicht.",
     "rechner": "ESP32-S31-WROOM-3, EN mit RC, Reset-Taster und TLV803S, BOOT an GPIO61, UART0 auf Testpunkten, "
-               "Akkuteiler mit abschaltbarem Fußpunkt, Drehgeber, Status-LED, Testpunkte.",
+               "Drehgeber, Status-LED, Testpunkte.",
     "display": "RGB565 über die IO-MUX-Pins mit 22 Ohm, 40-poliges FPC (Steckerpad p = Kabelpin 41 - p), Touch-FPC.",
     "wandler": "CS1237 ratiometrisch an der schaltbaren Brückenspeisung, eigener RT9080-33, GNDA an einem Punkt an GND.",
 }
@@ -432,7 +422,9 @@ def schematic():
 
 
 NETCLASS_PATTERNS = {
-    "POWER": ["VBUS", "SYS", "VBAT", "BATN", "+3V3", "SW_3V3"],
+    "POWER": ["+3V3", "+3V3_LCD", "SW_3V3"],
+    "SYSPWR": ["SYS"],
+
     "HV": ["LED_A", "SW_BL", "LED_K"],
     "USB": ["USB_DP", "USB_DN"],
     "LCD": ["LCD_*"],
@@ -447,6 +439,7 @@ def project():
     pro["net_settings"]["classes"] = [
         nc("Default", 0.2, 0.15, 2147483647),
         nc("POWER", 0.5, 0.2, 0),
+        nc("SYSPWR", 0.8, 0.2, 5),                 # SYS von der Rückplatine bis zum Abwärtswandler, 1,2 A Spitze
         nc("HV", 0.4, 0.2, 1),            # bis 39 V: 0,2 mm reichen (IPC-2221 B2 0,1 mm bis 50 V)
         nc("USB", 0.2, 0.2, 2, diff_pair_width=0.2, diff_pair_gap=0.2),
         nc("LCD", 0.15, 0.15, 3),
@@ -473,13 +466,14 @@ DRU = '''(version 1)
 
 # Styr-Waage: Regeln, die die Projekteinstellungen nicht ausdrücken.
 
-# USB-C-Buchse im Ausschnitt: Die Pads liegen nach Hersteller-Land-Pattern 0,2 mm vor der Ausschnittkante
-# (JLCPCB-Minimum Kupfer zur Fräskante 0,2 mm). Sonst gilt 0,3 mm aus der Projektdatei.
-(rule "usb_ausschnitt"
-    (condition "A.Type == 'pad' && A.memberOfFootprint('J1')")
-    (constraint edge_clearance (min 0.2mm)))
+# JLCPCB, mehrlagig: Loch zu Loch 0,2 mm zwischen Vias, 0,45 mm zwischen Padbohrungen. Projektregel 0,5 mm, für
+# Via zu Via 0,3 mm.
+(rule "via_via"
+    (condition "A.Type == 'via' && B.Type == 'via'")
+    (constraint hole_to_hole (min 0.3mm)))
 
 # JLCPCB: Ring um eine durchkontaktierte Bauteilbohrung mindestens 0,18 mm, empfohlen 0,25 mm.
+
 
 (rule "pth_annular_ring"
     (condition "A.Type == 'pad' && A.isPlated() && A.Hole_Size_X > 0.4mm")

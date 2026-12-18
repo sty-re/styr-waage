@@ -1,0 +1,20 @@
+(kicad_sch
+	(version 20250114)
+	(generator "eeschema")
+	(generator_version "9.0")
+	(uuid "fa1f541f-1b90-524f-8ac5-f44266e80ac6")
+	(paper "A4")
+	(title_block
+		(title "Styr-Waage Rückplatine")
+		(date "2026-12-18")
+		(rev "A")
+		(company "")
+	)
+	(lib_symbols
+
+	)
+	(sheet (at 38.1 40.64) (size 50.8 25.4) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (fields_autoplaced yes) (stroke (width 0.1524) (type solid)) (fill (color 0 0 0 0.0000)) (uuid "d6b9f6aa-229b-5302-90f9-ce0c55997844") (property "Sheetname" "usb_akku" (at 38.1 39.94 0) (effects (font (size 1.27 1.27)) (justify left bottom))) (property "Sheetfile" "usb_akku.kicad_sch" (at 38.1 66.64 0) (effects (font (size 1.27 1.27)) (justify left top))) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6" (page "2")))))
+	(sheet (at 114.3 40.64) (size 50.8 25.4) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (fields_autoplaced yes) (stroke (width 0.1524) (type solid)) (fill (color 0 0 0 0.0000)) (uuid "20fb9aed-8fda-556a-807e-3a11aa8d1f8c") (property "Sheetname" "erweiterung" (at 114.3 39.94 0) (effects (font (size 1.27 1.27)) (justify left bottom))) (property "Sheetfile" "erweiterung.kicad_sch" (at 114.3 66.64 0) (effects (font (size 1.27 1.27)) (justify left top))) (instances (project "styr-waage-rueck" (path "/fa1f541f-1b90-524f-8ac5-f44266e80ac6" (page "3")))))
+	(text "Styr-Waage Rückplatine rev A: USB-C, Lader, Akku, Erweiterung. 2 Lagen, 72 x 30 mm." (exclude_from_sim no) (at 38.1 100 0) (effects (font (size 1.5 1.5)) (justify left bottom)) (uuid "00204829-2f6e-531e-aefa-1575efd109ed"))
+	(sheet_instances (path "/" (page "1")))
+)

@@ -140,28 +140,41 @@ def fpc40():
     return fp
 
 
-def fpc6():
-    """Kinghelm KH-FPC1.0-H2.0SMT-6P-QCHF (C5123095), 6 Kontakte 1,0 mm, oben und unten, 2,0 mm hoch.
+def fpc_kh(n):
+    """Kinghelm KH-FPC1.0-H2.0SMT-nP-QCHF (6P C5123095, 24P C5123103), 1,0 mm, Kontakte oben und unten, 2,0 mm hoch.
 
-    Zeichnung S. 1: Raster 1,00, Lötfahnen hinten (Seitenansicht: Kabel von links, Fahne rechts unten),
-    Haltepads seitlich. Lage aus JLCPCBs Footprint: Pads bei y = -1,54, Haltepads 1,6 x 2,8 bei
-    x = +-5,0, y = +1,54. Pad 1 links, wenn die Padreihe oben ist. Padbreite 0,5 statt JLCPCBs 0,3
-    (mehr Lot, 0,5 mm Abstand bleibt).
+    Zeichnung des 6P (S. 1, für die Baureihe): Raster 1,00, Lötfahnen hinten (Seitenansicht: Kabel von links,
+    Fahne rechts unten), Haltepads seitlich vorn. Lage aus JLCPCBs Footprints beider Größen: Pads bei y = -1,54,
+    Haltepads 1,6 x 2,8 bei x = +-((n-1)/2 + 2,5), y = +1,54 (6P: +-5,0; 24P: +-14,0), Pad 1 links, wenn die
+    Padreihe oben ist; Haltepad n+1 rechts, n+2 links. Padbreite 0,5 statt JLCPCBs 0,3 (mehr Lot, 0,5 mm Abstand).
     """
-    fp = FP("FPC_Kinghelm_KH-FPC1.0-H2.0-6P", "FPC 6P 1.0mm dual contact, Kinghelm KH-FPC1.0-H2.0SMT-6P-QCHF")
-    for k in range(1, 7):
-        fp.pad(k, -2.5 + (k - 1) * 1.0, -1.54, 0.5, 1.3)
-    fp.pad(7, 5.0, 1.54, 1.6, 2.8)
-    fp.pad(8, -5.0, 1.54, 1.6, 2.8)
-    fp.line(-5.0, -0.95, -3.6, -0.95)
-    fp.line(3.6, -0.95, 5.0, -0.95)
-    fp.line(-4.0, 3.55, 4.0, 3.55)
-    fp.poly([(-3.2, -1.54), (-3.8, -1.89), (-3.8, -1.19)])           # Pin-1-Dreieck links neben Pad 1
-    fp.rect(-5.0, -1.4, 5.0, 3.5, "F.Fab", 0.1)
-    fp.rect(-6.05, -2.45, 6.05, 3.8, "F.CrtYd", 0.05)
-    model = "FPC_6P_1.0_H2.0.wrl"
-    wrl.box_wrl(os.path.join(MODELS, model), [(-5.5, -1.4, 5.5, 3.5, 0, 2.0)], color=(0.85, 0.85, 0.8))
+    h = (n - 1) / 2.0
+    fp = FP("FPC_Kinghelm_KH-FPC1.0-H2.0-%dP" % n, "FPC %dP 1.0mm dual contact, Kinghelm KH-FPC1.0-H2.0SMT-%dP-QCHF" % (n, n))
+    for k in range(1, n + 1):
+        fp.pad(k, -h + (k - 1) * 1.0, -1.54, 0.5, 1.3)
+    fp.pad(n + 1, h + 2.5, 1.54, 1.6, 2.8)
+    fp.pad(n + 2, -h - 2.5, 1.54, 1.6, 2.8)
+    fp.line(-h - 2.5, -0.95, -h - 1.1, -0.95)
+    fp.line(h + 1.1, -0.95, h + 2.5, -0.95)
+    fp.line(-h - 1.5, 3.55, h + 1.5, 3.55)
+    fp.poly([(-h - 0.7, -1.54), (-h - 1.3, -1.89), (-h - 1.3, -1.19)])   # Pin-1-Dreieck links neben Pad 1
+    fp.rect(-h - 2.5, -1.4, h + 2.5, 3.5, "F.Fab", 0.1)
+    fp.rect(-h - 3.55, -2.45, h + 3.55, 3.8, "F.CrtYd", 0.05)
+    model = "FPC_%dP_1.0_H2.0.wrl" % n
+    wrl.box_wrl(os.path.join(MODELS, model), [(-h - 3.0, -1.4, h + 3.0, 3.5, 0, 2.0)], color=(0.85, 0.85, 0.8))
     fp.model(PRJ3D + "/" + model)
+    return fp
+
+
+def lochraster(nx=7, ny=7):
+    """Lochrasterfeld für Erweiterungen: nx x ny Lötaugen im Raster 2,54 mm, Bohrung 1,0, Ring 0,4, ohne Netz."""
+    fp = FP("Lochraster_%dx%d_P2.54mm" % (nx, ny), "prototyping grid, unconnected plated holes", "tht")
+    for i in range(nx):
+        for j in range(ny):
+            fp.pad("", i * 2.54, j * 2.54, 1.8, 1.8, kind="thru_hole", shape="circle", drill=1.0)
+    w, h = (nx - 1) * 2.54, (ny - 1) * 2.54
+    fp.rect(-1.5, -1.5, w + 1.5, h + 1.5, "F.CrtYd", 0.05)
+    fp.rect(-1.3, -1.3, w + 1.3, h + 1.3, "F.Fab", 0.1)
     return fp
 
 
@@ -191,35 +204,6 @@ def ec12d():
     model = "Alps_EC12D.wrl"
     wrl.box_wrl(os.path.join(MODELS, model), [(-6.25, -6.0, 6.25, 5.85, 0, 6.8), (-3.4, -3.4, 3.4, 3.4, 6.8, 12.5),
                                               (-3.0, -3.0, 3.0, 3.0, 12.5, 17.5)], color=(0.3, 0.3, 0.32))
-    fp.model(PRJ3D + "/" + model)
-    return fp
-
-
-def usb_cb16():
-    """SHOU HAN TYPE-C 16P CB1.6 073 (C2906290), USB-C 16 Pins, 1,6 mm in die Platine versenkt.
-
-    Zeichnung S. 1 (platine/datasheets/lcsc_C2906290_...): Gehäuse 8,94 breit, 6,5 lang, 3,16 hoch; die Lötfahnen
-    liegen 1,60 über der Unterkante, das Gehäuse sitzt also 1,6 mm unter der Bestückungsseite in einem
-    Ausschnitt der Platine. Pads und Schlitze aus JLCPCBs Footprint (easyeda_fp.py C2906290, gleiche Lage wie
-    die Zeichnung: Schlitzabstand 4,00, vorderer Schlitz 2,10 vor dem Steckgesicht): 16 Pads 0,3 x 1,1 bei
-    y = -2,575 (A1 und B12, A4 und B9, B4 und A9, B1 und A12 liegen 0,3 mm auseinander und gehören je zum
-    selben Netz), Schlitze bei x = +-5,62, y = -1,425 (Pad 1,0 x 1,7) und y = +2,575 (Pad 1,0 x 2,1).
-    Ausschnitt 9,30 mm breit von y = -1,824 bis zur Kante; Steckgesicht bei y = +4,676. Den Ausschnitt zeichnet
-    waage_board.py in den Platinenumriss. Ursprung wie bei JLCPCB.
-    """
-    fp = FP("USB_C_SHOU_TYPE-C-16P-CB1.6", "USB-C 16P mid mount sink 1.6 mm, SHOU HAN TYPE-C 16P CB1.6 073")
-    xs = {"A1": -3.35, "B12": -3.05, "A4": -2.55, "B9": -2.25, "B8": -1.75, "A5": -1.25, "B7": -0.75, "A6": -0.25,
-          "A7": 0.25, "B6": 0.75, "A8": 1.25, "B5": 1.75, "B4": 2.25, "A9": 2.55, "B1": 3.05, "A12": 3.35}
-    for num, x in xs.items():
-        fp.pad(num, x, -2.575, 0.3, 1.1)
-    for x in (-5.62, 5.62):
-        fp.pad("SH", x, -1.425, 1.0, 1.7, kind="thru_hole", shape="oval", drill=(0.6, 1.2))
-        fp.pad("SH", x, 2.575, 1.0, 2.1, kind="thru_hole", shape="oval", drill=(0.6, 1.4))
-    fp.rect(-4.47, -1.824, 4.47, 4.676, "F.Fab", 0.1)           # kein Druck: die Buchse steckt im Ausschnitt
-
-    fp.rect(-6.4, -3.4, 6.4, 4.9, "F.CrtYd", 0.05)
-    model = "USB_C_CB1.6.wrl"
-    wrl.box_wrl(os.path.join(MODELS, model), [(-4.47, -1.824, 4.47, 4.676, -1.6, 1.56)], color=(0.75, 0.75, 0.78))
     fp.model(PRJ3D + "/" + model)
     return fp
 
@@ -273,12 +257,21 @@ def main():
     os.makedirs(LIB, exist_ok=True)
     os.makedirs(MODELS, exist_ok=True)
     out = []
-    for fp in (wroom3(), fpc40(), fpc6(), ec12d(), usb_cb16()):
+    for fp in (wroom3(), fpc40(), fpc_kh(6), fpc_kh(24), ec12d(), lochraster()):
         out.append((fp.name, fp.text()))
+    # USB-C HRO TYPE-C-31-M-12 (C165948) auf der Rückplatine: KiCads Footprint. Die Buchse steht 0,4 mm über die
+    # Kante der Lasche (masse.toml, buchse_ueberstand; vordere Laschen bei y = 1,05 +- 0,8, Steckgesicht bei 3,65).
+    # Bestückungsdruck jenseits y = 1,9 fällt weg, weil er über der Kante läge.
+    out.append(kicad("Connector_USB", "USB_C_Receptacle_HRO_TYPE-C-31-M-12",
+                     drop_silk=lambda s, e: max(s[1], e[1]) > 1.9,
+                     model=(KICAD3D + "/Connector_USB.3dshapes/USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal.step",
+                            (0, 0.365, 0))))
+    # JST PH stehend für den Akku auf der Rückplatine (JST PH S. 1: 6,6 mm hoch ohne Stecker)
+    out.append(kicad("Connector_JST", "JST_PH_B2B-PH-SM4-TB_1x02-1MP_P2.00mm_Vertical", model_box=6.6))
+
 
     # JST PH liegend (S2B, S5B), XKB TS-1187A und ESOP-8 haben in KiCad 10 kein 3D-Modell: Quader in der
     # Höhe aus dem jeweiligen Datenblatt (JST PH S. 1: 5,5 mm; TS-1187A 1,5 mm; ESOP-8 1,75 mm)
-    out.append(kicad("Connector_JST", "JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal", model_box=5.5))
     out.append(kicad("Connector_JST", "JST_PH_S5B-PH-SM4-TB_1x05-1MP_P2.00mm_Horizontal", model_box=5.5))
     out.append(kicad("Button_Switch_SMD", "SW_Push_1P1T_XKB_TS-1187A", model_box=1.5))
     out.append(kicad("Package_SO", "SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm", model_box=1.75))
