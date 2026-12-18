@@ -37,6 +37,7 @@ typedef struct {
 	lv_obj_t *kopf_gewicht;
 	lv_obj_t *meldung;
 	lv_obj_t *akku;
+	lv_obj_t *stumm_symbol;
 	lv_obj_t *zahl;
 	lv_obj_t *einheit;
 	lv_obj_t *zusatz;
@@ -257,6 +258,11 @@ static void wiegen_bauen(lv_obj_t *s, const sicht_t *si)
 	v.akku = text_neu(s, &styr_aktion_34, FARBE_WARNUNG, LV_SYMBOL_BATTERY_1);
 	lv_obj_set_pos(v.akku, BREITE - RAND - 112, 22);
 
+	v.stumm_symbol = text_neu(s, &styr_aktion_34, FARBE_DRITT, LV_SYMBOL_MUTE);
+	lv_obj_set_pos(v.stumm_symbol, BREITE - RAND - 112, 22);
+	lv_obj_set_ext_click_area(v.stumm_symbol, 18);
+	antippbar(v.stumm_symbol, EINGABE_AKTION, AKTION_STUMM);
+
 	/* Große Tipfläche auf die Zahl (Einfachtipp = Tara, Doppeltipp = Kürzel). */
 	lv_obj_t *zahl_zone = flaeche_neu(s, 80, 96, BREITE - 160, 260, FARBE_GRUND, 0);
 	lv_obj_set_style_bg_opa(zahl_zone, LV_OPA_TRANSP, 0);
@@ -342,7 +348,12 @@ static void wiegen_zeigen(const sicht_t *s)
 		lv_obj_set_pos(v.meldung, zeig_timer ? RAND + textbreite(lv_label_get_text(v.kopf_timer), &styr_aktion_34) + 28 : RAND, 25);
 	}
 	sichtbar_setzen(v.meldung, meld[0] != '\0');
-	sichtbar_setzen(v.akku, s->akku <= 15 && !s->usb);
+	bool akku_warn = s->akku <= 15 && !s->usb;
+	sichtbar_setzen(v.akku, akku_warn);
+	if (v.stumm_symbol) {
+		lv_obj_set_pos(v.stumm_symbol, BREITE - RAND - (akku_warn ? 168 : 112), 22);
+		sichtbar_setzen(v.stumm_symbol, s->stumm);
+	}
 
 	/* Freies Zielgewicht */
 	if (v.mit_ziel_frei && s->ziel_frei_g > 0) {
@@ -1028,7 +1039,7 @@ static void einstellung_zeile_getippt(lv_event_t *ev)
 	if (gesten_war_wischen()) return;
 	int i = (int)(intptr_t)lv_event_get_user_data(ev);
 	int idx = v.liste_erste + i;
-	if (idx >= 0 && idx < 7) stil_ereignis(EINGABE_ZEILE, idx, NULL);
+	if (idx >= 0 && idx < 8) stil_ereignis(EINGABE_ZEILE, idx, NULL);
 }
 
 static void einstellungen_bauen(lv_obj_t *s, const sicht_t *si)
@@ -1106,7 +1117,7 @@ static void einstellungen_zeigen(const sicht_t *s)
 		return;
 	}
 
-	static const char *const NAMEN[7] = {
+	static const char *const NAMEN[8] = {
 		"Helligkeit",
 		"Schlafen nach",
 		"WLAN und Styr",
@@ -1114,8 +1125,9 @@ static void einstellungen_zeigen(const sicht_t *s)
 		"Fassung",
 		"K\xC3\xBCrzel und Gesten",
 		"Standardeinheit",
+		"Ton und Lautst\xC3\xA4rke",
 	};
-	char werte[7][48];
+	char werte[8][48];
 	snprintf(werte[0], sizeof(werte[0]), "%u %%", (unsigned)s->einst->helligkeit);
 	snprintf(werte[1], sizeof(werte[1]), "%u min", (unsigned)s->einst->schlaf_min);
 	snprintf(werte[2], sizeof(werte[2]), "%s", s->gekoppelt && s->waage_name ? s->waage_name : "Einrichten");
@@ -1126,16 +1138,18 @@ static void einstellungen_zeigen(const sicht_t *s)
 	else snprintf(werte[4], sizeof(werte[4]), "%s", s->fassung ? s->fassung : "");
 	snprintf(werte[5], sizeof(werte[5]), "8 Ausl\xC3\xB6ser");
 	snprintf(werte[6], sizeof(werte[6]), "%s", einheit_name((einheit_t)s->einst->standard_einheit));
+	if (s->stumm) snprintf(werte[7], sizeof(werte[7]), "Stumm");
+	else snprintf(werte[7], sizeof(werte[7]), "%u %%", (unsigned)s->einst->lautstaerke);
 
 	int erste = v.liste_erste;
 	if (s->auswahl < erste) erste = s->auswahl;
 	if (s->auswahl >= erste + LISTEN_ZEILEN) erste = s->auswahl - LISTEN_ZEILEN + 1;
-	if (erste > 7 - LISTEN_ZEILEN) erste = 7 - LISTEN_ZEILEN;
+	if (erste > 8 - LISTEN_ZEILEN) erste = 8 - LISTEN_ZEILEN;
 	if (erste < 0) erste = 0;
 	v.liste_erste = erste;
 
 	char pos[16];
-	snprintf(pos, sizeof(pos), "%d / 7", s->auswahl + 1);
+	snprintf(pos, sizeof(pos), "%d / 8", s->auswahl + 1);
 	text_setzen(v.kopf_rechts, pos);
 	lv_obj_set_pos(v.kopf_rechts, BREITE - RAND - textbreite(pos, &styr_klein_28),
 	               (KOPF_H - styr_klein_28.line_height) / 2);
@@ -1150,7 +1164,7 @@ static void einstellungen_zeigen(const sicht_t *s)
 		uint32_t wf = (k == 4 && s->ota_angebot) ? FARBE_AKZENT : fok ? FARBE_AKZENT : (k == 4 ? FARBE_DRITT : FARBE_ZWEIT);
 		zeile_fokus(&v.zeilen[i], fok, wf);
 	}
-	scroll_leiste_setzen(erste, LISTEN_ZEILEN, 7);
+	scroll_leiste_setzen(erste, LISTEN_ZEILEN, 8);
 }
 
 /* --- 13. Belegbare Kürzel und Gesten ------------------------------------- */
@@ -1995,6 +2009,118 @@ static void kochen_beenden_zeigen(const sicht_t *s)
 	knopf_fokus(v.knopf, s->fokus_knopf == 1, false);
 }
 
+/* --- 19. Ton und Lautstärke ---------------------------------------------- */
+
+static void ton_seite_bauen(lv_obj_t *s, const sicht_t *si)
+{
+	v.wert_modus = si->wert_aendern;
+	if (v.wert_modus) {
+		v.kopf_titel = kopf_titel(s, "Lautst\xC3\xA4rke", 380, true);
+		v.kopf_rechts = text_neu(s, &styr_klein_28, FARBE_DRITT, "Probeton beim Verstellen");
+		lv_obj_set_pos(v.kopf_rechts, BREITE - RAND - textbreite("Probeton beim Verstellen", &styr_klein_28),
+		               (KOPF_H - styr_klein_28.line_height) / 2);
+
+		v.zahl = text_neu(s, &styr_zahl_112, FARBE_TEXT, "");
+		v.einheit = text_neu(s, &styr_titel_48, FARBE_ZWEIT, "%");
+
+		lv_obj_t *m = knopf_sekundaer(s, MINUS, 120, FARBE_TEXT, EINGABE_WERT_SCHRITT, -1);
+		lv_obj_set_size(m, 120, 80);
+		lv_obj_set_pos(m, RAND, 266);
+		lv_obj_t *p = knopf_sekundaer(s, "+", 120, FARBE_TEXT, EINGABE_WERT_SCHRITT, 1);
+		lv_obj_set_size(p, 120, 80);
+		lv_obj_set_pos(p, BREITE - RAND - 120, 266);
+		balken_bauen(s, &v.balken, RAND + 144, 298, INHALT_B - 288, 16, false);
+
+		fuss_primaer(s, "Fertig", 220, EINGABE_WEITER, 0);
+		return;
+	}
+
+	v.kopf_titel = kopf_titel(s, "Ton und Lautst\xC3\xA4rke", 520, true);
+	for (int i = 0; i < 4; i++) {
+		zeile_bauen(s, &v.zeilen[i], RAND, INHALT_Y + 1 + i * ZEILE_H, INHALT_B, i == 0, EINGABE_ZEILE, i);
+	}
+	fuss_sekundaer(s, LV_SYMBOL_LEFT "  Zur\xC3\xBC" "ck", 188, FARBE_TEXT, EINGABE_SCHLIESSEN, 0);
+	fuss_primaer(s, "Fertig", 220, EINGABE_SCHLIESSEN, 0);
+}
+
+static void ton_seite_zeigen(const sicht_t *s)
+{
+	if (v.wert_modus) {
+		char z[16];
+		snprintf(z, sizeof(z), "%u", (unsigned)s->einst->lautstaerke);
+		zahl_einheit_mittig(v.zahl, v.einheit, z, "%", BREITE / 2, 224);
+		balken_setzen(&v.balken, (float)s->einst->lautstaerke / 100.0f, false);
+		return;
+	}
+
+	static const char *const NAMEN[4] = {
+		"Lautst\xC3\xA4rke",
+		"R\xC3\xBC" "ckmeldungen",
+		"Timerton",
+		"Stummschaltung",
+	};
+	char werte[4][32];
+	snprintf(werte[0], sizeof(werte[0]), "%u %%", (unsigned)s->einst->lautstaerke);
+	snprintf(werte[1], sizeof(werte[1]), "%s", s->einst->ton_rueckmeldung ? "Ein" : "Aus");
+	snprintf(werte[2], sizeof(werte[2]), "%s", s->einst->ton_timer ? "Ein" : "Aus");
+	snprintf(werte[3], sizeof(werte[3]), "%s", s->einst->ton_stumm ? "Aktiv" : "Aus");
+
+	for (int i = 0; i < 4; i++) {
+		text_setzen(v.zeilen[i].name, NAMEN[i]);
+		text_setzen(v.zeilen[i].wert, werte[i]);
+		bool fok = (s->auswahl == i);
+		bool betont = (i == 1 && s->einst->ton_rueckmeldung) || (i == 2 && s->einst->ton_timer);
+		uint32_t wf = (i == 3 && s->einst->ton_stumm) ? FARBE_WARNUNG
+		              : (fok || betont)               ? FARBE_AKZENT
+		                                              : FARBE_ZWEIT;
+		zeile_fokus(&v.zeilen[i], fok, wf);
+	}
+}
+
+/* --- 20. Timeralarm (Vollbild, Tipp irgendwo oder Knopf stellt ab) ------- */
+
+static void timer_alarm_bauen(lv_obj_t *s, const sicht_t *si)
+{
+	(void)si;
+	/* Tipp überall auf dem Bildschirm bestätigt den Alarm. */
+	lv_obj_t *zone = flaeche_neu(s, 0, 0, BREITE, HOEHE, FARBE_GRUND, 0);
+	lv_obj_set_style_bg_opa(zone, LV_OPA_TRANSP, 0);
+	antippbar(zone, EINGABE_WEITER, 0);
+
+	v.kopf_timer = text_neu(s, &styr_aktion_34, FARBE_WARNUNG, LV_SYMBOL_BELL);
+	lv_obj_set_clickable(v.kopf_timer, false);
+
+	v.kopf_titel = text_neu(s, &styr_titel_48, FARBE_TEXT, "");
+	lv_label_set_long_mode(v.kopf_titel, LV_LABEL_LONG_MODE_DOTS);
+	lv_obj_set_style_text_align(v.kopf_titel, LV_TEXT_ALIGN_CENTER, 0);
+	lv_obj_set_size(v.kopf_titel, INHALT_B, styr_titel_48.line_height);
+	lv_obj_set_pos(v.kopf_titel, RAND, 106);
+	lv_obj_set_clickable(v.kopf_titel, false);
+
+	v.zahl = text_neu(s, &styr_zahl_112, FARBE_WARNUNG, "0:00");
+	mittig(v.zahl, BREITE / 2, 278);
+	lv_obj_set_clickable(v.zahl, false);
+
+	v.zusatz = text_neu(s, &styr_text_36, FARBE_ZWEIT, "");
+	lv_obj_set_clickable(v.zusatz, false);
+
+	v.knopf = knopf_primaer(s, "Abstellen", 280, EINGABE_WEITER, 0);
+	lv_obj_set_pos(v.knopf, (BREITE - lv_obj_get_style_width(v.knopf, 0)) / 2, FUSS_Y);
+}
+
+static void timer_alarm_zeigen(const sicht_t *s)
+{
+	const char *name = (s->timer_alarm_name && s->timer_alarm_name[0]) ? s->timer_alarm_name : "K\xC3\xBC" "chentimer";
+	text_setzen(v.kopf_titel, name);
+
+	bool leise = s->stumm || !s->einst->ton_timer;
+	text_setzen(v.kopf_timer, leise ? LV_SYMBOL_MUTE "  " LV_SYMBOL_BELL : LV_SYMBOL_BELL);
+	mittig(v.kopf_timer, BREITE / 2, 82);
+
+	text_setzen(v.zusatz, leise ? "Zeit um  " MITTELPUNKT "  Stumm" : "Zeit um");
+	mittig(v.zusatz, BREITE / 2, 344);
+}
+
 /* --- Seitenverteilung ---------------------------------------------------- */
 
 typedef struct {
@@ -2034,6 +2160,8 @@ static const seitenart_t SEITEN[SEITE_ANZAHL] = {
 	[SEITE_ENTDECKEN_REZEPT] = {entdecken_rezept_bauen, entdecken_rezept_zeigen},
 	[SEITE_ENTDECKEN_SCHRITT] = {entdecken_schritt_bauen, entdecken_schritt_zeigen},
 	[SEITE_KOCHEN_BEENDEN] = {kochen_beenden_bauen, kochen_beenden_zeigen},
+	[SEITE_TON] = {ton_seite_bauen, ton_seite_zeigen},
+	[SEITE_TIMER_ALARM] = {timer_alarm_bauen, timer_alarm_zeigen},
 };
 
 void oberflaeche_start(oberflaeche_ereignis_fn fn, void *ctx)
@@ -2068,6 +2196,7 @@ static bool neu_bauen(const sicht_t *s)
 	    ((s->ota_angebot != NULL) != v.mit_angebot || s->wert_aendern != v.wert_modus))
 		return true;
 	if (s->seite == SEITE_KUERZEL && s->wert_aendern != v.wert_modus) return true;
+	if (s->seite == SEITE_TON && s->wert_aendern != v.wert_modus) return true;
 	if (s->seite == SEITE_TIMER && s->timer_laeuft != v.mit_timer_laeuft) return true;
 	if (s->seite == SEITE_WERKZEUGE && s->kochen_aktiv != v.mit_kochen_skala) return true;
 	if (s->seite == SEITE_ENTDECKEN_LISTE && entdecken_liste_modus(s) != v.entdecken_modus) return true;

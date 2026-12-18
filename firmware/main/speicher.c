@@ -96,12 +96,25 @@ typedef struct {
 	uint32_t kennung;
 	einstellungen_t daten;
 } einstellungen_nvs_t;
-#define EINST_KENNUNG 0x53574532u /* "SWE2" */
+#define EINST_KENNUNG 0x53574533u /* "SWE3" */
+
+static void ton_vorgaben_pruefen(einstellungen_t *e)
+{
+	if (!e->ton_gesetzt) {
+		e->lautstaerke = TON_LAUTSTAERKE_STANDARD;
+		e->ton_rueckmeldung = 1;
+		e->ton_timer = 1;
+		e->ton_stumm = 0;
+		e->ton_gesetzt = 1;
+	} else if (e->lautstaerke > 100) {
+		e->lautstaerke = 100;
+	}
+}
 
 void speicher_einstellungen_lesen(einstellungen_t *e)
 {
 	einstellungen_nvs_t neu;
-	if (blob_lesen("einst2", &neu, sizeof(neu)) && neu.kennung == EINST_KENNUNG &&
+	if (blob_lesen("einst3", &neu, sizeof(neu)) && neu.kennung == EINST_KENNUNG &&
 	    neu.daten.helligkeit >= 10 && neu.daten.helligkeit <= 100 && neu.daten.schlaf_min >= 1 &&
 	    neu.daten.schlaf_min <= 30) {
 		*e = neu.daten;
@@ -112,9 +125,34 @@ void speicher_einstellungen_lesen(einstellungen_t *e)
 		} else {
 			kuerzel_pruefen(e->kuerzel);
 		}
+		ton_vorgaben_pruefen(e);
 		return;
 	}
-	/* Rückwärtskompatibel zur alten Fassung mit zwei Byte. */
+	/* Rückwärtskompatibel zur Fassung SWE2 ohne Toneinstellungen. */
+	struct {
+		uint32_t kennung;
+		uint8_t helligkeit;
+		uint8_t schlaf_min;
+		uint8_t standard_einheit;
+		uint8_t kuerzel_gesetzt;
+		uint8_t kuerzel[AUSLOESER_ANZAHL];
+	} alt2;
+	if (blob_lesen("einst2", &alt2, sizeof(alt2)) && alt2.kennung == 0x53574532u &&
+	    alt2.helligkeit >= 10 && alt2.helligkeit <= 100 && alt2.schlaf_min >= 1 && alt2.schlaf_min <= 30) {
+		e->helligkeit = alt2.helligkeit;
+		e->schlaf_min = alt2.schlaf_min;
+		e->standard_einheit = alt2.standard_einheit < EINHEIT_ANZAHL ? alt2.standard_einheit : EINHEIT_G;
+		if (alt2.kuerzel_gesetzt) {
+			memcpy(e->kuerzel, alt2.kuerzel, sizeof(e->kuerzel));
+			kuerzel_pruefen(e->kuerzel);
+		} else {
+			kuerzel_standard(e->kuerzel);
+		}
+		e->kuerzel_gesetzt = 1;
+		ton_vorgaben_pruefen(e);
+		return;
+	}
+	/* Rückwärtskompatibel zur ersten Fassung mit zwei Byte. */
 	struct {
 		uint8_t helligkeit;
 		uint8_t schlaf_min;
@@ -126,12 +164,13 @@ void speicher_einstellungen_lesen(einstellungen_t *e)
 	}
 	kuerzel_standard(e->kuerzel);
 	e->kuerzel_gesetzt = 1;
+	ton_vorgaben_pruefen(e);
 }
 
 void speicher_einstellungen_schreiben(const einstellungen_t *e)
 {
 	einstellungen_nvs_t neu = {.kennung = EINST_KENNUNG, .daten = *e};
-	blob_schreiben("einst2", &neu, sizeof(neu));
+	blob_schreiben("einst3", &neu, sizeof(neu));
 }
 
 bool speicher_wlan_lesen(char ssid[33], char kennwort[65])

@@ -18,6 +18,7 @@ enum {
 	ZEILE_FASSUNG,
 	ZEILE_KUERZEL,
 	ZEILE_EINHEIT,
+	ZEILE_TON,
 	ZEILE_EINST_ANZAHL,
 };
 
@@ -69,6 +70,15 @@ void ablauf_start(ablauf_t *a, waage_t *w, postausgang_t *p, const einstellungen
 		kuerzel_pruefen(a->einst.kuerzel);
 	}
 	if (a->einst.standard_einheit >= EINHEIT_ANZAHL) a->einst.standard_einheit = EINHEIT_G;
+	if (!a->einst.ton_gesetzt) {
+		a->einst.lautstaerke = TON_LAUTSTAERKE_STANDARD;
+		a->einst.ton_rueckmeldung = 1;
+		a->einst.ton_timer = 1;
+		a->einst.ton_stumm = 0;
+		a->einst.ton_gesetzt = 1;
+	} else if (a->einst.lautstaerke > 100) {
+		a->einst.lautstaerke = 100;
+	}
 	a->einheit = (einheit_t)a->einst.standard_einheit;
 	a->ziel_entwurf_g = 250;
 	a->baecker_entwurf_g = 500;
@@ -79,6 +89,9 @@ void ablauf_start(ablauf_t *a, waage_t *w, postausgang_t *p, const einstellungen
 	baecker_init(&a->baecker);
 	entdecken_liste_init(&a->entdecken);
 	entdecken_rezept_init(&a->entdecken_rezept);
+	ton_init(&a->ton, NULL);
+	ton_konfigurieren(&a->ton, a->einst.lautstaerke, a->einst.ton_rueckmeldung != 0, a->einst.ton_timer != 0,
+	                  a->einst.ton_stumm != 0);
 	kopieren(a->fassung, sizeof(a->fassung), fassung);
 	kopieren(a->platine, sizeof(a->platine), platine);
 	a->gekoppelt = gekoppelt;
@@ -92,6 +105,30 @@ void ablauf_start(ablauf_t *a, waage_t *w, postausgang_t *p, const einstellungen
 	a->akku = 100;
 	a->abgleich_g = 1000;
 	drossel_start(&a->drossel);
+}
+
+void ablauf_ton_ausgabe(ablauf_t *a, const ton_ausgabe_t *ausgabe)
+{
+	ton_ausgabe_setzen(&a->ton, ausgabe);
+}
+
+static void ton_anwenden(ablauf_t *a)
+{
+	ton_konfigurieren(&a->ton, a->einst.lautstaerke, a->einst.ton_rueckmeldung != 0, a->einst.ton_timer != 0,
+	                  a->einst.ton_stumm != 0);
+}
+
+static void timer_alarm_quittieren(ablauf_t *a)
+{
+	if (!a->timer_alarm) return;
+	a->timer_alarm = false;
+	ton_alarm_stop(&a->ton);
+	if (a->timer_alarm_styr_id[0]) {
+		kopieren(a->timer_quittiert_styr_id, sizeof(a->timer_quittiert_styr_id), a->timer_alarm_styr_id);
+		a->timer_alarm_styr_id[0] = '\0';
+	} else {
+		timer_quittieren(&a->timer);
+	}
 }
 
 /* --- Zustand ------------------------------------------------------- */
@@ -133,6 +170,7 @@ static seite_t bestimmen(const ablauf_t *a)
 	if (a->ende == ENDE_AKKU_LEER) return SEITE_AKKU_LEER;
 	if (a->waage->ueberlast) return SEITE_ZU_SCHWER;
 	if (a->ota_laeuft) return SEITE_AKTUALISIEREN;
+	if (a->timer_alarm) return SEITE_TIMER_ALARM;
 	if (a->menue != SEITE_WIEGEN) return a->menue;
 	if (vorrat_aktiv(a)) return SEITE_VORRAT;
 	if (kochen_aktiv(a)) {
@@ -173,6 +211,8 @@ static void ganz_aus(ablauf_t *a)
 {
 	if (a->aus_befohlen) return;
 	a->aus_befohlen = true;
+	a->timer_alarm = false;
+	ton_alarm_stop(&a->ton);
 	befehl(a, BEFEHL_SICHERN_NULLPUNKT);
 	befehl(a, BEFEHL_AUSSCHALTEN);
 }
@@ -238,6 +278,7 @@ static void zustand_senden(ablauf_t *a)
 static void zutat_waehlen(ablauf_t *a, int i)
 {
 	a->zutat = i;
+	a->ziel_war_erreicht = false;
 	waage_tara(a->waage);
 }
 
@@ -435,6 +476,7 @@ static void einstellungen_zeile(ablauf_t *a, int zeile)
 	if (zeile == ZEILE_WLAN) menue_oeffnen(a, SEITE_WLAN);
 	else if (zeile == ZEILE_ABGLEICH) menue_oeffnen(a, SEITE_ABGLEICH_LEER);
 	else if (zeile == ZEILE_KUERZEL) menue_oeffnen(a, SEITE_KUERZEL);
+	else if (zeile == ZEILE_TON) menue_oeffnen(a, SEITE_TON);
 	else if (zeile == ZEILE_FASSUNG) {
 		/* Bestätigt: laden, sobald die Platte leer ist und niemand kocht. */
 		if (!ota_angebot_neuer(a)) return;
@@ -464,7 +506,9 @@ static void aktion_ausfuehren(ablauf_t *a, aktion_t aktion, int schritt)
 	switch (aktion) {
 	case AKTION_TARA:
 		a->halten = false;
+		a->ziel_war_erreicht = false;
 		waage_tara(a->waage);
+		ton_abspielen(&a->ton, KLANG_TARA);
 		break;
 	case AKTION_EINHEIT:
 		a->stueck.aktiv = false;
@@ -491,6 +535,12 @@ static void aktion_ausfuehren(ablauf_t *a, aktion_t aktion, int schritt)
 	case AKTION_STUECK: menue_oeffnen(a, SEITE_STUECK); break;
 	case AKTION_BAECKER: menue_oeffnen(a, SEITE_BAECKER); break;
 	case AKTION_ENTDECKEN: entdecken_oeffnen(a); break;
+	case AKTION_STUMM:
+		a->einst.ton_stumm = a->einst.ton_stumm ? 0 : 1;
+		a->einst.ton_gesetzt = 1;
+		ton_anwenden(a);
+		befehl(a, BEFEHL_SICHERN_EINSTELLUNGEN);
+		break;
 	case AKTION_EINSTELLUNGEN: menue_oeffnen(a, SEITE_EINSTELLUNGEN); break;
 	case AKTION_HELLIGKEIT: wert_aendern(a, ZEILE_HELLIGKEIT, schritt == 0 ? 1 : schritt); break;
 	case AKTION_KEINE:
@@ -515,6 +565,7 @@ static void netz_waehlen(ablauf_t *a, int i)
 
 static void abgleich_fehler(ablauf_t *a, abgleich_ergebnis_t r)
 {
+	ton_abspielen(&a->ton, KLANG_FEHLER);
 	switch (r) {
 	case ABGLEICH_UNRUHIG: kopieren(a->fehler, sizeof(a->fehler), "Die Waage ist noch unruhig"); break;
 	case ABGLEICH_ZU_LEICHT:
@@ -549,7 +600,8 @@ static void menue_schliessen(ablauf_t *a)
 	case SEITE_ADRESSE:
 	case SEITE_ABGLEICH_LEER:
 	case SEITE_ABGLEICH_GEWICHT:
-	case SEITE_KUERZEL: menue_oeffnen(a, SEITE_EINSTELLUNGEN); break;
+	case SEITE_KUERZEL:
+	case SEITE_TON: menue_oeffnen(a, SEITE_EINSTELLUNGEN); break;
 	case SEITE_KENNWORT:
 	case SEITE_VERBINDEN: menue_oeffnen(a, SEITE_WLAN); break;
 	case SEITE_KOPPELCODE:
@@ -597,18 +649,27 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		befehl(a, BEFEHL_AKTUALISIEREN_ABBRECHEN);
 		return;
 	}
-	if (e == EINGABE_BERUEHRT) return;
 	if (e == EINGABE_KNOPF_AUS) {
+		timer_alarm_quittieren(a);
 		ausschalten(a, true);
 		return;
 	}
+	if (a->timer_alarm) {
+		/* Ein Tipp irgendwo oder ein Knopfdruck stellt den Timeralarm ab. */
+		timer_alarm_quittieren(a);
+		a->seite = bestimmen(a);
+		return;
+	}
+	if (e == EINGABE_BERUEHRT) return;
 
 	a->seite = bestimmen(a);
 	switch (a->seite) {
 	case SEITE_WIEGEN:
 		if (e == EINGABE_TARA) {
 			a->halten = false;
+			a->ziel_war_erreicht = false;
 			waage_tara(a->waage);
+			ton_abspielen(&a->ton, KLANG_TARA);
 		} else if (e == EINGABE_ANBIETEN) aktion_ausfuehren(a, AKTION_AN_STYR, 1);
 		else if (e == EINGABE_EINSTELLUNGEN) menue_oeffnen(a, SEITE_EINSTELLUNGEN);
 		else if (e == EINGABE_WERKZEUGE) menue_oeffnen(a, SEITE_WERKZEUGE);
@@ -628,8 +689,11 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 
 	case SEITE_KOCHEN_ZIEL:
 		if (e == EINGABE_KNOPF || e == EINGABE_WEITER) kochen_weiter(a);
-		else if (e == EINGABE_KNOPF_LANG || e == EINGABE_TARA) waage_tara(a->waage);
-		else if (e == EINGABE_ZURUECK || e == EINGABE_WISCHEN_RECHTS) melden(a, meldung_zurueck, a->stand.kochen.seite);
+		else if (e == EINGABE_KNOPF_LANG || e == EINGABE_TARA) {
+			a->ziel_war_erreicht = false;
+			waage_tara(a->waage);
+			ton_abspielen(&a->ton, KLANG_TARA);
+		} else if (e == EINGABE_ZURUECK || e == EINGABE_WISCHEN_RECHTS) melden(a, meldung_zurueck, a->stand.kochen.seite);
 		else if (e == EINGABE_KOCHEN_BEENDEN) menue_oeffnen(a, SEITE_KOCHEN_BEENDEN);
 		else if (e == EINGABE_WERKZEUGE || e == EINGABE_WISCHEN_OBEN) menue_oeffnen(a, SEITE_WERKZEUGE);
 		else if (e == EINGABE_DREHEN && a->stand.kochen.anzahl_wiegen > 0) {
@@ -655,7 +719,10 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 			kopieren(a->vorrat_auftrag, sizeof(a->vorrat_auftrag), a->stand.vorrat.auftrag);
 			if (a->waage->stabil) angebot_senden(a, a->vorrat_auftrag);
 			else a->angebot_wartet = true;
-		} else if (e == EINGABE_TARA) waage_tara(a->waage);
+		} else if (e == EINGABE_TARA) {
+			waage_tara(a->waage);
+			ton_abspielen(&a->ton, KLANG_TARA);
+		}
 		break;
 
 	case SEITE_EINSTELLUNGEN:
@@ -839,6 +906,7 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 			a->ziel_entwurf_g = neu;
 		} else if (e == EINGABE_KNOPF || e == EINGABE_WEITER) {
 			a->ziel_frei_g = a->ziel_entwurf_g;
+			a->ziel_war_erreicht = false;
 			a->stueck.aktiv = false;
 			a->menue = SEITE_WIEGEN;
 		} else if (e == EINGABE_ZURUECKSETZEN || e == EINGABE_KNOPF_LANG) {
@@ -857,6 +925,7 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 			if (a->waage->gramm > 0 && zuwiegen_hinzufuegen(&a->zuwiegen, a->waage->gramm)) {
 				a->halten = false;
 				waage_tara(a->waage);
+				ton_abspielen(&a->ton, KLANG_TARA);
 			} else if (a->zuwiegen.anzahl > 0) {
 				a->menue = SEITE_WIEGEN;
 			}
@@ -1105,6 +1174,79 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		}
 		break;
 
+	case SEITE_TON:
+		if (e == EINGABE_DREHEN) {
+			if (a->wert_aendern && a->auswahl == 0) {
+				int v = (int)a->einst.lautstaerke + 10 * wert;
+				if (v < 0) v = 0;
+				if (v > 100) v = 100;
+				a->einst.lautstaerke = (uint8_t)v;
+				a->einst.ton_gesetzt = 1;
+				if (v > 0 && a->einst.ton_stumm) a->einst.ton_stumm = 0;
+				ton_anwenden(a);
+				if (v > 0) ton_abspielen(&a->ton, KLANG_PROBE);
+				befehl(a, BEFEHL_SICHERN_EINSTELLUNGEN);
+			} else {
+				int z = a->auswahl + wert;
+				a->auswahl = z < 0 ? 0 : z >= 4 ? 3 : z;
+			}
+		} else if (e == EINGABE_WERT_SCHRITT) {
+			int v = (int)a->einst.lautstaerke + 10 * wert;
+			if (v < 0) v = 0;
+			if (v > 100) v = 100;
+			a->einst.lautstaerke = (uint8_t)v;
+			a->einst.ton_gesetzt = 1;
+			if (v > 0 && a->einst.ton_stumm) a->einst.ton_stumm = 0;
+			ton_anwenden(a);
+			if (v > 0) ton_abspielen(&a->ton, KLANG_PROBE);
+			befehl(a, BEFEHL_SICHERN_EINSTELLUNGEN);
+		} else if (e == EINGABE_PLUS || e == EINGABE_MINUS) {
+			if (wert == 0) {
+				int v = (int)a->einst.lautstaerke + (e == EINGABE_PLUS ? 10 : -10);
+				if (v < 0) v = 0;
+				if (v > 100) v = 100;
+				a->einst.lautstaerke = (uint8_t)v;
+				a->einst.ton_gesetzt = 1;
+				if (v > 0 && a->einst.ton_stumm) a->einst.ton_stumm = 0;
+				ton_anwenden(a);
+				if (v > 0) ton_abspielen(&a->ton, KLANG_PROBE);
+				befehl(a, BEFEHL_SICHERN_EINSTELLUNGEN);
+			}
+		} else if (e == EINGABE_KNOPF || e == EINGABE_ZEILE) {
+			int z = (e == EINGABE_ZEILE) ? wert : a->auswahl;
+			if (z >= 0 && z < 4) {
+				a->auswahl = z;
+				if (z == 0) {
+					a->wert_aendern = !a->wert_aendern;
+				} else if (z == 1) {
+					a->einst.ton_rueckmeldung = a->einst.ton_rueckmeldung ? 0 : 1;
+					a->einst.ton_gesetzt = 1;
+					ton_anwenden(a);
+					befehl(a, BEFEHL_SICHERN_EINSTELLUNGEN);
+				} else if (z == 2) {
+					a->einst.ton_timer = a->einst.ton_timer ? 0 : 1;
+					a->einst.ton_gesetzt = 1;
+					ton_anwenden(a);
+					befehl(a, BEFEHL_SICHERN_EINSTELLUNGEN);
+				} else if (z == 3) {
+					a->einst.ton_stumm = a->einst.ton_stumm ? 0 : 1;
+					a->einst.ton_gesetzt = 1;
+					ton_anwenden(a);
+					befehl(a, BEFEHL_SICHERN_EINSTELLUNGEN);
+				}
+			}
+		} else if (e == EINGABE_WEITER && a->wert_aendern) {
+			a->wert_aendern = false;
+		} else if (e == EINGABE_SCHLIESSEN || e == EINGABE_KNOPF_LANG) {
+			if (a->wert_aendern) a->wert_aendern = false;
+			else menue_schliessen(a);
+		}
+		break;
+
+	case SEITE_TIMER_ALARM:
+		timer_alarm_quittieren(a);
+		break;
+
 	case SEITE_ZU_SCHWER:
 	case SEITE_AKTUALISIEREN:
 	case SEITE_LADEN:
@@ -1216,6 +1358,7 @@ void ablauf_wlan_ergebnis(ablauf_t *a, bool verbunden, const char *fehler)
 			if (strcmp(a->netze[i].ssid, a->ssid) == 0) offen = a->netze[i].offen;
 		menue_oeffnen(a, offen ? SEITE_WLAN : SEITE_KENNWORT);
 		kopieren(a->fehler, sizeof(a->fehler), fehler && fehler[0] ? fehler : "Keine Verbindung");
+		ton_abspielen(&a->ton, KLANG_FEHLER);
 	}
 	a->seite = bestimmen(a);
 }
@@ -1234,6 +1377,7 @@ void ablauf_koppel_ergebnis(ablauf_t *a, bool ok, const char *text)
 		menue_oeffnen(a, SEITE_GEKOPPELT);
 	} else {
 		kopieren(a->fehler, sizeof(a->fehler), text && text[0] ? text : "Styr antwortet nicht");
+		ton_abspielen(&a->ton, KLANG_FEHLER);
 	}
 	a->seite = bestimmen(a);
 }
@@ -1268,6 +1412,7 @@ void ablauf_zertifikat_abgelehnt(ablauf_t *a)
 {
 	if (!a->gekoppelt || a->zertifikat != ZERTIFIKAT_GUT) return;
 	a->zertifikat = vertrauen_abgelehnt(a->ca_gespeichert);
+	ton_abspielen(&a->ton, KLANG_FEHLER);
 	/* Einmal zeigen, nicht bei jedem neuen Versuch des Kanals. Wer gerade
 	 * ein Menü offen hat, sieht danach die Meldung über der Zahl. */
 	if (a->menue == SEITE_WIEGEN) menue_oeffnen(a, SEITE_ZERTIFIKAT_FEHLER);
@@ -1465,13 +1610,80 @@ void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms)
 
 	/* Lokaler Küchentimer läuft unabhängig vom Netz. */
 	timer_takt(&a->timer, jetzt_ms);
+	if (a->timer.abgelaufen && !a->timer_alarm) {
+		a->timer_alarm = true;
+		kopieren(a->timer_alarm_name, sizeof(a->timer_alarm_name), "K\xC3\xBC" "chentimer");
+		a->timer_alarm_styr_id[0] = '\0';
+		ton_alarm_start(&a->ton, jetzt_ms);
+	}
 
-	/* Wach halten: Laständerung, Kochsitzung, Vorratsauftrag, aktiver Timer. */
+	/* Styr-Kochtimer überwachen: Alarm starten bei 0:00, stoppen wenn am Telefon bestätigt. */
+	if (a->stand_da && a->stand.kochen_da) {
+		int32_t vergangen = (int32_t)(jetzt_ms - a->stand_ms);
+		bool styr_alarm_noch_da = false;
+		for (int i = 0; i < a->stand.kochen.anzahl_timer; i++) {
+			const stand_timer_t *t = &a->stand.kochen.timer[i];
+			int32_t rest = t->laeuft ? t->rest_ms - vergangen : t->rest_ms;
+			if (a->timer_alarm && a->timer_alarm_styr_id[0] && strcmp(t->id, a->timer_alarm_styr_id) == 0 &&
+			    t->laeuft && rest <= 0) {
+				styr_alarm_noch_da = true;
+			}
+			if (!a->timer_alarm && t->laeuft && rest <= 0 && strcmp(t->id, a->timer_quittiert_styr_id) != 0) {
+				a->timer_alarm = true;
+				kopieren(a->timer_alarm_name, sizeof(a->timer_alarm_name),
+				         a->stand.kochen.titel[0] ? a->stand.kochen.titel : "Kochtimer");
+				kopieren(a->timer_alarm_styr_id, sizeof(a->timer_alarm_styr_id), t->id);
+				ton_alarm_start(&a->ton, jetzt_ms);
+				styr_alarm_noch_da = true;
+			}
+		}
+		if (a->timer_alarm && a->timer_alarm_styr_id[0] && !styr_alarm_noch_da) {
+			a->timer_alarm = false;
+			a->timer_alarm_styr_id[0] = '\0';
+			ton_alarm_stop(&a->ton);
+		}
+	} else if (a->timer_alarm && a->timer_alarm_styr_id[0]) {
+		a->timer_alarm = false;
+		a->timer_alarm_styr_id[0] = '\0';
+		ton_alarm_stop(&a->ton);
+	}
+
+	/* Wiederkehrenden Timeralarm takten. */
+	ton_takt(&a->ton, jetzt_ms);
+
+	/* Leise Rückmeldung bei Überlast (einmal bei Flanke). */
+	if (w->ueberlast && !a->ueberlast_war) ton_abspielen(&a->ton, KLANG_FEHLER);
+	a->ueberlast_war = w->ueberlast;
+
+	/* Leise Rückmeldung, wenn das Zielgewicht erreicht wird (einmal je Treffer). */
+	float ziel_aktiv = 0.0f;
+	if (!a->timer_alarm && a->menue == SEITE_WIEGEN && !w->ueberlast && waage_bereit(w)) {
+		if (kochen_aktiv(a) && a->zutat >= 0 && a->zutat < a->stand.kochen.anzahl_wiegen &&
+		    !zutat_erledigt(a, a->zutat)) {
+			ziel_aktiv = a->stand.kochen.wiegen[a->zutat].ziel_g * (float)a->koch_skalierung / 100.0f;
+		} else if (!kochen_aktiv(a) && !vorrat_aktiv(a) && a->ziel_frei_g > 0) {
+			ziel_aktiv = (float)a->ziel_frei_g;
+		}
+	}
+	if (ziel_aktiv > 0.0f) {
+		int lage = ablauf_ziel_lage((float)w->gramm, ziel_aktiv);
+		if (lage == 0 && !a->ziel_war_erreicht) {
+			a->ziel_war_erreicht = true;
+			ton_abspielen(&a->ton, KLANG_ZIEL);
+		} else if (lage != 0) {
+			a->ziel_war_erreicht = false;
+		}
+	} else {
+		a->ziel_war_erreicht = false;
+	}
+
+	/* Wach halten: Laständerung, Kochsitzung, Vorratsauftrag, aktiver Timer oder Alarm. */
 	if (fabsf(w->brutto_g - a->brutto_ref) >= AKTIVITAET_G) {
 		a->aktiv_ms = jetzt_ms;
 		a->brutto_ref = w->brutto_g;
 	}
-	if (kochen_aktiv(a) || vorrat_aktiv(a) || a->timer.laeuft || a->timer.abgelaufen) a->aktiv_ms = jetzt_ms;
+	if (kochen_aktiv(a) || vorrat_aktiv(a) || a->timer.laeuft || a->timer.abgelaufen || a->timer_alarm)
+		a->aktiv_ms = jetzt_ms;
 
 	/* Ohne Kanal ist der Stand nach kurzer Zeit nichts mehr wert. */
 	if (a->stand_da && !a->kanal_verbunden && vorbei(jetzt_ms, a->kanal_weg_ms, KANAL_GNADE_MS)) {
@@ -1698,6 +1910,10 @@ void ablauf_sicht(const ablauf_t *a, sicht_t *s)
 	s->entdecken_anzahl = a->entdecken.anzahl;
 	s->entdecken_gesamt = a->entdecken.gesamt;
 	s->entdecken_kochen_gesendet = a->entdecken_kochen_gesendet;
+
+	/* Ton und Timeralarm */
+	s->stumm = a->einst.ton_stumm != 0 || a->einst.lautstaerke == 0;
+	s->timer_alarm_name = a->timer_alarm ? a->timer_alarm_name : "";
 	if (a->seite == SEITE_ENTDECKEN_LISTE) {
 		bool online = verbunden_mit_styr(a);
 		bool gekopp = a->gekoppelt && !a->post->nicht_gekoppelt;

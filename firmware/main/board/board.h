@@ -63,6 +63,10 @@ typedef struct {
 	float akku_teiler;           /* Akkuspannung / Spannung am Pin */
 	int led;                     /* Status-LED, aktiv low */
 
+	/* Lautsprecher (I2S-Mono-Verstärker); -1 = nicht bestückt / Platzhalter */
+	int ton_bclk, ton_lrclk, ton_din;
+	int ton_sd;                  /* Verstärker-Freigabe (high = an, low = Ruhe); -1 = ohne */
+
 	/* Pins ohne Anschluss: bekommen einen Pull-down, damit sie im Schlaf
 	 * nicht offen stehen. Ende mit -1. */
 	int frei[8];

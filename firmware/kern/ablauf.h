@@ -44,6 +44,7 @@
 #include "funktionen.h"
 #include "protokoll.h"
 #include "stand.h"
+#include "ton.h"
 #include "ota.h"
 #include "vertrauen.h"
 #include "waage.h"
@@ -97,6 +98,8 @@ typedef enum {
 	SEITE_ENTDECKEN_REZEPT,     /* Rezeptansicht mit Zutaten */
 	SEITE_ENTDECKEN_SCHRITT,    /* Schritte in Entdecken blättern */
 	SEITE_KOCHEN_BEENDEN,       /* Rückfrage vor dem Beenden der Kochsitzung */
+	SEITE_TON,                  /* Lautstärke, Rückmeldungen, Timerton, Stumm */
+	SEITE_TIMER_ALARM,          /* Vollbild-Hinweis, welcher Timer um ist */
 	SEITE_ANZAHL,
 } seite_t;
 
@@ -169,6 +172,11 @@ typedef struct {
 	uint8_t standard_einheit;          /* einheit_t */
 	uint8_t kuerzel_gesetzt;           /* 0: Standard beim Start laden */
 	uint8_t kuerzel[AUSLOESER_ANZAHL]; /* aktion_t je Auslöser */
+	uint8_t ton_gesetzt;               /* 0: Ton-Standardwerte beim Start laden */
+	uint8_t lautstaerke;               /* 0 bis 100 % */
+	uint8_t ton_rueckmeldung;          /* 0/1: Ziel, Tara, Fehler */
+	uint8_t ton_timer;                 /* 0/1: Timeralarm */
+	uint8_t ton_stumm;                 /* 0/1: schnelle Stummschaltung */
 } einstellungen_t;
 
 typedef struct {
@@ -314,6 +322,15 @@ typedef struct {
 	uint32_t entdecken_kochen_ms;
 	bool kochen_aus_entdecken;
 
+	/* Ton und Timeralarm */
+	ton_steuerung_t ton;
+	bool timer_alarm;
+	char timer_alarm_name[STAND_TITEL_MAX];
+	char timer_alarm_styr_id[STAND_ID_MAX];
+	char timer_quittiert_styr_id[STAND_ID_MAX];
+	bool ziel_war_erreicht;
+	bool ueberlast_war;
+
 	befehl_t befehle[ABLAUF_BEFEHLE_MAX];
 	int anzahl_befehle;
 	int befehl_kopf;
@@ -321,6 +338,8 @@ typedef struct {
 
 void ablauf_start(ablauf_t *a, waage_t *w, postausgang_t *p, const einstellungen_t *e, const char *fassung,
                   const char *platine, bool gekoppelt, const char *adresse, uint32_t jetzt_ms);
+/* Bindet die Tonausgabe (I2S auf dem Gerät, Protokoll im Simulator, Mock im Test). */
+void ablauf_ton_ausgabe(ablauf_t *a, const ton_ausgabe_t *ausgabe);
 
 /* Nach jeder Messung (oder mindestens alle 50 ms). */
 void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms);
@@ -480,6 +499,10 @@ typedef struct {
 	int entdecken_schritt;      /* ab 1 */
 	int entdecken_schritte;
 	bool entdecken_kochen_gesendet;
+
+	/* Ton und Timeralarm */
+	bool stumm;
+	const char *timer_alarm_name;
 } sicht_t;
 
 void ablauf_sicht(const ablauf_t *a, sicht_t *s);

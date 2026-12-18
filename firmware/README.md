@@ -2,10 +2,10 @@
 
 | Ordner | Inhalt |
 |---|---|
-| `kern/` | Filter, Tara, Nullpunkt, Abgleich, Einheiten, Zuwiegen, Timer, Stückzählen, Bäckerprozente, Kürzel, Entdecken, Protokoll zu Styr, Vertrauen in die CA, Ablauf des Geräts. C11, ohne ESP-IDF, mit Tests |
+| `kern/` | Filter, Tara, Nullpunkt, Abgleich, Einheiten, Zuwiegen, Timer, Stückzählen, Bäckerprozente, Kürzel, Entdecken, Tonsteuerung und Klangsynthese, Protokoll zu Styr, Vertrauen in die CA, Ablauf des Geräts. C11, ohne ESP-IDF, mit Tests |
 | `oberflaeche/` | Seiten in LVGL 9.6, 800 × 480, Gestaltungssystem auf 8-px-Raster, Schrift Nunito (`schriften/OFL.txt`) mit einheitlichem Symbolsatz aus Font Awesome 5 (SIL OFL 1.1, über LVGL) |
 | `oberflaeche/simulator/` | zeichnet jede Seite als PNG nach `bilder/` (optional `--kuerzel <datei>` für die Kürzel-Belegung) |
-| `main/`, `components/` | ESP-IDF-Projekt für den ESP32-S31: Wandler CS1237, Panel, Touch, Drehgeber, Akku, WLAN, Styr, NVS, OTA, Schlafen, Messprogramm |
+| `main/`, `components/` | ESP-IDF-Projekt für den ESP32-S31: Wandler CS1237, Panel, Touch, Drehgeber, Akku, I2S-Ton, WLAN, Styr, NVS, OTA, Schlafen, Messprogramm |
 | `main/board/` | je Platine eine Datei: eigene Platine, Testboard Waveshare ESP32-S31-Touch-LCD-4.3C |
 | `werkzeuge/` | `schriften.py` (Schriften erzeugen), `messen.py` (Messläufe auswerten), `esp-bauen.sh` (ESP-IDF in Docker), `pins-pruefen.py` (Pins gegen die Netzliste) |
 
@@ -78,7 +78,8 @@ Alle Seiten folgen einem gemeinsamen 8-px-Raster (32 px Rand, 736 px Inhaltsbrei
 - **Einheiten**: `g`, `kg`, `ml` (Wasser, 1,00 g/ml), `ml` (Milch, 1,03 g/ml), `oz` (`bilder/wiegen-einheit-timer.png`). Standardeinheit in den Einstellungen wählbar.
 - **Freies Zielgewicht**: Ziel 10 bis 5000 g mit Fortschrittsbalken und Restanzeige auch ohne Styr (`bilder/wiegen-ziel.png`, `bilder/ziel-stellen.png`).
 - **Zuwiegen mit Zwischensummen**: bis zu 12 Zutaten nacheinander in eine Schüssel, jede einzeln tariert, laufende Liste und Gesamtsumme (`bilder/zuwiegen.png`, `bilder/wiegen-zuwiegen.png`).
-- **Küchentimer**: lokaler Countdown (10 s bis 99 min, Schnellwahl 1 bis 15 min), läuft beim Wiegen weiter und hält die Waage wach (`bilder/timer.png`, `bilder/timer-laeuft.png`).
+- **Küchentimer & Timeralarm**: lokaler Countdown (10 s bis 99 min, Schnellwahl 1 bis 15 min), läuft beim Wiegen weiter und hält die Waage wach (`bilder/timer.png`, `bilder/timer-laeuft.png`). Ist ein lokaler Timer oder ein Styr-Kochtimer abgelaufen, erscheint der Vollbild-Alarm mit dem Namen des Timers (`bilder/timer-alarm.png`, `bilder/timer-alarm-rezept.png`); ein angenehmer Ton wiederholt bis zum Tipp irgendwo, Knopfdruck oder Bestätigen am Telefon. Auch stummgeschaltet bleibt der Alarm sichtbar.
+- **Ton und Lautstärke**: eingebaute, synthetisierte Klänge ohne Dateien vom Server über einen Mono-I2S-Verstärker (`main/ton_i2s.c`, Verstärker im Schlaf und in Ruhe abgeschaltet; Platzhalter-Pins `-1` in `main/board/eigene_platine.c` bis zur endgültigen Pinliste; auf dem Testboard ohne Verstärker sauber stumm). Kurze, dezente Rückmeldungen bei Tara, Zielgewicht erreicht und Fehler; kein Ton bei gewöhnlicher Berührung. Unter *Einstellungen › Ton und Lautstärke* (`bilder/einstellungen-ton.png`, `bilder/einstellungen-lautstaerke.png`) lassen sich Lautstärke (mit Probeton), Rückmeldungen, Timerton und Stummschaltung getrennt schalten (`bilder/wiegen-stumm.png`).
 - **Bäckerprozente & Rezept-Skalierung**: Basisgewicht als 100 % setzen und Zutaten direkt in Prozent ablesen (`bilder/baecker.png`, `bilder/wiegen-baecker.png`). Im Styr-Kochmodus lassen sich Zielgewichte lokal von 50 % bis 200 % skalieren (`bilder/kochen-ziel-schokolade.png`).
 - **Stückzählen**: Referenzmenge (5, 10, 20 oder 50 Stück) einmessen und Stückzahl anzeigen (`bilder/stueck.png`, `bilder/wiegen-stueck.png`).
 - **Wert halten**: friert den angezeigten Messwert ein (`bilder/wiegen-halten.png`).
@@ -99,7 +100,7 @@ Unter *Einstellungen › Kürzel und Gesten* (`bilder/kuerzel.png`, `bilder/kuer
 | Wischen oben | Werkzeuge |
 | Wischen unten | Küchentimer |
 
-Wählbare Aktionen: *Aus*, *Tara*, *Einheit*, *Wert halten*, *An Styr senden*, *Werkzeuge*, *Küchentimer*, *Zielgewicht*, *Zuwiegen*, *Stückzählen*, *Bäckerprozente*, *Entdecken*, *Einstellungen* sowie (nur beim Drehen) *Helligkeit*.
+Wählbare Aktionen: *Aus*, *Tara*, *Einheit*, *Wert halten*, *An Styr senden*, *Werkzeuge*, *Küchentimer*, *Zielgewicht*, *Zuwiegen*, *Stückzählen*, *Bäckerprozente*, *Entdecken*, *Stummschaltung*, *Einstellungen* sowie (nur beim Drehen) *Helligkeit*.
 
 ## Gerät
 

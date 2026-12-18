@@ -66,5 +66,9 @@ const board_t board = {
 	.akku_mess_ein = -1,
 	.akku_teiler = 1.0f,
 	.led = -1,
+	.ton_bclk = -1,
+	.ton_lrclk = -1,
+	.ton_din = -1,
+	.ton_sd = -1,
 	.frei = {-1},
 };

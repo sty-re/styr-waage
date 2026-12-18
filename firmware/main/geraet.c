@@ -19,6 +19,7 @@
 #include "netz.h"
 #include "schlafen.h"
 #include "speicher.h"
+#include "ton_i2s.h"
 #include "wandler.h"
 
 static const char *TAG = "geraet";
@@ -116,10 +117,12 @@ void geraet_befehle(void)
 		case BEFEHL_NEUSTART: aktualisieren_zurueck(); break;
 		case BEFEHL_SCHLAFEN:
 			/* Die Schleife selbst läuft in der Aufgabe "messen". */
+			ton_i2s_ruhe(true);
 			bildschirm_aus();
 			netz_ruhe(true);
 			break;
 		case BEFEHL_WECKEN:
+			ton_i2s_ruhe(false);
 			bildschirm_an();
 			netz_ruhe(false);
 			break;
@@ -220,6 +223,9 @@ esp_err_t geraet_start(void)
 	const esp_app_desc_t *abbild = esp_app_get_description();
 	ablauf_start(&ablauf, &waage, &postausgang, &e, abbild->version, platine_aus_projekt(abbild->project_name), gekoppelt,
 	             adresse, geraet_ms());
+	ton_ausgabe_t ton_aus;
+	ton_i2s_start(&ton_aus);
+	ablauf_ton_ausgabe(&ablauf, &ton_aus);
 	ablauf_ca_gespeichert(&ablauf, ca);
 	aktualisieren_beim_start();
 	if (aktualisieren_neu()) ablauf_neue_fassung(&ablauf);

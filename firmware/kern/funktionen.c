@@ -336,6 +336,7 @@ const char *aktion_name(aktion_t a)
 	case AKTION_STUECK: return "St\xC3\xBC" "ckz\xC3\xA4hlen";
 	case AKTION_BAECKER: return "B\xC3\xA4" "ckerprozente";
 	case AKTION_ENTDECKEN: return "Entdecken";
+	case AKTION_STUMM: return "Stummschaltung";
 	case AKTION_EINSTELLUNGEN: return "Einstellungen";
 	case AKTION_HELLIGKEIT: return "Helligkeit";
 	default: return "";
@@ -372,6 +373,7 @@ const char *aktion_schluessel(aktion_t a)
 	case AKTION_STUECK: return "stueck";
 	case AKTION_BAECKER: return "baecker";
 	case AKTION_ENTDECKEN: return "entdecken";
+	case AKTION_STUMM: return "stumm";
 	case AKTION_EINSTELLUNGEN: return "einstellungen";
 	case AKTION_HELLIGKEIT: return "helligkeit";
 	default: return "keine";

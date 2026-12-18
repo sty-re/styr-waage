@@ -231,7 +231,34 @@ static const entdecken_rezept_t BEISPIEL_HAFER = {
 
 /* --- Seiten -------------------------------------------------------------- */
 
-static einstellungen_t einst = {.helligkeit = 60, .schlaf_min = 3, .standard_einheit = EINHEIT_G};
+static einstellungen_t einst = {
+	.helligkeit = 60,
+	.schlaf_min = 3,
+	.standard_einheit = EINHEIT_G,
+	.ton_gesetzt = 1,
+	.lautstaerke = TON_LAUTSTAERKE_STANDARD,
+	.ton_rueckmeldung = 1,
+	.ton_timer = 1,
+	.ton_stumm = 0,
+};
+
+static void sim_ton_abspielen(void *ctx, klang_t k, uint8_t laut)
+{
+	(void)ctx;
+	printf("[ton] abspielen: %s (%u %%)\n", ton_klang_name(k), (unsigned)laut);
+}
+
+static void sim_ton_stoppen(void *ctx)
+{
+	(void)ctx;
+	printf("[ton] stoppen\n");
+}
+
+static void sim_ton_lautstaerke(void *ctx, uint8_t laut)
+{
+	(void)ctx;
+	printf("[ton] lautstaerke: %u %%\n", (unsigned)laut);
+}
 static const wlan_netz_t NETZE[] = {
 	{"Zuhause", -48, false}, {"Werkstatt", -55, false}, {"Nachbar", -71, false},
 	{"Wohnung 3", -80, false}, {"Gastnetz", -82, true},
@@ -308,6 +335,13 @@ int main(int argc, char **argv)
 	foto_laden("auberginen.png", &foto_auberginen);
 	foto_laden("teig_kneten.png", &foto_kneten);
 
+	/* Ton-Protokoll im Simulator kurz prüfen (ohne echte Audio-Hardware). */
+	ton_ausgabe_t sim_ton = {NULL, sim_ton_abspielen, sim_ton_stoppen, sim_ton_lautstaerke};
+	ton_steuerung_t sim_ton_st;
+	ton_init(&sim_ton_st, &sim_ton);
+	ton_abspielen(&sim_ton_st, KLANG_PROBE);
+	ton_alarm_stop(&sim_ton_st);
+
 	/* --- Wiegen (Ruhezustand + Live-Modi) --- */
 	sicht_t s = grund(SEITE_WIEGEN);
 	s.gramm = 248;
@@ -368,6 +402,11 @@ int main(int argc, char **argv)
 	s.zuwiegen_gesamt_g = 625;
 	zeigen("wiegen-zuwiegen", &s);
 
+	s = grund(SEITE_WIEGEN);
+	s.gramm = 248;
+	s.stumm = true;
+	zeigen("wiegen-stumm", &s);
+
 	/* --- Werkzeuge & erweiterte Funktionen --- */
 	s = grund(SEITE_WERKZEUGE);
 	s.auswahl = 0;
@@ -403,6 +442,15 @@ int main(int argc, char **argv)
 	s.timer_laeuft = true;
 	s.timer_rest_ms = 194000;
 	zeigen("timer-laeuft", &s);
+
+	s = grund(SEITE_TIMER_ALARM);
+	s.timer_alarm_name = "K\xC3\xBC" "chentimer";
+	zeigen("timer-alarm", &s);
+
+	s = grund(SEITE_TIMER_ALARM);
+	s.timer_alarm_name = "Pizzateig";
+	s.stumm = true;
+	zeigen("timer-alarm-rezept", &s);
 
 	s = grund(SEITE_STUECK);
 	s.gramm = 125;
@@ -600,6 +648,14 @@ int main(int argc, char **argv)
 	s.auswahl = 4;
 	s.wert_aendern = true;
 	zeigen("kuerzel-waehlen", &s);
+
+	s = grund(SEITE_TON);
+	s.auswahl = 0;
+	s.wert_aendern = false;
+	zeigen("einstellungen-ton", &s);
+
+	s.wert_aendern = true;
+	zeigen("einstellungen-lautstaerke", &s);
 
 	/* --- Einrichten, Zertifikat, Abgleich, OTA, Laden, Akku leer --- */
 	s = grund(SEITE_WLAN);

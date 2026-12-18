@@ -14,6 +14,7 @@
 #include "geraet.h"
 #include "knopf.h"
 #include "netz.h"
+#include "ton_i2s.h"
 #include "wandler.h"
 
 static const char *TAG = "schlafen";
@@ -87,6 +88,7 @@ void schlafen_aus(void)
 	 * kern/knopf.h). Der Nullpunkt ist schon gesichert
 	 * (BEFEHL_SICHERN_NULLPUNKT kommt vor BEFEHL_AUSSCHALTEN). */
 	int64_t anfang = esp_timer_get_time();
+	ton_i2s_ruhe(true);
 	bildschirm_aus();
 	wandler_schlafen();
 	if (board.halten >= 0) gpio_set_level(board.halten, 0);

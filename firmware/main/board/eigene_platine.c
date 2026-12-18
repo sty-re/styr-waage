@@ -85,6 +85,13 @@ const board_t board = {
 	.akku_teiler = 2.0f, /* R10, R11 auf der Rückplatine: 1 M / 1 M */
 	.led = 47, /* netz LED_STAT */
 
+	/* Lautsprecher (I2S-Mono-Verstärker): Platzhalter, bis die Platinen-
+	 * Netzliste BCLK, LRCLK, DIN und SD festlegt (dann mit netz-Kommentar). */
+	.ton_bclk = -1,
+	.ton_lrclk = -1,
+	.ton_din = -1,
+	.ton_sd = -1,
+
 	/* GPIO38, 56, 57 ohne Anschluss, 52 und 53 an der unbestückten
 	 * Stiftleiste der Rückplatine (EXT_IO1, EXT_IO2). */
 	.frei = {38, 52, 53, 56, 57, -1},
