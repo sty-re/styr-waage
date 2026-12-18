@@ -21,6 +21,8 @@ Prüfläufe an diesem Stand (Commit 8d62fea, Arbeitskopie ohne Änderungen in pl
 - **Beleg:** J1 sitzt bei u = 82, v = 52, n ≈ 10, im Gerät bei (82; 98,0; 17,3) mm (Umrechnung `punkt()` aus gehaeuse/masse.py). J3 der Rückplatine sitzt bei x = 44, y = −101,4, z ≈ 14,6. Die Luftlinie ist 203 mm. Der Weg, den das Gehäusemodell für das Kabel vorsieht (zusammenbau.py, `kabel_rueck`, rechts an Zelle und Spinne vorbei), ist mit dem Stück von x = 44 nach x = 76 an der Rückplatine und dem Stück bis in J1 etwa 267 mm lang. Das Gehäusemodell beginnt das Kabel bei x = 76, nicht an J3 bei x = 44.
 - **Vorschlag:** Kabel mit 300 mm, Kontakte gleiche Seite (Typ A), 1,0 mm, 24 Kontakte, 0,3 mm dick. JLCPCB und LCSC führen diese Reihe nur bis 200 mm (Suche heute: C6936380 bis C6936425, dazu die "-B"-Varianten mit Kontakten gegenüber). Also anderswo kaufen, zum Beispiel ein Molex Premo-Flex 1,0 mm Typ A in 305 mm (Lieferbarkeit nicht geprüft). Danach den Kabelweg im Gehäusemodell mit dem echten Startpunkt x = 44 nachrechnen. An den Platinen ändert sich nichts.
 
+**Erledigt in b47ba99 und a026c4d:** Kaufteil jetzt Molex 0151670419 (Premo-Flex 15167, 24 Leiter, 1,0 mm, 305 mm, Typ A, DigiKey WM16432-ND). J3 der Rückplatine sitzt bei x = 64 statt 44 (masse.toml [rueckplatine] kabel_x); der Weg im Gehäusemodell ab J3 ist damit 246 mm, die Reserve 59 mm. Strom je Leiter und Spannungsabfall neu gerechnet (0,17 V bei 1,2 A). Für das Gehäusemodell: Kabelweg an J3 (x = 64, Vorderkante der Rückplatine) beginnen statt bei x_max − 4 und das Kabel als 25 mm breites Band führen.
+
 ## 2. Funktion eingeschränkt
 
 ### 2.1 Abziehen von USB im Betrieb setzt das Modul zurück
@@ -29,17 +31,23 @@ Prüfläufe an diesem Stand (Commit 8d62fea, Arbeitskopie ohne Änderungen in pl
 - **Beleg:** Nach dem Abziehen trägt zuerst nur die Body-Diode von Q1 den Laststrom. VSD des AO3401A 0,7 V typisch, 1,0 V höchstens bei 1 A (Datenblatt S. 2). Der Kanal schaltet erst, wenn VBUS um mehr als |VGS(th)| = 0,5 bis 1,3 V unter SYS gefallen ist. VBUS entlädt sich dann nur noch über R5, R8 + R9 und den schlafenden TP4056 aus C1: etwa 10 µF × 50 kΩ = 0,5 s Zeitkonstante, also 0,15 bis 0,35 s mit 0,7 V Verlust. Bei 0,8 A Last (Display an) liegt SYS an der Hauptplatine bei VBAT − 0,7 V − 0,1 V (Kabel). Unter etwa 4,0 V Akku fällt 3V3 damit unter die 2,93 V des TLV803S (Datenblatt S. 5, Tabelle 1): Reset, Selbsthaltung fällt, das Gerät startet neu oder geht aus.
 - **Vorschlag:** Q1 durch einen Ideal-Diode-Schalter ersetzen, der auf VBAT > SYS selbst reagiert, etwa TI LM66100 (CE an VBUS), Bestand bei JLCPCB nicht geprüft. Billiger, aber schwächer: R5 auf 10 k und C1 auf 1 µF senken (VBUS fällt dann in etwa 10 ms) und eine Schottkydiode mit kleinem Vf parallel zu Q1. Ohne Änderung: in der Firmware das Abziehen als Neustart hinnehmen.
 
+**Erledigt in b47ba99 und a026c4d:** Power-Mux TPS2116 (C3235557) statt SS210 und AO3401A, VBUS mit Vorrang, Umschaltpunkt 4,3 V, vier 22 µF an SYS. Ungünstigster Fall (1,2 A, doppelte typische Umschaltzeit): SYS bleibt beim Abziehen über min(VBAT; 3,62 V) und fällt beim Anstecken höchstens 0,34 V unter VBAT; Rechnung in platine/README.md, Abschnitt Umschalten zwischen USB und Akku.
+
 ### 2.2 Anstecken von USB oder Einlegen des Akkus kann das Gerät einschalten
 
 - **Stelle:** Hauptplatine C5 100 nF von PWR_BTN nach GND, R6 4,7 k nach SYS, Q2 (G = PWR_BTN, S = SYS).
 - **Beleg:** C5 hält das Gate fest, während SYS springt. Akku einlegen: SYS springt von 0 auf VBAT, VGS = −VBAT für etwa 0,5 ms, Q2 leitet und lädt C6 über D2 auf. EN_3V3 kommt über VIH (1,2 V höchstens, TLV62569 S. 5), der Wandler startet. USB anstecken (Kabel am laufenden Netzteil): SYS springt von VBAT auf etwa 4,65 V. Bei 3,4 V Akku sind das VGS = −1,25 V, Q2 schaltet (VGS(th) −0,5 bis −1,3 V, AO3401A S. 2). Bei vollem Akku meist nicht. Das Verhalten hängt also vom Akkustand ab.
 - **Vorschlag:** C5 zwischen Gate und Source von Q2 legen (PWR_BTN nach SYS statt nach GND). Die Entprellung bleibt, ein Sprung von SYS ändert VGS nicht mehr. Ohne Änderung muss die Firmware jeden Start ohne gedrückten Knopf als "nicht gewollt" erkennen; das geht nicht sicher, weil ein kurzer Druck beim Start der Firmware schon vorbei ist.
 
+**Erledigt in b47ba99 und a026c4d:** C5 liegt zwischen PWR_BTN und SYS, also zwischen Gate und Source von Q2. Dazu schaltet USB das Gerät jetzt gewollt ein (Diode D7 von VBUS_DET an EN_3V3, Entscheidung zu 3. unten).
+
 ### 2.3 Kein Ausweg bei hängender Firmware, BOOT und EN im Gehäuse nicht erreichbar
 
 - **Stelle:** PWR_HOLD (GPIO5), SW1 RESET, SW2 BOOT, TP9, TP10.
 - **Beleg:** Hängt der Chip mit PWR_HOLD high und ohne Watchdog-Reset (ESP-IDF #19508, docs/modul.md), bleibt das Gerät an. Der Knopf kann nur einschalten. SW1 und SW2 sitzen auf der Bestückungsseite, die zum Display zeigt. Die Stiftleiste der Rückplatine führt TX und RX, aber weder EN noch GPIO61. Eine Firmware, die nicht mehr startet, lässt sich im geschlossenen Gerät nicht neu flashen.
 - **Vorschlag:** Langer Druck als Hardware-Reset: zweites RC-Glied von PWR_ON_D (bei Druck auf SYS) über 1 MΩ / 4,7 µF auf das Gate eines 2N7002, der CHIP_EN nach GND zieht (etwa 4 bis 8 s, je nach VGS(th)), oder ein fertiger Taster-Wächter. Für den Wartungsweg EN und GPIO61 auf die Rückplatine führen; dafür müsste eines der vier GND-Paare im FFC weichen. Beides ist eine Produktentscheidung.
+
+**Erledigt in b47ba99 und a026c4d:** TPS3422EG (C70288) aus SYS, Eingang direkt am Taster: Nach 6 bis 9 s (typisch 7,5 s) zieht er CHIP_EN für 320 bis 480 ms auf GND, unabhängig von der Firmware; Ruhestrom höchstens 1 µA. EN und GPIO61 nicht auf die Rückplatine geführt, weil dafür zwei GND-Kontakte im Kabel (Strom) oder die beiden Erweiterungs-GPIOs wegfielen; zum Neu-Flashen einer Firmware, die nicht mehr startet, bleibt das Öffnen des Geräts (SW1, SW2, TX und RX auf der Hauptplatine).
 
 ### 2.4 GPIO36 (LCD R7): 0,27 mA ins abgeschaltete Panel
 
@@ -48,11 +56,15 @@ Prüfläufe an diesem Stand (Commit 8d62fea, Arbeitskopie ohne Änderungen in pl
 - **Strap beim Reset:** sicher. Strapping-Pins werden nur beim Chip-Reset gelesen (Moduldatenblatt S. 18; Chipdatenblatt S. 49: Tiefschlaf und Watchdog sind System- oder Core-Reset). Bei jedem Chip-Reset (Einschalten, TLV803, RESET-Taste) ist GPIO4 hochohmig, R68 zieht das Gate von Q5 auf GND, das Panel ist versorgt (Gate-Zeitkonstante 1 MΩ × 645 pF, AO3401A S. 2, unter 1 ms), und der TLV803 hält EN 200 ms. Ein versorgtes Panel belastet den Pin nur mit Leckstrom, der Pegel ist 1. Offen bleibt nur, ob das Panel an R2 oder R7 einen Pull-down hat; das Datenblatt sagt nichts.
 - **Vorschlag, sauberster zuerst:** (a) ohne Platinenänderung: Im Tiefschlaf Q5 eingeschaltet lassen und das Panel nur mit DISP = low in Standby schicken; den Standby-Strom am Muster messen. (b) Ein Puffer mit Ioff (z. B. 74LVC1G34, versorgt aus +3V3_LCD) zwischen R49 und dem Stecker; etwa 3 ns Laufzeit gegen 8 ns Setup und Hold (Panel S. 11) sind unkritisch. (c) R7 auf einen anderen Pin legen kostet den IO-MUX-Weg für den ganzen Bus; nicht ohne Messung des Pixeltakts.
 
+**Nicht geändert, weil** die Hardware nach Entscheidung bleibt: Die Firmware lässt das Panel im Tiefschlaf versorgt und schickt es über DISP in Standby. In b47ba99 und a026c4d kamen Messbrücken (0 Ω, 0805) dazu: R71 in der Zuleitung der Panel-Logik, R70 vor dem Modul, R72 vor dem RT9080 des Wandlers, damit die Ruheströme am Muster einzeln messbar sind.
+
 ### 2.5 Flachkabel: Richtung nicht beliebig, 38 mm Versatz
 
 - **Stelle:** J1 Hauptplatine (Pads bei u = 70,5 bis 93,5), J3 Rückplatine (x = 32,5 bis 55,5), beide KH-FPC1.0-24P, Kontakte oben und unten.
 - **Beleg:** Das README sagt, es sei gleich, welche Seite des Kabels oben liegt. Das stimmt nicht. Mit einem Kabel "Kontakte gleiche Seite" ergibt eine Lage Pad k an Pad k, die um 180° gedrehte Lage Pad k an Pad 25 − k. Die Versorgung ist spiegelbildlich und überlebt das; die Signale nicht (USB D+ an 3,3 V der Rückplatine, TXD0 auf CC1, VBAT_ADC und BAT_MESS_EN vertauscht). Herleitung für die richtige Lage: Das Kabel verlässt J1 nach +v, also nach vorn unten, und biegt um die Unterkante der Hauptplatine nach hinten. Drehung um die x-Achse um 150° (vom Gefälle der Front bis waagrecht nach hinten). Liegen die Kontakte an J1 zur Platine (unten), zeigen sie danach nach oben. An J3 der Rückplatine also Kontakte nach oben, Kabelader 1 bleibt bei kleinem x, Pad 1 an Pad 1. Zusätzlich müssen die 38 mm Versatz in x ohne Netto-Verdrehung überbrückt werden, etwa mit zwei 45°-Falten in derselben Richtung; die Aussage "nur um Achsen quer zur Länge gebogen" geht mit dem Versatz nicht.
 - **Vorschlag:** In der Montageanleitung und im Druck festlegen: "Hauptplatine: Goldkontakte zur Platine. Rückplatine: Goldkontakte nach oben." Pfeil oder Strich an beide Stecker in den Bestückungsdruck. Wer das erzwingen will: unten kontaktierender Stecker an der Hauptplatine, oben kontaktierender an der Rückplatine.
+
+**Erledigt in b47ba99 und a026c4d:** Lage festgelegt: an J1 Kontakte zur Platine, an J3 Kontakte oben, Ader 1 an beiden Enden links, den Versatz nehmen zwei gegensinnige 45-Grad-Falten auf, keine Verdrehung. Druck an beiden Steckern ("1 KONTAKTE ZUR PLATINE 24", "1 KONTAKTE OBEN 24"), README mit Skizze bilder/kabel-lage.png. Der Versatz ist durch J3 bei x = 64 von 38 auf 18 mm gesunken.
 
 ### 2.6 Schaltknoten beider Wandler laufen über In2
 
@@ -60,11 +72,15 @@ Prüfläufe an diesem Stand (Commit 8d62fea, Arbeitskopie ohne Änderungen in pl
 - **Beleg:** board_report. Bei JLCPCBs Standardaufbau für 4 Lagen 1,6 mm liegt In2 0,21 mm über B.Cu (Masse) und 1,07 mm unter In1. Die Knoten koppeln so kapazitiv in die 3,3-V-Fläche und in B.Cu, und beim Hochsetzsteller liegt die Via-Induktivität im schnellen Stromkreis aus SW, D5 und C10/C11.
 - **Vorschlag:** Beide Knoten kurz auf F.Cu führen. U5 Pin 3 und L1 liegen 5 mm auseinander, U6 Pin 1 und D5 Anode etwa 6 mm. Sperrfläche auf In2 unter beiden Spulen.
 
+**Erledigt in b47ba99 und a026c4d:** SW_3V3 (2 mm) und SW_BL (3 mm zur Spule, 4,4 mm zur Diode) sind feste Bahnen auf F.Cu; U5 dafür um 180 Grad gedreht, L2 und D5 umgesetzt. In2 ist eine reine 3,3-V-Lage ohne Bahnen und unter L1 und L2 ausgespart.
+
 ### 2.7 Displaybus: Bezugsfläche ist B.Cu, nicht In1
 
 - **Stelle:** README, Abschnitt "Aufbau der Hauptplatine"; Bus auf In2 (LCD-Klasse 2513 mm auf In2, 420 mm auf B.Cu).
 - **Beleg:** Die Platinendatei hat keinen eigenen Lagenaufbau, es gilt JLCPCBs Standard (Prepreg 0,21 mm, Kern 1,07 mm). Der Bus auf In2 bezieht sich damit auf die Massefläche B.Cu, nicht auf In1. B.Cu wird unter dem Bus von LCD-, SYS- und 3V3-Bahnen durchschnitten; PCLK läuft 30 mm auf B.Cu über der 3,3-V-Fläche. Die Datenleitungen liegen mit 0,15 / 0,15 mm dicht, Übersprechen klingt aber innerhalb der 17 ns zwischen Datenwechsel und Übernahme ab. PCLK liegt auf In2 abseits mit 1,8 mm Abstand; das ist gut.
 - **Vorschlag:** README korrigieren. Wenn ohnehin neu geroutet wird: PCLK ganz auf In2 und B.Cu unter dem Bus frei von Bahnen halten, oder den Bus auf In1/In2 tauschen (Masse auf In2). Kein Grund, die Bestellung aufzuhalten.
+
+**Erledigt in b47ba99 und a026c4d:** In2 ist jetzt Versorgungslage, Freerouting legt dort keine Bahnen. Der Displaybus läuft auf F.Cu über der Masse In1 oder auf B.Cu über der 3,3-V-Fläche In2. README (6f1552b) beschreibt den Lagenaufbau nach JLCPCBs Standard.
 
 ### 2.8 Einschalten des Panels über Q5 zieht 3V3 kurz ein
 
@@ -72,11 +88,15 @@ Prüfläufe an diesem Stand (Commit 8d62fea, Arbeitskopie ohne Änderungen in pl
 - **Beleg:** Schaltet GPIO4 das Gate hart nach low, teilen sich 10 µF mit den etwa 50 µF an 3V3 die Ladung: rechnerisch 0,5 V Einbruch für einige µs, nahe an der Schwelle des TLV803S. Beim Einschalten des Geräts entsteht der Einbruch nicht, weil Q5 dann schon leitet.
 - **Vorschlag:** In der Firmware das Panel nicht durch Ausgang low einschalten, sondern GPIO4 als Eingang freigeben: R68 entlädt das Gate dann über etwa 1 ms, ein sanfter Anlauf. Das Panel verlangt höchstens 20 ms Anstieg (S. 11).
 
+**Erledigt in b47ba99 und a026c4d:** Gate-RC R73 100 kΩ und C38 10 nF an Q5. GPIO4 low lädt +3V3_LCD mit etwa 25 mA statt eines Ladungsausgleichs mit den 3V3-Kondensatoren; die Firmware muss nichts Besonderes tun. Bei hochohmigem GPIO4 (Reset) steigt die Panelversorgung in 11,7 ms, unter den 20 ms des Panels.
+
 ### 2.9 Überstand an den Kanten und Fräsränder von JLCPCB
 
 - **Stelle:** U1 steht 5,95 mm über die Oberkante der Hauptplatine (Modul bis +18 mm, Kante bei +12,05 mm ab Padfeldmitte). J1 der Rückplatine steht 0,4 mm über die Laschenkante.
 - **Beleg:** Die Bestellung sieht "Fräsränder von JLCPCB" vor. Setzt JLCPCB die Ränder an die langen Seiten, liegt das Modul über dem Rand und die USB-Buchse über der Trennlinie.
 - **Vorschlag:** In die Bestellnotiz: Ränder nur an den kurzen Seiten, oder mit Frässpalt an der Ober- bzw. Laschenkante. In der DFM-Rückmeldung darauf achten.
+
+**Erledigt in b47ba99 und a026c4d:** Die Hauptplatine kommt als eigener Nutzen aus waage_fab.py: 173 x 72 mm, Ränder oben und unten mit Stegen zum Ausbrechen, 8-mm-Schlitz unter der Antenne, keine Stege neben dem Modul oder an den Kabelaustritten, drei Passmarken und vier Fixierlöcher auf den Rändern (JLCPCB verlangt für Standard Ränder, Passmarken und 70 x 70 mm). Die Rückplatine geht in Economic ohne Ränder; an der USB-Kante bleibt kein Steg. Bestellnotizen für beide im README.
 
 ### 2.10 Ladezeit verfehlt die Anforderung
 
@@ -84,25 +104,41 @@ Prüfläufe an diesem Stand (Commit 8d62fea, Arbeitskopie ohne Änderungen in pl
 - **Beleg:** 425 bis 575 mA (TP4056 S. 4). 2000 mAh brauchen damit 4 h in der Konstantstromphase plus die Spannungsphase; die Forderung "voll in höchstens 4 h" ist nicht zu halten.
 - **Vorschlag:** Forderung anpassen oder 1,1 k (850 bis 1150 mA, S. 4). Dann 1,3 W im TP4056 bei 3 V Akku und Thermoregelung; nur mit mehr Kupfer am EP. Produktentscheidung.
 
+**Nicht geändert, weil** es nach Entscheidung bei 500 mA bleibt. In 6f1552b steht in docs/anforderungen.md unter Strom die Zahl: voll in etwa 4,5 bis 5,5 h, mit Begründung (USB-2-Anschluss, Wärme des Linearladers).
+
 ### 2.11 Weitere Punkte zur Funktion
 
 - **Selbsthaltezeit:** EN fällt ab etwa 3,0 V (SYS − Diode) über R7 1 M / C6 1 µF bis zur Schwelle 0,4 bis 0,85 V (TLV62569 S. 5): 1,3 bis 2,0 s, mit Kapazitätsverlust des 0402 bei 3 V etwa 0,9 s im ungünstigsten Fall. Das README nennt 1,4 s. Die Firmware muss PWR_HOLD früh setzen, nach 200 ms Wächterverzögerung; einen PSRAM-Speichertest beim Start abschalten.
+  **Erledigt in b47ba99 und a026c4d:** C6 jetzt 2,2 µF 0603, Haltezeit 2,3 bis 5,2 s; Hinweis "PWR_HOLD früh setzen" im README.
 - **USB über das FFC:** Der OTG-Port ist High-Speed. In der eigenen Firmware auf Full Speed begrenzen. Ob der ROM-Download über OTG auf Full Speed zurückfällt, ist unbekannt; die erste Firmware deshalb über UART flashen (siehe "Flash-Weg").
+  **Nicht geändert, weil** das die Firmware betrifft; das README nennt Full Speed und die erste Firmware über UART, mit dem 305-mm-Kabel erst recht.
 - **Lage der Displaykabel:** Die Newhaven-Zeichnung (S. 4) widerspricht sich. Vorderansicht: rechte Kante des 40-poligen Kabels 37,28 mm von links, also Mitte 27,0 mm; Rückansicht: linke Kante 18,75 mm, Mitte 29,0 mm (verwendet). Touchkabel nach Bildmaß Mitte 52,5 bis 53,4 mm, verwendet 54,0 mm. Bis zu 2 mm seitlicher Versatz im Stecker; am Muster messen, bevor die Platine wiederholt wird.
+  **Nicht geändert, weil** die Lage aus [display] in masse.toml kommt (Gehäuse) und nur am Muster zu klären ist; in docs/display.md unter Risiken (6f1552b).
 
 ## 3. Schönheit und Unterlagen
 
 - **README, Touchstecker J4:** "Steckerpad p trägt Kabelpin 7 − p" ist falsch. Richtig ist Pad p = Kabelpin p; die Netzliste stimmt (Herleitung unten). Der Bestückungsdruck "1 TOUCH 6" stimmt.
+  **Erledigt in 6f1552b:** README berichtigt, Pad p = Kabelpin p.
 - **README, Pull-up an GPIO36:** Der offene Punkt "hängt davon ab, ob VDD_SPI abgeschaltet ist" ist entschieden: R10 hängt an VDD33 (siehe 2.4).
+  **Erledigt in 6f1552b:** README nennt den Pull-up an VDD33 und die Folge für den Tiefschlaf.
 - **README, FFC:** Aussagen zu "gleich, welche Seite oben" und zum verdrehungsfreien Weg korrigieren (2.5).
+  **Erledigt in 6f1552b:** siehe 2.5.
 - **docs/modul.md veraltet:** Pintabelle und Abschnitt "Entscheidung USB gegen IO-MUX" nennen R4/R5/R7 auf GPIO38/39/37, USB-C an GPIO33/34, Wandler an GPIO50/51, ENC_B an GPIO4, Ladestatus an GPIO6, "GPIO36 bleibt frei" und "Logikversorgung des Panels nicht schalten". Gebaut sind R4 bis R7 auf GPIO33 bis 36, USB an den OTG-Pads 40/41, Wandler an GPIO0/1, ENC_B an GPIO39, VBUS_DET an GPIO6, CHG an GPIO46, Panelversorgung über Q5. Maßgeblich sind Netzliste und platine/README.md.
+  **Erledigt in 6f1552b:** Pin-Zuordnung durch den gebauten Stand ersetzt, "Entscheidung USB gegen IO-MUX" gestrichen, Strapping-Folgerung zu GPIO36 berichtigt.
 - **docs/display.md und docs/bauteile.md** sind auf dem Stand ESP32-S3 (GPIO-Rechnung, NAU7802, MT9284, zwei RT9080, C77801). Als Verlauf kennzeichnen oder nachziehen.
+  **Erledigt in 6f1552b:** beide auf den gebauten Stand gebracht (S31, zwei Platinen, TPS61169, TPS2116, C7464028); Abschnitte zum S3 gestrichen.
 - **Ruhestrom "Aus":** Die Summe im README (9,6 µA typisch, 18 µA höchstens) gilt bei 25 °C. Der Sperrstrom des SS210 steigt laut Bild 2 (S. 2) von etwa 1 µA bei 25 °C auf etwa 60 µA bei 75 °C; bei 35 °C Küche liegt die Summe an der Grenze von 20 µA.
+  **Erledigt in b47ba99 und a026c4d:** Die SS210 entfällt mit dem Power-Mux. Neue Summe im README: typisch 10 µA, Summe aller Höchstwerte 22 µA (meist bis 85 °C).
 - **Tiefentladung:** Die Anforderung "trennt unter 3,0 V" erfüllt die Platine nur sinngemäß: Unter etwa 3,3 V Akku unter Last setzt der TLV803S zurück und die Selbsthaltung fällt. Danach zieht die Platine weiter 10 bis 20 µA, bis der XB5353A bei 2,3 bis 2,5 V trennt (S. 3).
+  **Nicht geändert, weil** die Schutzplatine im Akku bei 3,0 V trennt (docs/zukaufteile.md) und der neue Wächter (3,02 bis 3,14 V am 3,3-V-Ausgang) das Gerät unter etwa 3,3 bis 3,45 V Akku abschaltet; danach zieht die Platine etwa 10 µA, bis die Schutzplatine trennt.
 - **TLV803S:** 2,93 V liegt unter der Mindestversorgung des Moduls von 3,0 V (Moduldatenblatt S. 44). Zwischen 2,93 und 3,0 V läuft das Modul außerhalb der Angabe.
+  **Erledigt in b47ba99 und a026c4d:** TLV803EA30 (C5218924), 3,02 bis 3,14 V, Pinbelegung gleich.
 - **Ausgangskondensatoren TPS61169:** C10, C11 1 µF 50 V X7R 0805 haben bei 27 V etwa 40 bis 50 % ihres Werts, zusammen 0,8 bis 1 µF. Das Datenblatt verlangt 1 bis 10 µF (S. 4). Ein dritter oder ein 2,2-µF-Typ gibt Reserve.
+  **Erledigt in b47ba99 und a026c4d:** dritter 1 µF 50 V (C40), zusammen etwa 1,2 µF bei 27 V.
 - **Vias im Thermalpad des Moduls** werden mit "Vias abgedeckt" nicht abgedeckt, weil das Pad offen ist; Lot kann abfließen. Unkritisch, Espressif zeichnet Vias dort ein (S. 67).
+  **Nicht geändert, weil** Espressif die Vias dort vorsieht (S. 67) und die 0,3-mm-Bohrungen wenig Lot ziehen; gefüllte Vias kosten bei JLCPCB Aufpreis.
 - **C7464028** ist bei LCSC als von Hand umgegurtete Ware geführt ("人工转编带"). Gleicher Chip; bei Bestückfehlern daran denken.
+  **Nicht geändert, weil** C77801 nicht mehr gefertigt wird und C7464028 der einzige bestellbare CS1237 ist; im README unter Nicht geprüft.
 
 ## Antworten auf die Hinweise aus der Firmware-Arbeit
 
@@ -125,6 +161,8 @@ Herleitung aus der Newhaven-Zeichnung (PDF S. 4):
 - Die Annahme "USB anstecken schaltet nicht ein" gilt nicht sicher: Über C5 nach GND schaltet ein Sprung von SYS Q2 kurz ein, bei Akku unter etwa 3,7 V sicher, beim Einlegen des Akkus immer (2.2).
 - Bei einem Absturz mit Watchdog-Reset wird GPIO5 hochohmig, EN fällt in etwa 1 s, das Gerät geht aus oder startet neu, wenn die Firmware PWR_HOLD rechtzeitig wieder setzt. Hängt der Chip ohne Watchdog, bleibt das Gerät an; heraus kommt man nur mit der RESET-Taste (im Gehäuse nicht erreichbar) oder durch Abziehen des Akkus. Ein langer Druck bewirkt nichts (2.3).
 - Diode von VBUS an EN: Ein 1N4148WS (C2128, schon dreimal in der BOM, Basic, also keine neue Teilegebühr) von VBUS_DET (Teiler 100 k / 100 k, 2,5 V, keine neue FFC-Leitung nötig) an EN_3V3. EN liegt dann bei 2,5 V × 1 M / 1,05 M − 0,3 V ≈ 2,1 V, über VIH 1,2 V. Wirkung: Mit USB ist 3,3 V immer an; das Gerät kann am USB nicht aus sein, nur schlafen (Strom aus VBUS, nicht aus dem Akku, Laden unbeeinflusst). VBUS_DET liest etwa 5 % weniger. Gegen den Absturz hilft die Diode nicht. Ob das Gerät am Kabel immer an sein soll, ist eine Produktentscheidung; zusammen mit 2.2 sollte das Verhalten in jedem Fall eindeutig werden.
+
+**Erledigt in b47ba99 und a026c4d:** C5 an SYS (2.2), USB schaltet ein (D7, Entscheidung), langer Druck setzt zurück (TPS3422, 2.3).
 
 **4. docs/modul.md:** bestätigt, siehe Abschnitt 3.
 
