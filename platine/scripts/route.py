@@ -244,6 +244,9 @@ def join_pairs(board, pairs, netname):
 
 
 LAUT = ("LCD", "HV", "USB")
+# Breite nach dem Routen, wo sie über der Klassenbreite liegt: Rückplatine POWER wird mit 0,3 mm geroutet (Pins
+# des TPS2116) und danach so weit wie möglich auf 0,6 mm gebracht
+ZIELBREITE = {"POWER": 0.6} if RUECK else {}
 
 
 def widen_tracks(board):
@@ -255,13 +258,14 @@ def widen_tracks(board):
     cu = Copper(board)
     n = 0
     for t in [t for t in board.GetTracks() if t.GetClass() == "PCB_TRACK"]:
-        want = breite.get(t.GetNetClassName().split(",")[0], breite.get("Default", t.GetWidth()))
+        cls = t.GetNetClassName().split(",")[0]
+        want = max(breite.get(cls, breite.get("Default", t.GetWidth())), mm(ZIELBREITE.get(cls, 0)))
         have = t.GetWidth()
         if have >= want:
             continue
         own, own_cls = t.GetNetname(), t.GetNetClassName().split(",")[0]
         layer = t.GetLayer()
-        for w in (want, (want + have) // 2):
+        for w in sorted({want, (want + have) // 2, want * 3 // 4, max(have, want // 2)}, reverse=True):
             if w <= have:
                 continue
             seg = pcbnew.SHAPE_SEGMENT(t.GetStart(), t.GetEnd(), w)

@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "C:\\Users\\info\\styr-waage\\platine\\styr-waage-rueck.kicad_sch")
-		(date "2026-12-18T06:35:42")
+		(date "2026-12-18T08:22:42")
 		(tool "Eeschema 10.0.6")
 		(sheet
 			(number "1")

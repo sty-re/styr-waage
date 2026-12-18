@@ -193,7 +193,9 @@ def project():
     pro = copy.deepcopy(gen_project.pro)
     pro["meta"]["filename"] = PROJECT + ".kicad_pro"
     nc = gen_project.netclass
-    pro["net_settings"]["classes"] = [nc("Default", 0.2, 0.15, 2147483647), nc("POWER", 0.6, 0.2, 0),
+    # POWER mit 0,3 mm: passt an die Pins des TPS2116 (0,5 mm Raster). route.py verbreitert die Bahnen danach auf
+    # 0,6 mm, wo Platz ist (ZIELBREITE dort)
+    pro["net_settings"]["classes"] = [nc("Default", 0.2, 0.15, 2147483647), nc("POWER", 0.3, 0.2, 0),
                                       nc("USB", 0.2, 0.2, 2)]
     pats = {"POWER": ["VBUS", "SYS", "VBAT", "BATN"], "USB": ["USB_DP", "USB_DN"]}
     pro["net_settings"]["netclass_patterns"] = [{"netclass": c, "pattern": q} for c, ps in pats.items() for p in ps
