@@ -1,6 +1,6 @@
 """Renderings der Styr-Waage ohne Effekte: flaches Licht, neutraler Grund.
 
-python bilder.py [--variante ...] [--schema graphit|weiss|alle] [--nur gesamt|nah|innen]
+python bilder.py [--variante ...] [--schema graphit|weiss|alle] [--nur gesamt|nah|vorn|innen]
 Schreibt PNG nach bilder/.
 """
 import argparse

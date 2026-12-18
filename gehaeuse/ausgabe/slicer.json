@@ -1,0 +1,92 @@
+[
+ {
+  "teil": "achsbund",
+  "zeit": "7m 3s",
+  "gramm": 0.68,
+  "meter": 0.22
+ },
+ {
+  "teil": "akkudeckel",
+  "zeit": "43m 37s",
+  "gramm": 6.2,
+  "meter": 2.03
+ },
+ {
+  "teil": "boden",
+  "zeit": "21h 47m 21s",
+  "gramm": 203.42,
+  "meter": 66.59
+ },
+ {
+  "teil": "drehknopf",
+  "zeit": "40m 19s",
+  "gramm": 5.53,
+  "meter": 1.81
+ },
+ {
+  "teil": "front-fenster",
+  "zeit": "4h 59m 23s",
+  "gramm": 44.85,
+  "meter": 14.68
+ },
+ {
+  "teil": "front-tasche",
+  "zeit": "4h 36m 37s",
+  "gramm": 42.86,
+  "meter": 14.03
+ },
+ {
+  "teil": "front",
+  "zeit": "4h 36m 57s",
+  "gramm": 42.88,
+  "meter": 14.04
+ },
+ {
+  "teil": "gehaeuse",
+  "zeit": "12h 17m 22s",
+  "gramm": 135.77,
+  "meter": 44.45
+ },
+ {
+  "teil": "kappen",
+  "zeit": "9m 56s",
+  "gramm": 1.11,
+  "meter": 0.36
+ },
+ {
+  "teil": "klemmrahmen-fenster",
+  "zeit": "18m 26s",
+  "gramm": 2.87,
+  "meter": 0.94
+ },
+ {
+  "teil": "klemmrahmen-tasche",
+  "zeit": "20m 19s",
+  "gramm": 3.03,
+  "meter": 0.99
+ },
+ {
+  "teil": "klemmrahmen",
+  "zeit": "20m 19s",
+  "gramm": 3.03,
+  "meter": 0.99
+ },
+ {
+  "teil": "kragen",
+  "zeit": "1h 2m 13s",
+  "gramm": 12.21,
+  "meter": 4.0
+ },
+ {
+  "teil": "platte",
+  "zeit": "13h 2m 3s",
+  "gramm": 121.38,
+  "meter": 39.73
+ },
+ {
+  "teil": "traeger",
+  "zeit": "1d 0h 40m 32s",
+  "gramm": 218.86,
+  "meter": 71.65
+ }
+]

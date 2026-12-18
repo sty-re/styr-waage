@@ -1,0 +1,404 @@
+{
+ "zusammenbau": {
+  "variante": "blende",
+  "selbsttest": "lippe",
+  "kollisionen": [
+   [
+    "gehaeuse",
+    "boden",
+    104.003
+   ],
+   [
+    "boden",
+    "front",
+    42.991
+   ]
+  ],
+  "luft": [
+   [
+    "traeger",
+    "boden",
+    0.5
+   ],
+   [
+    "zelle_last",
+    "anschlagschraube",
+    0.78
+   ],
+   [
+    "fangbolzen",
+    "boden",
+    0.8
+   ],
+   [
+    "traeger",
+    "kragen",
+    1.5
+   ],
+   [
+    "platte",
+    "kragen",
+    1.5
+   ],
+   [
+    "platte",
+    "gehaeuse",
+    1.5
+   ],
+   [
+    "traeger",
+    "zelle_fest",
+    1.5
+   ],
+   [
+    "traeger",
+    "zelle_mitte",
+    1.5
+   ],
+   [
+    "traeger",
+    "rp_bauraum",
+    1.5
+   ],
+   [
+    "traeger",
+    "akkudeckel",
+    1.9
+   ],
+   [
+    "fangbolzen",
+    "kappen",
+    1.9
+   ],
+   [
+    "zelle_last",
+    "boden",
+    2.3
+   ],
+   [
+    "traeger",
+    "rueckplatine",
+    3.3
+   ],
+   [
+    "fangbolzen",
+    "rueckplatine",
+    3.62
+   ],
+   [
+    "traeger",
+    "gehaeuse",
+    3.7
+   ],
+   [
+    "traeger",
+    "kappen",
+    4.9
+   ],
+   [
+    "fangbolzen",
+    "rp_bauraum",
+    5.11
+   ],
+   [
+    "traeger",
+    "kabel_rueck",
+    5.49
+   ],
+   [
+    "traeger",
+    "akkupolster",
+    5.5
+   ]
+  ],
+  "ueberlast_weg": 0.78,
+  "ueberlast": [
+   [
+    "zelle_last",
+    "anschlagschraube",
+    0.0
+   ],
+   [
+    "traeger",
+    "boden",
+    0.5
+   ],
+   [
+    "platte",
+    "kragen",
+    0.72
+   ],
+   [
+    "platte",
+    "gehaeuse",
+    0.72
+   ],
+   [
+    "traeger",
+    "zelle_fest",
+    0.72
+   ],
+   [
+    "traeger",
+    "zelle_mitte",
+    0.72
+   ],
+   [
+    "traeger",
+    "rp_bauraum",
+    0.72
+   ],
+   [
+    "fangbolzen",
+    "boden",
+    0.8
+   ]
+  ],
+  "displaykabel_ueber_boden": 1.02,
+  "usb": {
+   "griff_zur_rueckwand": 0.001,
+   "huelse_im_gehaeuse_mm3": 0.0,
+   "einstecktiefe": 6.35,
+   "rastet_ab": 6.2,
+   "kragen_zur_wand": 0.2,
+   "schlitz_ueber_tisch": 13.38
+  },
+  "fugen": [
+   {
+    "fuge": "Gehäuse/Boden",
+    "messung": "Lippe zur Wand des Gehäuses",
+    "gemessen": 0.0,
+    "soll_min": 0.15,
+    "soll_max": 0.25,
+    "lippe": "1.6 x 2.8 mm, Einführschräge 0.5 mm"
+   },
+   {
+    "fuge": "Front/Boden",
+    "messung": "Lippe zur Schürze der Front",
+    "gemessen": 0.0,
+    "soll_min": 0.15,
+    "soll_max": 0.3,
+    "lippe": "1.6 x 2.8 mm, Einführschräge 0.5 mm"
+   },
+   {
+    "fuge": "Gehäuse/Boden",
+    "messung": "Boden bündig: Material im äußersten 0,05-mm-Ring (mm³)",
+    "gemessen": 62.865,
+    "soll_min": 1.0,
+    "soll_max": null,
+    "lippe": "bündig"
+   },
+   {
+    "fuge": "Gehäuse/Front",
+    "messung": "Fuge am Knick (sichtbar)",
+    "gemessen": 0.2,
+    "soll_min": 0.17,
+    "soll_max": 0.23,
+    "lippe": ""
+   },
+   {
+    "fuge": "Gehäuse/Front",
+    "messung": "Lippe unter der Leiste am Knick (Dichtband)",
+    "gemessen": 0.995,
+    "soll_min": 0.95,
+    "soll_max": 1.05,
+    "lippe": "1.6 mm, 45°, Dichtband 1,5 mm"
+   },
+   {
+    "fuge": "Gehäuse/Front",
+    "messung": "Zunge links in der Schürze",
+    "gemessen": 0.2,
+    "soll_min": 0.15,
+    "soll_max": 0.25,
+    "lippe": "1.6 mm, 4.0 mm lang"
+   },
+   {
+    "fuge": "Gehäuse/Front",
+    "messung": "Zunge rechts in der Schürze",
+    "gemessen": 0.2,
+    "soll_min": 0.15,
+    "soll_max": 0.25,
+    "lippe": "1.6 mm, 4.0 mm lang"
+   },
+   {
+    "fuge": "Gehäuse/Front",
+    "messung": "Fuge an der Seitenwand (senkrecht)",
+    "gemessen": 0.2,
+    "soll_min": 0.17,
+    "soll_max": 0.23,
+    "lippe": ""
+   },
+   {
+    "fuge": "Akkudeckel/Fach",
+    "messung": "Lippe zur Fachwand",
+    "gemessen": 0.2,
+    "soll_min": 0.15,
+    "soll_max": 0.25,
+    "lippe": "1.6 x 2.5 mm"
+   },
+   {
+    "fuge": "Kragen/Deck",
+    "messung": "Zapfen im Durchbruch",
+    "gemessen": 0.2,
+    "soll_min": 0.15,
+    "soll_max": 0.25,
+    "lippe": "2,0 x 2.4 mm, Einführschräge 0.5 mm"
+   },
+   {
+    "fuge": "Platte/Träger",
+    "messung": "Stift 1 im Kegel (Anlage)",
+    "gemessen": 0.0,
+    "soll_min": 0.0,
+    "soll_max": 0.05,
+    "lippe": "Kegel 45°"
+   },
+   {
+    "fuge": "Platte/Träger",
+    "messung": "Stift 1 zylindrisch zur Bohrung",
+    "gemessen": 0.2,
+    "soll_min": 0.15,
+    "soll_max": 0.25,
+    "lippe": ""
+   },
+   {
+    "fuge": "Platte/Träger",
+    "messung": "Stift 2 im Langloch (Anlage an der V-Flanke)",
+    "gemessen": 0.007,
+    "soll_min": 0.0,
+    "soll_max": 0.05,
+    "lippe": ""
+   },
+   {
+    "fuge": "Platte/Kragen",
+    "messung": "Schürze zum Kragen (seitlich und unten)",
+    "gemessen": 1.749,
+    "soll_min": 1.48,
+    "soll_max": 1.8,
+    "lippe": "Labyrinth"
+   },
+   {
+    "fuge": "Platte/Deck",
+    "messung": "Schürze zum Deck (senkrecht)",
+    "gemessen": 1.5,
+    "soll_min": 1.48,
+    "soll_max": 1.8,
+    "lippe": ""
+   },
+   {
+    "fuge": "Träger/Kragen",
+    "messung": "Spinne zum Kragen (seitlich)",
+    "gemessen": 1.5,
+    "soll_min": 1.48,
+    "soll_max": 1.8,
+    "lippe": ""
+   },
+   {
+    "fuge": "Knopf/Bund",
+    "messung": "Schirm des Knopfs zum Bund",
+    "gemessen": 0.5,
+    "soll_min": 0.4,
+    "soll_max": 0.8,
+    "lippe": "Überdeckung 3 mm"
+   },
+   {
+    "fuge": "Wiegezelle/Boden",
+    "messung": "Aluplatte zum Rand",
+    "gemessen": 0.2,
+    "soll_min": 0.15,
+    "soll_max": 0.25,
+    "lippe": "Rand 1,5 mm"
+   },
+   {
+    "fuge": "Wiegezelle/Träger",
+    "messung": "Aluplatte zum Rand des Fußes",
+    "gemessen": 0.2,
+    "soll_min": 0.15,
+    "soll_max": 0.25,
+    "lippe": "Rand 1,0 mm"
+   }
+  ],
+  "lage_front": {
+   "oben": 6.97,
+   "unten": 6.97,
+   "links": 15.37,
+   "glas_zu_knopf": 23.76,
+   "knopf_zu_rechter_kante": 15.37,
+   "gruppe_versatz_u": 0.0,
+   "knopf_versatz_v": 0.001,
+   "knopf_zu_glashoehe": 0.595,
+   "aktive_flaeche_ueber_mitte": 2.4
+  },
+  "aussenhaut": [
+   {
+    "teil": "front",
+    "flaeche": "Schräge",
+    "oeffnungen": 2,
+    "soll": 2,
+    "gewollt": "Displayausschnitt, Achsbund"
+   },
+   {
+    "teil": "gehaeuse",
+    "flaeche": "Deck",
+    "oeffnungen": 1,
+    "soll": 1,
+    "gewollt": "Durchbruch der Platte"
+   },
+   {
+    "teil": "gehaeuse",
+    "flaeche": "Rückwand",
+    "oeffnungen": 1,
+    "soll": 1,
+    "gewollt": "USB-C"
+   },
+   {
+    "teil": "gehaeuse",
+    "flaeche": "Seitenwand rechts",
+    "oeffnungen": 0,
+    "soll": 0,
+    "gewollt": ""
+   },
+   {
+    "teil": "gehaeuse",
+    "flaeche": "Seitenwand links",
+    "oeffnungen": 0,
+    "soll": 0,
+    "gewollt": ""
+   },
+   {
+    "teil": "front",
+    "flaeche": "Schürze rechts",
+    "oeffnungen": 0,
+    "soll": 0,
+    "gewollt": ""
+   },
+   {
+    "teil": "front",
+    "flaeche": "Schürze links",
+    "oeffnungen": 0,
+    "soll": 0,
+    "gewollt": ""
+   },
+   {
+    "teil": "platte",
+    "flaeche": "Oberseite",
+    "oeffnungen": 0,
+    "soll": 0,
+    "gewollt": ""
+   },
+   {
+    "teil": "boden",
+    "flaeche": "Unterseite",
+    "oeffnungen": 26,
+    "soll": 26,
+    "gewollt": "Füße, Bodenschrauben, Zellenplatte, Anschlag, Kappen",
+    "fremd": []
+   }
+  ],
+  "fehler": [
+   "Kollision gehaeuse/boden: 104.003 mm³",
+   "Kollision boden/front: 42.991 mm³",
+   "Gehäuse/Boden: Lippe zur Wand des Gehäuses 0.0 mm, soll 0.15 bis 0.25",
+   "Front/Boden: Lippe zur Schürze der Front 0.0 mm, soll 0.15 bis 0.3"
+  ]
+ }
+}
