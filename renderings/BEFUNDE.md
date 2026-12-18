@@ -26,3 +26,25 @@ Die Platzhalterkabel (`kabel_zelle`, `kabel_akku`, `kabel_rueck`) sind als gekni
 - Gleichmäßiger Schattenspalt zwischen Wiegeplatte und Gehäuse ohne Versatz ([nah-fuge-platte.png](bilder/nah-fuge-platte.png)).
 - 40-mm-Drehknopf mit sauberer feiner Rändelung und gleichmäßiger oberer Fase ([nah-drehknopf.png](bilder/nah-drehknopf.png)).
 - Aufgeräumte Unterseite mit bündigen Kappen, klarem Akkudeckelspalt und vier eben auf `z = 0` stehenden Gummifüßen ([studio-unten-graphit.png](bilder/studio-unten-graphit.png), [studio-hinten-unten-graphit.png](bilder/studio-hinten-unten-graphit.png)).
+
+## Materialabgleich Runde 4 (FDM-PETG, Vorher und Nachher)
+
+Überarbeitung des PETG-Materials in [szene.py](szene.py) nach den realen Drucklagen aus `gehaeuse/README.md`: 0,20-mm-Schichtlinien entlang der jeweiligen `druck_achse` (Gehäuse und Platte waagerecht, Front und Drehknopf parallel zur 30-Grad-Front), Glanzlicht-Anisotropie quer zu den Schichten, dezente Schicht-zu-Schicht-Extrusionsvarianz für moiréfreie Lesbarkeit bei 2400 px, weiche matte PEI-Bettstruktur auf allen Bettflächen (Front, Deck, Plattenoberseite, Knopfstirnseite, Bodenunterseite), dezente 45-Grad-Bahnen auf Top-Layern und eine kaum sichtbare Z-Naht an der hinteren linken Rundung.
+
+### Dreiviertelansicht Graphit (1:1-Ausschnitt, 2400×1600)
+
+| Vorher (Runde 3, Spritzguss-Eindruck) | Nachher (Runde 4, 0,2-mm-FDM-PETG) |
+|---|---|
+| ![Vorher Graphit](befunde/material-dreiviertel-graphit-vorher.png) | ![Nachher Graphit](befunde/material-dreiviertel-graphit-nachher.png) |
+
+### Dreiviertelansicht Weiß (1:1-Ausschnitt, 2400×1600)
+
+| Vorher (Runde 3) | Nachher (Runde 4, RAL 9003 mit feinen Schichtlinien) |
+|---|---|
+| ![Vorher Weiß](befunde/material-dreiviertel-weiss-vorher.png) | ![Nachher Weiß](befunde/material-dreiviertel-weiss-nachher.png) |
+
+### Nahaufnahme Fuge Front und Gehäuse (1:1-Ausschnitt, 2400×1600)
+
+| Vorher (Runde 3) | Nachher (Runde 4, unterschiedliche Druckrichtungen an der Fuge) |
+|---|---|
+| ![Vorher Nahaufnahme](befunde/material-nah-fuge-front-vorher.png) | ![Nachher Nahaufnahme](befunde/material-nah-fuge-front-nachher.png) |

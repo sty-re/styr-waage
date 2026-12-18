@@ -225,15 +225,19 @@ def mat_petg(
     name: str,
     srgb: list[float],
     druck_achse: list[float] | None,
-    schicht_staerke: float = 0.34,
-    rauheit: float = 0.50,
+    schicht_staerke: float = 0.72,
+    rauheit: float = 0.45,
     bevel_mm: float = 0.18,
+    z_naht_xy: tuple[float, float] | None = None,
 ) -> bpy.types.Material:
-    """Mattes 3D-gedrucktes PETG:
-    - Feine matte Koernung vom strukturierten Druckblech auf Bett-Flaechen (dot(N, druck_achse) < -0.95):
-      in der Totale als ruhiges mattes Finish, in der Nahaufnahme klar erkennbar.
-    - Feine 45-Grad-Bahnen auf Top-Layer-Flaechen (dot(N, druck_achse) > 0.95).
-    - Feine, glaubwuerdige 0,18-mm-Schichtlinien an Seitenwaenden und 45-Grad-Fasen.
+    """Authentisches FDM-gedrucktes PETG (Duese 0,4 mm, Schichthoehe 0,20 mm, strukturiertes PEI-Blech):
+    - Seitenwaende & Fasen: 0,20-mm-Schichtlinien entlang der realen druck_achse, physikalische
+      Glanzlicht-Anisotropie quer zu den Schichten sowie feine reale Schicht-zu-Schicht-Extrusionsvarianz
+      (ohne Moire, auch bei 2400 px Totale im Streiflicht erkennbar).
+    - Bettflaechen (dot(N, druck_achse) < -0.90): weiche, matte Pulverbeschichtungs-PEI-Struktur
+      (kein Glitzersand, kein Sandpapier).
+    - Top-Layer-Flaechen (dot(N, druck_achse) > 0.90): dezente 45-Grad-Bahnen (0,42 mm).
+    - Optionale kaum sichtbare Z-Naht an einer unauffaelligen Hinterkante.
     """
     mat, nt, bsdf, _ = _neues_material(name)
     col = rgb_linear(srgb)
@@ -241,11 +245,9 @@ def mat_petg(
     bsdf.inputs["Base Color"].default_value = col
     bsdf.inputs["Metallic"].default_value = 0.0
     bsdf.inputs["IOR"].default_value = 1.49
-    # Seidig-mattes PETG: dunkle diffuse Werte (#161618 / #3a3a3e) bleiben satt,
-    # aber Fasen und Kanten fangen unter Streiflicht feine durchgehende Glanzlinien auf
-    bsdf.inputs["Specular IOR Level"].default_value = 0.30 if helligkeit < 0.15 else (0.36 if helligkeit < 0.5 else 0.42)
-    bsdf.inputs["Coat Weight"].default_value = 0.035 if helligkeit < 0.5 else 0.015
-    bsdf.inputs["Coat Roughness"].default_value = 0.24
+    # Kein kuenstlicher Spritzguss-Klarlack: reines seidig-mattes PETG
+    bsdf.inputs["Specular IOR Level"].default_value = 0.31 if helligkeit < 0.15 else (0.33 if helligkeit < 0.5 else 0.42)
+    bsdf.inputs["Coat Weight"].default_value = 0.0
 
     bevel = nt.nodes.new("ShaderNodeBevel")
     bevel.samples = 4
@@ -253,270 +255,388 @@ def mat_petg(
     bevel.location = (-360, -260)
 
     texcoord = nt.nodes.new("ShaderNodeTexCoord")
-    texcoord.location = (-1500, 0)
+    texcoord.location = (-1650, 0)
 
-    # Feine, matte PEI-Struktur (~0,18 mm feines Korn, kein grobes Schleifpapier!)
+    # Organische, weich gerundete PEI-Struktur (~0,36 mm Primaer-Mulden + ~0,16 mm Feinanteil, kein Sandpapier)
     noise_warp = nt.nodes.new("ShaderNodeTexNoise")
-    noise_warp.inputs["Scale"].default_value = 3200.0
+    noise_warp.inputs["Scale"].default_value = 1650.0
     noise_warp.inputs["Detail"].default_value = 3.0
-    noise_warp.inputs["Roughness"].default_value = 0.55
-    noise_warp.location = (-1260, 140)
+    noise_warp.inputs["Roughness"].default_value = 0.52
+    noise_warp.location = (-1400, 180)
     nt.links.new(texcoord.outputs["Object"], noise_warp.inputs["Vector"])
 
     warp_scale = nt.nodes.new("ShaderNodeVectorMath")
     warp_scale.operation = "SCALE"
-    warp_scale.inputs["Scale"].default_value = 0.00014
-    warp_scale.location = (-1040, 140)
+    warp_scale.inputs["Scale"].default_value = 0.00018
+    warp_scale.location = (-1180, 180)
     nt.links.new(noise_warp.outputs["Color"], warp_scale.inputs[0])
 
     warp_add = nt.nodes.new("ShaderNodeVectorMath")
     warp_add.operation = "ADD"
-    warp_add.location = (-860, 100)
+    warp_add.location = (-980, 140)
     nt.links.new(texcoord.outputs["Object"], warp_add.inputs[0])
     nt.links.new(warp_scale.outputs["Vector"], warp_add.inputs[1])
 
-    vor_pei = nt.nodes.new("ShaderNodeTexVoronoi")
-    vor_pei.feature = "SMOOTH_F1"
-    vor_pei.inputs["Scale"].default_value = 5400.0
-    vor_pei.inputs["Smoothness"].default_value = 0.30
-    vor_pei.inputs["Randomness"].default_value = 0.92
-    vor_pei.location = (-660, 160)
-    nt.links.new(warp_add.outputs["Vector"], vor_pei.inputs["Vector"])
+    vor_pei_1 = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor_pei_1.feature = "SMOOTH_F1"
+    vor_pei_1.inputs["Scale"].default_value = 2750.0
+    vor_pei_1.inputs["Smoothness"].default_value = 0.36
+    vor_pei_1.inputs["Randomness"].default_value = 0.90
+    vor_pei_1.location = (-760, 200)
+    nt.links.new(warp_add.outputs["Vector"], vor_pei_1.inputs["Vector"])
 
-    noise_fine = nt.nodes.new("ShaderNodeTexNoise")
-    noise_fine.inputs["Scale"].default_value = 11500.0
-    noise_fine.inputs["Detail"].default_value = 4.0
-    noise_fine.location = (-660, -40)
-    nt.links.new(warp_add.outputs["Vector"], noise_fine.inputs["Vector"])
+    vor_pei_2 = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor_pei_2.feature = "SMOOTH_F1"
+    vor_pei_2.inputs["Scale"].default_value = 6200.0
+    vor_pei_2.inputs["Smoothness"].default_value = 0.30
+    vor_pei_2.inputs["Randomness"].default_value = 0.92
+    vor_pei_2.location = (-760, -20)
+    nt.links.new(warp_add.outputs["Vector"], vor_pei_2.inputs["Vector"])
 
     mix_pei = nt.nodes.new("ShaderNodeMath")
     mix_pei.operation = "MULTIPLY_ADD"
-    mix_pei.inputs[1].default_value = 0.30
-    mix_pei.location = (-440, 80)
-    nt.links.new(noise_fine.outputs["Fac"], mix_pei.inputs[0])
-    nt.links.new(vor_pei.outputs["Distance"], mix_pei.inputs[2])
+    mix_pei.inputs[1].default_value = 0.28
+    mix_pei.location = (-520, 100)
+    nt.links.new(vor_pei_2.outputs["Distance"], mix_pei.inputs[0])
+    nt.links.new(vor_pei_1.outputs["Distance"], mix_pei.inputs[2])
 
     noise_r = nt.nodes.new("ShaderNodeTexNoise")
-    noise_r.inputs["Scale"].default_value = 1800.0
+    noise_r.inputs["Scale"].default_value = 1400.0
     noise_r.inputs["Detail"].default_value = 4.0
     noise_r.inputs["Roughness"].default_value = 0.55
-    noise_r.location = (-860, 340)
+    noise_r.location = (-980, 380)
     nt.links.new(texcoord.outputs["Object"], noise_r.inputs["Vector"])
 
     if druck_achse is not None:
-        # 1. Hoehe h entlang der realen Druckachse (feine 0,18-mm-Schichten)
+        # 1. Hoehe h entlang der realen Druckachse (exakt 0,20 mm Schichthoehe)
         dot_pos = nt.nodes.new("ShaderNodeVectorMath")
         dot_pos.operation = "DOT_PRODUCT"
         dot_pos.inputs[1].default_value = tuple(druck_achse)
-        dot_pos.location = (-1160, -240)
+        dot_pos.location = (-1320, -240)
         nt.links.new(texcoord.outputs["Object"], dot_pos.inputs[0])
 
         mul_freq = nt.nodes.new("ShaderNodeMath")
         mul_freq.operation = "MULTIPLY"
-        mul_freq.inputs[1].default_value = math.pi / 0.00018
-        mul_freq.location = (-960, -240)
+        mul_freq.inputs[1].default_value = math.pi / 0.00020
+        mul_freq.location = (-1120, -240)
         nt.links.new(dot_pos.outputs["Value"], mul_freq.inputs[0])
 
         sin_node = nt.nodes.new("ShaderNodeMath")
         sin_node.operation = "SINE"
-        sin_node.location = (-780, -240)
+        sin_node.location = (-940, -240)
         nt.links.new(mul_freq.outputs["Value"], sin_node.inputs[0])
 
         abs_sin = nt.nodes.new("ShaderNodeMath")
         abs_sin.operation = "ABSOLUTE"
-        abs_sin.location = (-600, -240)
+        abs_sin.location = (-760, -240)
         nt.links.new(sin_node.outputs["Value"], abs_sin.inputs[0])
 
+        # Konvexes Extrusionsraupen-Profil mit klarer Schichtkerbe
         pow_bead = nt.nodes.new("ShaderNodeMath")
         pow_bead.operation = "POWER"
-        pow_bead.inputs[1].default_value = 0.58
-        pow_bead.location = (-440, -240)
+        pow_bead.inputs[1].default_value = 0.48
+        pow_bead.location = (-580, -240)
         nt.links.new(abs_sin.outputs["Value"], pow_bead.inputs[0])
 
-        # Dezente 1D-Z-Varianz zwischen Schichten
-        noise_z = nt.nodes.new("ShaderNodeTexNoise")
-        noise_z.noise_dimensions = "1D"
-        noise_z.inputs["Scale"].default_value = 2100.0
-        noise_z.inputs["Detail"].default_value = 2.0
-        noise_z.location = (-960, -420)
-        nt.links.new(dot_pos.outputs["Value"], noise_z.inputs["W"])
+        # Reale Schicht-zu-Schicht-Extrusionsvarianz (feines 1D-Layer-Banding entlang h, moirefrei bei 2400 px)
+        noise_z_fast = nt.nodes.new("ShaderNodeTexNoise")
+        noise_z_fast.noise_dimensions = "1D"
+        noise_z_fast.inputs["Scale"].default_value = 1650.0
+        noise_z_fast.inputs["Detail"].default_value = 2.0
+        noise_z_fast.location = (-1120, -420)
+        nt.links.new(dot_pos.outputs["Value"], noise_z_fast.inputs["W"])
 
         mod_z = nt.nodes.new("ShaderNodeMapRange")
         mod_z.inputs["From Min"].default_value = 0.25
         mod_z.inputs["From Max"].default_value = 0.75
-        mod_z.inputs["To Min"].default_value = 0.78
-        mod_z.inputs["To Max"].default_value = 1.18
-        mod_z.location = (-660, -420)
-        nt.links.new(noise_z.outputs["Fac"], mod_z.inputs["Value"])
+        mod_z.inputs["To Min"].default_value = 0.72
+        mod_z.inputs["To Max"].default_value = 1.24
+        mod_z.location = (-840, -420)
+        nt.links.new(noise_z_fast.outputs["Fac"], mod_z.inputs["Value"])
 
-        noise_z_slow = nt.nodes.new("ShaderNodeTexNoise")
-        noise_z_slow.noise_dimensions = "1D"
-        noise_z_slow.inputs["Scale"].default_value = 280.0
-        noise_z_slow.inputs["Detail"].default_value = 2.0
-        noise_z_slow.location = (-960, -580)
-        nt.links.new(dot_pos.outputs["Value"], noise_z_slow.inputs["W"])
+        # Subtile Mehr-Schicht-Periodizitaet (2..6 Schichten = 0,4..1,2 mm -> erzeugt seidige Schichtstreifung im Streiflicht)
+        noise_z_band = nt.nodes.new("ShaderNodeTexNoise")
+        noise_z_band.noise_dimensions = "1D"
+        noise_z_band.inputs["Scale"].default_value = 620.0
+        noise_z_band.inputs["Detail"].default_value = 3.0
+        noise_z_band.inputs["Roughness"].default_value = 0.55
+        noise_z_band.location = (-1120, -580)
+        nt.links.new(dot_pos.outputs["Value"], noise_z_band.inputs["W"])
 
         # 2. Orientierungsmasken (Seitenwand/Fase, Bett-Seite, Top-Layer-Seite)
         geom = nt.nodes.new("ShaderNodeNewGeometry")
-        geom.location = (-1380, -720)
+        geom.location = (-1560, -760)
         vec_trans = nt.nodes.new("ShaderNodeVectorTransform")
         vec_trans.vector_type = "NORMAL"
         vec_trans.convert_from = "WORLD"
         vec_trans.convert_to = "OBJECT"
-        vec_trans.location = (-1160, -720)
+        vec_trans.location = (-1320, -760)
         nt.links.new(geom.outputs["Normal"], vec_trans.inputs["Vector"])
 
         dot_n = nt.nodes.new("ShaderNodeVectorMath")
         dot_n.operation = "DOT_PRODUCT"
         dot_n.inputs[1].default_value = tuple(druck_achse)
-        dot_n.location = (-960, -720)
+        dot_n.location = (-1100, -760)
         nt.links.new(vec_trans.outputs["Vector"], dot_n.inputs[0])
 
         abs_n = nt.nodes.new("ShaderNodeMath")
         abs_n.operation = "ABSOLUTE"
-        abs_n.location = (-780, -720)
+        abs_n.location = (-900, -760)
         nt.links.new(dot_n.outputs["Value"], abs_n.inputs[0])
 
         mask_seite = nt.nodes.new("ShaderNodeMapRange")
         mask_seite.clamp = True
         mask_seite.inputs["From Min"].default_value = 0.85
-        mask_seite.inputs["From Max"].default_value = 0.97
+        mask_seite.inputs["From Max"].default_value = 0.96
         mask_seite.inputs["To Min"].default_value = 1.0
         mask_seite.inputs["To Max"].default_value = 0.0
-        mask_seite.location = (-580, -720)
+        mask_seite.location = (-700, -760)
         nt.links.new(abs_n.outputs["Value"], mask_seite.inputs["Value"])
 
-        # Bettflaeche: dot_n nahe -1.0 -> feine matte PEI-Koernung
+        # Bettflaeche: dot_n nahe -1.0 -> weiche matte PEI-Struktur
         mask_pei = nt.nodes.new("ShaderNodeMapRange")
         mask_pei.clamp = True
         mask_pei.inputs["From Min"].default_value = -0.96
         mask_pei.inputs["From Max"].default_value = -0.84
         mask_pei.inputs["To Min"].default_value = 1.0
         mask_pei.inputs["To Max"].default_value = 0.0
-        mask_pei.location = (-580, -900)
+        mask_pei.location = (-700, -940)
         nt.links.new(dot_n.outputs["Value"], mask_pei.inputs["Value"])
 
-        # Oberseite (Top-Layer beim Druck): dot_n nahe +1.0 -> feine 45-Grad-Bahnen
+        # Oberseite (Top-Layer beim Druck): dot_n nahe +1.0 -> dezente 45-Grad-Bahnen
         mask_top = nt.nodes.new("ShaderNodeMapRange")
         mask_top.clamp = True
         mask_top.inputs["From Min"].default_value = 0.84
         mask_top.inputs["From Max"].default_value = 0.96
         mask_top.inputs["To Min"].default_value = 0.0
         mask_top.inputs["To Max"].default_value = 1.0
-        mask_top.location = (-580, -1080)
+        mask_top.location = (-700, -1120)
         nt.links.new(dot_n.outputs["Value"], mask_top.inputs["Value"])
 
-        # 45-Grad-Bahnen (0,42 mm Linienbreite) fuer Top-Layer
-        sep_xyz = nt.nodes.new("ShaderNodeSeparateXYZ")
-        sep_xyz.location = (-1160, 260)
-        nt.links.new(texcoord.outputs["Object"], sep_xyz.inputs["Vector"])
-        diag_add = nt.nodes.new("ShaderNodeMath")
-        diag_add.operation = "ADD"
-        diag_add.location = (-960, 260)
-        nt.links.new(sep_xyz.outputs["X"], diag_add.inputs[0])
-        nt.links.new(sep_xyz.outputs["Y"], diag_add.inputs[1])
+        # 3. Physikalische Glanzlicht-Anisotropie quer zu den 0,2-mm-Schichten (Tangent = Projektion der druck_achse)
+        cross_raupe = nt.nodes.new("ShaderNodeVectorMath")
+        cross_raupe.operation = "CROSS_PRODUCT"
+        cross_raupe.inputs[1].default_value = tuple(druck_achse)
+        cross_raupe.location = (-1100, -1040)
+        nt.links.new(vec_trans.outputs["Vector"], cross_raupe.inputs[0])
+
+        cross_quer = nt.nodes.new("ShaderNodeVectorMath")
+        cross_quer.operation = "CROSS_PRODUCT"
+        cross_quer.location = (-900, -1040)
+        nt.links.new(cross_raupe.outputs["Vector"], cross_quer.inputs[0])
+        nt.links.new(vec_trans.outputs["Vector"], cross_quer.inputs[1])
+
+        norm_quer = nt.nodes.new("ShaderNodeVectorMath")
+        norm_quer.operation = "NORMALIZE"
+        norm_quer.location = (-700, -1260)
+        nt.links.new(cross_quer.outputs["Vector"], norm_quer.inputs[0])
+
+        tan_world = nt.nodes.new("ShaderNodeVectorTransform")
+        tan_world.vector_type = "VECTOR"
+        tan_world.convert_from = "OBJECT"
+        tan_world.convert_to = "WORLD"
+        tan_world.location = (-460, -1260)
+        nt.links.new(norm_quer.outputs["Vector"], tan_world.inputs["Vector"])
+        nt.links.new(tan_world.outputs["Vector"], bsdf.inputs["Tangent"])
+
+        mul_aniso = nt.nodes.new("ShaderNodeMath")
+        mul_aniso.operation = "MULTIPLY"
+        mul_aniso.inputs[1].default_value = 0.56
+        mul_aniso.location = (-200, -1000)
+        nt.links.new(mask_seite.outputs["Result"], mul_aniso.inputs[0])
+        nt.links.new(mul_aniso.outputs["Value"], bsdf.inputs["Anisotropic"])
+
+        # 4. 45-Grad-Bahnen (0,42 mm Linienbreite) in der realen Druckebene (orthogonal zu druck_achse)
+        ax_v = Vector(druck_achse).normalized()
+        ref_v = Vector((1.0, 0.0, 0.0)) if abs(ax_v.x) < 0.8 else Vector((0.0, 1.0, 0.0))
+        u_eb = ax_v.cross(ref_v).normalized()
+        v_eb = ax_v.cross(u_eb).normalized()
+        diag_vec = (u_eb + v_eb).normalized()
+
+        dot_bahn = nt.nodes.new("ShaderNodeVectorMath")
+        dot_bahn.operation = "DOT_PRODUCT"
+        dot_bahn.inputs[1].default_value = (diag_vec.x, diag_vec.y, diag_vec.z)
+        dot_bahn.location = (-1120, 320)
+        nt.links.new(texcoord.outputs["Object"], dot_bahn.inputs[0])
+
         mul_bahn = nt.nodes.new("ShaderNodeMath")
         mul_bahn.operation = "MULTIPLY"
-        mul_bahn.inputs[1].default_value = math.pi / (0.00042 * math.sqrt(2.0))
-        mul_bahn.location = (-780, 260)
-        nt.links.new(diag_add.outputs["Value"], mul_bahn.inputs[0])
+        mul_bahn.inputs[1].default_value = math.pi / 0.00042
+        mul_bahn.location = (-920, 320)
+        nt.links.new(dot_bahn.outputs["Value"], mul_bahn.inputs[0])
+
         sin_bahn = nt.nodes.new("ShaderNodeMath")
         sin_bahn.operation = "SINE"
-        sin_bahn.location = (-600, 260)
+        sin_bahn.location = (-740, 320)
         nt.links.new(mul_bahn.outputs["Value"], sin_bahn.inputs[0])
+
         abs_bahn = nt.nodes.new("ShaderNodeMath")
         abs_bahn.operation = "ABSOLUTE"
-        abs_bahn.location = (-440, 260)
+        abs_bahn.location = (-560, 320)
         nt.links.new(sin_bahn.outputs["Value"], abs_bahn.inputs[0])
 
-        # Schicht-Hoehenfeld
+        pow_bahn = nt.nodes.new("ShaderNodeMath")
+        pow_bahn.operation = "POWER"
+        pow_bahn.inputs[1].default_value = 0.55
+        pow_bahn.location = (-400, 320)
+        nt.links.new(abs_bahn.outputs["Value"], pow_bahn.inputs[0])
+
+        # 5. Schicht-Hoehenfeld (0,20 mm Raupe + sanfte Mehr-Schicht-Welle fuer Streiflicht-Lesbarkeit)
         mul_s1 = nt.nodes.new("ShaderNodeMath")
         mul_s1.operation = "MULTIPLY"
-        mul_s1.location = (-260, -240)
+        mul_s1.location = (-360, -240)
         nt.links.new(pow_bead.outputs["Value"], mul_s1.inputs[0])
         nt.links.new(mod_z.outputs["Result"], mul_s1.inputs[1])
 
+        add_band = nt.nodes.new("ShaderNodeMath")
+        add_band.operation = "MULTIPLY_ADD"
+        add_band.inputs[1].default_value = 0.18
+        add_band.location = (-200, -280)
+        nt.links.new(noise_z_band.outputs["Fac"], add_band.inputs[0])
+        nt.links.new(mul_s1.outputs["Value"], add_band.inputs[2])
+
+        # Optionale dezente Z-Naht an einer unauffaelligen Hinterkante (vertikale Mikro-Kerbe ~0,35 mm breit)
+        hoehe_seite_out = add_band.outputs["Value"]
+        if z_naht_xy is not None:
+            sep_o = nt.nodes.new("ShaderNodeSeparateXYZ")
+            nt.links.new(texcoord.outputs["Object"], sep_o.inputs["Vector"])
+            dx_n = nt.nodes.new("ShaderNodeMath")
+            dx_n.operation = "SUBTRACT"
+            dx_n.inputs[1].default_value = z_naht_xy[0]
+            nt.links.new(sep_o.outputs["X"], dx_n.inputs[0])
+            dy_n = nt.nodes.new("ShaderNodeMath")
+            dy_n.operation = "SUBTRACT"
+            dy_n.inputs[1].default_value = z_naht_xy[1]
+            nt.links.new(sep_o.outputs["Y"], dy_n.inputs[0])
+            dx2 = nt.nodes.new("ShaderNodeMath")
+            dx2.operation = "MULTIPLY"
+            nt.links.new(dx_n.outputs["Value"], dx2.inputs[0])
+            nt.links.new(dx_n.outputs["Value"], dx2.inputs[1])
+            dy2 = nt.nodes.new("ShaderNodeMath")
+            dy2.operation = "MULTIPLY"
+            nt.links.new(dy_n.outputs["Value"], dy2.inputs[0])
+            nt.links.new(dy_n.outputs["Value"], dy2.inputs[1])
+            d2 = nt.nodes.new("ShaderNodeMath")
+            d2.operation = "ADD"
+            nt.links.new(dx2.outputs["Value"], d2.inputs[0])
+            nt.links.new(dy2.outputs["Value"], d2.inputs[1])
+            dist_naht = nt.nodes.new("ShaderNodeMath")
+            dist_naht.operation = "SQRT"
+            nt.links.new(d2.outputs["Value"], dist_naht.inputs[0])
+
+            mask_naht = nt.nodes.new("ShaderNodeMapRange")
+            mask_naht.clamp = True
+            mask_naht.inputs["From Min"].default_value = 0.0
+            mask_naht.inputs["From Max"].default_value = 0.00038
+            mask_naht.inputs["To Min"].default_value = 0.30
+            mask_naht.inputs["To Max"].default_value = 0.0
+            nt.links.new(dist_naht.outputs["Value"], mask_naht.inputs["Value"])
+
+            sub_naht = nt.nodes.new("ShaderNodeMath")
+            sub_naht.operation = "SUBTRACT"
+            nt.links.new(hoehe_seite_out, sub_naht.inputs[0])
+            nt.links.new(mask_naht.outputs["Result"], sub_naht.inputs[1])
+            hoehe_seite_out = sub_naht.outputs["Value"]
+
         mul_s2 = nt.nodes.new("ShaderNodeMath")
         mul_s2.operation = "MULTIPLY"
-        mul_s2.location = (-100, -240)
-        nt.links.new(mul_s1.outputs["Value"], mul_s2.inputs[0])
+        mul_s2.location = (-40, -240)
+        nt.links.new(hoehe_seite_out, mul_s2.inputs[0])
         nt.links.new(mask_seite.outputs["Result"], mul_s2.inputs[1])
 
-        # Rauheit Seitenwand
+        # 6. Rauheit Seitenwand: Kerben matter, Raupenruecken seidiger + reales Layer-Banding (±0,055)
         inv_bead = nt.nodes.new("ShaderNodeMapRange")
         inv_bead.clamp = True
         inv_bead.inputs["From Min"].default_value = 0.0
         inv_bead.inputs["From Max"].default_value = 1.0
-        inv_bead.inputs["To Min"].default_value = min(0.70, rauheit + 0.06)
-        inv_bead.inputs["To Max"].default_value = max(0.36, rauheit - 0.05)
-        inv_bead.location = (-260, 320)
+        inv_bead.inputs["To Min"].default_value = min(0.72, rauheit + 0.11)
+        inv_bead.inputs["To Max"].default_value = max(0.28, rauheit - 0.10)
+        inv_bead.location = (-260, 440)
         nt.links.new(pow_bead.outputs["Value"], inv_bead.inputs["Value"])
 
         z_rough_shift = nt.nodes.new("ShaderNodeMapRange")
-        z_rough_shift.inputs["From Min"].default_value = 0.25
-        z_rough_shift.inputs["From Max"].default_value = 0.75
-        z_rough_shift.inputs["To Min"].default_value = -0.025
-        z_rough_shift.inputs["To Max"].default_value = 0.025
-        z_rough_shift.location = (-260, 480)
-        nt.links.new(noise_z_slow.outputs["Fac"], z_rough_shift.inputs["Value"])
+        z_rough_shift.clamp = True
+        z_rough_shift.inputs["From Min"].default_value = 0.22
+        z_rough_shift.inputs["From Max"].default_value = 0.78
+        z_rough_shift.inputs["To Min"].default_value = -0.055
+        z_rough_shift.inputs["To Max"].default_value = 0.055
+        z_rough_shift.location = (-260, 620)
+        nt.links.new(noise_z_band.outputs["Fac"], z_rough_shift.inputs["Value"])
 
         rough_seite = nt.nodes.new("ShaderNodeMath")
         rough_seite.operation = "ADD"
         rough_seite.use_clamp = True
-        rough_seite.location = (-60, 360)
+        rough_seite.location = (-60, 480)
         nt.links.new(inv_bead.outputs["Result"], rough_seite.inputs[0])
         nt.links.new(z_rough_shift.outputs["Result"], rough_seite.inputs[1])
 
-        # Rauheit Bettflaeche (matt-seidig, ruhig, kein Glitzersand!)
+        # Rauheit Top-Layer (dezente 45-Grad-Bahnen-Modulation)
+        rough_top = nt.nodes.new("ShaderNodeMapRange")
+        rough_top.clamp = True
+        rough_top.inputs["From Min"].default_value = 0.0
+        rough_top.inputs["From Max"].default_value = 1.0
+        rough_top.inputs["To Min"].default_value = min(0.68, rauheit + 0.07)
+        rough_top.inputs["To Max"].default_value = max(0.32, rauheit - 0.06)
+        rough_top.location = (-260, 260)
+        nt.links.new(pow_bahn.outputs["Value"], rough_top.inputs["Value"])
+
+        # Rauheit PEI-Bettflaeche (matt-seidig, organische Mulden, kein Glitzersand!)
         rough_pei = nt.nodes.new("ShaderNodeMapRange")
         rough_pei.clamp = True
-        rough_pei.inputs["From Min"].default_value = 0.15
-        rough_pei.inputs["From Max"].default_value = 0.85
-        rough_pei.inputs["To Min"].default_value = max(0.38, rauheit - 0.05)
-        rough_pei.inputs["To Max"].default_value = min(0.66, rauheit + 0.06)
-        rough_pei.location = (-260, 120)
+        rough_pei.inputs["From Min"].default_value = 0.12
+        rough_pei.inputs["From Max"].default_value = 0.82
+        rough_pei.inputs["To Min"].default_value = max(0.36, rauheit - 0.06)
+        rough_pei.inputs["To Max"].default_value = min(0.62, rauheit + 0.09)
+        rough_pei.location = (-260, 80)
         nt.links.new(mix_pei.outputs["Value"], rough_pei.inputs["Value"])
+
+        mix_r_top = nt.nodes.new("ShaderNodeMix")
+        mix_r_top.data_type = "FLOAT"
+        mix_r_top.location = (60, 340)
+        nt.links.new(mask_top.outputs["Result"], mix_r_top.inputs["Factor"])
+        nt.links.new(rough_seite.outputs["Value"], mix_r_top.inputs["A"])
+        nt.links.new(rough_top.outputs["Result"], mix_r_top.inputs["B"])
 
         mix_rough = nt.nodes.new("ShaderNodeMix")
         mix_rough.data_type = "FLOAT"
-        mix_rough.location = (110, 220)
+        mix_rough.location = (200, 240)
         nt.links.new(mask_pei.outputs["Result"], mix_rough.inputs["Factor"])
-        nt.links.new(rough_seite.outputs["Value"], mix_rough.inputs["A"])
+        nt.links.new(mix_r_top.outputs["Result"], mix_rough.inputs["A"])
         nt.links.new(rough_pei.outputs["Result"], mix_rough.inputs["B"])
         nt.links.new(mix_rough.outputs["Result"], bsdf.inputs["Roughness"])
 
-        # Bump 1: feine Schichtlinien an Seitenwaenden & Fasen
+        # 7. Bump 1: 0,20-mm-Schichtlinien + Layer-Banding an Seitenwaenden & Fasen
         bump_layer = nt.nodes.new("ShaderNodeBump")
         bump_layer.inputs["Strength"].default_value = schicht_staerke
-        bump_layer.inputs["Distance"].default_value = 0.000020
-        bump_layer.location = (20, -240)
+        bump_layer.inputs["Distance"].default_value = 0.000058
+        bump_layer.location = (60, -240)
         nt.links.new(mul_s2.outputs["Value"], bump_layer.inputs["Height"])
         nt.links.new(bevel.outputs["Normal"], bump_layer.inputs["Normal"])
 
-        # Bump 2: feine matte PEI-Koernung auf Bett-Flaechen + feine Bahnen auf Top-Layern
+        # 8. Bump 2: weiche matte PEI-Bettstruktur + dezente 45-Grad-Bahnen auf Top-Layern
         mul_pei_m = nt.nodes.new("ShaderNodeMath")
         mul_pei_m.operation = "MULTIPLY"
-        mul_pei_m.location = (-220, 40)
+        mul_pei_m.location = (-240, 20)
         nt.links.new(mix_pei.outputs["Value"], mul_pei_m.inputs[0])
         nt.links.new(mask_pei.outputs["Result"], mul_pei_m.inputs[1])
 
         mul_top_m = nt.nodes.new("ShaderNodeMath")
         mul_top_m.operation = "MULTIPLY"
-        mul_top_m.location = (-220, -100)
-        nt.links.new(abs_bahn.outputs["Value"], mul_top_m.inputs[0])
+        mul_top_m.location = (-240, -110)
+        nt.links.new(pow_bahn.outputs["Value"], mul_top_m.inputs[0])
         nt.links.new(mask_top.outputs["Result"], mul_top_m.inputs[1])
 
         add_flaeche = nt.nodes.new("ShaderNodeMath")
         add_flaeche.operation = "MULTIPLY_ADD"
-        add_flaeche.inputs[1].default_value = 0.55
-        add_flaeche.location = (-40, 20)
+        add_flaeche.inputs[1].default_value = 0.72
+        add_flaeche.location = (-40, 0)
         nt.links.new(mul_top_m.outputs["Value"], add_flaeche.inputs[0])
         nt.links.new(mul_pei_m.outputs["Value"], add_flaeche.inputs[2])
 
         bump_pei = nt.nodes.new("ShaderNodeBump")
-        bump_pei.inputs["Strength"].default_value = 0.24
-        bump_pei.inputs["Distance"].default_value = 0.000022
-        bump_pei.location = (170, -240)
+        bump_pei.inputs["Strength"].default_value = 0.44
+        bump_pei.inputs["Distance"].default_value = 0.000042
+        bump_pei.location = (220, -240)
         nt.links.new(add_flaeche.outputs["Value"], bump_pei.inputs["Height"])
         nt.links.new(bump_layer.outputs["Normal"], bump_pei.inputs["Normal"])
         nt.links.new(bump_pei.outputs["Normal"], bsdf.inputs["Normal"])
@@ -753,17 +873,32 @@ def material_fuer_teil(
 
     # Exakte Ziel-Farbgebung aus gehaeuse/README.md und farbe(...)
     # Front/Knopf Jet Black (#161618), Graphit Anthracite (#3a3a3e), Weiss Signalweiss RAL 9003 (#ececef)
+    z_naht_map: dict[str, tuple[float, float]] = {
+        "gehaeuse": (-0.092, 0.122),
+        "platte": (-0.088, 0.114),
+        "boden": (-0.092, 0.122),
+    }
+    naht = z_naht_map.get(teil_name)
     if info["gruppe"] == "druck":
         if rolle in ("front", "knopf") and srgb[0] < 0.15:
-            # #161618 Zielwert nach AgX, leicht niedrigere Rauheit fuer feine Kantenreflexe unter Streiflicht
-            return mat_petg(mat_name, [0.102, 0.102, 0.111], info["druck_achse"], schicht_staerke=0.34, rauheit=0.49, bevel_mm=0.20)
+            return mat_petg(
+                mat_name, [0.100, 0.100, 0.109], info["druck_achse"],
+                schicht_staerke=0.68, rauheit=0.46, bevel_mm=0.18, z_naht_xy=naht,
+            )
         if schema == "weiss" and rolle in ("koerper", "platte"):
-            # RAL 9003 Signalweiss
-            return mat_petg(mat_name, [0.92, 0.925, 0.935], info["druck_achse"], schicht_staerke=0.30, rauheit=0.44, bevel_mm=0.20)
+            return mat_petg(
+                mat_name, [0.92, 0.925, 0.935], info["druck_achse"],
+                schicht_staerke=0.86, rauheit=0.41, bevel_mm=0.18, z_naht_xy=naht,
+            )
         if schema == "graphit" and rolle in ("koerper", "platte"):
-            # #3a3a3e = (0.227, 0.227, 0.243) sRGB
-            return mat_petg(mat_name, [0.224, 0.224, 0.240], info["druck_achse"], schicht_staerke=0.34, rauheit=0.47, bevel_mm=0.22)
-        return mat_petg(mat_name, srgb, info["druck_achse"], schicht_staerke=0.32, rauheit=0.50, bevel_mm=0.20)
+            return mat_petg(
+                mat_name, [0.198, 0.198, 0.214], info["druck_achse"],
+                schicht_staerke=0.72, rauheit=0.45, bevel_mm=0.20, z_naht_xy=naht,
+            )
+        return mat_petg(
+            mat_name, srgb, info["druck_achse"],
+            schicht_staerke=0.70, rauheit=0.46, bevel_mm=0.18, z_naht_xy=naht,
+        )
 
     if teil_name == "display":
         return mat_display_koerper(mat_name)
