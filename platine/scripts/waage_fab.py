@@ -1,0 +1,494 @@
+"""Bestelldateien für JLCPCB und die Prüfungen der Styr-Waage rev A (nach dem Beispiel heizkreis-lite).
+
+  "C:\\Program Files\\KiCad\\10.0\\bin\\python.exe" scripts/waage_fab.py [--derive]
+
+Schreibt nach fab/jlcpcb-order/:
+  styr-waage-gerbers.zip   4 Kupferlagen, Maske, Paste, Druck, Umriss, Bohrdateien (kicad-cli, Hilfsursprung)
+  styr-waage-bom.csv       BOM der bestückten Teile (Comment, Designator, Footprint, LCSC Part #)
+  styr-waage-cpl.csv       CPL derselben Teile (Designator, Mid X, Mid Y, Layer, Rotation)
+  styr-waage-tht.csv       von Hand gelötete Teile mit LCSC-Nummer (wird nicht hochgeladen)
+dazu fab/styr-waage-pos.csv und fab/checks.txt: Teilekosten, Gebühren für Standard- und Economic-Bestückung
+bei 5 und 100 Platinen, Bauhöhen je Bereich, Gerber-, Bohr-, Umriss-, Druck- und Flächenprüfungen, am Ende
+die Passung gegen JLCPCBs Footprints (checks/jlc_fit.py). Letzte Zeile: PROBLEMS.
+"""
+import csv
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import zipfile
+
+import pcbnew
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+HW = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+import wrl  # noqa: E402
+
+NAME = "styr-waage"
+PCB = os.path.join(HW, NAME + ".kicad_pcb")
+FAB = os.path.join(HW, "fab")
+ORDER = os.path.join(FAB, "jlcpcb-order")
+POS = os.path.join(FAB, NAME + "-pos.csv")
+CPL = os.path.join(ORDER, NAME + "-cpl.csv")
+BOM = os.path.join(ORDER, NAME + "-bom.csv")
+THT = os.path.join(ORDER, NAME + "-tht.csv")
+ZIP = os.path.join(ORDER, NAME + "-gerbers.zip")
+CHECKS = os.path.join(FAB, "checks.txt")
+PARTS = os.path.join(FAB, "jlc_parts")
+BIN = os.path.dirname(sys.executable)
+KICAD_CLI = os.path.join(BIN, "kicad-cli.exe")
+MODEL_DIR = os.path.join(os.path.dirname(BIN), "share", "kicad", "3dmodels")
+LAYERS = "F.Cu,In1.Cu,In2.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts"
+OX, OY = 100.0, 20.0
+
+# CPL-Korrekturen je LCSC-Nummer {LCSC: (Drehversatz, dx, dy)}, aus checks/jlc_fit.py --derive (JLCPCBs eigener
+# Footprint auf die Pads der Platine gelegt). jlc_fit.py prüft die geschriebene CPL in jedem Lauf.
+CPL_CORRECTIONS = {}
+
+
+def run(cmd):
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode != 0:
+        raise SystemExit("fehlgeschlagen: %s\n%s%s" % (" ".join(cmd), r.stdout, r.stderr))
+    return r.stdout
+
+
+def natural(s):
+    return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", s)]
+
+
+def lcsc(fp):
+    return fp.GetFieldText("LCSC") if fp.HasField("LCSC") else ""
+
+
+def assembled(fp):
+    """Teile, die JLCPCB setzt: SMD-Footprints in der BOM."""
+    return not fp.IsExcludedFromBOM() and bool(fp.GetAttributes() & pcbnew.FP_SMD)
+
+
+# ------------------------------------------------------------------ kicad-cli
+def export():
+    os.makedirs(ORDER, exist_ok=True)
+    tmp = os.path.join(FAB, "gerbers")
+    if os.path.exists(tmp):
+        shutil.rmtree(tmp)
+    os.makedirs(tmp)
+    run([KICAD_CLI, "pcb", "export", "gerbers", "--layers", LAYERS, "--subtract-soldermask", "--no-x2",
+         "--use-drill-file-origin", "--check-zones", "-o", tmp + os.sep, PCB])
+    run([KICAD_CLI, "pcb", "export", "drill", "--format", "excellon", "--excellon-separate-th", "--generate-map",
+         "--map-format", "gerberx2", "--drill-origin", "plot", "-u", "mm", "-o", tmp + os.sep, PCB])
+    run([KICAD_CLI, "pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both",
+         "--use-drill-file-origin", "-o", POS, PCB])
+    files = sorted(os.listdir(tmp))
+    with zipfile.ZipFile(ZIP, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in files:
+            z.write(os.path.join(tmp, f), f)
+    shutil.rmtree(tmp)
+    return files
+
+
+# ------------------------------------------------------------------ BOM, CPL, Handlötliste
+def write_cpl(board):
+    fps = {fp.GetReference(): fp for fp in board.GetFootprints()}
+    rows, unknown = [], []
+    with open(POS, newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            fp = fps[r["Ref"]]
+            if not assembled(fp):
+                continue
+            code = lcsc(fp)
+            if code not in CPL_CORRECTIONS:
+                unknown.append("%s (%s)" % (r["Ref"], code or "ohne LCSC"))
+            off, dx, dy = CPL_CORRECTIONS.get(code, (0, 0.0, 0.0))
+            bottom = r["Side"] != "top"
+            jrot = (((180 - float(r["Rot"])) if bottom else float(r["Rot"])) + off) % 360
+            a = math.radians(jrot)
+            ox, oy = dx * math.cos(a) - dy * math.sin(a), dx * math.sin(a) + dy * math.cos(a)
+            if bottom:
+                ox = -ox
+            rows.append({"Designator": r["Ref"], "Mid X": "%.4fmm" % (float(r["PosX"]) + ox),
+                         "Mid Y": "%.4fmm" % (float(r["PosY"]) + oy),
+                         "Layer": "Bottom" if bottom else "Top", "Rotation": "%.0f" % jrot})
+    rows.sort(key=lambda d: (d["Layer"], natural(d["Designator"])))
+    write_csv(CPL, rows, ["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
+    return rows, unknown
+
+
+def groups(board, keep):
+    g = {}
+    for fp in board.GetFootprints():
+        if fp.IsExcludedFromBOM() or not keep(fp):
+            continue
+        key = (lcsc(fp), str(fp.GetFPID().GetLibItemName()))
+        g.setdefault(key, []).append((fp.GetReference(), fp.GetValue()))
+    rows = []
+    for (code, fpname), members in g.items():
+        members.sort(key=lambda m: natural(m[0]))
+        vals = []
+        for _, v in members:
+            if v not in vals:
+                vals.append(v)
+        rows.append({"Comment": "/".join(vals), "Designator": ",".join(m[0] for m in members),
+                     "Footprint": fpname, "LCSC Part #": code, "qty": len(members)})
+    rows.sort(key=lambda d: natural(d["Designator"].split(",")[0]))
+    return rows
+
+
+def write_csv(path, rows, fields):
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
+        w.writeheader()
+        w.writerows(rows)
+
+
+# ------------------------------------------------------------------ Kosten
+def part_info(code):
+    path = os.path.join(PARTS, code + ".json")
+    return json.load(open(path, encoding="utf-8")) if os.path.exists(path) else None
+
+
+def unit_price(info, n):
+    best = None
+    for p in info.get("componentPrices") or []:
+        if n >= p["startNumber"] and (p["endNumber"] == -1 or n <= p["endNumber"]):
+            best = p["productPrice"]
+    if best is None and info.get("componentPrices"):
+        best = info["componentPrices"][0]["productPrice"]
+    return best
+
+
+def libclass(info):
+    lib = info.get("componentLibraryType", "")
+    if lib == "expand" and info.get("preferredComponentFlag"):
+        return "pref"
+    return lib
+
+
+# JLCPCB-Bestückungsgebühren laut jlcpcb.com/help/article/pcb-assembly-price (Seite vom 2026-10-22, gelesen
+# 2026-12-18). Standard: jeder Teiletyp (Basic und Extended) kostet Rüstgebühr; die Seite sagt nicht ausdrücklich
+# "je Typ", gerechnet wird je Teiletyp wie bei Economic. Mindestaufschlag Standard gegen Economic 14,93 $.
+STD = {"setup": 25.56, "stencil": 8.21, "feeder": 1.53, "joint": 0.0016, "confirm": 0.45, "min_extra": 14.93,
+       "pack_base": 0.50, "pack_cm2": 0.00003}
+ECO = {"setup": 8.18, "stencil": 1.53, "ext": 3.07, "joint": 0.0016, "confirm": 0.45}
+# Handlöten bei JLCPCB (nur als Vergleich): 0,0164 $ je Lötstelle bis 10 000 und 3,58 $ Arbeit je Bestellung
+HAND = {"joint": 0.0164, "labour": 3.58}
+# Leiterplatte, 4 Lagen, 173 x 48 mm: kein Angebot abgefragt (Angebotsrechner nur im Browser). JLCPCB nennt für
+# kleine Mengen 4-lagig 70,60 $ je m2 Plattenpreis (jlcpcb.com/news/discount-on-quality-4-layer-pcbs, 2024) und
+# nennt keine Fixkosten. Gerechnet wird nur der Flächenanteil, im Bericht als Untergrenze bezeichnet.
+PCB_M2 = 70.60
+
+
+def cost_table(rows, boards):
+    lines, total, missing = [], 0.0, []
+    for r in rows:
+        info = part_info(r["LCSC Part #"])
+        if not info:
+            missing.append(r["Designator"])
+            continue
+        buy = int(math.ceil(r["qty"] * boards * 1.1))
+        p = unit_price(info, buy)
+        total += buy * p
+        stock = info.get("stockCount", 0)
+        lines.append("  %-10s %-26s x%-3d %-5s %8.4f $  %8.2f $  Bestand %-8d%s" % (
+            r["LCSC Part #"], r["Comment"][:26], r["qty"], libclass(info), p, buy * p, stock,
+            "  ZU WENIG (%d nötig)" % buy if stock < buy else ""))
+    return lines, total, missing
+
+
+def order_cost(smd, tht, joints, area_cm2, boards):
+    out = []
+    pl, parts, miss = cost_table(smd, boards)
+    tl, tparts, tmiss = cost_table(tht, boards)
+    types = len(smd)
+    ext_fee_types = [r["LCSC Part #"] for r in smd if part_info(r["LCSC Part #"]) and
+                     libclass(part_info(r["LCSC Part #"])) == "expand"]
+    pcb = PCB_M2 * area_cm2 / 1e4 * boards
+    std_fees = STD["setup"] + STD["stencil"] + STD["feeder"] * types + STD["joint"] * joints * boards + \
+        STD["confirm"] + STD["pack_base"] + STD["pack_cm2"] * area_cm2 * boards
+    eco_fees = ECO["setup"] + ECO["stencil"] + ECO["ext"] * len(ext_fee_types) + ECO["joint"] * joints * boards + \
+        ECO["confirm"]
+    std_fees = max(std_fees, eco_fees + STD["min_extra"])
+    out.append("  Teile SMD %.2f $ (davon Modul siehe Zeile C55371223), von Hand %.2f $" % (parts, tparts))
+    out.append("  Standard-Bestückung: Rüsten %.2f + Schablone %.2f + %d Teiletypen x %.2f + %d Lötstellen x %d x %.4f"
+               " + Bestätigung %.2f + Verpackung = %.2f $" % (STD["setup"], STD["stencil"], types, STD["feeder"],
+                                                          joints, boards, STD["joint"], STD["confirm"], std_fees))
+    out.append("  Economic zum Vergleich (Modul von Hand): Rüsten %.2f + Schablone %.2f + %d Extended-Typen x %.2f"
+               " + Lötstellen = %.2f $" % (ECO["setup"], ECO["stencil"], len(ext_fee_types), ECO["ext"], eco_fees))
+    out.append("  Leiterplatte 4 Lagen, nur Flächenanteil %.1f cm2 x %d x %.2f $/m2 = %.2f $ (Untergrenze, ohne Fixkosten)"
+               % (area_cm2, boards, PCB_M2, pcb))
+    tot = parts + tparts + std_fees + pcb
+    out.append("  Summe Standard: %.2f $ je Bestellung, %.2f $ je Platine (ohne Versand, Zoll, Steuer, "
+               "Leiterplatten-Fixkosten)" % (tot, tot / boards))
+    out.append("  Mehrkosten Standard gegen Economic: %.2f $ je Bestellung" % (std_fees - eco_fees))
+    return pl, tl, out, miss + tmiss, tot
+
+
+# ------------------------------------------------------------------ Höhen
+def step_points(path):
+    data = open(path, encoding="utf-8", errors="ignore").read()
+    pts = {}
+    for m in re.finditer(r"#(\d+)\s*=\s*CARTESIAN_POINT\s*\(\s*'[^']*'\s*,\s*\(\s*([-+0-9.Ee]+)\s*,\s*([-+0-9.Ee]+)"
+                         r"\s*,\s*([-+0-9.Ee]+)\s*\)", data):
+        pts[m.group(1)] = (float(m.group(2)), float(m.group(3)), float(m.group(4)))
+    refs = re.findall(r"VERTEX_POINT\s*\(\s*'[^']*'\s*,\s*#(\d+)", data)
+    return [pts[r] for r in refs if r in pts] or list(pts.values())
+
+
+def model_height(m):
+    path = m.m_Filename.replace("${KICAD10_3DMODEL_DIR}", MODEL_DIR).replace("${KIPRJMOD}", HW)
+    if not os.path.exists(path):
+        return None, path
+    if path.endswith(".wrl"):
+        boxes = wrl.read_boxes(path)
+        return (max(b[5] for b in boxes) if boxes else None), path
+    rx, ry, rz = (math.radians(-a) for a in (m.m_Rotation.x, m.m_Rotation.y, m.m_Rotation.z))
+    zs = []
+    for x, y, z in step_points(path):
+        y, z = y * math.cos(rx) - z * math.sin(rx), y * math.sin(rx) + z * math.cos(rx)
+        x, z = x * math.cos(ry) + z * math.sin(ry), -x * math.sin(ry) + z * math.cos(ry)
+        zs.append(z * m.m_Scale.z + m.m_Offset.z)
+    return max(zs), path
+
+
+def heights(board, limits):
+    """Bauhöhe je Teil gegen masse.toml: hinter dem Display (u bis display_u1) 4,5 mm, sonst 4,0 mm, die
+    JST-Buchsen 5,5 mm (stecker_hoehe), der Drehgeber ist ausgenommen."""
+    lines, problems, rows = [], [], []
+    for fp in board.GetFootprints():
+        models = list(fp.Models())
+        if not models:
+            continue
+        h, path = model_height(models[0])
+        ref = fp.GetReference()
+        if h is None:
+            problems.append("%s: 3D-Modell fehlt (%s)" % (ref, path))
+            continue
+        bb = fp.GetBoundingBox(False)
+        u_right = pcbnew.ToMM(bb.GetRight()) - OX
+        u0_, v0_ = pcbnew.ToMM(bb.GetLeft()) - OX, pcbnew.ToMM(bb.GetTop()) - OY
+        v1_ = pcbnew.ToMM(bb.GetBottom()) - OY
+        if ref.startswith("SW3"):
+            lim, why = None, "Drehgeber"
+        elif ref in ("J2", "J5"):
+            lim, why = limits["stecker"], "JST-Buchse"
+        elif u_right <= limits["display_u1"]:
+            lim, why = limits["display"], "hinter dem Display"
+        else:
+            lim, why = limits["sonst"], "außerhalb"
+        # Sperrbereiche des Gehäuses (masse.toml, sperr_vorderseite): u_min, u_max, v_min, v_max, Höhe
+        for su0, su1, sv0, sv1, sh in limits["sperr"]:
+            if u0_ < su1 and u_right > su0 and v0_ < sv1 and v1_ > sv0 and (lim is None or sh < lim):
+                lim, why = sh, "Sperrbereich Gehäuse"
+
+        rows.append((h, ref, why, lim))
+        if lim is not None and h > lim + 1e-6:
+            problems.append("%s ist %.2f mm hoch, erlaubt %.1f mm (%s)" % (ref, h, lim, why))
+    rows.sort(reverse=True)
+    for h, ref, why, lim in rows[:12]:
+        lines.append("  %-5s %5.2f mm  %-20s Grenze %s" % (ref, h, why, "-" if lim is None else "%.1f mm" % lim))
+    return lines, problems
+
+
+# ------------------------------------------------------------------ Prüfungen der Bestelldateien
+SILK_MIN_W, SILK_MIN_H = 0.15, 1.0
+NEEDED = {"F_Cu.gtl": 5000, "In1_Cu": 5000, "In2_Cu": 5000, "B_Cu.gbl": 5000, "F_Mask.gts": 500, "B_Mask.gbs": 500,
+          "F_Paste.gtp": 500, "F_Silkscreen.gto": 500, "Edge_Cuts.gm1": 100, "PTH.drl": 100, "NPTH.drl": 50}
+
+
+def order_file_checks(board, width, height):
+    lines, problems = [], []
+    with zipfile.ZipFile(ZIP) as z:
+        names = {n: z.getinfo(n).file_size for n in z.namelist()}
+        drl = {n: z.read(n).decode("ascii", "replace") for n in names if n.endswith(".drl")}
+        bpaste = [z.read(n).decode("ascii", "replace") for n in names if "B_Paste" in n]
+    for key, least in NEEDED.items():
+        hit = [n for n in names if key in n]
+        if not hit or names[hit[0]] < least:
+            problems.append("Gerber-Zip: %s fehlt oder ist leer" % key)
+    if bpaste and "D03*" in bpaste[0]:
+
+        problems.append("Paste auf der Rückseite, dort wird nichts bestückt")
+    holes = {"PTH": 0, "NPTH": 0}
+    for n, text in drl.items():
+        kind = "NPTH" if "NPTH" in n else "PTH"
+        if "METRIC" not in text:
+            problems.append("%s ist nicht metrisch" % n)
+        holes[kind] += len(re.findall(r"^X-?[0-9.]+Y-?[0-9.]+", text, re.M))
+        tools = sorted(float(t) for t in re.findall(r"^T\d+C([0-9.]+)", text, re.M))
+        lines.append("%s: metrisch, Werkzeuge %s mm" % (n, ", ".join("%g" % t for t in tools)))
+        if tools and tools[0] < (0.5 if kind == "NPTH" else 0.3):
+            problems.append("%s: Werkzeug %g mm unter JLCPCBs Minimum" % (n, tools[0]))
+    want = {"PTH": 0, "NPTH": 0}
+    for fp in board.GetFootprints():
+        for p in fp.Pads():
+            if p.GetDrillSize().x > 0:
+                want["NPTH" if p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH else "PTH"] += 1
+    want["PTH"] += len([t for t in board.GetTracks() if t.GetClass() == "PCB_VIA"])
+    lines.append("Löcher in den Bohrdateien: %d durchkontaktiert, %d ohne Hülse (Platine: %d, %d)" % (
+        holes["PTH"], holes["NPTH"], want["PTH"], want["NPTH"]))
+    if holes != want:
+        problems.append("Bohrdateien haben %s Löcher, die Platine %s" % (holes, want))
+    ends = {}
+    segs = [d for d in board.GetDrawings() if d.GetLayer() == pcbnew.Edge_Cuts]
+    for d in segs:
+        for q in (d.GetStart(), d.GetEnd()):
+            ends[(q.x, q.y)] = ends.get((q.x, q.y), 0) + 1
+    closed = bool(segs) and all(v == 2 for v in ends.values())
+    bb = board.GetBoardEdgesBoundingBox()
+    w, h = pcbnew.ToMM(bb.GetWidth()) - 0.1, pcbnew.ToMM(bb.GetHeight()) - 0.1
+    lines.append("Umriss: %d Segmente, %s, %.2f x %.2f mm" % (len(segs), "geschlossen" if closed else "OFFEN", w, h))
+    if not closed:
+        problems.append("Umriss nicht geschlossen")
+    if abs(w - width) > 0.01 or abs(h - height) > 0.01:
+        problems.append("Umriss %.2f x %.2f mm, masse.toml verlangt %.2f x %.2f" % (w, h, width, height))
+    silk = (pcbnew.F_SilkS, pcbnew.B_SilkS)
+    items = [d for d in board.GetDrawings() if d.GetLayer() in silk]
+    items += [g for fp in board.GetFootprints() for g in fp.GraphicalItems() if g.GetLayer() in silk]
+    items += [f for fp in board.GetFootprints() for f in fp.GetFields() if f.IsVisible() and f.GetLayer() in silk]
+    widths, hts, texts = [], [], []
+    for it in items:
+        if it.GetClass() in ("PCB_TEXT", "PCB_FIELD"):
+            hts.append(pcbnew.ToMM(it.GetTextHeight()))
+            widths.append(pcbnew.ToMM(it.GetTextThickness()))
+            texts.append(it.GetText())
+            if "JLCJLC" in it.GetText():
+                problems.append("Platzhalter JLCJLCJLCJLC im Druck (JLCPCB druckt seit Mai 2026 keine Nummer)")
+        elif it.GetWidth() > 0:
+            widths.append(pcbnew.ToMM(it.GetWidth()))
+    lines.append("Bestückungsdruck: %d Elemente, dünnste Linie %.2f mm, kleinste Schrift %.2f mm (JLCPCB %.2f, %.1f)"
+                 % (len(items), min(widths), min(hts), SILK_MIN_W, SILK_MIN_H))
+    if min(widths) < SILK_MIN_W - 1e-6:
+        problems.append("Drucklinie %.3f mm, Minimum %.2f" % (min(widths), SILK_MIN_W))
+    if min(hts) < SILK_MIN_H - 1e-6:
+        problems.append("Druckschrift %.2f mm hoch, Minimum %.1f" % (min(hts), SILK_MIN_H))
+    if "Styr-Waage rev A" not in texts:
+        problems.append("Revision 'Styr-Waage rev A' fehlt im Druck")
+    if not any(re.fullmatch(r"\d{4}-\d{2}-\d{2}", t) for t in texts):
+        problems.append("Datum fehlt im Druck")
+    if any(it.GetLayer() == pcbnew.B_SilkS for it in items if it.GetClass() in ("PCB_TEXT", "PCB_SHAPE")):
+        lines.append("Rückseite: Druck vorhanden")
+    # Flächen: jedes Stück hält ein Via oder Bohrpad seines Netzes, wenigstens ein SMD-Pad
+    anchors, smd = {}, {}
+    for t in board.GetTracks():
+        if t.GetClass() == "PCB_VIA":
+            anchors.setdefault(t.GetNetname(), []).append(t.GetPosition())
+    for fp in board.GetFootprints():
+        for p in fp.Pads():
+            if p.GetDrillSize().x > 0 and p.GetNetname():
+                anchors.setdefault(p.GetNetname(), []).append(p.GetPosition())
+            elif p.GetNetname():
+                smd.setdefault((p.GetNetname(), p.GetLayer()), []).append(p.GetPosition())
+    for z in board.Zones():
+        if z.GetIsRuleArea():
+            continue
+        for layer in (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu):
+            if not z.IsOnLayer(layer):
+                continue
+            polys = z.GetFilledPolysList(layer)
+            n = polys.OutlineCount()
+            loose = [i for i in range(n) if not any(polys.Outline(i).PointInside(a) for a in anchors.get(z.GetNetname(), []))]
+            bare = [i for i in loose if not any(polys.Outline(i).PointInside(a) for a in smd.get((z.GetNetname(), layer), []))]
+            small = min(polys.Outline(i).Area() for i in range(n)) / 1e12 if n else 0
+            lines.append("Fläche %-8s (%s): %d Stück(e), kleinstes %.1f mm2, nur an SMD-Pad: %d, ohne Halt: %d"
+                         % (z.GetZoneName(), z.GetNetname(), n, small, len(loose) - len(bare), len(bare)))
+            if not n:
+                problems.append("Fläche %s ist leer" % z.GetZoneName())
+            if bare:
+                problems.append("Fläche %s: %d Stück(e) ohne Pad oder Via von %s" % (z.GetZoneName(), len(bare), z.GetNetname()))
+    return lines, problems
+
+
+def gnda_tie_check(board):
+    """GNDA darf GND nur über R60 berühren: kein Teil außer R60 hat Pads an beiden Netzen."""
+    probs = []
+    for fp in board.GetFootprints():
+        nets = {p.GetNetname() for p in fp.Pads()}
+        if {"GND", "GNDA"} <= nets and fp.GetReference() != "R60":
+            probs.append("%s verbindet GND und GNDA" % fp.GetReference())
+    return probs
+
+
+# ------------------------------------------------------------------ main
+def main():
+    import tomllib
+    M = tomllib.load(open(os.path.join(os.path.dirname(HW), "masse.toml"), "rb"))
+    PL = M["platine"]
+    width, height = PL["u_max"] - PL["u_min"], PL["v_max"] - PL["v_min"]
+    disp_u1 = M["display"]["u_mitte"] + M["display"]["breite"] / 2
+    limits = {"display": 4.5, "sonst": PL["hoehe_bauteile_max"], "stecker": PL["stecker_hoehe"], "display_u1": disp_u1,
+              "sperr": PL.get("sperr_vorderseite", [])}
+
+
+    files = export()
+    board = pcbnew.LoadBoard(PCB)
+    cpl, unknown = write_cpl(board)
+    smd = groups(board, assembled)
+    tht = groups(board, lambda fp: not assembled(fp))
+    write_csv(BOM, smd, ["Comment", "Designator", "Footprint", "LCSC Part #"])
+    write_csv(THT, tht, ["Comment", "Designator", "Footprint", "LCSC Part #", "qty"])
+
+    out = ["Styr-Waage rev A, Fertigungsprüfungen (scripts/waage_fab.py)", ""]
+    out.append("Gerber-Zip: %d Dateien: %s" % (len(files), ", ".join(files)))
+    out.append("CPL-Zeilen: %d (%s)" % (len(cpl), "alle oben" if all(r["Layer"] == "Top" for r in cpl) else "BEIDE SEITEN"))
+    out.append("BOM-Zeilen (von JLCPCB bestückt): %d, Teile %d" % (len(smd), sum(r["qty"] for r in smd)))
+    out.append("Von Hand: %d Zeilen, %d Teile: %s" % (len(tht), sum(r["qty"] for r in tht),
+                                                     "; ".join("%s %s %s" % (r["Designator"], r["Comment"], r["LCSC Part #"]) for r in tht)))
+    nolcsc = [r["Designator"] for r in smd + tht if not r["LCSC Part #"]]
+    out.append("Zeilen ohne LCSC-Nummer: %s" % (nolcsc or "keine"))
+    out.append("CPL-Teile ohne JLCPCB-Korrektur: %s" % (", ".join(unknown) or "keine"))
+    bom_refs = {d for r in smd for d in r["Designator"].split(",")}
+    cpl_refs = {r["Designator"] for r in cpl}
+    if bom_refs != cpl_refs:
+        out.append("BOM und CPL weichen ab: %s" % sorted(bom_refs ^ cpl_refs))
+
+    joints = sum(len([p for p in fp.Pads() if p.GetNumber() and p.GetDrillSize().x == 0])
+                 for fp in board.GetFootprints() if assembled(fp))
+    area = width * height / 100.0
+    problems = []
+    totals = {}
+    for boards in (5, 100):
+        pl, tl, ol, miss, tot = order_cost(smd, tht, joints, area, boards)
+        totals[boards] = tot
+        out.append("")
+        out.append("Kosten für %d Platinen (Teilepreis der Staffel für Platinen x Menge x 1,1, JLCPCB-API, fab/jlc_parts):"
+                   % boards)
+        out.append(" SMD:")
+        out += pl
+        out.append(" von Hand:")
+        out += tl
+        out += ol
+        problems += ["keine Preisdaten: %s" % m for m in miss]
+        short = [l for l in pl + tl if "ZU WENIG" in l]
+        if short and boards == 5:
+            problems += ["Bestand reicht nicht für 5 Platinen: %s" % l.split()[0] for l in short]
+        elif short:
+            out.append("  Bestand reicht nicht für %d Platinen: %s" % (boards, ", ".join(l.split()[0] for l in short)))
+
+    hl, hp = heights(board, limits)
+    out.append("")
+    out.append("Bauhöhen (3D-Modell über der Platine) und Grenzen aus masse.toml:")
+    out += hl
+    ol, op = order_file_checks(board, width, height)
+    out.append("")
+    out += ol
+    tie = gnda_tie_check(board)
+    out.append("GNDA-Verbindung zu GND: nur R60%s" % ("" if not tie else " NICHT: " + "; ".join(tie)))
+    problems += hp + op + tie + ["CPL: keine JLCPCB-Korrektur für %s" % u for u in unknown] + \
+        ["keine LCSC-Nummer: %s" % n for n in nolcsc]
+    if bom_refs != cpl_refs:
+        problems.append("BOM und CPL weichen ab")
+    out.append("")
+    out.append("PROBLEMS: %s" % ("; ".join(problems) if problems else "none"))
+    open(CHECKS, "w", encoding="utf-8").write("\n".join(out) + "\n")
+    print("\n".join(out))
+    fit = subprocess.run([sys.executable, os.path.join(HERE, "checks", "jlc_fit.py")] +
+                         [a for a in sys.argv[1:] if a == "--derive"])
+    return 1 if problems or fit.returncode else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

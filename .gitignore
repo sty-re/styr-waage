@@ -13,3 +13,11 @@ fp-info-cache
 *.bak
 .DS_Store
 .werkzeug/
+# Platine: rohe JLCPCB-Antworten (signierte Adressen), Zwischenstände von Routing und Export
+platine/fab/jlc_parts/
+platine/fab/route/
+platine/fab/gerbers/
+platine/werkzeuge/__pycache__/
+platine/scripts/__pycache__/
+platine/scripts/checks/__pycache__/
+platine/styr-waage-backups/

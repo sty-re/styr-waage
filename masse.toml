@@ -100,7 +100,10 @@ n_vorderseite = 11.0    # Abstand der Bestückungsseite von der Außenfläche de
 hoehe_bauteile_max = 4.0        # außer Drehgeber; hinter dem Display höchstens 4,5 mm frei
 hoehe_rueckseite_max = 2.5      # Lötstellen
 loch_durchmesser = 3.2          # M3
-loecher = [[-71.0, 12.0], [-71.0, 52.0], [24.0, 12.0], [24.0, 52.0], [93.5, 52.0]]
+loecher = [[-71.0, 12.0], [-44.0, 52.0], [24.0, 12.0], [24.0, 52.0], [93.5, 52.0]]
+# Das Loch links unten lag bei u = -71 im Weg des 40-poligen Displaykabels
+# (u -70,25 bis -49,75, kommt von v_max her zum Stecker). Es sitzt jetzt
+# zwischen den beiden Kabeln (das 6-polige liegt bei u -38,5 bis -31,5).
 # Stecker für die Displaykabel, Mitte der Kontaktreihe. Die Kabel kommen
 # von unten (großes v), die Stecker öffnen nach unten.
 fpc40_u = -60.0
@@ -121,12 +124,31 @@ usb_kante = "u_max"
 # der Bestückungsseite liegende Buchse (Mitte bei n = 9,4) sitzt so
 # dicht unter der Schräge, dass die runde Senkung für einen Stecker mit
 # 12,5 x 7 mm Griff in die Fase schneidet. Bei n = 11,8 bleiben 0,6 mm.
-usb_mitte_n = 11.8
+usb_mitte_n = 11.0
+# Vom Platinenskript: Eine Buchse mit der Mitte in der Platinenebene
+# (n = 11,8) gibt es bei JLCPCB nicht. Die am tiefsten versenkte lieferbare
+# ist SHOU HAN TYPE-C 16P CB1.6 (C2906290): Gehäuse 3,16 mm hoch, 1,60 mm
+# unter der Bestückungsseite, Mitte bei n = 11,0.
 # Vom Gehäuseskript: Hier liegen Leisten des Klemmrahmens hinter dem
 # Display (die rechte trägt das Loch bei u = -44, die linke das bei
 # u = -71) und der versteifte Teil des 40-poligen Kabels. Je Zeile
 # u_min, u_max, v_min, v_max, größte Bauteilhöhe auf der Vorderseite.
 sperr_vorderseite = [[-47.5, -40.5, 3.0, 55.0, 2.0], [-74.5, -67.5, 3.0, 15.5, 2.0], [-70.5, -49.5, 45.0, 56.0, 3.0]]
+# Ergänzt vom Platinenskript (platine/README.md, Abschnitt Mechanik):
+# Das Steckgesicht der USB-C-Buchse steht 0,7 mm über u_max (bei u = 98,7).
+# Mehr geht nicht: Die vorderen Haltelaschen der Buchse müssen 0,3 mm
+# innerhalb der Platinenkante bleiben. Die Buchse sitzt in einem
+# Ausschnitt der Platine, 9,3 mm breit (v 37,35 bis 46,65), 5,8 mm tief.
+usb_ueberstand = 0.7
+# Akku und Wiegezelle stecken an JST-PH-Buchsen, liegend, Öffnung zur
+# Unterkante (v_max). Sie sind 5,5 mm hoch, mehr als hoehe_bauteile_max;
+# eine stehende JST-PH-Buchse wäre 6,6 mm hoch. Beide liegen außerhalb des
+# Displays. u ist die Mitte der Buchse, die Steckseite schließt bei
+# v = 55,5 ab. Gesteckter Stecker mit Kabelbogen braucht unterhalb
+# v_max etwa 10 mm Platz in der Ebene der Platine.
+stecker_hoehe = 5.5
+stecker_akku_u = 66.0
+stecker_wiegezelle_u = 37.0
 
 [wiegezelle]
 # CZL601 / YZC-1B 5 kg, baugleich im Umriss mit Sauter CP 5-3P1 und

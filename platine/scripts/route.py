@@ -1,0 +1,322 @@
+"""styr-waage.kicad_pcb mit Freerouting verdrahten, Flächen füllen, Masse vernähen (nach dem Beispiel heizkreis-lite).
+
+  "C:\\Program Files\\KiCad\\10.0\\bin\\python.exe" scripts/route.py [Durchgänge]
+
+Braucht Freerouting 2.6.0 und eine Java-25-Laufzeit über FREEROUTING_JAR und FREEROUTING_JAVA (nichts wird
+installiert). Ablauf:
+1. Platine laden, freie Leiterbahnen und die Flächen der Außenlagen und von In2 löschen. Die GND-Fläche auf In1
+   bleibt: In1 ist eine Versorgungslage (LT_POWER), Freerouting verbindet GND über Vias mit ihr und legt dort
+   keine Bahnen. DSN nach fab/route/ schreiben, mit den Klassenabständen des Analogteils (add_class_class).
+2. Freerouting laufen lassen, Sitzung einlesen, zu dünne Bahnen auf das Minimum verbreitern.
+3. Flächen wieder anlegen (waage_board.add_pours), füllen; GND-Vias auf einem Raster außerhalb des Analogteils,
+   GNDA-Vias im Analogteil, ein Via in jedes Flächenstück ohne Halt, dann mit der DRC offene GND-Pads anbinden.
+"""
+import json
+import math
+import os
+import subprocess
+import sys
+
+import pcbnew
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+HW = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+import waage_board as B  # noqa: E402
+
+BOARD = os.path.join(HW, "styr-waage.kicad_pcb")
+WORK = os.path.join(HW, "fab", "route")
+KICAD_CLI = os.path.join(os.path.dirname(sys.executable), "kicad-cli.exe")
+mm = pcbnew.FromMM
+VIA_D, VIA_DRILL, GRID = 0.6, 0.3, 4.0
+MIN_TRACK = 0.15
+CU = (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu)
+OUTER = (pcbnew.F_Cu, pcbnew.B_Cu)
+
+
+def fill(board):
+    pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+
+
+class Copper:
+    """Kupfer auf allen Lagen, für Kollisionstests neuer Vias und Bahnen (Zonen zählen nicht)."""
+
+    def __init__(self, board):
+        self.items = []
+        for fp in board.GetFootprints():
+            for pad in fp.Pads():
+                for layer in CU:
+                    if pad.IsOnLayer(layer):
+                        self.items.append((pad.GetNetname(), layer, pad.GetEffectiveShape(layer), pad))
+        for t in board.GetTracks():
+            for layer in CU:
+                if t.IsOnLayer(layer):
+                    self.items.append((t.GetNetname(), layer, t.GetEffectiveShape(layer), t))
+
+    def free(self, layer, test, own, own_gap=0.25, other_gap=0.4):
+        for net, lay, shp, it in self.items:
+            if lay != layer:
+                continue
+            if test(shp, mm(own_gap if net == own else other_gap)):
+                return False
+        return True
+
+
+def inside(poly, x, y):
+    c = False
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            c = not c
+    return c
+
+
+def edge_dist(poly, x, y):
+    best = 1e9
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+        dx, dy = x2 - x1, y2 - y1
+        t = max(0.0, min(1.0, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy)))
+        best = min(best, math.hypot(x - x1 - t * dx, y - y1 - t * dy))
+    return best
+
+
+def add_via(board, net, x_nm, y_nm):
+    v = pcbnew.PCB_VIA(board)
+    v.SetPosition(pcbnew.VECTOR2I(int(x_nm), int(y_nm)))
+    v.SetWidth(mm(VIA_D))
+    v.SetDrill(mm(VIA_DRILL))
+    v.SetNet(net)
+    board.Add(v)
+    return v
+
+
+def holes_of(board):
+    h = [(p.GetPosition(), max(p.GetDrillSize().x, p.GetDrillSize().y))
+         for fp in board.GetFootprints() for p in fp.Pads() if p.GetDrillSize().x > 0]
+    h += [(v.GetPosition(), v.GetDrill()) for v in board.GetTracks() if v.GetClass() == "PCB_VIA"]
+    return h
+
+
+def in_keepout(x, y):
+    if any(math.hypot(x - hx, y - hy) < B.HOLE_KEEPOUT_R + 0.6 for hx, hy in B.HOLES):
+        return True
+    return False
+
+
+def stitch(board):
+    """Vias auf einem Raster: GND außerhalb, GNDA innerhalb des Analogteils; jedes Via geht durch alle Lagen,
+    also nur dort, wo auf allen vier Lagen nichts Fremdes im Weg ist."""
+    nets = {"GND": board.FindNet("GND"), "GNDA": board.FindNet("GNDA")}
+    cu = Copper(board)
+    holes = holes_of(board)
+    added = {"GND": 0, "GNDA": 0}
+    u = B.U0 + 2.0
+    while u < B.U1:
+        v = B.V0 + 2.0
+        while v < B.V1:
+            if inside(B.OUTLINE, u, v) and edge_dist(B.OUTLINE, u, v) > 1.0 and not in_keepout(u, v):
+                ana = inside(B.ANALOG_AREA, u, v)
+                if ana and edge_dist(B.ANALOG_AREA, u, v) < 1.0:
+                    v += GRID / 2
+                    continue
+                net = "GNDA" if ana else "GND"
+                c = B.V(u, v)
+                ok = all((c - h).EuclideanNorm() >= mm(VIA_DRILL / 2 + 0.6) + d / 2 for h, d in holes)
+                if ok:
+                    for layer in CU:
+                        if layer == pcbnew.In1_Cu and net == "GND":
+                            continue
+                        if not cu.free(layer, lambda shp, g: shp.Collide(c, g + mm(VIA_D / 2)), net, 0.3, 0.4):
+                            ok = False
+                            break
+                if ok:
+                    add_via(board, nets[net], c.x, c.y)
+                    holes.append((c, mm(VIA_DRILL)))
+                    added[net] += 1
+            v += GRID / 2
+        u += GRID
+    return added
+
+
+def stitch_islands(board):
+    """ein Via in jedes Stück der GND- und GNDA-Füllung auf den Außenlagen, das kein Via und kein
+    durchkontaktiertes Pad seines Netzes hält (wo eines hineinpasst)."""
+    holes = holes_of(board)
+    cu = Copper(board)
+    added = 0
+    for z in board.Zones():
+        if z.GetIsRuleArea() or z.GetNetname() not in ("GND", "GNDA"):
+            continue
+        net = z.GetNetname()
+        anchors = [t.GetPosition() for t in board.GetTracks() if t.GetClass() == "PCB_VIA" and t.GetNetname() == net]
+        anchors += [p.GetPosition() for f in board.GetFootprints() for p in f.Pads()
+                    if p.GetNetname() == net and p.GetDrillSize().x > 0]
+        for layer in OUTER:
+            if not z.IsOnLayer(layer):
+                continue
+            polys = z.GetFilledPolysList(layer)
+            for i in range(polys.OutlineCount()):
+                o = polys.Outline(i)
+                if any(o.PointInside(a) for a in anchors):
+                    continue
+                bb = o.BBox()
+                step = mm(0.25)
+                done = False
+                y = bb.GetTop() + step
+                while y < bb.GetBottom() and not done:
+                    x = bb.GetLeft() + step
+                    while x < bb.GetRight() and not done:
+                        c = pcbnew.VECTOR2I(int(x), int(y))
+                        if o.PointInside(c) and \
+                                all((c - h).EuclideanNorm() >= mm(VIA_DRILL / 2 + 0.6) + d / 2 for h, d in holes) and \
+                                all(cu.free(l_, lambda shp, g: shp.Collide(c, g + mm(VIA_D / 2)), net, 0.0, 0.4)
+                                    for l_ in CU if not (l_ == pcbnew.In1_Cu and net == "GND")) and \
+                                all(o.PointInside(pcbnew.VECTOR2I(int(c.x + mm(VIA_D / 2) * dx), int(c.y + mm(VIA_D / 2) * dy)))
+                                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                            add_via(board, board.FindNet(net), c.x, c.y)
+                            holes.append((c, mm(VIA_DRILL)))
+                            anchors.append(c)
+                            added += 1
+                            done = True
+                        x += step
+                    y += step
+    return added
+
+
+def drc_report():
+    rpt = os.path.join(WORK, "drc.json")
+    subprocess.run([KICAD_CLI, "pcb", "drc", "--format", "json", "--severity-all", "-o", rpt, BOARD], capture_output=True)
+    return json.load(open(rpt, encoding="utf-8"))
+
+
+def join_pairs(board, pairs, netname):
+    """Paare (x, y) in mm Seitenkoordinaten von Teilen desselben Netzes, die die DRC als offen meldet: mit einer
+    0,3-mm-Bahn auf einer Außenlage verbinden, wenn sie nichts berührt."""
+    cu = Copper(board)
+    net = board.FindNet(netname)
+    joined = 0
+    for a, b in pairs:
+        pa, pb = pcbnew.VECTOR2I(mm(a[0]), mm(a[1])), pcbnew.VECTOR2I(mm(b[0]), mm(b[1]))
+        if (pa - pb).EuclideanNorm() > mm(4.0):
+            continue
+        seg = pcbnew.SHAPE_SEGMENT(pa, pb, mm(0.3))
+        for layer in OUTER:
+            ia = [it for n, lay, shp, it in cu.items if lay == layer and n == netname and shp.Collide(pa, 0)]
+            ib = [it for n, lay, shp, it in cu.items if lay == layer and n == netname and shp.Collide(pb, 0)]
+            if not ia or not ib:
+                continue
+            if all(n == netname or not shp.Collide(seg, mm(0.3)) for n, lay, shp, it in cu.items if lay == layer):
+                t = pcbnew.PCB_TRACK(board)
+                t.SetStart(pa)
+                t.SetEnd(pb)
+                t.SetWidth(mm(0.3))
+                t.SetLayer(layer)
+                t.SetNet(net)
+                board.Add(t)
+                cu.items.append((netname, layer, t.GetEffectiveShape(layer), t))
+                joined += 1
+                break
+    return joined
+
+
+def finish():
+    board = pcbnew.LoadBoard(BOARD)
+    print("Stich-Vias:", stitch(board))
+    fill(board)
+    print("Inselvias:", stitch_islands(board))
+    fill(board)
+    board.Save(BOARD)
+    for _ in range(3):
+        rep = drc_report()
+        un = rep.get("unconnected_items", [])
+        pairs = {}
+        for v in un:
+            its = v.get("items", [])
+            for netname in ("GND", "GNDA"):
+                if len(its) == 2 and all("[%s]" % netname in it.get("description", "") for it in its):
+                    pts = [(it["pos"]["x"], it["pos"]["y"]) for it in its if "Zone" not in it.get("description", "")
+                           and "Fläche" not in it.get("description", "")]
+                    if len(pts) == 2:
+                        pairs.setdefault(netname, []).append(tuple(pts))
+        print("offen:", len(un), "Paare:", {k: len(v) for k, v in pairs.items()})
+        if not pairs:
+            break
+        board = pcbnew.LoadBoard(BOARD)
+        n = sum(join_pairs(board, p, k) for k, p in pairs.items())
+        if not n:
+            break
+        fill(board)
+        board.Save(BOARD)
+    # Vias, die die DRC als hängend meldet (eine Lage, keine Bahn), entfallen
+    rep = drc_report()
+    dangling = [(it["pos"]["x"], it["pos"]["y"]) for v in rep.get("violations", []) if v.get("type") == "via_dangling"
+                for it in v.get("items", [])]
+    if dangling:
+        board = pcbnew.LoadBoard(BOARD)
+        drop = [t for t in board.GetTracks() if t.GetClass() == "PCB_VIA" and
+                any(abs(pcbnew.ToMM(t.GetPosition().x) - x) < 0.01 and abs(pcbnew.ToMM(t.GetPosition().y) - y) < 0.01
+                    for x, y in dangling)]
+        for t in drop:
+            board.Delete(t)
+        fill(board)
+        board.Save(BOARD)
+        print("hängende Vias entfernt:", len(drop))
+
+
+CLASS_CLASS = [("ANALOG", "LCD", 1600), ("ANALOG", "HV", 1600), ("ANALOG", "USB", 1600)]
+
+
+def add_class_class(dsn):
+    """Freerouting liest die DRU-Regel analog_abstand nicht; dieselbe Regel als Specctra class_class, mit Rand."""
+    s = open(dsn, encoding="utf-8").read()
+    rules = "".join("    (class_class (classes %s %s)\n      (rule (clearance %d))\n    )\n" % c for c in CLASS_CLASS)
+    i = s.index("  (wiring")
+    j = s.rindex("  )", 0, i)
+    s = s[:j] + rules + s[j:]
+    open(dsn, "w", encoding="utf-8").write(s)
+
+
+def main():
+    passes = sys.argv[1] if len(sys.argv) > 1 else "40"
+    jar = os.environ.get("FREEROUTING_JAR")
+    java = os.environ.get("FREEROUTING_JAVA", "java")
+    if not jar or not os.path.exists(jar):
+        raise SystemExit("FREEROUTING_JAR auf freerouting-2.6.0.jar setzen (und FREEROUTING_JAVA auf ein Java-25-java.exe)")
+    os.makedirs(WORK, exist_ok=True)
+    dsn = os.path.join(WORK, "styr-waage.dsn")
+    ses = os.path.join(WORK, "styr-waage.ses")
+
+    board = pcbnew.LoadBoard(BOARD)
+    for t_ in [t_ for t_ in board.GetTracks() if not t_.IsLocked()]:
+        board.Delete(t_)
+    for z in [z for z in board.Zones() if not z.GetIsRuleArea() and z.GetZoneName() != "GND_IN1"]:
+        board.Delete(z)
+    fill(board)
+    if not pcbnew.ExportSpecctraDSN(board, dsn):
+        raise SystemExit("DSN-Export fehlgeschlagen")
+    add_class_class(dsn)
+    print("DSN", dsn)
+    if os.path.exists(ses):
+        os.remove(ses)
+    cmd = [java, "-jar", jar, "-de", dsn, "-do", ses, "-mp", passes, "-l", "en"]
+    print(" ".join(cmd))
+    r = subprocess.run(cmd, cwd=WORK)
+    if r.returncode != 0 or not os.path.exists(ses):
+        raise SystemExit("Freerouting fehlgeschlagen (%s)" % r.returncode)
+
+    board = pcbnew.LoadBoard(BOARD)
+    for t_ in [t_ for t_ in board.GetTracks() if not t_.IsLocked()]:
+        board.Delete(t_)
+    if not pcbnew.ImportSpecctraSES(board, ses):
+        raise SystemExit("SES-Import fehlgeschlagen")
+    thin = [t_ for t_ in board.GetTracks() if t_.GetClass() == "PCB_TRACK" and t_.GetWidth() < mm(MIN_TRACK)]
+    for t_ in thin:
+        t_.SetWidth(mm(MIN_TRACK))
+    print("auf %.2f mm verbreitert: %d" % (MIN_TRACK, len(thin)))
+    B.add_pours(board)
+    fill(board)
+    board.Save(BOARD)
+    finish()
+
+
+if __name__ == "__main__":
+    main()
