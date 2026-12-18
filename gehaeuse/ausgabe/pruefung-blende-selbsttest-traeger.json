@@ -71,19 +71,14 @@
     2.3
    ],
    [
-    "fangbolzen",
-    "rueckplatine",
-    3.62
-   ],
-   [
     "traeger",
     "gehaeuse",
     3.7
    ],
    [
-    "traeger",
+    "fangbolzen",
     "rueckplatine",
-    4.39
+    4.44
    ],
    [
     "traeger",
@@ -91,9 +86,14 @@
     4.9
    ],
    [
+    "traeger",
+    "rueckplatine",
+    5.19
+   ],
+   [
     "fangbolzen",
     "rp_bauraum",
-    5.11
+    5.81
    ]
   ],
   "ueberlast_weg": 0.78,
@@ -280,10 +280,10 @@
    {
     "fuge": "Knopf/Bund",
     "messung": "Schirm des Knopfs zum Bund",
-    "gemessen": 0.5,
+    "gemessen": 0.6,
     "soll_min": 0.4,
     "soll_max": 0.8,
-    "lippe": "Überdeckung 3 mm"
+    "lippe": "Überdeckung 2.5 mm"
    },
    {
     "fuge": "Wiegezelle/Boden",
@@ -373,12 +373,66 @@
    {
     "teil": "boden",
     "flaeche": "Unterseite",
-    "oeffnungen": 26,
-    "soll": 26,
+    "oeffnungen": 27,
+    "soll": 27,
     "gewollt": "Füße, Bodenschrauben, Zellenplatte, Anschlag, Kappen",
     "fremd": []
    }
   ],
+  "band": {
+   "laenge_weg": 297.8,
+   "laenge_weg_ohne_schlaufe": 276.5,
+   "laenge_nutzbar": 297.8,
+   "schlaufe_hub": 10.7,
+   "schlaufe_oben_z": 25.0,
+   "radien": [
+    4.0,
+    4.3,
+    4.58
+   ],
+   "falten_ab_j1": [
+    47.0,
+    83.0
+   ],
+   "reserve": 21.3,
+   "luft_bewegt": {
+    "alu_last": 96.57,
+    "fangbolzen": 7.01,
+    "m6_last": 103.49,
+    "magnete": 45.16,
+    "platte": 29.0,
+    "traeger": 8.48,
+    "zelle_last": 91.68
+   },
+   "luft_zelle": {
+    "zelle_mitte": 12.86,
+    "zelle_last": 91.68,
+    "zelle_fest": 5.75
+   }
+  },
+  "knopf": {
+   "taster_hub": 0.5,
+   "weg_bis_anschlag": 0.7,
+   "gedrueckt_zum_bund": 0.0,
+   "gedrueckt_zur_front": 0.3,
+   "ruhe_zur_front": 1.0
+  },
+  "stegreste": {
+   "gehaeuse": 1.8,
+   "boden": 3.93,
+   "front": 3.6,
+   "platte": 17.19,
+   "traeger": 16.9,
+   "drehknopf": 12.0,
+   "kragen": 17.69,
+   "klemmrahmen": 1.0,
+   "akkudeckel": 120.54,
+   "achsbund": 12.05,
+   "kappen": 49.85,
+   "displaykabel": 3.41,
+   "kabel_rueck": 1.29,
+   "kabel_zelle": 4.7
+  },
   "fehler": [
    "Kollision platte/traeger: 47795.385 mm³",
    "Kollision traeger/magnete: 534.008 mm³",

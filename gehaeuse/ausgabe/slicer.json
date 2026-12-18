@@ -13,45 +13,45 @@
  },
  {
   "teil": "boden",
-  "zeit": "21h 47m 21s",
-  "gramm": 203.42,
-  "meter": 66.59
+  "zeit": "21h 45m 30s",
+  "gramm": 202.56,
+  "meter": 66.31
  },
  {
   "teil": "drehknopf",
-  "zeit": "40m 19s",
-  "gramm": 5.53,
-  "meter": 1.81
+  "zeit": "40m 2s",
+  "gramm": 5.41,
+  "meter": 1.77
  },
  {
   "teil": "front-fenster",
-  "zeit": "4h 59m 23s",
-  "gramm": 44.85,
-  "meter": 14.68
+  "zeit": "4h 59m 12s",
+  "gramm": 44.78,
+  "meter": 14.66
  },
  {
   "teil": "front-tasche",
-  "zeit": "4h 36m 37s",
-  "gramm": 42.86,
+  "zeit": "4h 37m 20s",
+  "gramm": 42.85,
   "meter": 14.03
  },
  {
   "teil": "front",
-  "zeit": "4h 36m 57s",
-  "gramm": 42.88,
-  "meter": 14.04
+  "zeit": "4h 37m 46s",
+  "gramm": 42.95,
+  "meter": 14.06
  },
  {
   "teil": "gehaeuse",
-  "zeit": "12h 17m 22s",
-  "gramm": 135.77,
-  "meter": 44.45
+  "zeit": "12h 19m 2s",
+  "gramm": 136.12,
+  "meter": 44.56
  },
  {
   "teil": "kappen",
-  "zeit": "9m 56s",
-  "gramm": 1.11,
-  "meter": 0.36
+  "zeit": "6m 23s",
+  "gramm": 0.65,
+  "meter": 0.21
  },
  {
   "teil": "klemmrahmen-fenster",
@@ -79,14 +79,14 @@
  },
  {
   "teil": "platte",
-  "zeit": "13h 2m 3s",
+  "zeit": "13h 2m 1s",
   "gramm": 121.38,
   "meter": 39.73
  },
  {
   "teil": "traeger",
-  "zeit": "1d 0h 40m 32s",
-  "gramm": 218.86,
-  "meter": 71.65
+  "zeit": "1d 0h 38m 40s",
+  "gramm": 218.82,
+  "meter": 71.63
  }
 ]

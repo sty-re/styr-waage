@@ -66,18 +66,18 @@
    ],
    [
     "traeger",
+    "gehaeuse",
+    3.7
+   ],
+   [
+    "traeger",
     "rueckplatine",
-    3.3
+    4.3
    ],
    [
     "fangbolzen",
     "rueckplatine",
-    3.62
-   ],
-   [
-    "traeger",
-    "gehaeuse",
-    3.7
+    4.44
    ],
    [
     "traeger",
@@ -85,19 +85,14 @@
     4.9
    ],
    [
-    "fangbolzen",
-    "rp_bauraum",
-    5.11
-   ],
-   [
-    "traeger",
-    "kabel_rueck",
-    5.49
-   ],
-   [
     "traeger",
     "akkupolster",
     5.5
+   ],
+   [
+    "fangbolzen",
+    "rp_bauraum",
+    5.81
    ]
   ],
   "ueberlast_weg": 0.78,
@@ -284,10 +279,10 @@
    {
     "fuge": "Knopf/Bund",
     "messung": "Schirm des Knopfs zum Bund",
-    "gemessen": 0.5,
+    "gemessen": 0.6,
     "soll_min": 0.4,
     "soll_max": 0.8,
-    "lippe": "Überdeckung 3 mm"
+    "lippe": "Überdeckung 2.5 mm"
    },
    {
     "fuge": "Wiegezelle/Boden",
@@ -377,12 +372,66 @@
    {
     "teil": "boden",
     "flaeche": "Unterseite",
-    "oeffnungen": 26,
-    "soll": 26,
+    "oeffnungen": 27,
+    "soll": 27,
     "gewollt": "Füße, Bodenschrauben, Zellenplatte, Anschlag, Kappen",
     "fremd": []
    }
   ],
+  "band": {
+   "laenge_weg": 297.8,
+   "laenge_weg_ohne_schlaufe": 276.5,
+   "laenge_nutzbar": 297.8,
+   "schlaufe_hub": 10.7,
+   "schlaufe_oben_z": 25.0,
+   "radien": [
+    4.0,
+    4.3,
+    4.58
+   ],
+   "falten_ab_j1": [
+    47.0,
+    83.0
+   ],
+   "reserve": 21.3,
+   "luft_bewegt": {
+    "alu_last": 96.57,
+    "fangbolzen": 7.01,
+    "m6_last": 103.49,
+    "magnete": 45.16,
+    "platte": 29.0,
+    "traeger": 7.83,
+    "zelle_last": 91.68
+   },
+   "luft_zelle": {
+    "zelle_mitte": 12.86,
+    "zelle_last": 91.68,
+    "zelle_fest": 5.75
+   }
+  },
+  "knopf": {
+   "taster_hub": 0.5,
+   "weg_bis_anschlag": 0.7,
+   "gedrueckt_zum_bund": 0.0,
+   "gedrueckt_zur_front": 0.3,
+   "ruhe_zur_front": 1.0
+  },
+  "stegreste": {
+   "gehaeuse": 1.8,
+   "boden": 3.93,
+   "front": 3.6,
+   "platte": 17.19,
+   "traeger": 16.9,
+   "drehknopf": 12.0,
+   "kragen": 17.69,
+   "klemmrahmen": 1.0,
+   "akkudeckel": 120.54,
+   "achsbund": 12.05,
+   "kappen": 49.85,
+   "displaykabel": 3.41,
+   "kabel_rueck": 1.29,
+   "kabel_zelle": 4.7
+  },
   "fehler": []
  },
  "druckteile": {
@@ -440,7 +489,7 @@
     260.0,
     30.4
    ],
-   "volumen_cm3": 182.3,
+   "volumen_cm3": 180.5,
    "ueberhaenge": [],
    "bruecken": [
     {
@@ -465,6 +514,38 @@
      "mitte": [
       97.1,
       48.0
+     ]
+    },
+    {
+     "z": 3.9,
+     "spanne": 3.0,
+     "mitte": [
+      83.0,
+      25.0
+     ]
+    },
+    {
+     "z": 3.9,
+     "spanne": 3.0,
+     "mitte": [
+      45.0,
+      44.0
+     ]
+    },
+    {
+     "z": 6.9,
+     "spanne": 10.59,
+     "mitte": [
+      40.0,
+      16.0
+     ]
+    },
+    {
+     "z": 1.21,
+     "spanne": 11.29,
+     "mitte": [
+      40.0,
+      16.0
      ]
     },
     {
@@ -500,11 +581,43 @@
      ]
     },
     {
+     "z": 6.9,
+     "spanne": 10.59,
+     "mitte": [
+      -60.0,
+      16.0
+     ]
+    },
+    {
+     "z": 1.21,
+     "spanne": 11.29,
+     "mitte": [
+      -60.0,
+      16.0
+     ]
+    },
+    {
      "z": 1.0,
      "spanne": 6.2,
      "mitte": [
       97.1,
       -5.0
+     ]
+    },
+    {
+     "z": 3.9,
+     "spanne": 0.8,
+     "mitte": [
+      78.4,
+      -2.8
+     ]
+    },
+    {
+     "z": 3.9,
+     "spanne": 3.0,
+     "mitte": [
+      83.0,
+      -3.0
      ]
     },
     {
@@ -516,22 +629,6 @@
      ]
     },
     {
-     "z": 6.9,
-     "spanne": 10.59,
-     "mitte": [
-      60.0,
-      -90.0
-     ]
-    },
-    {
-     "z": 1.21,
-     "spanne": 11.29,
-     "mitte": [
-      60.0,
-      -90.0
-     ]
-    },
-    {
      "z": 1.0,
      "spanne": 6.2,
      "mitte": [
@@ -540,107 +637,51 @@
      ]
     },
     {
+     "z": 6.9,
+     "spanne": 10.59,
+     "mitte": [
+      40.0,
+      -89.0
+     ]
+    },
+    {
+     "z": 1.21,
+     "spanne": 11.29,
+     "mitte": [
+      40.0,
+      -89.0
+     ]
+    },
+    {
      "z": 1.0,
      "spanne": 6.2,
      "mitte": [
-      58.0,
+      46.0,
       -15.0
      ]
     },
     {
-     "z": 1.21,
-     "spanne": 12.2,
+     "z": 1.0,
+     "spanne": 6.2,
      "mitte": [
-      53.0,
-      -36.0
+      46.0,
+      -57.0
      ]
     },
     {
      "z": 1.0,
      "spanne": 6.2,
      "mitte": [
-      58.0,
+      80.5,
+      -15.0
+     ]
+    },
+    {
+     "z": 1.0,
+     "spanne": 6.2,
+     "mitte": [
+      80.5,
       -57.0
-     ]
-    },
-    {
-     "z": 3.9,
-     "spanne": 3.0,
-     "mitte": [
-      79.0,
-      40.0
-     ]
-    },
-    {
-     "z": 6.9,
-     "spanne": 10.59,
-     "mitte": [
-      60.0,
-      16.0
-     ]
-    },
-    {
-     "z": 1.21,
-     "spanne": 11.29,
-     "mitte": [
-      60.0,
-      16.0
-     ]
-    },
-    {
-     "z": 6.9,
-     "spanne": 10.59,
-     "mitte": [
-      -60.0,
-      16.0
-     ]
-    },
-    {
-     "z": 1.21,
-     "spanne": 11.29,
-     "mitte": [
-      -60.0,
-      16.0
-     ]
-    },
-    {
-     "z": 3.9,
-     "spanne": 3.0,
-     "mitte": [
-      85.0,
-      25.0
-     ]
-    },
-    {
-     "z": 3.9,
-     "spanne": 1.2,
-     "mitte": [
-      89.4,
-      25.0
-     ]
-    },
-    {
-     "z": 3.9,
-     "spanne": 3.0,
-     "mitte": [
-      79.0,
-      -27.0
-     ]
-    },
-    {
-     "z": 3.9,
-     "spanne": 3.0,
-     "mitte": [
-      85.0,
-      -75.0
-     ]
-    },
-    {
-     "z": 3.9,
-     "spanne": 1.2,
-     "mitte": [
-      89.4,
-      -75.0
      ]
     },
     {
@@ -774,7 +815,7 @@
     154.6,
     46.3
    ],
-   "volumen_cm3": 184.8,
+   "volumen_cm3": 184.6,
    "ueberhaenge": [],
    "bruecken": [
     {
@@ -827,34 +868,18 @@
     },
     {
      "z": 32.0,
-     "spanne": 2.87,
+     "spanne": 2.0,
      "mitte": [
-      62.4,
-      56.4
+      40.0,
+      56.0
      ]
     },
     {
      "z": 32.0,
-     "spanne": 2.87,
+     "spanne": 4.0,
      "mitte": [
-      62.4,
-      51.6
-     ]
-    },
-    {
-     "z": 32.0,
-     "spanne": 2.87,
-     "mitte": [
-      57.6,
-      51.6
-     ]
-    },
-    {
-     "z": 32.0,
-     "spanne": 2.87,
-     "mitte": [
-      57.6,
-      56.4
+      40.0,
+      51.0
      ]
     },
     {
@@ -923,34 +948,18 @@
     },
     {
      "z": 32.0,
-     "spanne": 2.87,
+     "spanne": 3.0,
      "mitte": [
-      62.4,
-      -49.6
+      40.0,
+      -54.5
      ]
     },
     {
      "z": 32.0,
-     "spanne": 2.87,
+     "spanne": 3.0,
      "mitte": [
-      62.4,
-      -54.4
-     ]
-    },
-    {
-     "z": 32.0,
-     "spanne": 2.87,
-     "mitte": [
-      57.6,
-      -54.4
-     ]
-    },
-    {
-     "z": 32.0,
-     "spanne": 2.87,
-     "mitte": [
-      57.6,
-      -49.6
+      40.0,
+      -49.5
      ]
     },
     {
@@ -980,9 +989,9 @@
    "groesse": [
     40.0,
     40.0,
-    10.5
+    11.0
    ],
-   "volumen_cm3": 7.8,
+   "volumen_cm3": 8.1,
    "ueberhaenge": [],
    "bruecken": [],
    "wand": {
@@ -1053,11 +1062,11 @@
   },
   "kappen": {
    "groesse": [
-    131.2,
+    111.2,
     117.2,
     1.2
    ],
-   "volumen_cm3": 0.8,
+   "volumen_cm3": 0.5,
    "ueberhaenge": [],
    "bruecken": [],
    "wand": {

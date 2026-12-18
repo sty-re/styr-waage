@@ -52,21 +52,21 @@ Stützen. Alle Teile passen auf ein Bett von 300 × 300 mm.
 
 | Teil | Drucklage | Druckzeit | Filament |
 |---|---|---|---|
-| `gehaeuse` | kopfüber, Deck auf dem Bett | 12 h 17 min | 135,8 g |
-| `boden` | Unterseite auf dem Bett | 21 h 47 min | 203,4 g |
-| `front` | Sichtfläche auf dem Bett | 4 h 37 min | 42,9 g |
+| `gehaeuse` | kopfüber, Deck auf dem Bett | 12 h 19 min | 136,1 g |
+| `boden` | Unterseite auf dem Bett | 21 h 46 min | 202,6 g |
+| `front` | Sichtfläche auf dem Bett | 4 h 38 min | 43,0 g |
 | `platte` | Oberseite auf dem Bett | 13 h 2 min | 121,4 g |
-| `traeger` | Haut auf dem Bett | 24 h 41 min | 218,9 g |
+| `traeger` | Haut auf dem Bett | 24 h 39 min | 218,8 g |
 | `kragen` | Flansch auf dem Bett | 1 h 2 min | 12,2 g |
-| `drehknopf` | Stirnseite auf dem Bett | 40 min | 5,5 g |
+| `drehknopf` | Stirnseite auf dem Bett | 40 min | 5,4 g |
 | `achsbund` | Flansch auf dem Bett | 7 min | 0,7 g |
 | `klemmrahmen` | Displayseite auf dem Bett | 20 min | 3,0 g |
 | `akkudeckel` | Oberseite auf dem Bett | 44 min | 6,2 g |
-| `kappen` | flach | 10 min | 1,1 g |
-| zusammen | | 79 h 27 min | 751 g |
+| `kappen` | flach | 6 min | 0,7 g |
+| zusammen | | 79 h 22 min | 750 g |
 
 Die Frontvarianten `front-tasche` (4 h 37 min, 42,9 g) und
-`front-fenster` (4 h 59 min, 44,9 g) liegen mit ihrem Klemmrahmen
+`front-fenster` (4 h 59 min, 44,8 g) liegen mit ihrem Klemmrahmen
 daneben in `ausgabe/`.
 
 Farben: Gehäuse, Boden und Platte in Graphit, wie im Konzept (#3a3a3e),
@@ -79,9 +79,9 @@ Für die weiße Fassung Signalweiß (RAL 9003).
 | Teil | Anzahl | Wo |
 |---|---|---|
 | Wiegezelle CZL601 5 kg (130 × 30 × 22, 4 × M6) | 1 | Boden |
-| Aluplatte AlMg3 4 mm, gesägt, gebohrt, M3-Gewinde | 2 | unter beiden Zellenenden |
-| ISO 7380-1 M6x16 10.9 | 4 | Zelle |
-| ISO 14583 M3x8 A2 | 31 | alle übrigen Schrauben |
+| Aluplatte AlMg3 4 mm, gesägt, gebohrt, M6 90° gesenkt, M3-Gewinde | 2 | unter dem festen Ende (43 × 50 mm), über dem Lastende (26 × 40 mm) |
+| ISO 10642 M6x16 10.9 (Senkschraube) | 4 | Zelle |
+| ISO 14583 M3x8 A2 | 33 | alle übrigen Schrauben |
 | ISO 4026 M3x6 mit Polyamid-Klemmteil | 1 | Überlastanschlag |
 | Scheibe ISO 7093-1 M3, 9 × 0,8 mm | 4 | unter den Fangbolzen |
 | Gewindeeinsatz ruthex RX-M3x5.7 | 15 | Dome für den Boden, Akkufach, Anschlag |
@@ -91,10 +91,11 @@ Für die weiße Fassung Signalweiß (RAL 9003).
 | 3M Bumpon, 19,1 × 4,1 mm | 4 | Füße |
 | Schaumband PE 1,5 mm, geschlossenzellig, einseitig klebend | ca. 0,5 m | ums Display, an der Lippe am Knick |
 | Schaumstoff PE 30 × 20 × 2 mm | 1 | auf dem Akku |
-| Kabelbinder 2,5 mm | 4 | Brücken im Boden |
+| Kabelbinder 2,5 mm | 3 | Brücken im Boden |
+| Flachkabel Molex 0151670419, 24 Leiter, 1,0 mm, 304,8 mm | 1 | Rückplatine zur Hauptplatine (steht in der Stückliste der Platinen) |
 
-Die 31 M3x8 verteilen sich so: 14 Boden an Gehäuse und Front, 4
-Fangbolzen, 4 Rückplatine, 3 Hauptplatine, 2 Akkudeckel, 2 Aluplatte am
+Die 33 M3x8 verteilen sich so: 14 Boden an Gehäuse und Front, 4
+Fangbolzen, 4 Rückplatine, 3 Hauptplatine, 2 Akkudeckel, 4 Aluplatte am
 festen Ende, 2 Träger an der Aluplatte am Lastende. Gewindeeinsätze
 sitzen nur dort, wo der Boden angeschraubt wird, im Akkufach und unter
 dem Anschlag. Platinen und Fangbolzen schrauben in Kernlöcher
@@ -117,33 +118,46 @@ von 2,5 mm mit mindestens 6 mm tragender Länge, die Fangbolzen mit
    und stecken. Platine auflegen und mit drei M3x8 an der Haube
    festschrauben. Sie klemmt den Rahmen gegen die Rückseite des
    Displays, nicht das Glas.
-5. Knopf auf die Achse drücken, bis sein Schirm über dem Achsbund
-   sitzt.
-6. Aluplatte am festen Ende mit zwei M3x8 von unten an den Boden
-   schrauben. Zelle daraufsetzen und mit zwei M6x16 von unten durch
-   Boden und Aluplatte festschrauben. Die zweite Aluplatte mit zwei
-   M6x16 von oben an das Lastende schrauben.
-7. Rückplatine mit der Buchse nach hinten auf ihre vier Dome legen
+6. Rückplatine mit der Buchse nach hinten auf ihre vier Dome legen
    und mit vier M3x8 festschrauben. Die Rippe vor ihr nimmt die
    Steckkraft.
-8. Akku mit dem Schaumstoff ins Fach, Kabel durch den Auslass nach
-   vorn, Deckel mit zwei M3x8.
-9. Kabel der Zelle mit Kabelbindern an den Brücken im Boden führen.
-   Flachkabel von der Rückplatine zur Hauptplatine legen.
-10. Träger auf die Aluplatte am Lastende setzen, dabei greifen seine
+7. Flachkabel vorbereiten und legen (Abschnitt Flachkabel): Falten
+   vorformen, Ende mit "KONTAKTE OBEN" in J3 der Rückplatine stecken,
+   Kontakte oben, Riegel schließen. Das Band liegt flach in der Rinne
+   bei x = 64 unter den Haken; die Schlaufe steht über der niedrigen
+   Stelle der vorderen Rippe, die Falten liegen davor.
+8. Zelle mit zwei M6-Senkschrauben auf die Aluplatte des festen Endes
+   schrauben, die zweite Aluplatte mit zwei M6-Senkschrauben von oben
+   auf das Lastende. Die Zelle mit Aluplatte in ihre Tasche im Boden
+   setzen, über das Band. Vier M3x8 von unten durch den Boden in die
+   Aluplatte.
+9. Akku mit dem Schaumstoff ins Fach, Kabel durch den Auslass nach
+   vorn, in die Rückplatine stecken, Deckel mit zwei M3x8.
+10. Kabel der Zelle an den drei Brücken mit Kabelbindern festlegen: am
+    festen Ende rechts, dann vor der Spinne quer über das Band nach
+    links und durch das Loch in der vorderen Rippe nach vorn.
+11. Träger auf die Aluplatte am Lastende setzen, dabei greifen seine
     vier Zapfen in die Löcher der Brücken im Boden. Mit zwei M3x8 von
     oben an die Aluplatte schrauben. Dann von unten in jeden Zapfen
     eine M3x8 mit großer Scheibe fest anziehen. Die Wege bis zum
     Anschlag legt der Druck fest, es gibt nichts einzustellen.
-11. Schaumband auf die Lippe am Knick kleben. Haube mit der
-    Hauptplatine auf den Boden setzen, Kabel der Zelle und das
-    Flachkabel stecken. Gehäuse von oben über den Träger senken, die
-    Zungen der Seitenwände greifen in die Schürzen der Haube.
-12. Vierzehn M3x8 von unten in Gehäuse und Haube schrauben. Die
-    Schrauben ziehen die Lippen des Bodens in die Wände.
-13. Überlastanschlag einstellen (unten), dann die Kappen über die
-    M6-Köpfe und die Fangbolzen drücken und die vier Bumpons kleben.
-14. Platte auflegen. Kegelstift und Stift im Langloch lassen nur eine
+12. Schaumband auf die Lippe am Knick kleben. Haube mit der
+    Hauptplatine schräg vor den Boden halten, das Flachkabel mit
+    "KONTAKTE ZUR PLATINE" zur Platine in J1 an ihrer Unterkante
+    stecken und den Riegel schließen, dann das Kabel der Zelle in seine
+    Buchse. Haube auf den Boden setzen; das Flachkabel legt sich dabei
+    im Bogen unter die Unterkante der Platine. Die Schlaufe über der
+    Rippe nimmt auf, was übrig ist.
+13. Gehäuse von oben über den Träger senken, die Zungen der
+    Seitenwände greifen in die Schürzen der Haube. Vierzehn M3x8 von
+    unten in Gehäuse und Haube schrauben. Die Schrauben ziehen die
+    Lippen des Bodens in die Wände.
+14. Überlastanschlag einstellen (unten), dann die Kappen über die
+    Fangbolzen drücken und die vier Bumpons kleben.
+15. Knopf auf die Achse drücken, bis der Grund seiner Bohrung auf dem
+    Achsende sitzt. Er schlägt dabei am Achsbund an; die Kraft geht in
+    die Front.
+16. Platte auflegen. Kegelstift und Stift im Langloch lassen nur eine
     Lage zu, die Magnete ziehen sie spürbar hinein.
 
 Fotos vom Zusammenbau gibt es nicht. Es ist noch kein Teil gedruckt.
@@ -165,6 +179,75 @@ nachmessen).
    die Madenschraube eine weitere Achteldrehung zurückdreht.
 
 Das Polyamid-Klemmteil hält die Einstellung.
+
+## Flachkabel zur Rückplatine
+
+![Weg des Flachkabels von oben, ohne Gehäuse, Haube, Träger und Platte](bilder/kabelweg-oben.png)
+![Weg des Flachkabels von rechts, ohne Boden](bilder/kabelweg-seite.png)
+
+Molex Premo-Flex 0151670419: 24 Leiter im Raster 1,0 mm, 304,8 mm lang,
+25 mm breit, Typ A. Es verbindet J3 an der Vorderkante der Rückplatine
+(x = 64) mit J1 an der Unterkante der Hauptplatine (u = 82). Das Modell
+führt es als Band von 0,3 mm Dicke (`band.py`).
+
+1. Aus J3 kommt es mit den Kontakten oben, läuft über die Rippe vor der
+   Rückplatine und in einer S-Biegung auf den Boden.
+2. Am Boden liegt es flach in einer Rinne bei x = 64, zwischen den
+   Fangbolzen links und dem Kabel der Wiegezelle rechts. Drei Paare
+   Haken halten seine Ränder, mit 0,3 mm Luft am Rand und 1,8 mm an der
+   Spitze der Nase; ein weiteres Paar sitzt vorn vor J1. Unter dem festen Ende der Zelle läuft es unter der
+   Aluplatte durch, die dort auf zwei Streifen liegt; die M6 sind
+   Senkschrauben und stehen nicht vor.
+3. Vor der Spinne steht es als Schlaufe über der vorderen Rippe, die
+   unter dem Band nur 6 mm hoch ist. Die Schlaufe nimmt die Überlänge
+   auf.
+4. Davor nehmen zwei gegensinnige Falten den Versatz von 18 mm auf: die
+   erste legt das Band nach rechts und obenauf, die zweite wieder nach
+   vorn und nach unten, auf die erste Lage. Kontaktseite und Richtung
+   sind danach wie vorher.
+5. Bei x = 82 läuft es nach vorn und im Bogen unter der Unterkante der
+   Hauptplatine nach oben in J1, Kontakte zur Platine.
+
+| Maß | mm |
+|---|---|
+| Weg von Steckermund zu Steckermund, ohne Schlaufe | 276,5 |
+| nutzbare Kabellänge (304,8 minus 2 × 3,5 im Stecker) | 297,8 |
+| Reserve, steht in der Schlaufe | 21,3 |
+| Höhe der Schlaufe über dem Boden | 19 |
+| kleinster Biegeradius (Falten und Bögen) | 4,0 |
+| Luft zu Fangbolzen und Träger | 7,0 und 7,8 |
+| Luft zur Zelle (festes Ende, Messteil) | 5,8 und 12,9 |
+
+Den Biegeradius gibt das Datenblatt der Premo-Flex-Reihe nur als
+Prüfung an: 20-mal um 180° über 4,00 mm gefaltet. Darunter geht das
+Modell nicht; die Produktspezifikation PS-15167-001 war nicht
+erreichbar. Die Falten werden deshalb über einen Dorn von 8 mm gelegt,
+nicht scharf geknickt.
+
+Falten vorformen, gemessen an der Mittellinie vom Ende, das in J1
+steckt. Beide Faltlinien laufen unter 45° von hinten links nach vorn
+rechts (von oben gesehen, die Front vorn):
+
+- Falte 1 bei 83 mm: das Kabel nach rechts über sich selbst legen.
+- Falte 2 bei 47 mm: das Ende wieder nach vorn legen, diesmal nach
+  unten, auf die erste Lage.
+
+Zwischen den beiden Falten liegt nur ein kurzes Stück von 18 mm, die
+beiden Lagen decken sich teilweise. `pruefen.py` prüft das Band auf
+Kollisionen, 1,5 mm Luft zu allen bewegten Teilen auch bei 120 % Last,
+die Reserve von mindestens 10 mm und den Radius. Der Gegentest
+(`--selbsttest band`) schiebt das Band 8 mm nach links und muss
+scheitern.
+
+### Knopf
+
+Der Taster im Drehgeber hat 0,5 mm Hub bei 3 N (Alps EC12D1524403).
+Der Knopf sitzt auf dem Grund seiner Bohrung fest auf der Achse. Nach
+0,5 mm Druck schaltet der Taster, nach 0,7 mm liegt die Decke des
+Knopfs auf dem Achsbund. Mehr Kraft geht dann über den Bund in die
+Front und nicht über Achse und Platine. Der Rand des Knopfs steht in
+Ruhe 1,0 mm, gedrückt 0,3 mm vor der Front. Geführt wird er von der
+D-Bohrung auf der Achse und von der Nabe im Bund.
 
 ## Fugen
 
@@ -188,13 +271,13 @@ nach.
 | Platte/Kragen, Schürze (Labyrinth) | Schürze über Kragen | 1,75 | 1,48–1,8 |
 | Platte/Deck | | 1,50 | 1,48–1,8 |
 | Träger/Kragen | | 1,50 | 1,48–1,8 |
-| Knopf/Achsbund | Schirm, 3 mm Überdeckung | 0,50 | 0,4–0,8 |
+| Knopf/Achsbund | Schirm, 2,5 mm Überdeckung | 0,50 | 0,4–0,8 |
 | Aluplatten in ihren Rändern | Rand 1,5 und 1,0 mm | 0,20 | 0,15–0,25 |
 
 Glas: Fuge 0,25 mm je Seite. Mit der Toleranz des Moduls aus dem
 Datenblatt (±0,2 mm auf Breite und Höhe) bleiben 0,15 bis 0,35 mm.
 Dahinter sitzt das Schaumband in einem Spalt von 0,6 mm. Knopf:
-Ringspalt 0,5 mm. USB-C: Langloch 9,4 × 3,7 mm um die Buchse
+1,0 mm Spalt zur Front, 0,5 mm Ringspalt zwischen Schirm und Bund. USB-C: Langloch 9,4 × 3,7 mm um die Buchse
 (8,94 × 3,26), der Kragen der Buchse steht 0,3 mm hinter der
 Außenfläche.
 
@@ -297,10 +380,12 @@ der Arbeitsplatte steht.
 
 ## Offene Punkte
 
-- Das Flachkabel zur Rückplatine verläuft im Modell bei u = 82 an der
-  rechten Seite (`KABEL_RUECK_U` in `zusammenbau.py`). Das
-  Platinenskript hat in `masse.toml` `kabel_rueck_u = 0.0` eingetragen
-  (Mitte der Oberkante). Beide müssen sich auf eine Stelle einigen.
+- Flachkabel am Muster: ob die Falten über 4 mm Radius flach genug
+  liegen und die Schlaufe stehen bleibt, ob die 3,5 mm im Stecker
+  stimmen, und ob das Kabel beim Aufsetzen der Haube in den Bogen
+  unter der Platine findet.
+- Nadelloch für den Reset-Taster der Rückplatine in der Rückwand: folgt,
+  sobald dessen Lage in `masse.toml` steht.
 - Am gedruckten Teil zu prüfen: Maßhaltigkeit der 0,2-mm-Fugen,
   Haltekraft der Magnete, Sitz des Displays ohne Druck aufs Glas,
   Pressung der Schaumbänder, Durchbiegung an der Ecke, Verdrehen des
