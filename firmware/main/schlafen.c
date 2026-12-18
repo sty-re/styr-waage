@@ -25,14 +25,20 @@ void schlafen_schleife(void)
 	wandler_schlafen();
 	for (;;) {
 		esp_sleep_enable_timer_wakeup(1000 * 1000);
+		/* Nur ein neuer Druck weckt. Ist der Knopf beim Einschlafen noch
+		 * unten (etwas lehnt daran), weckt erst das Loslassen, und das zählt
+		 * nicht als Eingabe. Sonst weckte er die Waage sofort wieder. */
+		bool war_unten = board.taster >= 0 && drehgeber_taster_unten();
 		if (board.taster >= 0) {
-			gpio_wakeup_enable(board.taster, GPIO_INTR_LOW_LEVEL);
+			gpio_wakeup_enable(board.taster, war_unten ? GPIO_INTR_HIGH_LEVEL : GPIO_INTR_LOW_LEVEL);
 			esp_sleep_enable_gpio_wakeup();
 		}
 		esp_light_sleep_start();
 		uint32_t gruende = esp_sleep_get_wakeup_causes();
 
-		if (gruende & (1u << ESP_SLEEP_WAKEUP_GPIO)) {
+		if ((gruende & (1u << ESP_SLEEP_WAKEUP_GPIO)) && war_unten) {
+			/* Losgelassen: weiter schlafen, ab jetzt weckt ein Druck. */
+		} else if (gruende & (1u << ESP_SLEEP_WAKEUP_GPIO)) {
 			/* Der Druck weckt nur; Tara beim Loslassen wäre falsch. */
 			drehgeber_druck_verwerfen();
 			geraet_sperren();
@@ -76,9 +82,9 @@ void schlafen_schleife(void)
 
 void schlafen_aus(void)
 {
-	/* Licht aus und PWR_HOLD los, bevor das WLAN herunterfährt: "aus" muss
-	 * nach dem Halten des Knopfs deutlich vor dem Reset der Platine fertig
-	 * sein (kern/knopf.h). Der Nullpunkt ist schon gesichert
+	/* Licht aus und PWR_HOLD los, bevor das WLAN herunterfährt, damit die
+	 * Waage auf das Halten des Knopfs gleich dunkel wird (Budget in
+	 * kern/knopf.h). Der Nullpunkt ist schon gesichert
 	 * (BEFEHL_SICHERN_NULLPUNKT kommt vor BEFEHL_AUSSCHALTEN). */
 	int64_t anfang = esp_timer_get_time();
 	bildschirm_aus();
@@ -88,10 +94,18 @@ void schlafen_aus(void)
 	if (dauer > KNOPF_AUS_DAUER_MAX_MS) ESP_LOGW(TAG, "aus nach %u ms, erlaubt %u ms", (unsigned)dauer, KNOPF_AUS_DAUER_MAX_MS);
 	else ESP_LOGI(TAG, "aus nach %u ms", (unsigned)dauer);
 	netz_ruhe(true);
-	/* Wer den Knopf noch hält, würde die Waage sofort wieder wecken. Bis
-	 * zum Loslassen warten; wer bis 6 s hält, bekommt den Reset der
-	 * Platine und damit einen Neustart. */
-	while (board.taster >= 0 && drehgeber_taster_unten()) vTaskDelay(pdMS_TO_TICKS(10));
+	/* Solange der Knopf unten ist, hält er den Wandler an, und als Wecker
+	 * würde er die Waage sofort neu starten. Deshalb bis zum Loslassen im
+	 * Light Sleep warten, Licht und WLAN aus; das dauert, solange etwas am
+	 * Knopf lehnt, und kostet dabei nur den Schlafstrom. */
+	if (board.taster >= 0 && drehgeber_taster_unten()) {
+		esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
+		gpio_wakeup_enable(board.taster, GPIO_INTR_HIGH_LEVEL);
+		esp_sleep_enable_gpio_wakeup();
+		while (drehgeber_taster_unten()) esp_light_sleep_start();
+		gpio_wakeup_disable(board.taster);
+		esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_GPIO);
+	}
 	/* Noch da: Der Regler läuft 2,3 bis 5,2 s nach. Bis zum nächsten Druck
 	 * schlafen. */
 	if (board.taster >= 0 && rtc_gpio_is_valid_gpio(board.taster))

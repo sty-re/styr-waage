@@ -72,6 +72,15 @@ static void aus_beim_halten(void)
 	PRUEFE_GLEICH(r.e, KNOPF_LANG);
 }
 
+/* Etwas lehnt eine Minute am Knopf: genau einmal "aus", sonst nichts. */
+static void dauerdruck_nur_einmal_aus(void)
+{
+	ergebnis_t r = druecken(60000);
+	PRUEFE_GLEICH(r.e, KNOPF_AUS);
+	PRUEFE_GLEICH(r.anzahl, 1);
+	PRUEFE_HOECHSTENS(r.t, KNOPF_AUS_MS + 20);
+}
+
 static void verworfener_druck_zaehlt_nicht(void)
 {
 	knopf_t k;
@@ -86,9 +95,6 @@ static void verworfener_druck_zaehlt_nicht(void)
 static void zeiten_passen_zur_hardware(void)
 {
 	PRUEFE(KNOPF_LANG_MS < KNOPF_AUS_MS);
-	/* "aus" ist fertig, bevor der Reset frühestens kommt, mit 1 s Abstand. */
-	PRUEFE_HOECHSTENS(KNOPF_AUS_MS + KNOPF_ENTPRELLEN_MS + KNOPF_AUS_DAUER_MAX_MS, KNOPF_AUS_FERTIG_MS);
-	PRUEFE_HOECHSTENS(KNOPF_AUS_FERTIG_MS + 1000, HW_RESET_MIN_MS);
 	/* Ein kurzer Druck schaltet ein: Die Selbsthaltung muss bis PWR_HOLD reichen. */
 	PRUEFE_HOECHSTENS(HW_WAECHTER_MS + START_HALTEN_MAX_MS, HW_HALTEN_MIN_MS);
 	pruef_wert("Aus nach", KNOPF_AUS_MS, "ms");
@@ -101,6 +107,7 @@ int main(void)
 	LAUF(prellen_ist_kein_druck);
 	LAUF(lang_beim_loslassen);
 	LAUF(aus_beim_halten);
+	LAUF(dauerdruck_nur_einmal_aus);
 	LAUF(verworfener_druck_zaehlt_nicht);
 	LAUF(zeiten_passen_zur_hardware);
 	return pruef_ende("test_knopf");

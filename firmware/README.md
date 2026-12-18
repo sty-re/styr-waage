@@ -36,7 +36,7 @@ python firmware/werkzeuge/pins-pruefen.py
 
 ### Knopf, Aus und Laden
 
-Derselbe Taster schaltet die Platine ein, hält sie über ein RC-Glied, bis die Firmware PWR_HOLD setzt, und setzt sie nach langem Halten zurück. Die Zeiten der Firmware stehen in `kern/knopf.h`; der ctest `knopf` prüft sie gegen die der Hardware.
+Derselbe Taster schaltet die Platine ein und hält sie über ein RC-Glied, bis die Firmware PWR_HOLD setzt. Solange er gedrückt ist, bleibt der Wandler an. Die Zeiten der Firmware stehen in `kern/knopf.h`; der ctest `knopf` prüft sie gegen die der Hardware.
 
 | Was | Zeit | Wer |
 |---|---|---|
@@ -44,13 +44,13 @@ Derselbe Taster schaltet die Platine ein, hält sie über ein RC-Glied, bis die 
 | Kurz: Tara, Weiter, Übernehmen | unter 0,8 s, beim Loslassen | Firmware |
 | Lang: Gewicht an Styr anbieten | 0,8 bis 3 s, beim Loslassen | Firmware |
 | Aus | ab 3 s Halten, sofort | Firmware |
-| Aus fertig (Licht aus, Nullpunkt gesichert, PWR_HOLD los) | spätestens 4,03 s nach Druckbeginn (Budget 1 s, im Protokoll "aus nach … ms") | Firmware |
+| Aus fertig (Licht aus, Nullpunkt gesichert, PWR_HOLD los) | Budget 1 s nach "aus", im Protokoll "aus nach … ms" | Firmware |
 | Selbsthaltung nach dem Loslassen | 2,3 bis 5,2 s | R7/C6 |
 | Wächter nach dem Anlauf | 200 ms | TLV803EA30 |
 | Anlauf bis PWR_HOLD in app_main | Budget 1 s (PSRAM-Test aus), am Muster messen | Firmware |
-| Reset | 6 bis 9 s Halten | TPS3422 |
+| Reset | Taster hinter dem Loch in der Rückwand, mit einer Büroklammer | Hardware |
 
-Nach "aus" wartet die Firmware, bis der Knopf losgelassen ist, sonst weckte er sie gleich wieder. Wer weiter bis zum Reset hält, startet neu.
+Ein Druck zählt genau einmal, auch wenn er nicht endet: Lehnt etwas am Knopf, kommt nach 3 s einmal "aus", sonst nichts. Die Waage wartet dann mit Licht und WLAN aus im Light Sleep, bis der Knopf losgelassen ist; erst danach fällt der Wandler ab. Im Schlaf weckt ein Knopf, der beim Einschlafen schon unten war, erst nach dem Loslassen und einem neuen Druck. Die ctests `knopf` und `ablauf` prüfen das mit 60 s Dauerdruck, mit und ohne USB.
 
 Mit USB hält die Platine den Wandler selbst an (VBUS_DET über D7 an EN). "Aus" zeigt dann 4 s den Ladezustand (`bilder/laden.png`, bei fertigem Lader `bilder/laden-voll.png`) und schläft am Kabel: Nur der Knopf schaltet ein, Last auf der Platte weckt nicht. Ebenso nach dem Einschalten durch das Anstecken von USB (Reset nach dem Anlauf, USB da, Knopf nicht gedrückt) und nach 12 h Schlaf am Kabel. Wird USB am Kabel gezogen, geht die Waage aus.
 

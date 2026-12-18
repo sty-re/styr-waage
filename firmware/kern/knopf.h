@@ -4,9 +4,10 @@
  * Derselbe Taster schaltet auf der eigenen Platine auch die Hardware
  * (platine/README.md, Versorgung): Ein Druck schaltet den 3,3-V-Wandler
  * ein, nach dem Loslassen hält ihn ein RC-Glied noch 2,3 bis 5,2 s, bis die
- * Firmware PWR_HOLD setzt. Nach 6 bis 9 s Halten setzt der TPS3422 das
- * Modul zurück, unabhängig von der Firmware. Die Zeiten der Firmware
- * müssen dazwischen passen; test_knopf.c prüft das.
+ * Firmware PWR_HOLD setzt. Solange er gedrückt ist, bleibt der Wandler an.
+ * Ein Druck zählt genau einmal, auch wenn er nicht endet (etwas lehnt am
+ * Knopf): Nach "aus" kommt nichts mehr, bis er losgelassen ist.
+ * test_knopf.c prüft die Zeiten.
  *
  *   kurz     unter 0,8 s, zählt beim Loslassen    Tara, Weiter, Übernehmen
  *   lang     0,8 bis 3 s, zählt beim Loslassen    Gewicht an Styr anbieten
@@ -26,11 +27,8 @@
  * Nullpunkt gesichert und PWR_HOLD losgelassen ist (main/schlafen.c
  * meldet eine Überschreitung). */
 #define KNOPF_AUS_DAUER_MAX_MS 1000u
-/* Bis dahin muss "aus" fertig sein, mit Abstand zum Reset. */
-#define KNOPF_AUS_FERTIG_MS 5000u
 
 /* Hardware, aus platine/README.md (Versorgung). */
-#define HW_RESET_MIN_MS 6000u        /* TPS3422: 6 bis 9 s */
 #define HW_HALTEN_MIN_MS 2300u       /* R7/C6 nach dem Loslassen: 2,3 bis 5,2 s */
 #define HW_WAECHTER_MS 200u          /* TLV803EA30 hält das Modul nach dem Anlauf im Reset */
 /* Budget vom Anlauf des Moduls bis PWR_HOLD in app_main (ROM, Bootloader,

@@ -3,6 +3,7 @@
  * Einrichten und Abgleich, mit simulierter Waage und ohne Netz.
  */
 #include "../ablauf.h"
+#include "../knopf.h"
 #include "pruefen.h"
 
 #define TAKT 80.0
@@ -543,6 +544,53 @@ static void akku_leer_am_kabel_nie(void)
 	for (int i = 0; i < 2 * AKKU_LEER_FOLGE; i++) ablauf_zustand(&g.a, 0, true, true, false, -60);
 	PRUEFE_GLEICH(g.a.seite, SEITE_WIEGEN);
 	PRUEFE(!befehl_kam(BEFEHL_AUSSCHALTEN));
+}
+
+static int befehle_zaehlen(befehl_t b)
+{
+	befehle_holen();
+	int n = 0;
+	for (int i = 0; i < g.anzahl_befehle; i++) n += g.befehle[i] == b;
+	return n;
+}
+
+/* Etwas lehnt eine Minute am Knopf, wie die Plattform es weitergibt
+ * (main/geraet.c): Ereignisse des Knopfs werden Eingaben. */
+static void knopf_halten(double sekunden)
+{
+	knopf_t k;
+	knopf_start(&k);
+	int n = (int)(sekunden * TAKT + 0.5);
+	for (int i = 0; i < n; i++) {
+		warten(1.0 / TAKT);
+		knopf_ereignis_t e = knopf_takt(&k, true, g.jetzt);
+		if (e == KNOPF_AUS) ablauf_eingabe(&g.a, EINGABE_KNOPF_AUS, 0, NULL);
+		else if (e != KNOPF_NICHTS) ablauf_eingabe(&g.a, e == KNOPF_LANG ? EINGABE_KNOPF_LANG : EINGABE_KNOPF, 0, NULL);
+	}
+}
+
+static void dauerdruck_ohne_usb_einmal_aus(void)
+{
+	starten(false);
+	warten(1.0);
+	befehle_vergessen();
+	knopf_halten(60.0);
+	PRUEFE_GLEICH(befehle_zaehlen(BEFEHL_AUSSCHALTEN), 1);
+	PRUEFE_GLEICH(befehle_zaehlen(BEFEHL_WECKEN), 0);
+}
+
+static void dauerdruck_am_kabel_schlaeft_durch(void)
+{
+	starten(false);
+	ablauf_zustand(&g.a, 64, true, true, false, -60);
+	warten(1.0);
+	befehle_vergessen();
+	knopf_halten(60.0);
+	PRUEFE_GLEICH(befehle_zaehlen(BEFEHL_AUSSCHALTEN), 0);
+	PRUEFE_GLEICH(befehle_zaehlen(BEFEHL_SCHLAFEN), 1);
+	PRUEFE_GLEICH(befehle_zaehlen(BEFEHL_WECKEN), 0);
+	PRUEFE(g.a.schlaeft);
+	PRUEFE(g.a.am_kabel);
 }
 
 static void laststaenderung_haelt_wach(void)
@@ -1162,5 +1210,7 @@ int main(void)
 	LAUF(zwoelf_stunden_am_kabel_schlafen_weiter);
 	LAUF(akku_leer_sichert_und_geht_aus);
 	LAUF(akku_leer_am_kabel_nie);
+	LAUF(dauerdruck_ohne_usb_einmal_aus);
+	LAUF(dauerdruck_am_kabel_schlaeft_durch);
 	return pruef_ende("test_ablauf");
 }
