@@ -1,4 +1,8 @@
-# Styr-Waage
+<p align="center">
+  <img src=".github/symbol.svg" width="88" alt="Styr-Waage">
+</p>
+
+<h1 align="center">Styr-Waage</h1>
 
 Eine Küchenwaage mit Display und Drehknopf, die über WLAN mit dem eigenen
 [Styr](https://github.com/sty-re/styr)-Server spricht. Beim Kochen zeigt
