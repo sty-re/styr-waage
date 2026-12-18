@@ -7,7 +7,8 @@
 | `oberflaeche/simulator/` | zeichnet jede Seite als PNG nach `bilder/` (optional `--kuerzel <datei>` für die Kürzel-Belegung) |
 | `main/`, `components/` | ESP-IDF-Projekt für den ESP32-S31: Wandler CS1237, Panel, Touch, Drehgeber, Akku, I2S-Ton, WLAN, Styr, NVS, OTA, Schlafen, Messprogramm |
 | `main/board/` | je Platine eine Datei: eigene Platine, Testboard Waveshare ESP32-S31-Touch-LCD-4.3C |
-| `werkzeuge/` | `schriften.py` (Schriften erzeugen), `messen.py` (Messläufe auswerten), `esp-bauen.sh` (ESP-IDF in Docker), `pins-pruefen.py` (Pins gegen die Netzliste) |
+| `oberflaeche/web/` | Plattform und gespielter Styr für die Web-Demo (WebAssembly), gebaut nach `web-demo/` |
+| `werkzeuge/` | `schriften.py` (Schriften erzeugen), `messen.py` (Messläufe auswerten), `esp-bauen.sh` (ESP-IDF in Docker), `web-bauen.sh` (Web-Demo mit Emscripten in Docker), `pins-pruefen.py` (Pins gegen die Netzliste) |
 
 ## Kern und Oberfläche auf dem PC
 
@@ -66,6 +67,16 @@ firmware/pc/build/simulator/Release/simulator firmware/bilder --kuerzel kuerzel.
 Ohne LVGL nur die Tests: `cmake -S firmware/pc -B firmware/pc/build -DSTYR_SIMULATOR=OFF`.
 
 Schriften neu erzeugen (lädt Nunito, braucht Node.js): `python firmware/werkzeuge/schriften.py`.
+
+## Web-Demo
+
+Kern, Oberfläche und LVGL als WebAssembly im Browser, derselbe Code wie auf dem Gerät. Die Plattform dazu steht in `oberflaeche/web/` (Display, Berührung, Drehknopf über `kern/knopf.c`, eine schwingende Platte mit Rauschen als Wandler, Ton aus `kern/ton.c` über Web Audio, Speicher im localStorage), Styr wird mit acht Beispielrezepten gespielt, ohne Netz. Bauen braucht nur Docker:
+
+```sh
+sh firmware/werkzeuge/web-bauen.sh        # oder: powershell -File firmware/werkzeuge/web-bauen.ps1
+```
+
+Das Ergebnis liegt in `web-demo/`: `index.html` mit `styr-waage.js` und `.wasm` für die Website (braucht einen Webserver, etwa `python -m http.server -d firmware/web-demo`) und `styr-waage-demo.html`, die alles enthält und per Doppelklick läuft. Bilder: `bilder/web-demo/`.
 
 ## Oberfläche, Funktionen, Kürzel und Gesten
 
