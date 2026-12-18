@@ -59,10 +59,12 @@ rand_unten = 8.6
 rand_seite = 4.7
 # Lage nach den Regeln für die Front (Gehäuseskript, 2026-12-18): sichtbare
 # Frontfläche v 0 bis 81,14 (Knick bis vordere Fase), u -100 bis +100
-# (Fasenkanten). Glas mit gleichem Rand oben, unten und links: 6,97 mm.
-# Die leuchtende Fläche sitzt damit 2,5 mm über der Mitte (Datenblatt:
-# aktive Fläche 31,11 statt 33,6 mm von oben). Bisher -36,25 / 37,25.
-u_mitte = -40.28        # Mitte des Moduls in der Front
+# (Fasenkanten). Glas oben und unten 6,97 mm vom Rand. Glas und Knopf
+# stehen als Gruppe mittig: Rand links = Abstand Knopf zur rechten Kante
+# = 15,37 mm, Glas zu Knopf 23,76 mm. Die leuchtende Fläche sitzt 2,5 mm
+# über der Mitte (Datenblatt: aktive Fläche 31,11 statt 33,6 mm von oben).
+# Bisher -36,25 / 37,25, im ersten Schritt -40,28 / 40,57.
+u_mitte = -31.88        # Mitte des Moduls in der Front
 v_mitte = 40.57
 # Beide Kabel treten an der unteren Längsseite aus (großes v) und werden
 # an der Wurzel um 180° auf die Rückseite gelegt.
@@ -88,9 +90,9 @@ kabel_biegeraum = 3.5
 # Alps EC12D1524403, bedrahtet, von Hand gelötet. Sitzt auf der
 # Vorderseite der Platine.
 teil = "EC12D1524403"
-# Mitte zwischen rechter Glaskante (u 12,47) und rechter Frontkante (100),
-# auf der Mittellinie der Front. Bisher 52,0 / 37,25.
-u = 56.23
+# Auf der Mittellinie der Front, 15,37 mm (Rand) von der rechten Kante bis
+# zum Knopf (Durchmesser 40). Bisher 52,0 / 37,25, im ersten Schritt 56,23.
+u = 64.63
 v = 40.57
 achse_ueber_platine = 17.5
 achse_durchmesser = 6.0
@@ -115,19 +117,20 @@ hoehe_bauteile_max = 4.0        # außer Drehgeber; hinter dem Display höchsten
 hoehe_rueckseite_max = 2.5      # Lötstellen
 loch_durchmesser = 3.2          # M3
 # Vom Gehäuseskript (2026-12-18): Das Display rückt nach den Regeln für die
-# Front um du = -4,03 und dv = +3,32. Mit ihm wandern die beiden Kabel und
+# Front um du = +4,37 und dv = +3,32 (Glas und Knopf als Gruppe mittig). Mit
+# ihm wandern die beiden Kabel und
 # damit das Loch zwischen ihnen (bisher -44 / 52), die FPC-Stecker (bisher
 # -60 / 32 und -35 / 32) und die Sperrflächen. Platinenumriss und die
 # übrigen Löcher bleiben.
-loecher = [[-71.0, 12.0], [-48.16, 52.0], [24.0, 12.0], [24.0, 52.0], [93.5, 52.0]]
+loecher = [[-71.0, 12.0], [-39.76, 52.0], [24.0, 12.0], [24.0, 52.0], [93.5, 52.0]]
 # Das Loch links unten lag bei u = -71 im Weg des 40-poligen Displaykabels
 # (u -70,25 bis -49,75, kommt von v_max her zum Stecker). Es sitzt jetzt
 # zwischen den beiden Kabeln (das 6-polige liegt bei u -38,5 bis -31,5).
 # Stecker für die Displaykabel, Mitte der Kontaktreihe. Die Kabel kommen
 # von unten (großes v), die Stecker öffnen nach unten.
-fpc40_u = -64.03
+fpc40_u = -55.63
 fpc40_v = 35.32
-fpc6_u = -39.03
+fpc6_u = -30.63
 fpc6_v = 35.32
 # Modul mit Antenne: Die Antenne ragt über die Oberkante der Platine
 # (kleines v), weg von Display und Akku.
@@ -145,7 +148,7 @@ kabel_rueck_laenge = 200.0
 # Display (die rechte trägt das Loch bei u = -44, die linke das bei
 # u = -71) und der versteifte Teil des 40-poligen Kabels. Je Zeile
 # u_min, u_max, v_min, v_max, größte Bauteilhöhe auf der Vorderseite.
-sperr_vorderseite = [[-51.7, -44.6, 3.0, 55.0, 2.0], [-74.5, -67.5, 3.0, 15.5, 2.0], [-74.8, -53.3, 48.4, 56.0, 3.0]]
+sperr_vorderseite = [[-43.3, -36.2, 3.0, 55.0, 2.0], [-74.5, -67.5, 3.0, 15.5, 2.0], [-66.4, -44.9, 48.4, 56.0, 3.0]]
 # Ergänzt vom Platinenskript (platine/README.md, Abschnitt Mechanik):
 # Die Wiegezelle steckt an einer JST-PH-Buchse, liegend, Öffnung zur
 # Unterkante (v_max). Sie ist 5,5 mm hoch, mehr als hoehe_bauteile_max;
