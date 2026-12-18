@@ -351,6 +351,8 @@ static void wisch_ereignis(lv_event_t *ev)
 		wisch_erkannt = false;
 	} else if (code == LV_EVENT_RELEASED && wisch_aktiv) {
 		wisch_aktiv = false;
+		/* Wer eine Liste gescrollt hat, hat nicht gewischt. */
+		if (lv_indev_get_scroll_obj(indev)) return;
 		int32_t dx = p.x - wisch_start.x;
 		int32_t dy = p.y - wisch_start.y;
 		int32_t adx = dx < 0 ? -dx : dx;
@@ -365,10 +367,21 @@ static void wisch_ereignis(lv_event_t *ev)
 	}
 }
 
+/* Am Eingabegerät statt an der Seite: Die Seite bekäme Drücken und
+ * Loslassen nur, wenn der Finger auf einer leeren Stelle aufsetzt, nicht
+ * auf einer Tipfläche wie der großen Zahl. Das Eingabegerät hört beides
+ * vor dem Objekt, also vor dessen CLICKED. */
 void gesten_aktivieren(lv_obj_t *seite)
 {
-	lv_obj_add_event_cb(seite, wisch_ereignis, LV_EVENT_PRESSED, NULL);
-	lv_obj_add_event_cb(seite, wisch_ereignis, LV_EVENT_RELEASED, NULL);
+	(void)seite;
+	static bool angemeldet;
+	if (angemeldet) return;
+	for (lv_indev_t *i = lv_indev_get_next(NULL); i; i = lv_indev_get_next(i)) {
+		if (lv_indev_get_type(i) != LV_INDEV_TYPE_POINTER) continue;
+		lv_indev_add_event_cb(i, wisch_ereignis, LV_EVENT_PRESSED, NULL);
+		lv_indev_add_event_cb(i, wisch_ereignis, LV_EVENT_RELEASED, NULL);
+		angemeldet = true;
+	}
 }
 
 bool gesten_war_wischen(void)
