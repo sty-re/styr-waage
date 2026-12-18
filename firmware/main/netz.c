@@ -620,7 +620,7 @@ static void rezepte_laden(int ab)
 
 static void rezept_laden(const char *id)
 {
-	char pfad[STAND_ID_MAX + 32];
+	char pfad[STAND_BILD_MAX + 32];
 	snprintf(pfad, sizeof(pfad), "/waage/v1/rezept/%s", id);
 	char *daten = heap_caps_malloc(REZEPT_JSON_MAX, MALLOC_CAP_SPIRAM);
 	size_t n = 0;
