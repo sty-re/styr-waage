@@ -37,16 +37,16 @@ def fugen(alle):
     lippe = _teil(boden, kasten(-200, 200, -200, 200, Z_BODEN + 0.05, Z_BODEN + LIPPE_H))
     mess("Gehäuse/Boden", "Lippe zur Wand des Gehäuses", lippe, geh, 0.15, 0.25, lippe_txt)
     mess("Front/Boden", "Lippe zur Schürze der Front", lippe, front, 0.15, 0.3, lippe_txt)
-    for innen, aussen, soll in ((0.0, SCHATTEN - 0.05, 0.0), (SCHATTEN - 0.05, SCHATTEN + 0.05, 1.0)):
-        ring = umriss(innen, Z_UNTEN + 0.1, Z_BODEN - 0.1).cut(umriss(aussen, Z_UNTEN, Z_BODEN))
-        v = boden.intersect(ring).Volume()
-        erg.append(("Gehäuse/Boden", f"Bodenrand im Ring {innen:.2f} bis {aussen:.2f} mm von außen (mm³)",
-                    round(v, 2), soll, None if soll else 0.0, "Schattenfuge unten"))
+    ring = umriss(0.0, Z_UNTEN + 0.5, Z_BODEN - 0.5).cut(umriss(0.05, Z_UNTEN, Z_BODEN))
+    erg.append(("Gehäuse/Boden", "Boden bündig: Material im äußersten 0,05-mm-Ring (mm³)",
+                round(boden.intersect(ring).Volume(), 3), 1.0, None, "bündig"))
     # Gehäuse/Front: Decklippe über der Oberkante, Zungen in den Schürzen
-    mess("Gehäuse/Front", "Decklippe über der Oberkante der Front",
-         _teil(front, kasten(-200, 200, T.Y_HAUBE - 0.05, T.Y_HAUBE + 4.0, H - 6, 200)),
-         _teil(geh, kasten(-200, 200, KNICK, 200, H - 3, 200)), 0.15, 0.35,
-         f"{T.DECKLIPPE_D} mm dick, {T.DECKLIPPE_UEBER} mm Überdeckung")
+    mess("Gehäuse/Front", "Fuge am Knick (sichtbar)",
+         _teil(front, kasten(-90, 90, KNICK - 2, KNICK + 2, H - 2.0, 200)),
+         _teil(geh, kasten(-90, 90, KNICK - 2, KNICK + 2, H - 2.0, 200)), SCHATTEN - 0.03, SCHATTEN + 0.03, "")
+    mess("Gehäuse/Front", "Lippe unter der Leiste am Knick (Dichtband)",
+         _teil(front, kasten(-90, 90, KNICK - 4, KNICK - 0.5, 40, H - 2.5)), geh,
+         T.KNICK_DICHT - 0.05, T.KNICK_DICHT + 0.05, f"{LIPPE} mm, 45°, Dichtband 1,5 mm")
     for sx in (-1, 1):
         zunge = _teil(geh, kasten(-200, 200, T.Y_HAUBE, 200, -50, 200).intersect(
             kasten(sx * (BREITE / 2 - WAND - 0.6) if sx > 0 else -200, 200 if sx > 0 else -(BREITE / 2 - WAND - 0.6),
@@ -55,7 +55,7 @@ def fugen(alle):
              f"{LIPPE} mm, {T.ZUNGE_L} mm lang")
     seite = kasten(BREITE / 2 - 1.0, 200, -200, 200, Z_BODEN + 5, 40)
     mess("Gehäuse/Front", "Fuge an der Seitenwand (senkrecht)", _teil(front, seite), _teil(geh, seite),
-         SCHATTEN - 0.05, SCHATTEN + 0.05, "")
+         SCHATTEN - 0.03, SCHATTEN + 0.03, "")
     # Akkudeckel/Fach
     mess("Akkudeckel/Fach", "Lippe zur Fachwand",
          _teil(f("akkudeckel"), kasten(-200, 200, -200, 200, 0, T.FACH_O - 0.1)), boden, 0.15, 0.25,
@@ -64,7 +64,7 @@ def fugen(alle):
     _, _, n0, _ = T.display_lage(EMPFEHLUNG)
     for u, v in T.RAHMEN_ZENTRIER:
         ring = walze_f(u, v, 4.5, n0 - 0.1, n0 + 0.75).cut(walze_f(u, v, 3.0 + LIPPE_LUFT - 0.05, n0 - 1, n0 + 1))
-        mess("Klemmrahmen/Front", f"Senkung am Dom u={u:.0f} v={v:.0f}", _teil(f("klemmrahmen"), ring),
+        mess("Klemmrahmen/Front", f"Senkung am Zapfen u={u:.0f} v={v:.0f}", _teil(f("klemmrahmen"), ring),
              front, 0.15, 0.25, "Senkung 0,8 mm tief")
     # Kragen/Deck
     mess("Kragen/Deck", "Zapfen im Durchbruch", _teil(f("kragen"), kasten(-200, 200, -200, 200, 0, H - 0.05)), geh,

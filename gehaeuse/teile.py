@@ -18,32 +18,32 @@ DOME_GEHAEUSE = ([(sx * (BREITE / 2 - ECK + _ecke / math.sqrt(2)), -(TIEFE / 2 -
                  + [(sx * (BREITE / 2 - WAND - DOM_R), y) for sx in (-1, 1) for y in (-62.0, -5.0, 48.0)])
 # Haube (Front) auf dem Boden: Einsätze in Domen an den Schürzen der Haube.
 # Vorn ist die Haube nur 11 mm hoch: dort kurze Einsätze (RX-M3Sx4.0).
-DOME_FRONT = ([(sx * (BREITE / 2 - WAND - DOM_R), 112.0) for sx in (-1, 1)]
-              + [(sx * (BREITE / 2 - ECK + _ecke / math.sqrt(2)), TIEFE / 2 - ECK + _ecke / math.sqrt(2))
-                 for sx in (-1, 1)])
+DOME_FRONT = [(sx * (BREITE / 2 - ECK + _ecke / math.sqrt(2)), TIEFE / 2 - ECK + _ecke / math.sqrt(2))
+              for sx in (-1, 1)]
 DOME_FRONT_KURZ = [(-10.0, TIEFE / 2 - WAND - DOM_R), (40.0, TIEFE / 2 - WAND - DOM_R)]
 EINSATZ_KURZ_L = 4.0
 
 # Füße (3M Bumpon) und Abläufe im Boden
 FUESSE = [(sx * 84.0, y) for sx in (-1, 1) for y in (-106.0, 55.0)]
-ABLAEUFE = [(-10.0, 124.0), (52.0, 124.0)]
+ABLAEUFE = []
 
 # Haube: Front mit Schürzen über die Seitenwände und bis auf den Boden. Oben
 # greift eine dünne Lippe des Decks 3 mm über ihre Oberkante (Dachziegel).
-HAUBE_FASE = 3.5                     # 45° zur Schräge, druckt mit der Sichtseite auf dem Bett
-DECKLIPPE_D = 1.2
-DECKLIPPE_LUFT = 0.3
-DECKLIPPE_UEBER = 3.0
-Y_HAUBE = KNICK + (DECKLIPPE_D + DECKLIPPE_LUFT) / TAN     # Oberkante der Haube, außen
+HAUBE_FASE = FASE                    # 45° zur Schräge, 4 mm breit wie das Deck
+Y_DECK = KNICK - SCHATTEN / 2         # Vorderkante des Decks
+Y_HAUBE = KNICK + SCHATTEN / 2        # Oberkante der Haube: Fuge 0,2 mm genau im Knick
 V_HAUBE = (Y_HAUBE - KNICK) / COS
-Y_DECKLIPPE = Y_HAUBE + DECKLIPPE_UEBER
+KNICK_DICHT = 1.0                     # Spalt Leiste/Lippe am Knick, Dichtband 1,5 mm darin
 ZUNGE_L = 4.0                        # Zunge der Seitenwand, greift in die Schürze
 FRONT_UNTEN_FASE = 2.0               # vordere Kante, 45° zur Schräge
 V_FRONT_UNTEN = (TIEFE / 2 - KNICK) / COS - FRONT_UNTEN_FASE
 
 # Klemmrahmen: Dome in der Front (u, v)
-RAHMEN_DOME = [(-93.0, 6.0), (-93.0, 54.0), (22.0, 4.6), (21.0, 68.0), (-25.0, 74.0)]
-RAHMEN_ZENTRIER = RAHMEN_DOME[:2]     # Senkung über dem Dom: Passung 0,2 mm
+# Klemmrahmen: zwei Zapfen der Front zentrieren ihn (ohne Bohrung). Er ist nicht
+# geschraubt: Die Platine liegt auf seinen beiden Stützen und klemmt ihn gegen das Display.
+RAHMEN_ZENTRIER = []                  # der Rahmen sitzt über die Stifte in den Platinenlöchern
+RAHMEN_DICKE = 2.0
+RESTWAND_SICHT = 1.6                  # Bohrung bis höchstens so nah an eine Sichtfläche
 
 # Wiegezelle und Aluplatten (x0, x1, y0, y1)
 BLOCK = WZ["block_laenge"]
@@ -95,7 +95,7 @@ RIPPE_SEITE_O = 34.0
 # Knopf
 KNOPF_U, KNOPF_V = DG["u"], DG["v"]
 KNOPF_R = DG["knopf_durchmesser"] / 2
-KNOPF_LUFT = 0.6
+KNOPF_LUFT = 0.5                # Ringspalt Knopf zur Front
 NUT_KNOPF_RI, NUT_KNOPF_RA, NUT_KNOPF_T = 5.0, 10.0, 2.5
 ACHSLOCH_R = DG["achse_durchmesser"] / 2 + 0.5
 
@@ -175,19 +175,21 @@ def zungen():
     teile = []
     for sx in (-1, 1):
         x0, x1 = sorted((sx * b, sx * (b - LIPPE)))
-        teile.append(kasten(x0, x1, Y_HAUBE - SCHATTEN - 1.0, Y_HAUBE + ZUNGE_L, Z_BODEN + LIPPE_H + LIPPE_LUFT,
+        w0, w1 = sorted((sx * (b - LIPPE), sx * (BREITE / 2 - WAND + 0.3)))      # Steg zur Wand
+        teile.append(kasten(w0, w1, Y_DECK - 1.5, Y_DECK - 0.01, Z_BODEN + LIPPE_H + LIPPE_LUFT, H_INNEN - 3.5))
+        teile.append(kasten(x0, x1, Y_DECK - 1.0, Y_HAUBE + ZUNGE_L, Z_BODEN + LIPPE_H + LIPPE_LUFT,
                             H_INNEN - 3.5))
     return vereinige(teile).intersect(haube_innen(LIPPE_LUFT).fuse(kasten(-300, 300, -300, Y_HAUBE, -100, 300)))
 
 
 def gehaeuse():
-    aussen = _mit_fase(0, H, FASE, Z_BODEN - 5).intersect(kasten(-300, 300, -300, Y_DECKLIPPE, Z_BODEN, 300))
-    # unter der Decklippe endet das Gehäuse an der Fuge zur Haube
-    aussen = aussen.cut(kasten(-300, 300, Y_HAUBE - SCHATTEN, 300, -50, H - DECKLIPPE_D))
-    aussen = aussen.cut(polygon_yz([(Y_DECKLIPPE - 0.6, H + 0.1), (Y_DECKLIPPE + 0.1, H + 0.1),
-                                    (Y_DECKLIPPE + 0.1, H - 0.6)], -300, 300))
+    aussen = _mit_fase(0, H, FASE, Z_BODEN - 5, FASE_HOCH).intersect(
+        kasten(-300, 300, -300, Y_DECK, Z_BODEN, 300))
     schale = aussen.cut(gehaeuse_innen())
-    teile = [schale, zungen()]
+    r = 4.0                                   # Leiste unter dem Deck am Knick, 45°
+    leiste = polygon_yz([(Y_DECK, H_INNEN - 0.01), (Y_DECK, H_INNEN + 0.5), (Y_DECK - r, H_INNEN + 0.5),
+                         (Y_DECK - r, H_INNEN - r)], -(BREITE / 2 - WAND / 2), BREITE / 2 - WAND / 2)
+    teile = [schale, zungen(), leiste]
     for x, y in DOME_GEHAEUSE:
         if abs(y) < 100:
             richtung = (x / abs(x), 0.0)
@@ -199,13 +201,38 @@ def gehaeuse():
                         (abs(y) - (TIEFE / 2 - ECK)) / lang * math.copysign(1, y))
         teile.append(walze(x, y, DOM_R, Z_BODEN, H_INNEN + 0.01))
         teile.append(walze(x + 2.5 * richtung[0], y + 2.5 * richtung[1], DOM_R - 1.0, Z_BODEN, H_INNEN + 0.01))
-    rippen_usb, leiste = usb_rueckwand()
-    teile += rippen_usb
-    form = vereinige(teile).intersect(aussen.fuse(zungen())).fuse(leiste).clean()
+    teile += usb_rueckwand()
+    form = vereinige(teile).intersect(aussen.fuse(zungen()))
     loecher = [oe(0.0, H_INNEN - 1, H + 1)]
     loecher += [einsatz_loch(x, y, Z_BODEN) for x, y in DOME_GEHAEUSE]
     loecher += usb_rueckwand_loecher()
+    loecher += kantenbruch_gehaeuse()
     return abziehen(form, loecher)
+
+
+def _bruch_xz(x, y, z0, z1, aussen_x, vorn):
+    """Senkrechte Kante bei (x, y) brechen: Prisma längs z, 45°, KANTENBRUCH."""
+    k = KANTENBRUCH
+    sx, sy = (1 if aussen_x > 0 else -1), (1 if vorn else -1)
+    pts = [(x + sx * 0.01, y - sy * k), (x + sx * 0.01, y + sy * 0.01), (x - sx * k, y + sy * 0.01)]
+    return cq.Workplane().workplane(offset=z0).polyline(pts).close().extrude(z1 - z0).val()
+
+
+def kantenbruch_unten(einzug=0.0):
+    """Ring an der Fuge zum Boden: äußere Kante um KANTENBRUCH unter 45° brechen (z = Z_BODEN)."""
+    k = KANTENBRUCH
+    s = cq.Sketch().rect(BREITE - 2 * k, TIEFE - 2 * k).vertices().fillet(ECK - k)
+    kegel = cq.Workplane().workplane(offset=Z_BODEN).placeSketch(s).extrude(k + 0.01, taper=-45).val()
+    return umriss(-1, Z_BODEN - 0.01, Z_BODEN + k).cut(kegel)
+
+
+def kantenbruch_gehaeuse():
+    k = KANTENBRUCH
+    teile = [polygon_yz([(Y_DECK - k, H + 0.01), (Y_DECK + 0.01, H + 0.01), (Y_DECK + 0.01, H - k)], -300, 300),
+             kantenbruch_unten()]
+    for sx in (-1, 1):
+        teile.append(_bruch_xz(sx * BREITE / 2, Y_DECK, Z_BODEN - 1, H + 1, sx, True))
+    return teile
 
 
 def _langloch_y(laenge, hoehe, x, z, y0, y1):
@@ -216,18 +243,14 @@ def _langloch_y(laenge, hoehe, x, z, y0, y1):
 
 
 def usb_rueckwand():
-    """Rippen innen neben der Buchse und Tropfkante außen über dem Langloch."""
+    """Rippen innen neben der Buchse; außen bündig, ohne Tropfkante."""
     x, z = RP["buchse_x"], RP_BUCHSE_Z
     y_innen = -(TIEFE / 2 - WAND)
     teile = []
     for dx in (-7.5, 7.5):
         teile.append(kasten(x + dx - 0.8, x + dx + 0.8, y_innen - 0.01, y_innen + 4.0, RP_FREI_O + 0.1,
                             H_INNEN + 0.01))
-    # Tropfkante: Leiste 1,5 mm, oben 45° nach außen fallend, unten waagrecht (druckt kopfüber)
-    zt = z + RP["schlitz"][1] / 2 + 2.0
-    leiste = polygon_yz([(-TIEFE / 2 + 0.01, zt), (-TIEFE / 2 - 1.5, zt), (-TIEFE / 2 + 0.01, zt + 1.51)],
-                        x - 9.0, x + 9.0)
-    return teile, leiste
+    return teile
 
 
 def usb_rueckwand_loecher():
@@ -307,7 +330,7 @@ def rippen():
 def boden(lippe_versatz=(0.0, 0.0)):
     dome = DOME_GEHAEUSE + DOME_FRONT + DOME_FRONT_KURZ
     lippe = boden_lippe(lippe_versatz).cut(*[walze(x, y, DOM_R + 2.7, Z_BODEN - 1, Z_BODEN + 10) for x, y in dome])
-    teile = [umriss(SCHATTEN, Z_UNTEN, Z_BODEN), lippe]
+    teile = [umriss(0.0, Z_UNTEN, Z_BODEN), lippe]
     # Auflage des festen Endes: Polster, Rand hält die Aluplatte
     x0, x1, y0, y1 = ALU_FEST
     teile.append(kasten(x0 - RAND_ALU - 0.2, x1 + RAND_ALU + 0.2, y0 - RAND_ALU - 0.2, y1 + RAND_ALU + 0.2,
@@ -337,6 +360,15 @@ def boden(lippe_versatz=(0.0, 0.0)):
         loecher.append(walze(x, y, KT["fuss_durchmesser"] / 2 + 0.25, Z_UNTEN - 1, Z_UNTEN + KT["fuss_senkung"]))
     for y in ZELL_LOECHER_Y:      # Köpfe der M6 am festen Ende, von unten durchgesteckt
         loecher.append(walze(X_FEST, y, KT["m6_kopf_durchmesser"] / 2 + 0.5, Z_UNTEN - 1, Z_BODEN + PAD + 0.01))
+    loecher += [kappe_m6(spiel=0.05, hoch=1.7).translate(V(0, 0, -0.49))]       # Sitz der Kappe
+    loecher += [kappe_fang(x, y, spiel=0.05, hoch=1.7).translate(V(0, 0, -0.49)) for x, y in FANG]
+    # Boden unter dem Kabelbogen des Displays 1,2 mm dünner
+    k0, k1 = punkt(K40_U0 - 2.0, D_V1, 0)[0], punkt(K6_U1 + 2.0, D_V1, 0)[0]
+    loecher.append(kasten(k0, k1, 110.0, TIEFE / 2 - WAND - 2.0, Z_BODEN - 1.2, Z_BODEN + 0.1))
+    k = KANTENBRUCH
+    loecher.append(umriss(-1, Z_BODEN - k, Z_BODEN + 1).cut(umriss(1.0, Z_BODEN - 2, Z_BODEN + 2)).cut(
+        cq.Workplane().workplane(offset=Z_BODEN - k - 0.01).placeSketch(
+            cq.Sketch().rect(BREITE, TIEFE).vertices().fillet(ECK)).extrude(k + 0.02, taper=45).val()))
     for x, y in M3_ALU_FEST + DOME_GEHAEUSE + DOME_FRONT + DOME_FRONT_KURZ:
         loecher.append(walze(x, y, KT["durchgang"] / 2, Z_UNTEN - 1, Z_BODEN + PAD + 1))
         loecher.append(walze(x, y, KT["schraube_kopf_durchmesser"] / 2 + 0.3, Z_UNTEN - 1, Z_UNTEN + 1.0))
@@ -364,6 +396,25 @@ def boden(lippe_versatz=(0.0, 0.0)):
                            [(x - r / math.sqrt(2), z + r / math.sqrt(2)), (x, z + r * math.sqrt(2)),
                             (x + r / math.sqrt(2), z + r / math.sqrt(2)), (x, z)]).close().extrude(10).val())
     return abziehen(form, loecher)
+
+
+def kappe_m6(spiel=0.0, hoch=1.2):
+    """Kappe über den beiden M6-Köpfen am festen Ende, bündig in der Unterseite."""
+    y0, y1 = ZELL_LOECHER_Y
+    b = KT["m6_kopf_durchmesser"] + 1.0 + 0.6 + 2 * spiel
+    sk = cq.Sketch().slot(y1 - y0, b, angle=90)
+    return (cq.Workplane().workplane(offset=Z_UNTEN).placeSketch(sk).extrude(hoch).val()
+            .translate(V(X_FEST, (y0 + y1) / 2, 0)))
+
+
+def kappe_fang(x, y, spiel=0.0, hoch=1.2):
+    """Kappe unter einem Fangbolzen, bündig in der Unterseite."""
+    return walze(x, y, 3.5 + 0.3 + spiel, Z_UNTEN, Z_UNTEN + hoch)
+
+
+def kappen():
+    """Alle Kappen der Unterseite als ein Druckauftrag."""
+    return kappe_m6().fuse(*[kappe_fang(x, y) for x, y in FANG]).clean()
 
 
 def akkudeckel():
@@ -397,7 +448,7 @@ def display_lage(variante):
         n_ru = n_rueck + 0.25            # bündiges Glas: starrer Rahmen mit Klebeband 0,25 mm
     else:
         n_ru = n_rueck + SCHAUM - 0.5   # Glas hinter dem Fenster: Schaum 1,5 mm auf 1,0 gedrückt
-    return n_glas, n_rueck, n_ru, n_ru + 1.5
+    return n_glas, n_rueck, n_ru, n_ru + RAHMEN_DICKE
 
 
 def aktive_flaeche(rand=0.0):
@@ -413,10 +464,10 @@ def _rechteck_f(u0, u1, v0, v1, n0, n1, r=0.0):
 # Dichtband um das bündige Glas: im Spalt hinter der sichtbaren Fuge
 DICHT_SPALT = 0.6                    # Spalt für das Dichtband, je Seite
 DICHT_N0, DICHT_N1 = 1.6, 4.4        # Lage des Dichtbands in n
-BUND_RI, BUND_RA, BUND_HOCH = DG["achse_durchmesser"] / 2 + 1.6, DG["achse_durchmesser"] / 2 + 3.2, 3.5
-BUND_FLANSCH_R, BUND_FLANSCH_N = 8.0, (FRONT_D, FRONT_D + 1.2)
+BUND_RI, BUND_RA, BUND_HOCH = DG["achse_durchmesser"] / 2 + 2.0, DG["achse_durchmesser"] / 2 + 3.6, 3.5
+BUND_FLANSCH_R, BUND_FLANSCH_N = 9.0, (FRONT_D, FRONT_D + 1.2)
 
-def front(variante):
+def front(variante, alte_bohrung=False):
     """Haube mit Display, Drehgeberbund, Domen für Platine, Klemmrahmen und Boden."""
     var = VARIANTEN[variante]
     n_glas, n_rueck, n_ru, _ = display_lage(variante)
@@ -433,8 +484,8 @@ def front(variante):
     for u, v in PL["loecher"]:
         if not (D_U0 - 2 < u < D_U1 + 2 and D_V0 - 2 < v < D_V1 + 2):
             teile.append(walze_f(u, v, 3.2, FRONT_D - 0.01, nv))
-    for u, v in RAHMEN_DOME:
-        teile.append(walze_f(u, v, 3.0, FRONT_D - 0.01, n_ru))
+    for u, v in RAHMEN_ZENTRIER:          # Zapfen ohne Bohrung
+        teile.append(walze_f(u, v, 3.0, FRONT_D - 0.01, n_ru + 0.6))
     # Verstärkung um den Achsbund
     teile.append(walze_f(KNOPF_U, KNOPF_V, BUND_FLANSCH_R + 2.0, FRONT_D - 0.01, BUND_FLANSCH_N[1] + 0.8))
     # Dome für den Boden an den Schürzen, mit Steg zur Wand
@@ -448,6 +499,15 @@ def front(variante):
             richtung = ((abs(x) - (BREITE / 2 - ECK)) / lang * math.copysign(1, x), (y - (TIEFE / 2 - ECK)) / lang)
         teile.append(walze(x, y, DOM_R, Z_BODEN, H))
         teile.append(walze(x + 2.5 * richtung[0], y + 2.5 * richtung[1], DOM_R - 1.0, Z_BODEN, H))
+    # Lippe unter der Leiste am Knick (45°, Spalt KNICK_DICHT für das Dichtband)
+    def zt(y):
+        return y - Y_DECK + H_INNEN - KNICK_DICHT * math.sqrt(2)
+    t = LIPPE * math.sqrt(2)
+    lippe = [(Y_DECK - 3.5, zt(Y_DECK - 3.5)), (Y_HAUBE, zt(Y_HAUBE)), (Y_HAUBE, punkt(0, V_HAUBE, FRONT_D)[2] + 0.2),
+             (Y_HAUBE + 2.0, punkt(0, (Y_HAUBE + 2.0 - KNICK) / COS, FRONT_D)[2] + 0.3),
+             (Y_HAUBE + 2.0, zt(Y_HAUBE + 2.0) - t), (Y_DECK - 3.5, zt(Y_DECK - 3.5) - t)]
+    breit = BREITE / 2 - WAND - FASE_INNEN - 0.5
+    teile.append(polygon_yz(lippe, -breit, breit))
     # nichts ragt aus der Haube oder in das Gehäuse
     form = vereinige(teile).intersect(aussen.fuse(innenraum(LIPPE_LUFT)))
 
@@ -474,16 +534,32 @@ def front(variante):
     # Achsbund: Loch und Senkung für seinen Flansch von hinten
     loecher.append(walze_f(KNOPF_U, KNOPF_V, BUND_RA + LIPPE_LUFT, -1, 20))
     loecher.append(walze_f(KNOPF_U, KNOPF_V, BUND_FLANSCH_R + LIPPE_LUFT, BUND_FLANSCH_N[0], 20))
+    # Kernloch der Platinenschrauben: M3x8 durch 1,6 mm Platine, 6,4 mm tragend, 0,5 mm Luft am Grund
+    tief = 8.0 - PL["dicke"] + 0.5
+    assert nv - tief >= RESTWAND_SICHT, "Kernloch zu nah an der Sichtfläche"
     for u, v in PL["loecher"]:
         if not (D_U0 - 2 < u < D_U1 + 2 and D_V0 - 2 < v < D_V1 + 2):
-            loecher.append(walze_f(u, v, KT["kernloch"] / 2, nv - 8.0, nv + 1))
-    for u, v in RAHMEN_DOME:
-        loecher.append(walze_f(u, v, KT["kernloch"] / 2, n_ru - 6.0, n_ru + 1))
+            loecher.append(walze_f(u, v, KT["kernloch"] / 2, nv - tief, nv + 1))
+    if alte_bohrung:      # nur für den Gegentest: der frühere Fehler (Kernloch bricht vorn durch)
+        for u, v in RAHMEN_ZENTRIER + [(22.0, 4.6), (21.0, 68.0), (-25.0, 74.0)]:
+            loecher.append(walze_f(u, v, KT["kernloch"] / 2, n_ru - 6.0, n_ru + 1))
     for x, y in DOME_FRONT:
         loecher.append(einsatz_loch(x, y, Z_BODEN))
     for x, y in DOME_FRONT_KURZ:
         loecher.append(walze(x, y, KT["einsatz_loch"] / 2, Z_BODEN - 1, Z_BODEN + EINSATZ_KURZ_L + 1.0))
+    loecher += kantenbruch_haube()
     return abziehen(form, loecher)
+
+
+def kantenbruch_haube():
+    k = KANTENBRUCH
+    e = V_HAUBE
+    oben = in_front(cq.Workplane("YZ").polyline([(e - 0.01, 0.01), (e + k, 0.01), (e - 0.01, -k)]).close()
+                    .extrude(300, both=True).val())
+    teile = [oben, kantenbruch_unten()]
+    for sx in (-1, 1):
+        teile.append(_bruch_xz(sx * BREITE / 2, Y_HAUBE, Z_BODEN - 1, H + 1, sx, False))
+    return teile
 
 
 def achsbund():
@@ -494,47 +570,57 @@ def achsbund():
 
 
 def klemmrahmen(variante):
-    """Klemmrahmen hinter dem Display, in zwei Teilen; Ohren mit Senkung über den Domen."""
+    """Klemmrahmen hinter dem Display, ein Teil, ohne Schrauben.
+
+    Zwei Zapfen der Front zentrieren ihn (Senkung 0,2 mm Luft). Die Platine
+    liegt auf seinen beiden Stützen (Stift in ihre Löcher u = -71 und -44) und
+    klemmt ihn gegen das Display, sobald sie an den drei Domen der Front
+    festgeschraubt ist.
+    """
     _, _, n0, n1 = display_lage(variante)
     stuecke = [
         (D_U0, D_U1, D_V0, D_V0 + 4.0),                                # oben
         (D_U0, D_U0 + 4.5, D_V0, D_V1),                                # links
         (D_U0, K40_U0 - 1.5, D_V1 - 4.5, D_V1),                        # unten links
-        (K6_U1 + 1.5, D_U1, D_V1 - 4.5, D_V1),                         # unten rechts
         (D_U1 - 4.5, D_U1, D_V0, PL["v_min"] - 0.5),                   # rechts oben
-        (D_U1 - 4.5, D_U1, PL["v_max"] + 0.5, D_V1),                   # rechts unten
-        (-47.0, -41.0, D_V0, 55.0),                                    # Leiste zum Loch u = -44
-        (-74.0, -68.0, D_V0, 15.0),                                    # Lasche zum Loch u = -71
-        (-97.4, D_U0 + 1, 1.6, 10.4), (-97.4, D_U0 + 1, 49.6, 58.4),   # Ohren zu den Domen
-        (D_U1 - 1, 24.5, 0.5, 7.5), (D_U1 - 1, 24.5, 64.5, 71.5), (-28.5, -21.5, D_V1 - 1, 77.0),
+        (PL["loecher"][1][0] - 3.0, PL["loecher"][1][0] + 3.0, D_V0, PL["loecher"][1][1] + 3.0),   # Leiste zur Stütze
+        (-74.0, -68.0, D_V0, 15.0),                                    # Lasche zur Stütze u = -71
     ]
     teile = [_rechteck_f(u0, u1, v0, v1, n0, n1) for u0, u1, v0, v1 in stuecke]
-    teile += [walze_f(u, v, 4.4 if (u, v) in RAHMEN_ZENTRIER else 3.3, n0, n1) for u, v in RAHMEN_DOME]
+    teile += [walze_f(u, v, 4.4, n0, n1) for u, v in RAHMEN_ZENTRIER]
     stuetzen = [(u, v) for u, v in PL["loecher"] if D_U0 - 2 < u < D_U1 + 2 and D_V0 - 2 < v < D_V1 + 2]
-    teile += [walze_f(u, v, 3.0, n1 - 0.01, PL["n_vorderseite"]) for u, v in stuetzen]
+    nv = PL["n_vorderseite"]
+    teile += [walze_f(u, v, 3.0, n1 - 0.01, nv) for u, v in stuetzen]
+    teile += [walze_f(u, v, PL["loch_durchmesser"] / 2 - 0.15, nv - 0.01, nv + PL["dicke"] - 0.2) for u, v in stuetzen]
     form = vereinige(teile)
-    loecher = [walze_f(u, v, KT["durchgang"] / 2, n0 - 1, n1 + 1) for u, v in RAHMEN_DOME]
-    # Senkung über dem Kopf des Doms: zentriert den Rahmen (0,2 mm Luft)
-    loecher += [walze_f(u, v, 3.0 + LIPPE_LUFT, n0 - 1, n0 + 0.8) for u, v in RAHMEN_ZENTRIER]
-    loecher += [walze_f(u, v, KT["kernloch"] / 2, PL["n_vorderseite"] - 6, PL["n_vorderseite"] + 1)
-                for u, v in stuetzen]
+    loecher = [walze_f(u, v, 3.0 + LIPPE_LUFT, n0 - 1, n0 + 0.8) for u, v in RAHMEN_ZENTRIER]
     return abziehen(form, loecher)
 
 
 def drehknopf():
-    """Knopf im Frontsystem (lokal z = -n). Schirm über dem Achsbund, Nabe im Bund, Rand 1 mm über der Front."""
-    z_rand, z_unter = 1.0, BUND_HOCH + 0.5
+    """Knopf im Frontsystem (lokal z = -n).
+
+    Ringspalt 0,5 mm zur Front. Innen greift ein Schirm über den Achsbund und
+    eine Nabe in ihn hinein; von außen ist davon nichts zu sehen. Rändel: 40
+    runde Rillen, die unter der oberen Fase mit einer Kugel auslaufen.
+    """
+    z_rand, z_unter = KNOPF_LUFT, BUND_HOCH + 0.5
     z1 = z_rand + DG["knopf_hoehe"]
-    w = (cq.Workplane().circle(KNOPF_R).extrude(0.6, taper=45).translate((0, 0, z1 - 0.6))
-         .union(cq.Workplane().workplane(offset=z_rand).circle(KNOPF_R).extrude(z1 - z_rand - 0.6)))
+    f = 0.8
+    w = (cq.Workplane().circle(KNOPF_R).extrude(f, taper=45).translate((0, 0, z1 - f))
+         .union(cq.Workplane().workplane(offset=z_rand).circle(KNOPF_R).extrude(z1 - z_rand - f)))
     knopf = w.val()
-    rillen = [cq.Solid.makeBox(1.6, 2.0, z1 + 2, pnt=V(KNOPF_R - 0.9, -1.0, -1)).rotate(V(0, 0, 0), V(0, 0, 1),
-                                                                                       360 / 30 * i)
-              for i in range(30)]
-    # Unterseite hohl bis z_unter; darin Schirm (über dem Bund) und Nabe (im Bund)
+    rillen = []
+    rr, z_a, z_e = 0.9, z_rand + 1.2, z1 - f - 1.2
+    for i in range(40):
+        a = math.radians(360 / 40 * i)
+        x, y = (KNOPF_R + 0.25) * math.cos(a), (KNOPF_R + 0.25) * math.sin(a)
+        rillen.append(cq.Solid.makeCylinder(rr, z_e - z_a, pnt=V(x, y, z_a)))
+        rillen.append(cq.Solid.makeSphere(rr, V(x, y, z_a)))
+        rillen.append(cq.Solid.makeSphere(rr, V(x, y, z_e)))
     hohl = cq.Solid.makeCylinder(KNOPF_R - 2.0, z_unter - z_rand + 0.01, pnt=V(0, 0, z_rand - 0.01))
     knopf = abziehen(knopf, rillen + [hohl])
-    schirm = cq.Solid.makeCylinder(BUND_RA + 0.6 + 1.2, z_unter - 0.5 + 0.01, pnt=V(0, 0, 0.5)).cut(
+    schirm = cq.Solid.makeCylinder(BUND_RA + 0.6 + 1.2, z_unter - 0.3 + 0.01, pnt=V(0, 0, 0.3)).cut(
         cq.Solid.makeCylinder(BUND_RA + 0.6, 20, pnt=V(0, 0, -1)))
     nabe = cq.Solid.makeCylinder(BUND_RI - 0.6, z_unter + 0.01 + 1.0, pnt=V(0, 0, -1.0))
     knopf = vereinige([knopf, schirm, nabe])

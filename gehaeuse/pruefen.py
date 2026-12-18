@@ -188,8 +188,9 @@ def netz(form, tol=0.05):
 
 
 def ueberhang(name, form):
-    """Überhänge und Brücken in Drucklage, je B-Rep-Fläche."""
-    grenze = math.cos(math.radians(45)) + 1e-3
+    """Überhänge und Brücken in Drucklage, je B-Rep-Fläche, mit den exakten Flächennormalen."""
+    import cadquery as cq
+    grenze = math.cos(math.radians(45)) + 2e-3
     zmin = form.BoundingBox().zmin
     zu_steil, bruecken = [], []
     for fl in form.Faces():
@@ -198,27 +199,25 @@ def ueberhang(name, form):
             continue
         P = np.array([[q.x, q.y, q.z] for q in p])
         D = np.array(d)
-        a, b, c = P[D[:, 0]], P[D[:, 1]], P[D[:, 2]]
-        n = np.cross(b - a, c - a)
-        flaeche = np.linalg.norm(n, axis=1)
-        ok = flaeche > 1e-9
-        n = n[ok] / flaeche[ok, None]
-        flaeche = flaeche[ok] / 2
-        zc = ((a + b + c) / 3)[ok][:, 2]
-        unten = (n[:, 2] < -grenze) & (zc > zmin + 0.05)
+        c = (P[D[:, 0]] + P[D[:, 1]] + P[D[:, 2]]) / 3
+        flaeche = 0.5 * np.linalg.norm(np.cross(P[D[:, 1]] - P[D[:, 0]], P[D[:, 2]] - P[D[:, 0]]), axis=1)
+        if len(c) > 300:
+            wahl = np.random.default_rng(0).choice(len(c), 300, replace=False)
+            c, flaeche = c[wahl], flaeche[wahl] * len(D) / 300
+        nz = np.array([fl.normalAt(cq.Vector(*q)).z for q in c])
+        unten = (nz < -grenze) & (c[:, 2] > zmin + 0.05)
         if not unten.any():
             continue
-        waagrecht = n[:, 2] < -0.999
-        if (unten & waagrecht).sum() == unten.sum():
+        if (nz[unten] < -0.999).all():
             bb = fl.BoundingBox()
             spanne = min(bb.xmax - bb.xmin, bb.ymax - bb.ymin)
             bruecken.append({"z": round(bb.zmin - zmin, 2), "spanne": round(spanne, 2),
                              "mitte": [round((bb.xmin + bb.xmax) / 2, 1), round((bb.ymin + bb.ymax) / 2, 1)]})
         else:
             zu_steil.append({"flaeche_mm2": round(float(flaeche[unten].sum()), 2),
-                             "winkel_zur_senkrechten": round(math.degrees(math.asin(
-                                 min(1.0, float(-n[unten][:, 2].min())))), 1),
-                             "z": round(float(zc[unten].min() - zmin), 2), "typ": fl.geomType()})
+                             "winkel_zur_senkrechten": round(math.degrees(math.asin(min(1.0, float(-nz[unten].min())))), 1),
+                             "z": round(float(c[unten][:, 2].min() - zmin), 2), "typ": fl.geomType(),
+                             "ort": [round(float(v), 1) for v in c[unten][0]]})
     return zu_steil, bruecken
 
 

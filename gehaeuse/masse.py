@@ -43,7 +43,7 @@ UEBERLAST_WEG = round(WZ["durchbiegung_nennlast"] * WZ["ueberlast_anschlag_proze
 # Wiegezelle: Zelle längs x, Lastende links, festes Ende (Kabel) rechts
 Z_MITTE_X, Z_MITTE_Y = WZ["mitte_x"], WZ["mitte_y"]
 ALU = KT["aluplatte_dicke"]
-PAD = 1.0                            # Auflage des festen Endes auf dem Boden
+PAD = 2.1                            # Auflage des festen Endes: darunter Platz für M6-Kopf und Kappe
 Z_ZELLE_U = Z_BODEN + PAD + ALU      # Unterseite Zelle
 Z_ZELLE_O = Z_ZELLE_U + WZ["hoehe"]
 X_LAST = Z_MITTE_X - WZ["lochabstand_laengs"] / 2          # Lochmitte Lastende
@@ -70,7 +70,11 @@ SPINNE_HAUT = 1.5
 SPINNE_RIPPE = 2.0
 FANG_UNTEN, FANG_OBEN, FANG_SEITE = 1.0, 0.8, 0.5   # Fangbolzen: Wege bis zum Anschlag
 LIPPE, LIPPE_H, LIPPE_LUFT, EINFUEHR = 1.6, 2.8, 0.2, 0.5
-SCHATTEN = 0.4                       # sichtbare Fuge außen
+SCHATTEN = 0.2                       # sichtbare Fuge außen, überall gleich
+KANTENBRUCH = 0.25                   # an beiden Teilen jeder Fuge
+# Fase des Decks: 4,0 mm waagrecht, 4,62 mm senkrecht. So trifft sie am Knick
+# genau auf die Fase der Haube (45° zur Schräge, 4,0 mm breit).
+FASE_HOCH = FASE / COS
 
 # Front: u nach rechts, v die Schräge hinab ab dem Knick, n ins Gerät
 FRONT_D = FR["dicke"]

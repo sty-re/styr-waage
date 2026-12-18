@@ -36,11 +36,13 @@ def umriss(einzug, z0, z1):
     return platte_xy(BREITE - 2 * einzug, TIEFE - 2 * einzug, ECK - einzug, z0, z1)
 
 
-def _mit_fase(einzug, h, fase, unten):
-    """Prisma bis h mit 45°-Fase an der Oberkante."""
+def _mit_fase(einzug, h, fase, unten, fase_hoch=None):
+    """Prisma bis h mit Fase an der Oberkante: fase waagrecht, fase_hoch senkrecht (sonst 45°)."""
     b, t, r = BREITE - 2 * einzug, TIEFE - 2 * einzug, ECK - einzug
-    unter = cq.Workplane().workplane(offset=unten).placeSketch(eckig(b, t, r)).extrude(h - fase - unten)
-    kappe = cq.Workplane().workplane(offset=h - fase).placeSketch(eckig(b, t, r)).extrude(fase, taper=45)
+    fh = fase if fase_hoch is None else fase_hoch
+    winkel = math.degrees(math.atan2(fase, fh))
+    unter = cq.Workplane().workplane(offset=unten).placeSketch(eckig(b, t, r)).extrude(h - fh - unten)
+    kappe = cq.Workplane().workplane(offset=h - fh).placeSketch(eckig(b, t, r)).extrude(fh, taper=winkel)
     return unter.union(kappe).val()
 
 

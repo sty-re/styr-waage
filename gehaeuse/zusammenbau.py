@@ -34,7 +34,7 @@ KABEL_RUECK_U = 82.0
 
 # Druckteile: Name, Gruppe (fest oder bewegt), Farbrolle
 DRUCKTEILE = ["gehaeuse", "boden", "front", "platte", "traeger", "drehknopf", "kragen", "klemmrahmen",
-              "akkudeckel", "achsbund"]
+              "akkudeckel", "achsbund", "kappen"]
 BEWEGT = {"platte", "traeger", "alu_last", "zelle_last", "m6_last", "fangbolzen", "magnete"}
 
 
@@ -102,7 +102,8 @@ def zukaufteile(variante):
     z["displaykabel"] = (vereinige(kabel), "kabel")
     # Platine mit Bauteilräumen
     u0, u1, v0, v1 = PL["u_min"], PL["u_max"], PL["v_min"], PL["v_max"]
-    z["platine"] = (kasten_f(u0, u1, v0, v1, nv, nr), "platine")
+    z["platine"] = (kasten_f(u0, u1, v0, v1, nv, nr).cut(
+        *[walze_f(u, v, PL["loch_durchmesser"] / 2, nv - 1, nr + 1) for u, v in PL["loecher"]]), "platine")
     frei = [kasten_f(K40_U0 - 0.5, K40_U1 + 0.5, PL["fpc40_v"] - 14, v1 + 1, nv - 6, nv + 0.01),
             kasten_f(K6_U0 - 0.5, K6_U1 + 0.5, PL["fpc6_v"] - 7, v1 + 1, nv - 6, nv + 0.01)]
     frei += [walze_f(u, v, 3.7, nv - 6, nv + 0.01) for u, v in PL["loecher"]]
@@ -148,7 +149,7 @@ def zukaufteile(variante):
         a = punkt(u, PL["v_max"] + 10.0 + r + 0.1, nv - PL["stecker_hoehe"] / 2)
         b_ = punkt(u, PL["v_max"] + 15.0, nv - PL["stecker_hoehe"] / 2)
         return [b_, a]
-    pfad = [(T.ZELLE_X1 + 2.1, by, 22.0), (bx_ - 6, by, 14.0), (bx_, by, zk), (79.0, by + 8, zk), (79.0, 20.0, 12.0),
+    pfad = [(T.ZELLE_X1 + 2.1, by, Z_ZELLE_U + 11.0), (bx_ - 6, by, 16.0), (bx_, by, zk), (79.0, by + 8, zk), (79.0, 20.0, 12.0),
             (79.0, 40.0, zk), (79.0, 46.0, zk), (79.0, 98.0, Z_BODEN + 2.5), (72.0, 115.0, Z_BODEN + 2.5),
             (48.0, 116.0, Z_BODEN + 2.5)] + buchse(PL["stecker_wiegezelle_u"], 2.0)
     z["kabel_zelle"] = (_kette(pfad, 1.95), "kabel")
@@ -158,7 +159,7 @@ def zukaufteile(variante):
     z["kabel_akku"] = (_kette(pfad, 1.2), "kabel")
     ende = punkt(KABEL_RUECK_U, PL["v_max"] + 12.0, nv - 2.5)
     zr = Z_BODEN + 3.5 + 1.5
-    pfad = [(RP["x_max"] - 4.0, RP["y_max"] - 3.0, rz1 + 3.0), (85.0, -90.0, 13.0), (85.0, -75.0, zr),
+    pfad = [(RP["x_max"] - 4.0, RP["y_max"] - 3.0, rz1 + 3.0), (85.0, -90.0, 16.5), (85.0, -75.0, zr),
             (85.0, -55.0, 12.0), (85.0, 25.0, zr), (85.0, 60.0, 12.0), (88.0, 98.0, 9.0), ende]
     z["kabel_rueck"] = (_kette(pfad, 1.5), "kabel")
     return z
@@ -172,6 +173,7 @@ def baue(variante):
         "traeger": (T.traeger(), "boden"), "drehknopf": (T.drehknopf(), "knopf"),
         "kragen": (T.kragen(), "boden"), "klemmrahmen": (T.klemmrahmen(variante), "boden"),
         "akkudeckel": (T.akkudeckel(), "boden"), "achsbund": (T.achsbund(), "boden"),
+        "kappen": (T.kappen(), "boden"),
     }
     return druck, zukaufteile(variante)
 

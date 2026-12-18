@@ -100,6 +100,32 @@ ERSETZUNGEN = [
      "# (mit Dickentoleranz 5,0). Ein Dichtband um die Modulkante schließt die\n"
      "# Fuge hinter dem Glas. Variante \"fenster\": Glas hinter 1,5 mm Rand.\n"
      "n_glas = 0.0\n"),
+    ("u_mitte = -36.25        # Mitte des Moduls in der Front\nv_mitte = 37.25\n",
+     "# Lage nach den Regeln für die Front (Gehäuseskript, 2026-12-18): sichtbare\n"
+     "# Frontfläche v 0 bis 81,14 (Knick bis vordere Fase), u -100 bis +100\n"
+     "# (Fasenkanten). Glas mit gleichem Rand oben, unten und links: 6,97 mm.\n"
+     "# Die leuchtende Fläche sitzt damit 2,5 mm über der Mitte (Datenblatt:\n"
+     "# aktive Fläche 31,11 statt 33,6 mm von oben). Bisher -36,25 / 37,25.\n"
+     "u_mitte = -40.28        # Mitte des Moduls in der Front\nv_mitte = 40.57\n"),
+    ("u = 52.0\nv = 37.25\n",
+     "# Mitte zwischen rechter Glaskante (u 12,47) und rechter Frontkante (100),\n"
+     "# auf der Mittellinie der Front. Bisher 52,0 / 37,25.\n"
+     "u = 56.23\nv = 40.57\n"),
+    ("loecher = [[-71.0, 12.0], [-44.0, 52.0], [24.0, 12.0], [24.0, 52.0], [93.5, 52.0]]\n",
+     "# Vom Gehäuseskript (2026-12-18): Das Display rückt nach den Regeln für die\n"
+     "# Front um du = -4,03 und dv = +3,32. Mit ihm wandern die beiden Kabel und\n"
+     "# damit das Loch zwischen ihnen (bisher -44 / 52), die FPC-Stecker (bisher\n"
+     "# -60 / 32 und -35 / 32) und die Sperrflächen. Platinenumriss und die\n"
+     "# übrigen Löcher bleiben.\n"
+     "loecher = [[-71.0, 12.0], [-48.16, 52.0], [24.0, 12.0], [24.0, 52.0], [93.5, 52.0]]\n"),
+    ("fpc40_u = -60.0\nfpc40_v = 32.0\nfpc6_u = -35.0\nfpc6_v = 32.0\n",
+     "fpc40_u = -64.03\nfpc40_v = 35.32\nfpc6_u = -39.03\nfpc6_v = 35.32\n"),
+    ("sperr_vorderseite = [[-47.5, -40.5, 3.0, 55.0, 2.0], [-74.5, -67.5, 3.0, 15.5, 2.0], [-70.5, -49.5, 45.0, 56.0, 3.0]]\n",
+     "sperr_vorderseite = [[-51.7, -44.6, 3.0, 55.0, 2.0], [-74.5, -67.5, 3.0, 15.5, 2.0], [-74.8, -53.3, 48.4, 56.0, 3.0]]\n"),
+    ("unterseite_z = 10.5            # auf 4,5 mm hohen Domen über dem Boden (innen z = 6)\n",
+     "unterseite_z = 12.0            # auf 6 mm hohen Domen: Kernloch endet 1,5 mm über der Unterseite\n"),
+    ("knopf_durchmesser = 35.0\n",
+     "knopf_durchmesser = 40.0       # 59,5 % der Glashöhe (bisher 35)\n"),
     ("# 2,1 mm über der Innenseite des Bodens.\n",
      "# 1,5 mm über der Innenseite des Bodens (Bauraum großzügig gerechnet).\n"),
     ('akku_polster = "Schaumstoff PE 30 x 20 x 2 mm, einseitig klebend"\n',
