@@ -466,6 +466,44 @@ def pour_pieces(board):
 
 
 
+def masse_commit():
+    """Letzter Commit von masse.toml und ob die Arbeitskopie davon abweicht; steht in checks.txt."""
+    root = os.path.dirname(HW)
+    try:
+        h = subprocess.run(["git", "log", "-1", "--format=%h", "--", "masse.toml"], cwd=root, capture_output=True,
+                           text=True).stdout.strip()
+        dirty = subprocess.run(["git", "diff", "--quiet", "HEAD", "--", "masse.toml"], cwd=root).returncode
+    except OSError:
+        return "git fehlt"
+    return "masse.toml aus %s%s" % (h, ", Arbeitskopie geändert" if dirty else "")
+
+
+def masse_check(board, M):
+    """Die Platine passt zum heutigen masse.toml: jedes Teil liegt dort, wo waage_board.py es aus masse.toml
+    hinlegen würde (fängt eine Platine ab, die vor einer Änderung an masse.toml gebaut wurde), und die
+    Displaystecker in [platine] folgen aus [display]: u = linke Modulkante + kabel40/6_mitte_von_links,
+    v = Modulunterkante - 38,85."""
+    probs = []
+    D, PL = M["display"], M["platine"]
+    left, bottom = D["u_mitte"] - D["breite"] / 2, D["v_mitte"] + D["hoehe"] / 2
+    for key, want in (("fpc40_u", left + D["kabel40_mitte_von_links"]), ("fpc6_u", left + D["kabel6_mitte_von_links"]),
+                      ("fpc40_v", bottom - 38.85), ("fpc6_v", bottom - 38.85)):
+        if abs(PL[key] - want) > 0.02:
+            probs.append("masse.toml: %s = %.2f, aus [display] folgt %.2f" % (key, PL[key], want))
+    import waage_board as WB          # liest masse.toml beim Import selbst
+    P = WB.placement()
+    for fp in board.GetFootprints():
+        ref = fp.GetReference()
+        if ref not in P:
+            continue
+        u, v, rot = P[ref]
+        q = fp.GetPosition()
+        du, dv = pcbnew.ToMM(q.x) - WB.OX - u, pcbnew.ToMM(q.y) - WB.OY - v
+        if math.hypot(du, dv) > 0.01:
+            probs.append("%s liegt %.2f mm neben der Lage aus masse.toml (Platine neu bauen)" % (ref, math.hypot(du, dv)))
+    return probs
+
+
 def gnda_tie_check(board):
     """GNDA darf GND nur über R60 berühren: kein Teil außer R60 hat Pads an beiden Netzen."""
     probs = []
@@ -552,6 +590,9 @@ def main():
     tie = [] if RUECK else gnda_tie_check(board)
     if not RUECK:
         out.append("GNDA-Verbindung zu GND: nur R60%s" % ("" if not tie else " NICHT: " + "; ".join(tie)))
+        mc = masse_check(board, M)
+        tie += mc
+        out.append("Lagen und Displaystecker gegen masse.toml (%s): %s" % (masse_commit(), "; ".join(mc) if mc else "ok"))
     problems += hp + op + tie + ["CPL: keine JLCPCB-Korrektur für %s" % u for u in unknown] + \
         ["keine LCSC-Nummer: %s" % n for n in nolcsc]
     if bom_refs != cpl_refs:
