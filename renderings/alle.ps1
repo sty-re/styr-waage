@@ -86,6 +86,8 @@ foreach ($a in $Auftraege) {
     $Ziel = Join-Path $BilderDir $a.Datei
     Write-Host ("[{0,2}/{1}] Rendere {2} ({3}, {4}, {5} spp) ..." -f $Nr, $Auftraege.Count, $a.Datei, $a.Schema, $a.Res, $Samples)
     $t0 = Get-Date
+    # Windows PowerShell 5.1 macht aus jeder stderr-Zeile einen Fehler; Blender warnt dort nur.
+    $ErrorActionPreference = "Continue"
     & $Blender -b --factory-startup -P $SzeneSkript -- `
         --szene $a.Szene `
         --schema $a.Schema `
@@ -95,6 +97,7 @@ foreach ($a in $Auftraege) {
         --aufloesung $a.Res `
         --samples $Samples `
         --ausgabe $Ziel 2>&1 | Select-String "FERTIG"
+    $ErrorActionPreference = "Stop"
     if ($LASTEXITCODE -ne 0) { throw "Blender fehlgeschlagen bei $($a.Datei) (Exit $LASTEXITCODE)" }
     $sek = [math]::Round(((Get-Date) - $t0).TotalSeconds, 1)
     $Zeiten += [pscustomobject]@{

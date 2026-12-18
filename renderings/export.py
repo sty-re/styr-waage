@@ -17,7 +17,7 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 GEHAEUSE_DIR = REPO / "gehaeuse"
 STANDARD_AUSGABE = pathlib.Path(__file__).resolve().parent / "build"
 
-GEHAEUSE_DATEIEN = ("masse.py", "geometrie.py", "teile.py", "zusammenbau.py")
+GEHAEUSE_DATEIEN = ("masse.py", "geometrie.py", "band.py", "teile.py", "zusammenbau.py")
 
 
 def _lade_gehaeuse_aus_head(ziel_ordner: pathlib.Path) -> pathlib.Path:
@@ -43,17 +43,15 @@ def _lade_gehaeuse_aus_head(ziel_ordner: pathlib.Path) -> pathlib.Path:
 
 
 def _importiere_aus_pfad(pfad: pathlib.Path):
-    for name in ("zusammenbau", "teile", "geometrie", "masse"):
+    for name in ("zusammenbau", "teile", "band", "geometrie", "masse"):
         sys.modules.pop(name, None)
+    # Der Pfad bleibt stehen: teile.py laedt band.py erst beim Bauen nach.
+    sys.path[:] = [p for p in sys.path if pathlib.Path(p).name not in ("gehaeuse", "gehaeuse_head")]
     sys.path.insert(0, str(pfad))
-    try:
-        m = importlib.import_module("masse")
-        t = importlib.import_module("teile")
-        z = importlib.import_module("zusammenbau")
-        return m, t, z
-    finally:
-        if sys.path and sys.path[0] == str(pfad):
-            sys.path.pop(0)
+    m = importlib.import_module("masse")
+    t = importlib.import_module("teile")
+    z = importlib.import_module("zusammenbau")
+    return m, t, z
 
 
 def _importiere_module(ausgabe_dir: pathlib.Path, erzwinge_head: bool = False):
