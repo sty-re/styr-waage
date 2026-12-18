@@ -13,7 +13,7 @@ Gewählt ist **Newhaven NHD-4.3-800480CF-ASXP-CTP** (Revision Rev3A). Es ist das
 
 Offen bleibt der Pixeltakt am S31 (Abschnitt Risiken).
 
-Datenblatt: [datenblaetter/NHD-4.3-800480CF-ASXP-CTP.pdf](datenblaetter/NHD-4.3-800480CF-ASXP-CTP.pdf), Revision 11 vom 18.05.2026, 19 Seiten. Seitenangaben unten sind PDF-Seiten (die gedruckte Blattnummer ist eins kleiner). 3D-Modell (STEP): https://newhavendisplay.com/content/3D/NHD-4.3-800480CF-ASXP-CTP.zip
+Datenblatt: `NHD-4.3-800480CF-ASXP-CTP.pdf` von Newhaven Display (Quelle in [datenblaetter/LIESMICH.md](datenblaetter/LIESMICH.md)), Revision 11 vom 18.05.2026, 19 Seiten. Seitenangaben unten sind PDF-Seiten (die gedruckte Blattnummer ist eins kleiner). 3D-Modell (STEP): https://newhavendisplay.com/content/3D/NHD-4.3-800480CF-ASXP-CTP.zip
 
 ## Geprüfte Panels
 

@@ -6,8 +6,8 @@ Anzeige in 1-g-Schritten, Akku LiPo 103450 mit 2000 mAh.
 
 Zahlen stammen aus Datenblättern oder Händlerseiten. Die Quelle steht dabei.
 Was sich nicht belegen ließ, ist als **offen** markiert. Preise mit „netto“
-sind ohne Mehrwertsteuer, alle ohne Versand. Die Datenblätter liegen in
-`docs/datenblaetter/`.
+sind ohne Mehrwertsteuer, alle ohne Versand. Die Datenblätter liegen nicht
+im Repo. `docs/datenblaetter/LIESMICH.md` nennt jedes mit Quelle.
 
 ## Ergebnis
 
