@@ -14,11 +14,12 @@ sind ohne Mehrwertsteuer, alle ohne Versand. Die Datenblätter liegen in
 | Teil | Wahl | Quelle 1 | Quelle 2 | Preis 1 / 5 / 100 Stück | Maße |
 |---|---|---|---|---|---|
 | Wiegezelle | Sauter CP 5-3P1, Single-Point 5 kg, OIML C3 | [kern-waagen.shop](https://kern-waagen.shop/guenstig-kaufen/messzelle-sauter-cp-5-3p1-68982/): 54,00 € netto, 64,26 € brutto | Zemic L6D-C3-5kg-0.4B, gleiche Bauform: [Essmann](https://www.essmann-shop.com/en/single-point-load-cell-zemic-l6d-c3-5kg-0.4b/1125049) 56,50 € netto; [WeightechUSA](https://weightechusa.com/zemic-l6d-single-point-load-cell) 47,00 $ | 54 € / 270 € / offen (keine Staffel genannt, Anfrage nötig) | 130 × 30 × 22 mm, 4 × M6, Platte bis 250 × 350 mm |
-| Akku | PKNERGY LP103450, 2000 mAh, Schutzplatine, JST-PHR-2 | [Eckstein ZB07009](https://eckstein-shop.de/LiPo-Akku-Lithium-Ion-Polymer-Batterie-37V-2000mAh-mit-JST-PHR-2-Stecker-LP103450-EN): ab 8,75 € brutto | [Amazon.de B0CSSBXFTD](https://www.amazon.de/dp/B0CSSBXFTD) (Uxney): 9,99 € | 8,75 € / 43,75 € / offen | max. 52,5 × 34,5 × 10,3 mm neu |
+| Akku | PKNERGY LP103450, 2000 mAh, **mit Schutzplatine, Pflicht**, JST-PHR-2 | [Eckstein ZB07009](https://eckstein-shop.de/LiPo-Akku-Lithium-Ion-Polymer-Batterie-37V-2000mAh-mit-JST-PHR-2-Stecker-LP103450-EN): ab 8,75 € brutto | [Amazon.de B0CSSBXFTD](https://www.amazon.de/dp/B0CSSBXFTD) (Uxney): 9,99 € | 8,75 € / 43,75 € / offen | max. 52,5 × 34,5 × 10,3 mm neu |
 | Gewindeeinsatz M3 | ruthex RX-M3x5.7 | [ruthex](https://www.ruthex.de/en/products/ruthex-gewindeeinsatz-m3-100-stuck-rx-m3x5-7-messing-gewindebuchsen): 100 Stück ab 8,99 € | [reichelt](https://www.reichelt.com/de/en/shop/product/3d_printing_threaded_inserts_m3x5_7_pack_of_100-332213): 100 Stück 8,99 € | 100 Stück 8,99 € | L 5,7 mm, außen 4,6 mm, Loch 4,0 mm |
 | Schraube Gehäuse | ISO 14583 M3 × 8, A2, Torx T10 | [schraubenking](https://www.schraubenking-shop.de/M3-x-8mm-Linsenkopfschrauben-TX-ISO14583-Edelstahl-A2-P004281): 100 Stück 1,89 € | [WEMAG](https://www.wemag.de/de/item/iso-14583-edelstahl-a2-9011313.0330): 100 Stück 3,86 € brutto | 100 Stück 1,89 € | M3 × 8 |
 | Schraube Wiegezelle | M6, Festigkeitsklasse 8.8, 4 Stück | laut [Zemic-Datenblatt](https://www.zemiceurope.com/media/Documentation/L6D_Datasheet.pdf) | | Preis offen | Länge siehe unten |
 | Füße | 3M Bumpon SJ5744 schwarz, 4 Stück | [Newark](https://www.newark.com/3m/sj-5744-black/bumpon-protective-feet-bumpers/dp/95B2997): 40 Stück 9,56 $ | [eBay](https://www.ebay.com/itm/233202260034): 40 Stück 11,88 $ | Bogen zu 40 Stück | Ø 19,1 × 4,1 mm |
+| Lautsprecher | FUET FS3020MS0820-H4.7-P2.0-L150, 8 Ohm, 2 W, Litze 150 mm mit JST-PH-Stecker 2-polig | [LCSC C20613571](https://www.lcsc.com/product-detail/C20613571.html): 1,36 $ | ohne Litze: LCSC C782099, Kabel selbst anlöten | 1,36 $ / 6,80 $ / 0,83 $ je Stück | 30 × 20 × 4,7 mm |
 | Filament | Prusament PETG | [prusa3d.com](https://www.prusa3d.com/de/produkt/prusament-petg-prusa-galaxy-black-1kg/): 28,04 € je kg brutto | | | |
 
 ## 1 Wiegezelle
@@ -198,6 +199,11 @@ Alle Fehler in Gramm steigen dann um den Faktor 1,2; die CP 6-3P1 hält
 
 ## 2 Akku
 
+**Nur ein Akku mit eigener Schutzplatine ist zulässig (Pflicht).** Der
+XB5353A auf der Rückplatine schützt nicht das Kabel zwischen Zelle und
+Buchse; das tut nur die Schutzplatine an der Zelle (platine/README.md,
+Schutz des Akkus).
+
 ### Gewählt: PKNERGY LP103450 bei Eckstein
 
 Datenblatt: `LiPo-LP103450-Eckstein-ZB07009.pdf`
@@ -288,8 +294,8 @@ nicht veröffentlicht. Für flache Wände gibt es die kurze Form RX-M3Sx4.0
 
 - Gehäuse, Platine, Display: eine Sorte, ISO 14583 M3 × 8, A2, Torx T10.
   100 Stück 1,89 € bei schraubenking.
-- Wiegezelle: 4 × M6, Klasse 8.8, etwa M6 × 16 mit 4 mm Aluplatte (siehe
-  oben). Preis nicht ermittelt.
+- Wiegezelle: 4 × ISO 10642 M6 × 16, 10.9, Senkschrauben bündig in den
+  4 mm Aluplatten (gehaeuse/README.md). Preis nicht ermittelt.
 - Überlastanschlag: eine M3-Schraube mit Kontermutter, siehe Abschnitt 4.
 
 ### Füße
@@ -426,6 +432,19 @@ und vorher einige Spülgänge testen. Das ist eine Produktentscheidung.
 - Für die Platte auf dem Träger heißt das: Eine zylindrische Steckpassung
   mit 0,2 mm Spiel wackelt. Besser ein Kegelsitz, der sich unter dem
   Gewicht der Platte selbst mittig setzt. Das ist mein Vorschlag.
+
+## 5 Lautsprecher
+
+FUET FS3020MS0820-H4.7-P2.0-L150 (LCSC C20613571): 8 Ohm, 2 W, 90 dB,
+rechteckig 30 × 20 × 4,7 mm, 150 mm Litze mit JST-PH-Stecker 2-polig. Er
+steckt an J6 der Hauptplatine. LCSC hatte am 2026-12-18 30 Stück auf Lager,
+1,36 $ einzeln, 0,83 $ ab 100 (platine/README.md, Kosten); für 100 Geräte
+reicht das nicht. Ersatz ist die Ausführung ohne Litze (C782099) mit einem
+eigenen Kabel.
+
+Der Akku und der Lautsprecher haben beide einen JST-PH-Stecker 2-polig.
+Der Lautsprecher gehört an J6 der Hauptplatine, der Akku an J2 der
+Rückplatine; nie vertauschen.
 
 ## Entscheidung zur Wiegezelle (2026-12-18)
 
