@@ -14,7 +14,7 @@ import os
 import sys
 
 sys.stdout.reconfigure(encoding="utf-8")
-sys.path.insert(0, os.path.join(os.path.expanduser("~"), ".claude", "skills", "pcb", "scripts"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "checks"))
 import jlc_parts  # noqa: E402
 
 GEBUEHR_EXTENDED = 3.09

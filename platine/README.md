@@ -59,11 +59,11 @@ kcli pcb render --side bottom --width 2400 --height 1200 --zoom 1.0 --quality hi
 kcli pcb render --side top --width 2400 --height 1600 --zoom 0.8 --rotate "-45,0,30" --perspective --quality high --background opaque -o bilder/rueck-3d.png styr-waage-rueck.kicad_pcb
 ```
 
-route.py braucht Freerouting 2.6.0 und Java 25. Beide werden über Umgebungsvariablen gefunden; installiert wird nichts. Auf diesem PC:
+route.py braucht Freerouting 2.6.0 und Java 25. Beide werden über Umgebungsvariablen gefunden; installiert wird nichts. Zum Beispiel:
 
 ```
-FREEROUTING_JAR=C:\Users\info\Tools\freerouting\freerouting-2.6.0.jar
-FREEROUTING_JAVA=C:\Users\info\Tools\freerouting\jdk-25.0.5.1+2-jre\bin\java.exe
+FREEROUTING_JAR=C:\Tools\freerouting\freerouting-2.6.0.jar
+FREEROUTING_JAVA=C:\Tools\freerouting\jdk-25.0.5.1+2-jre\bin\java.exe
 ```
 
 Das Routing fällt von Lauf zu Lauf etwas anders aus. Deshalb nach jedem Routing DRC, Fertigungsskript und Renderings wiederholen. Die Hauptplatine braucht 15 bis 60 Minuten, die Rückplatine eine. JLCPCBs eigene Footprints für die Passprüfung liegen in fab/jlc_footprints; `python scripts/checks/easyeda_fp.py C1234` holt einen neuen. Die rohen Antworten der Teile-API in fab/jlc_parts enthalten signierte Adressen und sind nicht eingecheckt.

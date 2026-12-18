@@ -1,6 +1,6 @@
 """Download the LCSC datasheet of each given LCSC number into datasheets/ (via JLCPCB's dataManualUrl).
 
-  python <skill>/scripts/fetch_datasheets.py C34758 C475222 ...
+  python scripts/checks/fetch_datasheets.py C34758 C475222 ...
 
 The www.lcsc.com/datasheet/... URL serves an HTML page that links the file on datasheet.lcsc.com.  The record comes from fab/jlc_parts/<LCSC>.json
 (jlc_parts.py) or a fresh query.  Files that do not start with %PDF- are deleted and reported.
