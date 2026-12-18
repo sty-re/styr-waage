@@ -17,13 +17,20 @@
  *    klingt die Stärke über einige Messungen ab, damit der Wert schnell
  *    einschwingt.
  * 3. Stabilität: Der geglättete Wert hat sich über 0,5 s um weniger als
- *    1 g bewegt.
+ *    1 g bewegt. Ruhig: dasselbe mit 0,5 g. Rieseln mit 1 bis 2 g/s ist
+ *    stabil, aber nicht ruhig.
  *
  * Die Anzeige-Hysterese (anzeige_t) sitzt hinter dem Filter und rundet
- * auf ganze Gramm. Steht der Wert (stabil), springt die letzte Stelle
- * erst, wenn er die angezeigte Zahl um mehr als 0,5 g plus Hysterese
- * verlässt. In Bewegung wird nur gerundet, damit die Zahl beim
- * Einschütten nicht zusätzlich hinterherhinkt.
+ * auf ganze Gramm. Ist der Wert ruhig, springt die letzte Stelle erst,
+ * wenn er die angezeigte Zahl um mehr als 0,5 g plus Hysterese verlässt.
+ * In Bewegung gilt die Hysterese nur gegen die Richtung des letzten
+ * Sprungs: Beim Einschütten kommt die nächste Zahl ohne Zusatzverzug,
+ * aber das Rauschen schickt sie nie eine Stelle zurück.
+ *
+ * Den Wert selbst bei gleichgerichteter Bewegung schneller folgen zu
+ * lassen (Vorzeichenserie, Steigung über das Fenster) kostet entweder
+ * die Ruhe bei 80 Messungen/s oder schießt am Ende einer Rampe über.
+ * Gemessen am 2026-12-18, deshalb sitzt die Verbesserung in der Anzeige.
  *
  * Alle Werte in Gramm. Reines C11, keine Abhängigkeit von ESP-IDF.
  */
@@ -48,6 +55,7 @@ typedef struct {
 	float nachlauf;      /* Abklingfaktor der Stärke nach einer Bewegung, je Messung */
 	float stabil_g;      /* Bewegung, unter der der Wert als stabil gilt */
 	float stabil_s;      /* Dauer, über die der Wert ruhig sein muss */
+	float ruhig_g;       /* Bewegung im selben Fenster, unter der die Anzeige-Hysterese greift */
 } filter_param_t;
 
 typedef struct {
@@ -63,6 +71,7 @@ typedef struct {
 	int fenster_pos;
 	int fenster_anzahl;
 	bool stabil;
+	bool ruhig;
 } filter_t;
 
 /* Werte, die die Zahlen aus docs/anforderungen.md bei 80 Messungen/s
@@ -84,16 +93,19 @@ void filter_verschieben(filter_t *f, float delta_g);
 
 static inline float filter_wert(const filter_t *f) { return f->wert; }
 static inline bool filter_stabil(const filter_t *f) { return f->stabil; }
+static inline bool filter_ruhig(const filter_t *f) { return f->ruhig; }
 
 /* --- Anzeige auf ganze Gramm mit Hysterese --------------------------- */
 
 typedef struct {
 	float hysterese_g;
 	int32_t gramm;
+	int richtung;        /* letzter Sprung: +1, -1, 0 noch keiner */
 	bool gesetzt;
 } anzeige_t;
 
 void anzeige_start(anzeige_t *a, float hysterese_g);
-int32_t anzeige_runden(anzeige_t *a, float g, bool stabil);
+/* ruhig: filter_ruhig() */
+int32_t anzeige_runden(anzeige_t *a, float g, bool ruhig);
 
 #endif

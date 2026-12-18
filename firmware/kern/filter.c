@@ -17,6 +17,7 @@ filter_param_t filter_standard(float takt_hz)
 		.nachlauf = 0.85f,
 		.stabil_g = 1.0f,
 		.stabil_s = 0.5f,
+		.ruhig_g = 0.5f,
 	};
 	/* Unter 60 Messungen/s (CS1237 mit 40 Hz) eigene Werte: Es gibt
 	 * halb so viele Messungen zum Mitteln, und der Wandler verzögert
@@ -51,6 +52,7 @@ void filter_neustart(filter_t *f, float g)
 	f->fenster_pos = 0;
 	f->fenster_anzahl = 0;
 	f->stabil = false;
+	f->ruhig = false;
 	f->bereit = true;
 }
 
@@ -92,6 +94,7 @@ static void fenster_neu(filter_t *f, float y)
 	if (f->fenster_anzahl < f->fenster_laenge) f->fenster_anzahl++;
 	if (f->fenster_anzahl < f->fenster_laenge) {
 		f->stabil = false;
+		f->ruhig = false;
 		return;
 	}
 	float lo = f->fenster[0], hi = f->fenster[0];
@@ -100,6 +103,7 @@ static void fenster_neu(filter_t *f, float y)
 		if (f->fenster[i] > hi) hi = f->fenster[i];
 	}
 	f->stabil = (hi - lo) < f->p.stabil_g;
+	f->ruhig = (hi - lo) < f->p.ruhig_g;
 }
 
 float filter_messung(filter_t *f, float g)
@@ -132,16 +136,24 @@ void anzeige_start(anzeige_t *a, float hysterese_g)
 {
 	a->hysterese_g = hysterese_g;
 	a->gramm = 0;
+	a->richtung = 0;
 	a->gesetzt = false;
 }
 
-int32_t anzeige_runden(anzeige_t *a, float g, bool stabil)
+int32_t anzeige_runden(anzeige_t *a, float g, bool ruhig)
 {
-	float grenze = 0.5f + (stabil ? a->hysterese_g : 0.0f);
-	if (!a->gesetzt || fabsf(g - (float)a->gramm) > grenze) {
-		long r = lroundf(g);
-		a->gramm = (int32_t)r;
+	if (!a->gesetzt) {
+		a->gramm = (int32_t)lroundf(g);
+		a->richtung = 0;
 		a->gesetzt = true;
+		return a->gramm;
+	}
+	float ab = g - (float)a->gramm;
+	int r = ab > 0.0f ? 1 : -1;
+	bool hysterese = ruhig || r == -a->richtung;
+	if (fabsf(ab) > 0.5f + (hysterese ? a->hysterese_g : 0.0f)) {
+		a->gramm = (int32_t)lroundf(g);
+		a->richtung = r;
 	}
 	return a->gramm;
 }

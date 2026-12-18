@@ -123,7 +123,7 @@ void waage_messung(waage_t *w, int32_t roh, bool gesaettigt)
 
 	w->ueberlast = gesaettigt || w->brutto_g >= WAAGE_UEBERLAST_G;
 	w->netto_g = w->brutto_g - w->tara_g;
-	w->gramm = anzeige_runden(&w->anzeige, w->netto_g, w->stabil);
+	w->gramm = anzeige_runden(&w->anzeige, w->netto_g, filter_ruhig(&w->filter));
 }
 
 void waage_tara(waage_t *w)

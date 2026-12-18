@@ -62,7 +62,7 @@ static float roh_schritt(pruefling_t *p, double wahr, double stoerung)
 {
 	double x = wandler(p, wahr, !p->f.bereit) + stoerung + SIGMA * zufall_normal(&p->z);
 	float y = filter_messung(&p->f, (float)x);
-	p->gramm = anzeige_runden(&p->a, y, filter_stabil(&p->f));
+	p->gramm = anzeige_runden(&p->a, y, filter_ruhig(&p->f));
 	return y;
 }
 
@@ -200,9 +200,7 @@ static void einschuetten_langsam(void)
 {
 	/* Von Rieseln bis Kippen. Ab 10 g/s gilt die Grenze von 150 ms. Beim
 	 * Rieseln darunter zählt der Rückstand: höchstens 1 g, also eine
-	 * Stelle. Dort bestimmt das Rauschen, wann die nächste Zahl kommt,
-	 * und unter 2 g/s gilt der Wert sogar als stabil (weniger als 1 g in
-	 * 0,5 s), dann greift die Hysterese der Ruhe. */
+	 * Stelle. Dort bestimmt das Rauschen, wann die nächste Zahl kommt. */
 	const double raten[] = {2.0, 5.0, 10.0, 20.0, 100.0, 200.0};
 	for (unsigned k = 0; k < sizeof(raten) / sizeof(raten[0]); k++) {
 		double zahl;
@@ -213,6 +211,29 @@ static void einschuetten_langsam(void)
 		if (raten[k] >= 10.0) PRUEFE_HOECHSTENS(zahl, 0.150);
 		else PRUEFE_HOECHSTENS(zahl * raten[k], 1.0);
 	}
+}
+
+static void rieseln_ohne_rueckschritt(void)
+{
+	/* Beim langsamen Einschütten liegt der Wert lange auf der Kante
+	 * zwischen zwei Zahlen. Die Zahl darf dabei nie eine Stelle
+	 * zurückspringen, auch nicht über viele Läufe. */
+	const double raten[] = {1.0, 2.0, 3.0, 5.0, 10.0};
+	int rueck = 0;
+	for (unsigned k = 0; k < sizeof(raten) / sizeof(raten[0]); k++) {
+		for (uint64_t saat = 0; saat < 10; saat++) {
+			pruefling_t p;
+			anfangen(&p, 40 + 10 * k + saat);
+			halten(&p, 0.0, 1.0);
+			int n = (int)(150.0 / raten[k] * takt);
+			for (int i = 1; i <= n; i++) {
+				int32_t vorher = p.gramm;
+				schritt(&p, raten[k] * i * DT);
+				if (p.gramm < vorher) rueck++;
+			}
+		}
+	}
+	PRUEFE_GLEICH(rueck, 0);
 }
 
 static void ende_der_rampe(void)
@@ -335,6 +356,7 @@ static void alle(const char *was)
 	LAUF(sprung_schwingt_ein);
 	LAUF(einschuetten_50g_s);
 	LAUF(einschuetten_langsam);
+	LAUF(rieseln_ohne_rueckschritt);
 	LAUF(ende_der_rampe);
 	LAUF(ausreisser);
 	LAUF(stoss_beim_absetzen);
