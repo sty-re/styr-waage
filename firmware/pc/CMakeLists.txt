@@ -42,4 +42,6 @@ endif()
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
 	add_test(NAME ota_http COMMAND Python3::Interpreter ${STYR_FIRMWARE}/werkzeuge/ota-pruefen.py $<TARGET_FILE:ota_holen>)
+	# Pins der eigenen Platine gegen ihre Netzliste (werkzeuge/pins-pruefen.py).
+	add_test(NAME pins COMMAND Python3::Interpreter ${STYR_FIRMWARE}/werkzeuge/pins-pruefen.py)
 endif()
