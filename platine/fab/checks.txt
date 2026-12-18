@@ -9,44 +9,44 @@ CPL-Teile ohne JLCPCB-Korrektur: keine
 
 Kosten für 5 Platinen (Teilepreis der Staffel für Platinen x Menge x 1,1, JLCPCB-API, fab/jlc_parts):
  SMD:
-  C45783     22u 25V                    x4   base    0.0621 $      1.37 $  Bestand 4362828 
-  C1525      100n                       x11  base    0.0021 $      0.13 $  Bestand 29889057
-  C23630     2.2u                       x1   base    0.0081 $      0.05 $  Bestand 2661983 
-  C15850     10u 25V                    x4   base    0.0220 $      0.48 $  Bestand 6950972 
-  C28323     1u 50V                     x3   base    0.0232 $      0.39 $  Bestand 4055815 
-  C52923     1u                         x3   base    0.0046 $      0.08 $  Bestand 10574240
-  C15195     10n                        x5   base    0.0029 $      0.08 $  Bestand 4820959 
-  C2128      1N4148WS                   x4   base    0.0097 $      0.21 $  Bestand 4808769 
-  C14996     SS210                      x1   base    0.0311 $      0.19 $  Bestand 669852  
-  C2286      rot                        x1   base    0.0076 $      0.05 $  Bestand 9603667 
+  C45783     22u 25V                    x4   base    0.0621 $      1.37 $  Bestand 4350248 
+  C1525      100n                       x11  base    0.0021 $      0.13 $  Bestand 29844309
+  C23630     2.2u                       x1   base    0.0081 $      0.05 $  Bestand 2645363 
+  C15850     10u 25V                    x4   base    0.0220 $      0.48 $  Bestand 6954820 
+  C28323     1u 50V                     x3   base    0.0232 $      0.39 $  Bestand 4040672 
+  C52923     1u                         x3   base    0.0044 $      0.07 $  Bestand 11565388
+  C15195     10n                        x5   base    0.0029 $      0.08 $  Bestand 4829744 
+  C2128      1N4148WS                   x4   base    0.0097 $      0.21 $  Bestand 4798776 
+  C14996     SS210                      x1   base    0.0311 $      0.19 $  Bestand 666142  
+  C2286      rot                        x1   base    0.0076 $      0.05 $  Bestand 9583242 
   C5123103   KH-FPC1.0-24P              x1   expand   0.2211 $      1.33 $  Bestand 2959    
-  C2856837   FPC-05FB-40PH20            x1   expand   0.2546 $      1.53 $  Bestand 83897   
+  C2856837   FPC-05FB-40PH20            x1   expand   0.2546 $      1.53 $  Bestand 83841   
   C5123095   KH-FPC1.0-6P               x1   expand   0.1452 $      0.87 $  Bestand 2043    
   C265104    Wiegezelle PH5             x1   expand   0.3399 $      2.04 $  Bestand 6603    
-  C54582899  Lautsprecher PH2           x1   expand   0.0466 $      0.28 $  Bestand 3298    
-  C83423     2.2u                       x1   expand   0.0538 $      0.32 $  Bestand 19088   
-  C48427     4.7u                       x1   expand   0.0577 $      0.35 $  Bestand 40661   
-  C15127     AO3401A                    x3   base    0.0788 $      1.34 $  Bestand 1265558 
-  C25900     4.7k                       x3   base    0.0012 $      0.02 $  Bestand 15275376
-  C26083     1M                         x2   base    0.0010 $      0.01 $  Bestand 2799780 
-  C25741     100k                       x9   base    0.0009 $      0.04 $  Bestand 12409068
-  C25768     22k                        x1   base    0.0010 $      0.01 $  Bestand 1872658 
-  C25197     5.1                        x1   base    0.0030 $      0.02 $  Bestand 708968  
-  C25744     10k                        x8   base    0.0009 $      0.04 $  Bestand 31175041
-  C25117     470                        x1   base    0.0009 $      0.01 $  Bestand 2098694 
-  C11702     1k                         x1   base    0.0010 $      0.01 $  Bestand 21569176
-  C25092     22                         x20  base    0.0010 $      0.11 $  Bestand 7223768 
-  C17168     0                          x2   base    0.0010 $      0.01 $  Bestand 14068240
-  C25076     100                        x4   base    0.0011 $      0.02 $  Bestand 8651667 
-  C17477     0                          x4   base    0.0026 $      0.06 $  Bestand 4394252 
-  C318884    RESET/BOOT                 x2   base    0.0196 $      0.22 $  Bestand 405904  
-  C55371223  ESP32-S31-WROOM-3-N16R16V  x1   expand   9.1220 $     54.73 $  Bestand 18      
-  C141836    TLV62569                   x1   expand   0.0813 $      0.49 $  Bestand 557426  
-  C71045     TPS61169                   x1   expand   0.4159 $      2.50 $  Bestand 5460    
-  C5218924   TLV803EA30                 x1   expand   0.4020 $      2.41 $  Bestand 9210    
-  C841192    RT9080-33                  x1   expand   0.1176 $      0.71 $  Bestand 8154    
-  C7464028   CS1237                     x1   expand   0.6315 $      3.79 $  Bestand 3021    
-  C910544    MAX98357A                  x1   expand   1.2402 $      7.44 $  Bestand 19928   
+  C54582899  Lautsprecher PH2           x1   expand   0.0466 $      0.28 $  Bestand 3242    
+  C83423     2.2u                       x1   expand   0.0544 $      0.33 $  Bestand 22021   
+  C48427     4.7u                       x1   expand   0.0577 $      0.35 $  Bestand 40634   
+  C15127     AO3401A                    x3   base    0.0788 $      1.34 $  Bestand 1264074 
+  C25900     4.7k                       x3   base    0.0012 $      0.02 $  Bestand 15314283
+  C26083     1M                         x2   base    0.0010 $      0.01 $  Bestand 2806963 
+  C25741     100k                       x9   base    0.0009 $      0.04 $  Bestand 12345806
+  C25768     22k                        x1   base    0.0010 $      0.01 $  Bestand 1871895 
+  C25197     5.1                        x1   base    0.0030 $      0.02 $  Bestand 709877  
+  C25744     10k                        x8   base    0.0009 $      0.04 $  Bestand 31205035
+  C25117     470                        x1   base    0.0009 $      0.01 $  Bestand 2087086 
+  C11702     1k                         x1   base    0.0010 $      0.01 $  Bestand 21523199
+  C25092     22                         x20  base    0.0010 $      0.11 $  Bestand 7243539 
+  C17168     0                          x2   base    0.0010 $      0.01 $  Bestand 14078591
+  C25076     100                        x4   base    0.0011 $      0.02 $  Bestand 8702048 
+  C17477     0                          x4   base    0.0026 $      0.06 $  Bestand 4387054 
+  C318884    RESET/BOOT                 x2   base    0.0196 $      0.22 $  Bestand 697677  
+  C55371223  ESP32-S31-WROOM-3-N16R16V  x1   expand   9.1220 $     54.73 $  Bestand 12      
+  C141836    TLV62569                   x1   expand   0.0813 $      0.49 $  Bestand 557116  
+  C71045     TPS61169                   x1   expand   0.4159 $      2.50 $  Bestand 5275    
+  C5218924   TLV803EA30                 x1   expand   0.4020 $      2.41 $  Bestand 9168    
+  C841192    RT9080-33                  x1   expand   0.1176 $      0.71 $  Bestand 8102    
+  C7464028   CS1237                     x1   expand   0.6315 $      3.79 $  Bestand 3026    
+  C910544    MAX98357A                  x1   expand   1.2402 $      7.44 $  Bestand 19701   
  von Hand:
   C112349    EC12D1524403               x1   expand   0.8707 $      5.22 $  Bestand 1863    
   Teile SMD 83.71 $ (davon Modul siehe Zeile C55371223), von Hand 5.22 $
@@ -58,51 +58,51 @@ Kosten für 5 Platinen (Teilepreis der Staffel für Platinen x Menge x 1,1, JLCP
 
 Kosten für 100 Platinen (Teilepreis der Staffel für Platinen x Menge x 1,1, JLCPCB-API, fab/jlc_parts):
  SMD:
-  C45783     22u 25V                    x4   base    0.0528 $     23.28 $  Bestand 4362828 
-  C1525      100n                       x11  base    0.0016 $      1.94 $  Bestand 29889057
-  C23630     2.2u                       x1   base    0.0081 $      0.90 $  Bestand 2661983 
-  C15850     10u 25V                    x4   base    0.0167 $      7.36 $  Bestand 6950972 
-  C28323     1u 50V                     x3   base    0.0165 $      5.45 $  Bestand 4055815 
-  C52923     1u                         x3   base    0.0046 $      1.52 $  Bestand 10574240
-  C15195     10n                        x5   base    0.0029 $      1.59 $  Bestand 4820959 
-  C2128      1N4148WS                   x4   base    0.0097 $      4.28 $  Bestand 4808769 
-  C14996     SS210                      x1   base    0.0311 $      3.45 $  Bestand 669852  
-  C2286      rot                        x1   base    0.0076 $      0.84 $  Bestand 9603667 
+  C45783     22u 25V                    x4   base    0.0528 $     23.28 $  Bestand 4350248 
+  C1525      100n                       x11  base    0.0016 $      1.94 $  Bestand 29844309
+  C23630     2.2u                       x1   base    0.0081 $      0.90 $  Bestand 2645363 
+  C15850     10u 25V                    x4   base    0.0167 $      7.36 $  Bestand 6954820 
+  C28323     1u 50V                     x3   base    0.0165 $      5.45 $  Bestand 4040672 
+  C52923     1u                         x3   base    0.0044 $      1.45 $  Bestand 11565388
+  C15195     10n                        x5   base    0.0029 $      1.59 $  Bestand 4829744 
+  C2128      1N4148WS                   x4   base    0.0097 $      4.28 $  Bestand 4798776 
+  C14996     SS210                      x1   base    0.0311 $      3.45 $  Bestand 666142  
+  C2286      rot                        x1   base    0.0076 $      0.84 $  Bestand 9583242 
   C5123103   KH-FPC1.0-24P              x1   expand   0.1727 $     19.17 $  Bestand 2959    
-  C2856837   FPC-05FB-40PH20            x1   expand   0.1975 $     21.92 $  Bestand 83897   
+  C2856837   FPC-05FB-40PH20            x1   expand   0.1975 $     21.92 $  Bestand 83841   
   C5123095   KH-FPC1.0-6P               x1   expand   0.1156 $     12.83 $  Bestand 2043    
   C265104    Wiegezelle PH5             x1   expand   0.2754 $     30.57 $  Bestand 6603    
-  C54582899  Lautsprecher PH2           x1   expand   0.0372 $      4.13 $  Bestand 3298    
-  C83423     2.2u                       x1   expand   0.0438 $      4.86 $  Bestand 19088   
-  C48427     4.7u                       x1   expand   0.0477 $      5.29 $  Bestand 40661   
-  C15127     AO3401A                    x3   base    0.0536 $     17.69 $  Bestand 1265558 
-  C25900     4.7k                       x3   base    0.0012 $      0.40 $  Bestand 15275376
-  C26083     1M                         x2   base    0.0010 $      0.22 $  Bestand 2799780 
-  C25741     100k                       x9   base    0.0009 $      0.89 $  Bestand 12409068
-  C25768     22k                        x1   base    0.0010 $      0.11 $  Bestand 1872658 
-  C25197     5.1                        x1   base    0.0030 $      0.33 $  Bestand 708968  
-  C25744     10k                        x8   base    0.0009 $      0.79 $  Bestand 31175041
-  C25117     470                        x1   base    0.0009 $      0.10 $  Bestand 2098694 
-  C11702     1k                         x1   base    0.0010 $      0.11 $  Bestand 21569176
-  C25092     22                         x20  base    0.0008 $      1.76 $  Bestand 7223768 
-  C17168     0                          x2   base    0.0010 $      0.22 $  Bestand 14068240
-  C25076     100                        x4   base    0.0011 $      0.49 $  Bestand 8651667 
-  C17477     0                          x4   base    0.0026 $      1.15 $  Bestand 4394252 
-  C318884    RESET/BOOT                 x2   base    0.0149 $      3.29 $  Bestand 405904  
-  C55371223  ESP32-S31-WROOM-3-N16R16V  x1   expand   8.9023 $    988.16 $  Bestand 18        ZU WENIG (111 nötig)
-  C141836    TLV62569                   x1   expand   0.0656 $      7.28 $  Bestand 557426  
-  C71045     TPS61169                   x1   expand   0.3099 $     34.40 $  Bestand 5460    
-  C5218924   TLV803EA30                 x1   expand   0.2360 $     26.20 $  Bestand 9210    
-  C841192    RT9080-33                  x1   expand   0.0956 $     10.61 $  Bestand 8154    
-  C7464028   CS1237                     x1   expand   0.3565 $     39.57 $  Bestand 3021    
-  C910544    MAX98357A                  x1   expand   0.8056 $     89.42 $  Bestand 19928   
+  C54582899  Lautsprecher PH2           x1   expand   0.0372 $      4.13 $  Bestand 3242    
+  C83423     2.2u                       x1   expand   0.0443 $      4.92 $  Bestand 22021   
+  C48427     4.7u                       x1   expand   0.0477 $      5.29 $  Bestand 40634   
+  C15127     AO3401A                    x3   base    0.0536 $     17.69 $  Bestand 1264074 
+  C25900     4.7k                       x3   base    0.0012 $      0.40 $  Bestand 15314283
+  C26083     1M                         x2   base    0.0010 $      0.22 $  Bestand 2806963 
+  C25741     100k                       x9   base    0.0009 $      0.89 $  Bestand 12345806
+  C25768     22k                        x1   base    0.0010 $      0.11 $  Bestand 1871895 
+  C25197     5.1                        x1   base    0.0030 $      0.33 $  Bestand 709877  
+  C25744     10k                        x8   base    0.0009 $      0.79 $  Bestand 31205035
+  C25117     470                        x1   base    0.0009 $      0.10 $  Bestand 2087086 
+  C11702     1k                         x1   base    0.0010 $      0.11 $  Bestand 21523199
+  C25092     22                         x20  base    0.0008 $      1.76 $  Bestand 7243539 
+  C17168     0                          x2   base    0.0010 $      0.22 $  Bestand 14078591
+  C25076     100                        x4   base    0.0011 $      0.49 $  Bestand 8702048 
+  C17477     0                          x4   base    0.0026 $      1.15 $  Bestand 4387054 
+  C318884    RESET/BOOT                 x2   base    0.0149 $      3.29 $  Bestand 697677  
+  C55371223  ESP32-S31-WROOM-3-N16R16V  x1   expand   8.9023 $    988.16 $  Bestand 12        ZU WENIG (111 nötig)
+  C141836    TLV62569                   x1   expand   0.0656 $      7.28 $  Bestand 557116  
+  C71045     TPS61169                   x1   expand   0.3099 $     34.40 $  Bestand 5275    
+  C5218924   TLV803EA30                 x1   expand   0.2360 $     26.20 $  Bestand 9168    
+  C841192    RT9080-33                  x1   expand   0.0956 $     10.61 $  Bestand 8102    
+  C7464028   CS1237                     x1   expand   0.3565 $     39.57 $  Bestand 3026    
+  C910544    MAX98357A                  x1   expand   0.8056 $     89.42 $  Bestand 19701   
  von Hand:
   C112349    EC12D1524403               x1   expand   0.5355 $     59.44 $  Bestand 1863    
-  Teile SMD 1372.58 $ (davon Modul siehe Zeile C55371223), von Hand 59.44 $
+  Teile SMD 1372.57 $ (davon Modul siehe Zeile C55371223), von Hand 59.44 $
   Standard-Bestückung: Rüsten 25.56 + Schablone 8.21 + 38 Teiletypen x 1.53 + 444 Lötstellen x 100 x 0.0016 + Bestätigung 0.45 + Verpackung = 164.27 $
   Economic zum Vergleich, Modul nicht bestückt: Rüsten 8.18 + Schablone 1.53 + 13 Extended-Typen x 3.07 + 345 Lötstellen x 100 x 0.0016 + Bestätigung 0.45 = 105.27 $
   Leiterplatte 4 Lagen, nur Flächenanteil 124.6 cm2 x 100 x 70.60 $/m2 = 87.94 $ (Untergrenze, ohne Fixkosten)
-  Summe Standard: 1684.24 $ je Bestellung, 16.84 $ je Platine (ohne Versand, Zoll, Steuer, Leiterplatten-Fixkosten)
+  Summe Standard: 1684.22 $ je Bestellung, 16.84 $ je Platine (ohne Versand, Zoll, Steuer, Leiterplatten-Fixkosten)
   Mehrkosten Standard gegen Economic ohne Modul: 59.00 $ je Bestellung, 0.59 $ je Platine; dafür lötet JLCPCB das Modul (99 Pads, alle unter dem Modul ohne Lötkante: von Hand nur mit Heißluft oder Heizplatte)
   Bestand reicht nicht für 100 Platinen: C55371223
 
@@ -133,7 +133,7 @@ Fläche GNDA_B   (GNDA): 2 Stück(e), kleinstes 32.6 mm2, nur an SMD-Pad oder Ba
 Fläche GND_IN1  (GND): 1 Stück(e), kleinstes 7686.4 mm2, nur an SMD-Pad oder Bahn: 0, ohne Halt: 0
 Fläche 3V3_IN2  (+3V3): 1 Stück(e), kleinstes 6703.1 mm2, nur an SMD-Pad oder Bahn: 0, ohne Halt: 0
 GNDA-Verbindung zu GND: nur R60
-Lagen und Displaystecker gegen masse.toml (masse.toml aus 7b896e9, Arbeitskopie geändert): ok
+Lagen und Displaystecker gegen masse.toml (masse.toml aus 845a489): ok
 
 JLCPCB footprint fit (gate G4): CPL rotation / Mid X,Y vs JLCPCB's own footprint on the board pads
 ref   LCSC      side    KiCad  CPL    rms mm   origin next rotation (rms)      fitted origin      verdict

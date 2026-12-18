@@ -78,13 +78,13 @@ Ergebnisse des letzten Laufs (2026-12-18, dritte Runde: Reset-Taster, Lautsprech
 | DRC mit allen Stufen und Schaltplan-Parität | 0 Verstöße, 0 offen, 0 Footprint-Fehler | 0 Verstöße, 0 offen, 0 Footprint-Fehler |
 | Fertigungsskript | PROBLEMS: none | PROBLEMS: none, Lage des Reset-Tasters gegen masse.toml ok |
 | Passung gegen JLCPCBs Footprints | alle 112 CPL-Teile ok | alle 36 CPL-Teile ok |
-| Umriss, Bohrungen | Nutzen 173 x 72 mm geschlossen (Platine 173 x 48 mm); 727 durchkontaktiert, 54 ohne Hülse | 72 x 32 mm geschlossen; 152 durchkontaktiert, 8 ohne Hülse |
+| Umriss, Bohrungen | Nutzen 173 x 72 mm geschlossen (Platine 173 x 48 mm); 727 durchkontaktiert, 54 ohne Hülse | 72 x 32 mm geschlossen; 178 durchkontaktiert, 8 ohne Hülse |
 | Druck | 0,15 mm Linie, 1,0 mm Schrift | 0,15 mm Linie, 1,0 mm Schrift |
 | Bahnbreiten | SYS 0,8 mm auf ganzer Länge, 3V3 0,5 mm, Lautsprecher 0,4 mm, Schaltknoten nur auf F.Cu | SYS, VBUS, VBAT 0,3 bis 0,6 mm |
 | Bestand für 5 (jlc_parts.py) | alles lieferbar; knappstes Teil das Modul C55371223 mit 10 Stück (6 nötig) | alles lieferbar; knappstes Teil der FFC-Stecker C5123103 mit 2959 |
 | Pinprofil der Firmware (firmware/werkzeuge/pins-pruefen.py) | 45 Pins stimmen | |
 
-Die Gerberlagen beider Zips wurden einzeln gerastert (gerber_view.py) und angesehen, ebenso alle Renderings. Die Kollisionsprüfung des Gehäuses (gehaeuse/pruefen.py) kennt Lautsprecherbuchse, Lautsprecher und Reset-Taster erst, wenn das Gehäuse die neuen Werte aus masse.toml liest; in dieser Runde nicht gerechnet.
+Gerber, BOM und CPL in fab/jlcpcb-order und fab/jlcpcb-order-rueck sind aus genau den eingecheckten Platinendateien exportiert, zu denen die DRC-Berichte fab/drc.rpt und fab/drc-rueck.rpt gehören. Die Gerberlagen beider Zips wurden einzeln gerastert (gerber_view.py) und angesehen, ebenso alle Renderings. Die Kollisionsprüfung des Gehäuses (gehaeuse/pruefen.py) kennt Lautsprecherbuchse, Lautsprecher und Reset-Taster erst, wenn das Gehäuse die neuen Werte aus masse.toml liest; in dieser Runde nicht gerechnet.
 
 ![Hauptplatine von hinten](bilder/haupt-unten.png)
 ![Hauptplatine schräg](bilder/haupt-3d.png)
@@ -411,18 +411,18 @@ Preise der JLCPCB-Teile-API vom 2026-12-18 in der Staffel für die Stückzahl, m
 
 | | 5 Geräte | je Gerät | 100 Geräte | je Gerät |
 |---|---|---|---|---|
-| Hauptplatine: Teile (davon Modul 54,73 $ bzw. 988,16 $) | 83,71 $ | | 1372,58 $ | |
+| Hauptplatine: Teile (davon Modul 54,73 $ bzw. 988,16 $) | 83,71 $ | | 1372,57 $ | |
 | Hauptplatine: Drehgeber zum Selbstlöten | 5,22 $ | | 59,44 $ | |
 | Hauptplatine: Standard-Bestückung | 96,43 $ | | 164,27 $ | |
 | Hauptplatine: Leiterplatte 4 Lagen, Nutzen 173 x 72 mm, nur Flächenanteil (Untergrenze) | 4,40 $ | | 87,94 $ | |
-| **Hauptplatine** | **189,76 $** | **37,95 $** | **1684,24 $** | **16,84 $** |
+| **Hauptplatine** | **189,76 $** | **37,95 $** | **1684,22 $** | **16,84 $** |
 | Rückplatine: Teile | 10,29 $ | | 144,24 $ | |
 | Rückplatine: Economic-Bestückung | 32,74 $ | | 53,41 $ | |
 | Rückplatine: Leiterplatte 2 Lagen | 2,00 $ (Sonderpreis) | | 15,42 $ (Schätzung) | |
 | **Rückplatine** | **45,03 $** | **9,01 $** | **213,07 $** | **2,13 $** |
 | Kabel Molex 0151670419 (DigiKey, 3,25 $ einzeln, 2,35 $ ab 100) | 16,25 $ | | 234,58 $ | |
 | Lautsprecher FUET FS3020MS0820-H4.7-P2.0-L150 (LCSC, 1,36 $ einzeln, 0,83 $ ab 100) | 6,80 $ | | 82,52 $ | |
-| **Summe** | **257,84 $** | **51,57 $** | **2214,41 $** | **22,14 $** |
+| **Summe** | **257,84 $** | **51,57 $** | **2214,39 $** | **22,14 $** |
 
 Für 100 Geräte reicht der heutige Bestand nicht beim Modul (18 Stück) und beim Lautsprecher (30 Stück); die Zeilen gelten, wenn nachbestellt oder das Modul beigestellt wird.
 
