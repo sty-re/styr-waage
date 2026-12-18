@@ -70,13 +70,13 @@ kabel6_mitte_von_links = 54.0       # aus der Zeichnung abgegriffen, am Muster n
 kabel6_breite = 7.0
 kabel_dicke = 0.3
 # Lage im Gehäuse (Gehäuseskript, empfohlene Frontvariante "blende"):
-# Das Glas liegt hinter einem 1,2 mm dicken Fensterrand, die Rückseite
-# des Moduls bei n = 5,9 (mit Dickentoleranz 6,2). Variante "fenster":
-# 1,5 und 6,2 (6,5). Variante "tasche": Glas bündig, 0 und 4,7 (5,0).
-n_glas = 1.2
+# Glas bündig mit der Front (n = 0), Rückseite des Moduls bei n = 4,7
+# (mit Dickentoleranz 5,0). Ein Dichtband um die Modulkante schließt die
+# Fuge hinter dem Glas. Variante "fenster": Glas hinter 1,5 mm Rand.
+n_glas = 0.0
 # Unter der Modulkante sind in v 3,5 mm für die Umlenkung um 180°
 # freigehalten. Nachgerechnet: Der tiefste Punkt des Kabelbogens liegt
-# 2,1 mm über der Innenseite des Bodens.
+# 1,5 mm über der Innenseite des Bodens (Bauraum großzügig gerechnet).
 kabel_biegeraum = 3.5
 
 [drehgeber]
@@ -216,4 +216,36 @@ anschlag_schraube = "ISO 4026 M3x6 mit Polyamid-Klemmteil"
 magnet = "Scheibenmagnet NdFeB N42, 10 x 3 mm"   # 2 Stück im Rippenträger
 stahlscheibe = "Scheibe 1.4016 (ferritisch), 12 x 1 mm"   # 2 Stück in der Platte
 akku_polster = "Schaumstoff PE 30 x 20 x 2 mm, einseitig klebend"
+
+[rueckplatine]
+# Vom Gehäuseskript angelegt (2026-12-18). Zweite Platine mit USB-C-Buchse,
+# Lader, Akkuschutz und Akkustecker, waagerecht auf vier Domen des Bodens an
+# der Rückwand, Bauteile oben, Kabel mit Steckern zur Hauptplatine.
+# Gerätekoordinaten (siehe oben), die Buchse steckt nach hinten (-y).
+# Lage rechts hinten: frei von Wiegezelle, Füßen, Rippen und Fangbolzen; der
+# Akku liegt links daneben, sein Kabel bleibt kurz.
+x_min = 8.0
+x_max = 80.0
+y_min = -127.3                 # Hinterkante, 0,3 mm vor der Innenseite der Rückwand
+y_max = -97.3
+dicke = 1.6
+unterseite_z = 10.5            # auf 4,5 mm hohen Domen über dem Boden (innen z = 6)
+# Lasche unter der Buchse, reicht in eine Tasche der Rückwand
+lasche_x = [58.0, 70.0]
+lasche_y_min = -129.3
+loecher = [[55.5, -123.5], [72.5, -123.5], [12.0, -123.5], [12.0, -101.0]]   # M3, zwei neben der Buchse
+# Vom Platinenskript: Die Löcher neben der Buchse lagen bei x = 57 und 71. Ein
+# Schraubenkopf (5,6 mm) hätte dort das Buchsengehäuse (x 59,5 bis 68,5) um
+# 0,3 mm überdeckt und die hinteren Schirmlaschen berührt. Jetzt 1,2 mm Luft.
+loch_durchmesser = 3.2
+freiraum_oben = 12.0           # über der Platine frei bis zum Rippenträger (dieser hält 1,5 mm Luft darüber)
+anschlag_y = -97.1             # Rippe des Bodens vor der Vorderkante, nimmt die Steckkraft
+buchse = "HRO TYPE-C-31-M-12 (C165948), liegend"
+buchse_x = 64.0
+buchse_breite = 8.94
+buchse_hoehe = 3.26
+buchse_laenge = 7.35
+buchse_ueberstand = 0.4        # über die Platinenkante (Datenblatt)
+buchse_vorderkante_y = -129.7  # 0,3 mm hinter der Außenfläche der Rückwand
+schlitz = [9.4, 3.7]           # Langloch in der Rückwand, volle Endradien
 schaumband_dicke = 1.5             # PE geschlossenzellig, einseitig klebend
