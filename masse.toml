@@ -221,6 +221,7 @@ anschlag_schraube = "ISO 4026 M3x6 mit Polyamid-Klemmteil"
 magnet = "Scheibenmagnet NdFeB N42, 10 x 3 mm"   # 2 Stück im Rippenträger
 stahlscheibe = "Scheibe 1.4016 (ferritisch), 12 x 1 mm"   # 2 Stück in der Platte
 akku_polster = "Schaumstoff PE 30 x 20 x 2 mm, einseitig klebend"
+schaumband_dicke = 1.5             # PE geschlossenzellig, einseitig klebend
 
 [rueckplatine]
 # Vom Gehäuseskript angelegt (2026-12-18). Zweite Platine mit USB-C-Buchse,
@@ -255,4 +256,3 @@ buchse_laenge = 7.35
 buchse_ueberstand = 0.4        # über die Platinenkante (Datenblatt)
 buchse_vorderkante_y = -129.7  # 0,3 mm hinter der Außenfläche der Rückwand
 schlitz = [9.4, 3.7]           # Langloch in der Rückwand, volle Endradien
-schaumband_dicke = 1.5             # PE geschlossenzellig, einseitig klebend
