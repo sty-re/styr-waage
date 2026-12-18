@@ -368,8 +368,9 @@ Was "Aufwachen durch Last" für die Schaltung heißt:
   Weckschwelle (etwa 10 g) am Muster festlegen.
 - Der Nullpunkt liegt im RTC-Speicher; die Nullnachführung muss Drift von
   Lasten trennen.
-- Display-Logik und Touch müssen im Schlaf aus sein: ein weiterer P-FET
-  vor der Display-Versorgung (hängt am Display, nicht in der Stückliste).
+- Display-Logik im Schlaf aus: P-FET Q5 (AO3401A) vor der Versorgung der
+  Panel-Logik, Gate an LP-GPIO4, ohne Ansteuerung an (platine/README.md).
+  Der Touch bleibt versorgt (1 µA im Ruhezustand) und kann wecken.
 - Der Taster weckt über einen RTC-GPIO (ext0).
 
 Strom im Schlaf:
@@ -437,10 +438,13 @@ AVDD (Analog-LDO), Brückenspeisung, GND (zweimal), CHIP_PU/EN, GPIO0,
 TXD0, RXD0, D+, D−, SCLK und DOUT des Wandlers, Knoten B des Tasters,
 GPIO_HALT.
 
-## 7. ESP32-S3-Modul
+## 7. Modul
 
-`docs/modul.md` plant inzwischen das ESP32-S31-WROOM-3. Hier steht der
-ESP32-S3 zum Vergleich, wie bestellt.
+Gewählt und auf der Platine ist das **ESP32-S31-WROOM-3-N16R16V**
+(C55371223), siehe `docs/modul.md` und `platine/README.md`. Der Rest
+dieses Abschnitts beschreibt den ESP32-S3, der vorher geplant war, nur
+noch zum Vergleich.
+
 
 Bestand und Preis am 2026-12-18; Preis je Platine mit Gebühr:
 
