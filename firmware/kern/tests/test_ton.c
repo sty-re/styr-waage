@@ -135,6 +135,34 @@ static void synthese_erzeugt_klang_ohne_dateien(void)
 	}
 }
 
+/* Bei voller Lautstärke nie über −3 dBFS und ohne Kappen; der Timer bleibt
+ * laut (über −6 dBFS). */
+static void hoechstens_minus_3_dbfs(void)
+{
+	klang_t klaenge[] = {KLANG_TIMER, KLANG_ZIEL, KLANG_TARA, KLANG_FEHLER, KLANG_PROBE};
+	const char *namen[] = {"Spitze Timer", "Spitze Ziel", "Spitze Tara", "Spitze Fehler", "Spitze Probe"};
+	int16_t buf[256];
+	for (size_t i = 0; i < sizeof(klaenge) / sizeof(klaenge[0]); i++) {
+		size_t ges = ton_klang_laenge(klaenge[i], TON_ABTASTRATE_HZ);
+		int max_abs = 0, gekappt = 0;
+		for (size_t pos = 0; pos < ges;) {
+			size_t n = ton_synthese(klaenge[i], pos, buf, 256, TON_ABTASTRATE_HZ, 255);
+			if (n == 0) break;
+			for (size_t s = 0; s < n; s++) {
+				int a = abs(buf[s]);
+				if (a > max_abs) max_abs = a;
+				gekappt += a >= TON_SPITZE_MAX;
+			}
+			pos += n;
+		}
+		PRUEFE_HOECHSTENS(max_abs, TON_SPITZE_MAX);
+		if (klaenge[i] == KLANG_TIMER) PRUEFE(max_abs > 16422); /* −6 dBFS */
+		/* Die Grenze ist Sicherung, kein Klangbestandteil: kaum Kappen. */
+		PRUEFE_HOECHSTENS(gekappt, 0);
+		pruef_wert(namen[i], 20.0 * log10((double)max_abs / 32767.0), "dBFS");
+	}
+}
+
 static void ablauf_timer_alarm_stumm_und_rueckmeldungen(void)
 {
 	waage_t w;
@@ -247,6 +275,7 @@ int main(void)
 	LAUF(alarm_wiederholt_bis_bestaetigt);
 	LAUF(stumm_lautstaerke_und_kategorien);
 	LAUF(synthese_erzeugt_klang_ohne_dateien);
+	LAUF(hoechstens_minus_3_dbfs);
 	LAUF(ablauf_timer_alarm_stumm_und_rueckmeldungen);
 	return pruef_ende("ton");
 }

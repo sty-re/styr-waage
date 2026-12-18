@@ -176,9 +176,11 @@ size_t ton_synthese(klang_t klang, size_t offset, int16_t *aus, size_t anzahl, u
 	size_t schreiben = gesamt - offset;
 	if (schreiben > anzahl) schreiben = anzahl;
 
-	/* Wahrnehmungsgerechte Lautstärkekurve (quadratisch angenähert). */
+	/* Wahrnehmungsgerechte Lautstärkekurve (quadratisch angenähert). Bei
+	 * voller Lautstärke liegt der lauteste Klang (Timer) knapp unter
+	 * TON_SPITZE_MAX; die Begrenzung unten greift damit nur als Sicherung. */
 	float l = (float)(lautstaerke > 100 ? 100 : lautstaerke) / 100.0f;
-	float skala = l * (0.25f + 0.75f * l) * 24000.0f;
+	float skala = l * (0.25f + 0.75f * l) * 22000.0f;
 	float inv_sr = 1.0f / (float)abtastrate_hz;
 
 	for (size_t i = 0; i < schreiben; i++) {
@@ -199,8 +201,8 @@ size_t ton_synthese(klang_t klang, size_t offset, int16_t *aus, size_t anzahl, u
 			summe += s * huell;
 		}
 		float v = summe * skala;
-		if (v > 32767.0f) v = 32767.0f;
-		if (v < -32768.0f) v = -32768.0f;
+		if (v > (float)TON_SPITZE_MAX) v = (float)TON_SPITZE_MAX;
+		if (v < -(float)TON_SPITZE_MAX) v = -(float)TON_SPITZE_MAX;
 		aus[i] = (int16_t)v;
 	}
 	return schreiben;

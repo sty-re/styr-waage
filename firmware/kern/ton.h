@@ -21,6 +21,12 @@
 #define TON_ALARM_ABSTAND_MS 2500u
 #define TON_ABTASTRATE_HZ 16000u
 #define TON_LAUTSTAERKE_STANDARD 60
+/* Höchste Spitze eines Abtastwerts: −3 dBFS (32767 x 10^(−3/20)). Mehr
+ * gibt die Synthese bei keiner Lautstärke aus. Die Platine verlangt das:
+ * 0 dBFS wären 0,4 W Sinus an 8 Ohm, ein Rechteck 0,8 W und 0,26 A, und
+ * das wird auf den GND-Kontakten des Flachkabels knapp (platine/README.md,
+ * Lautsprecher). */
+#define TON_SPITZE_MAX 23197
 
 typedef enum {
 	KLANG_KEINER = 0,
