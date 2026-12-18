@@ -90,13 +90,30 @@ ERSETZUNGEN = [
      "magnet = \"Scheibenmagnet NdFeB N42, 10 x 3 mm\"   # 2 Stück im Rippenträger\n"
      "stahlscheibe = \"Scheibe 1.4016 (ferritisch), 12 x 1 mm\"   # 2 Stück in der Platte\n"
      "akku_polster = \"Schaumstoff PE 30 x 20 x 2 mm, einseitig klebend\"\n"),
+    ("# Lage im Gehäuse (Gehäuseskript, empfohlene Frontvariante \"blende\"):\n"
+     "# Das Glas liegt hinter einem 1,2 mm dicken Fensterrand, die Rückseite\n"
+     "# des Moduls bei n = 5,9 (mit Dickentoleranz 6,2). Variante \"fenster\":\n"
+     "# 1,5 und 6,2 (6,5). Variante \"tasche\": Glas bündig, 0 und 4,7 (5,0).\n"
+     "n_glas = 1.2\n",
+     "# Lage im Gehäuse (Gehäuseskript, empfohlene Frontvariante \"blende\"):\n"
+     "# Glas bündig mit der Front (n = 0), Rückseite des Moduls bei n = 4,7\n"
+     "# (mit Dickentoleranz 5,0). Ein Dichtband um die Modulkante schließt die\n"
+     "# Fuge hinter dem Glas. Variante \"fenster\": Glas hinter 1,5 mm Rand.\n"
+     "n_glas = 0.0\n"),
+    ("# 2,1 mm über der Innenseite des Bodens.\n",
+     "# 1,5 mm über der Innenseite des Bodens (Bauraum großzügig gerechnet).\n"),
+    ('akku_polster = "Schaumstoff PE 30 x 20 x 2 mm, einseitig klebend"\n',
+     'akku_polster = "Schaumstoff PE 30 x 20 x 2 mm, einseitig klebend"\n\n[rueckplatine]\n# Vom Gehäuseskript angelegt (2026-12-18). Zweite Platine mit USB-C-Buchse,\n# Lader, Akkuschutz und Akkustecker, waagerecht auf vier Domen des Bodens an\n# der Rückwand, Bauteile oben, Kabel mit Steckern zur Hauptplatine.\n# Gerätekoordinaten (siehe oben), die Buchse steckt nach hinten (-y).\n# Lage rechts hinten: frei von Wiegezelle, Füßen, Rippen und Fangbolzen; der\n# Akku liegt links daneben, sein Kabel bleibt kurz.\nx_min = 8.0\nx_max = 80.0\ny_min = -127.3                 # Hinterkante, 0,3 mm vor der Innenseite der Rückwand\ny_max = -97.3\ndicke = 1.6\nunterseite_z = 10.5            # auf 4,5 mm hohen Domen über dem Boden (innen z = 6)\n# Lasche unter der Buchse, reicht in eine Tasche der Rückwand\nlasche_x = [58.0, 70.0]\nlasche_y_min = -129.3\nloecher = [[55.5, -123.5], [72.5, -123.5], [12.0, -123.5], [12.0, -101.0]]   # M3, zwei neben der Buchse\n# Vom Platinenskript: Die Löcher neben der Buchse lagen bei x = 57 und 71. Ein\n# Schraubenkopf (5,6 mm) hätte dort das Buchsengehäuse (x 59,5 bis 68,5) um\n# 0,3 mm überdeckt und die hinteren Schirmlaschen berührt. Jetzt 1,2 mm Luft.\nloch_durchmesser = 3.2\nfreiraum_oben = 12.0           # über der Platine frei bis zum Rippenträger (dieser hält 1,5 mm Luft darüber)\nanschlag_y = -97.1             # Rippe des Bodens vor der Vorderkante, nimmt die Steckkraft\nbuchse = "HRO TYPE-C-31-M-12 (C165948), liegend"\nbuchse_x = 64.0\nbuchse_breite = 8.94\nbuchse_hoehe = 3.26\nbuchse_laenge = 7.35\nbuchse_ueberstand = 0.4        # über die Platinenkante (Datenblatt)\nbuchse_vorderkante_y = -129.7  # 0,3 mm hinter der Außenfläche der Rückwand\nschlitz = [9.4, 3.7]           # Langloch in der Rückwand, volle Endradien\n'),
 ]
 
 
 def aendern(text):
     for alt, neu in ERSETZUNGEN:
-        if neu in text:
-            continue
+        alte_zeilen = set(alt.splitlines())
+        neue = [z for z in neu.splitlines() if z.strip() and z not in alte_zeilen]
+        kennung = neue[0] if neue else neu
+        if neu in text or kennung in text:
+            continue    # schon eingetragen, auch wenn später weiter geändert
         n = text.count(alt)
         if n == 0:
             continue    # von einer späteren Änderung schon ersetzt

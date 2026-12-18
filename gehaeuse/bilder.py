@@ -4,6 +4,7 @@ python bilder.py [--variante ...] [--schema graphit|weiss|alle] [--nur gesamt|na
 Schreibt PNG nach bilder/.
 """
 import argparse
+import math
 import pathlib
 
 import numpy as np
@@ -38,7 +39,7 @@ def polydaten(form, tol=0.03):
     return n.GetOutput()
 
 
-def szene(teile, groesse):
+def szene(teile, groesse, kanten=True):
     ren = vtk.vtkRenderer()
     ren.SetBackground(*GRUND)
     ren.AutomaticLightCreationOff()
@@ -62,6 +63,8 @@ def szene(teile, groesse):
         pr.SetSpecular(glanz)
         pr.SetSpecularPower(30)
         ren.AddActor(a)
+        if not kanten:
+            continue
         # Kanten fein nachziehen, damit Fasen und Fugen lesbar bleiben
         k = vtk.vtkFeatureEdges()
         k.SetInputData(pd)
@@ -160,12 +163,93 @@ def rendere(variante, schema, nur=None, gebaut=None):
     return dateien
 
 
+# Schnittbilder ------------------------------------------------------------
+
+SCHNITT_FARBEN = {
+    "gehaeuse": (0.30, 0.30, 0.33), "boden": (0.55, 0.42, 0.30), "front": (0.10, 0.10, 0.11),
+    "platte": (0.80, 0.80, 0.83), "traeger": (0.30, 0.45, 0.62), "kragen": (0.62, 0.30, 0.30),
+    "akkudeckel": (0.40, 0.58, 0.40), "klemmrahmen": (0.58, 0.48, 0.68), "drehknopf": (0.15, 0.15, 0.16),
+}
+
+SCHNITTE = [
+    # Name, Ebenenpunkt, Normale (Blickrichtung von dort), Bildmitte, halbe Bildhöhe in mm, Teile oder None (alle)
+    ("schnitt-boden-gehaeuse", (0, 20, 0), (0, 1, 0), (95, 20, 10), 9, None),
+    ("schnitt-front-knick", (40, 0, 0), (1, 0, 0), (40, 58, 47), 9, None),
+    ("schnitt-front-unten", (40, 0, 0), (1, 0, 0), (40, 122, 9), 9, None),
+    ("schnitt-front-seite", (0, 85, 0), (0, 1, 0), (98, 85, 32), 9, None),
+    ("schnitt-akkudeckel", (-12, 0, 0), (1, 0, 0), (-12, 20, 14), 14, None),
+    ("schnitt-platte-kragen", (0, -36, 0), (0, 1, 0), (86, -36, 52), 8, None),
+    ("schnitt-platte-stift", (0, -70, 0), (0, 1, 0), (-55, -70, 52), 9, None),
+    ("schnitt-wiegezelle", (0, -36, 0), (0, 1, 0), (0, -36, 28), 40, None),
+    ("schnitt-fangbolzen", (60, 0, 0), (1, 0, 0), (60, -90, 15), 10, None),
+]
+
+
+def schnittbild(gebaut, name, punkt0, normale, mitte, halb, teile=None, variante=EMPFEHLUNG):
+    """Schneidet alle Teile an einer Ebene und blickt senkrecht auf die Schnittfläche."""
+    import cadquery as cq
+    druck, zukauf = gebaut
+    n = cq.Vector(*normale)
+    # Halbraum vor der Ebene (in Blickrichtung) wird entfernt
+    gross = 1000.0
+    box = cq.Solid.makeBox(gross, gross, 0.3, pnt=cq.Vector(-gross / 2, -gross / 2, -0.3))
+    # Box so drehen, dass ihre +z-Achse auf n zeigt
+    z = cq.Vector(0, 0, 1)
+    achse = z.cross(n)
+    if achse.Length > 1e-9:
+        winkel = math.degrees(math.acos(max(-1.0, min(1.0, z.dot(n)))))
+        box = box.rotate(cq.Vector(0, 0, 0), achse, winkel)
+    elif n.z < 0:
+        box = box.rotate(cq.Vector(0, 0, 0), cq.Vector(1, 0, 0), 180)
+    box = box.translate(cq.Vector(*punkt0))
+    liste = []
+    for nm, (form, rolle) in list(druck.items()) + list(zukauf.items()):
+        if teile and nm not in teile:
+            continue
+        bb = form.BoundingBox()
+        if (bb.xmax < mitte[0] - 3 * halb or bb.xmin > mitte[0] + 3 * halb or bb.ymax < mitte[1] - 3 * halb
+                or bb.ymin > mitte[1] + 3 * halb or bb.zmax < mitte[2] - 3 * halb or bb.zmin > mitte[2] + 3 * halb):
+            continue
+        try:
+            rest = form.intersect(box)
+        except Exception:  # noqa: BLE001
+            continue
+        if rest.Volume() < 1e-3:
+            continue
+        rgb = SCHNITT_FARBEN.get(nm, Z.farbe(rolle, "graphit", variante))
+        liste.append((Z.spiegeln(rest), rgb, 0.0))
+    ren, fe = szene(liste, (1200, 900), kanten=False)
+    c = ren.GetActiveCamera()
+    c.ParallelProjectionOn()
+    ziel = (mitte[0], -mitte[1], mitte[2])
+    r = (normale[0], -normale[1], normale[2])
+    c.SetFocalPoint(*ziel)
+    c.SetPosition(*(np.array(ziel) + 500 * np.array(r)))
+    c.SetViewUp(0, 0, 1)
+    c.SetParallelScale(halb)
+    ren.ResetCameraClippingRange()
+    d = BILDER / f"{name}.png"
+    speichern(fe, d)
+    return d
+
+
+def alle_schnitte(variante=EMPFEHLUNG):
+    import math as _m  # noqa: F401
+    gebaut = Z.baue(variante)
+    return [schnittbild(gebaut, *s, variante=variante) for s in SCHNITTE]
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--variante", default="alle")
     ap.add_argument("--schema", default="alle")
     ap.add_argument("--nur", default=None)
+    ap.add_argument("--schnitte", action="store_true")
     a = ap.parse_args()
+    if a.schnitte:
+        for d in alle_schnitte():
+            print(d)
+        raise SystemExit
     for v in (VARIANTEN if a.variante == "alle" else [a.variante]):
         gebaut = Z.baue(v)
         for s in (("graphit", "weiss") if a.schema == "alle" else [a.schema]):

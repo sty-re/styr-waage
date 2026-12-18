@@ -24,7 +24,7 @@ import trimesh
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
 
 import zusammenbau as Z
-from geometrie import V, kasten_f
+from geometrie import V, kasten, kasten_f
 from masse import *  # noqa: F401,F403
 
 BETT = 300.0
@@ -57,7 +57,9 @@ def schnitt(a, b):
 # Gewollte Überdeckung: Quetschrippen der D-Bohrung im Knopf auf der Achse (Presssitz)
 PRESSSITZ = {frozenset(("drehknopf", "drehgeber")): 5.0,
              # jedes Kabel liegt im Bauraum seines eigenen Steckers
-             frozenset(("stecker_akku", "kabel_akku")): 1e9, frozenset(("stecker_zelle", "kabel_zelle")): 1e9}
+             frozenset(("stecker_rueck", "kabel_rueck")): 1e9, frozenset(("stecker_zelle", "kabel_zelle")): 1e9,
+             # Kabel stecken in Steckern auf der Rückplatine (im Bauraum über ihr)
+             frozenset(("rp_bauraum", "kabel_akku")): 1e9, frozenset(("rp_bauraum", "kabel_rueck")): 1e9}
 
 
 def kollisionen(alle):
@@ -89,23 +91,46 @@ def luft(alle, versatz=0.0):
     return sorted(erg, key=lambda t: t[2])
 
 
+# USB-C-Stecker (Spezifikation USB Type-C: Steckergehäuse 8,25 x 2,4 mm, 6,65 mm lang;
+# die Buchse rastet ab etwa 6,2 mm Einstecktiefe). Griff hier 12,5 x 6,5 mm.
+STECKER_LANG, STECKER_RAST = 6.65, 6.2
+
+
 def usb_stecker():
-    """Hüllkörper eines USB-C-Steckers mit Griff 12,5 x 7 mm, um 30° mit der Platine gedreht."""
-    from geometrie import in_front
-    nu, vu = PL["usb_mitte_n"], PL["usb_v"]
-    uu = PL["u_max"] + PL["usb_ueberstand"]
+    """Stecker steckt ganz: Griff liegt an der Rückwand an, Steckergehäuse in der Buchse."""
     import cadquery as cq
-    form = (cq.Workplane("YZ", origin=(uu, 0, 0)).center(vu, -nu).sketch().rect(12.5, 7.0).vertices()
-            .fillet(2.1).finalize().extrude(30).val())
-    return in_front(form)
+    import teile as T
+    x, z = RP["buchse_x"], T.RP_BUCHSE_Z
+    y_aussen = -TIEFE / 2
+
+    def langloch(b, h, r, y0, y1):
+        sk = cq.Sketch().rect(b, h).vertices().fillet(r)
+        return cq.Workplane("XZ", origin=(0, y1, 0)).center(x, z).placeSketch(sk).extrude(y1 - y0).val()
+    griff = langloch(12.5, 6.5, 2.0, y_aussen - 25.0, y_aussen - 0.001)
+    huelse = langloch(8.25, 2.4, 1.19, y_aussen - 0.5, y_aussen + STECKER_LANG)
+    tiefe = STECKER_LANG - (RP["buchse_vorderkante_y"] - y_aussen)
+    return griff, huelse, tiefe
+
+
+def T_RP_O():
+    import teile as T
+    return T.RP_O
+
+
+def T_RP_SCHLITZ_UNTEN():
+    import teile as T
+    return T.RP_BUCHSE_Z - RP["schlitz"][1] / 2
 
 
 def zusammenbau_pruefen(variante, selbsttest=False):
     druck, zukauf = Z.baue(variante)
     alle = {**druck, **zukauf}
-    if selbsttest:
+    if selbsttest == "traeger":
         f, r = alle["traeger"]
         alle["traeger"] = (f.translate(V(0, 0, 3.0)), r)
+    elif selbsttest == "lippe":
+        import teile as T
+        alle["boden"] = (T.boden(lippe_versatz=(0.5, 0.0)), alle["boden"][1])
     erg = {"variante": variante, "selbsttest": selbsttest}
     erg["kollisionen"] = [(a, b, round(v, 3)) for a, b, v in kollisionen(alle)]
     nah = luft(alle)
@@ -129,13 +154,28 @@ def zusammenbau_pruefen(variante, selbsttest=False):
             fehler.append(f"bei 120 % setzt {a} auf {b} auf ({d:.2f} mm)")
     # Raum unter dem Displaykabel, USB-Stecker
     erg["displaykabel_ueber_boden"] = round(abstand(alle["displaykabel"][0], alle["boden"][0]), 2)
-    stecker = usb_stecker()
-    erg["usb_stecker_luft"] = {n: round(abstand(stecker, alle[n][0]), 2) for n in ("gehaeuse", "front")}
-    for n, d in erg["usb_stecker_luft"].items():
-        if d < 0.1:
-            fehler.append(f"USB-Stecker stößt an {n}")
+    griff, huelse, tiefe = usb_stecker()
+    erg["usb"] = {"griff_zur_rueckwand": round(abstand(griff, alle["gehaeuse"][0]), 3),
+                  "huelse_im_gehaeuse_mm3": round(schnitt(huelse, alle["gehaeuse"][0]), 3),
+                  "einstecktiefe": round(tiefe, 2), "rastet_ab": STECKER_RAST,
+                  "kragen_zur_wand": round(abstand(alle["usb_buchse"][0].intersect(
+                      kasten(-300, 300, -300, 300, T_RP_O() + 0.3, 300)), alle["gehaeuse"][0]), 3),
+                  "schlitz_ueber_tisch": round(T_RP_SCHLITZ_UNTEN(), 2)}
+    if erg["usb"]["huelse_im_gehaeuse_mm3"] > 1e-3:
+        fehler.append("USB: Steckergehäuse stößt an die Rückwand")
+    if tiefe < STECKER_RAST:
+        fehler.append(f"USB: Stecker steckt nur {tiefe:.2f} mm tief")
+    if not 0.1 <= erg["usb"]["kragen_zur_wand"] <= 0.2 + 1e-3:
+        fehler.append(f"USB: Spalt Kragen/Wand {erg['usb']['kragen_zur_wand']} mm, soll 0,1 bis 0,2")
+    if erg["usb"]["schlitz_ueber_tisch"] < 6.0:
+        fehler.append("USB: Schlitz zu tief über der Arbeitsplatte")
     for a, b, v in erg["kollisionen"]:
         fehler.append(f"Kollision {a}/{b}: {v} mm³")
+    import fugen as F
+    gemessen = F.fugen(alle)
+    erg["fugen"] = [{"fuge": a, "messung": b, "gemessen": c, "soll_min": d, "soll_max": e, "lippe": g}
+                    for a, b, c, d, e, g in gemessen]
+    fehler += F.bewerten(gemessen)
     erg["fehler"] = fehler
     return erg
 
@@ -224,14 +264,15 @@ def druckteile_pruefen(variante):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--variante", default=EMPFEHLUNG)
-    ap.add_argument("--selbsttest", action="store_true")
+    ap.add_argument("--selbsttest", choices=["traeger", "lippe", "offen"], default=None,
+                    help="verstellt absichtlich ein Teil; die Prüfung muss dann scheitern")
     ap.add_argument("--ohne-druck", action="store_true")
     a = ap.parse_args()
     bericht = {"zusammenbau": zusammenbau_pruefen(a.variante, a.selbsttest)}
     if not a.ohne_druck and not a.selbsttest:
         bericht["druckteile"] = druckteile_pruefen(a.variante)
     ziel = pathlib.Path(__file__).resolve().parent / "ausgabe" / (
-        f"pruefung-{a.variante}{'-selbsttest' if a.selbsttest else ''}.json")
+        f"pruefung-{a.variante}{'-selbsttest-' + a.selbsttest if a.selbsttest else ''}.json")
     ziel.parent.mkdir(exist_ok=True)
     ziel.write_text(json.dumps(bericht, indent=1, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(bericht, indent=1, ensure_ascii=False))

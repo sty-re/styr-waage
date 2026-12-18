@@ -13,8 +13,9 @@ WURZEL = pathlib.Path(__file__).resolve().parent.parent
 with open(WURZEL / "masse.toml", "rb") as f:
     M = tomllib.load(f)
 
-GE, FR, DI, DG, PL, WZ, PT, AK, KT = (M[k] for k in (
-    "geraet", "front", "display", "drehgeber", "platine", "wiegezelle", "platte", "akku", "kleinteile"))
+GE, FR, DI, DG, PL, WZ, PT, AK, KT, RP = (M[k] for k in (
+    "geraet", "front", "display", "drehgeber", "platine", "wiegezelle", "platte", "akku", "kleinteile",
+    "rueckplatine"))
 
 # Gerät
 BREITE, TIEFE, ECK, FASE, WAND = GE["breite"], GE["tiefe"], GE["eckradius"], GE["fase"], GE["wand"]
@@ -90,7 +91,7 @@ K6_U1 = K6_U0 + DI["kabel6_breite"]
 VARIANTEN = {
     "tasche": dict(n_glas=0.0, rand=None, fase=0.0, schatten=0.4, front_dunkel=False),
     "fenster": dict(n_glas=1.5, rand=1.5, fase=1.0, schatten=0.0, front_dunkel=False),
-    "blende": dict(n_glas=DI["n_glas"], rand=DI["n_glas"], fase=0.4, schatten=0.0, front_dunkel=True),
+    "blende": dict(n_glas=0.0, rand=None, fase=0.0, schatten=0.25, front_dunkel=True),
 }
 EMPFEHLUNG = "blende"
 SCHAUM = KT["schaumband_dicke"]
