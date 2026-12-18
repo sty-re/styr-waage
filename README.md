@@ -1,7 +1,7 @@
 # Styr-Waage
 
 Eine Küchenwaage mit Display und Drehknopf, die über WLAN mit dem eigenen
-[Styr](https://github.com/Subnet-Zero/styr)-Server spricht. Beim Kochen zeigt
+[Styr](https://github.com/sty-re/styr)-Server spricht. Beim Kochen zeigt
 sie, was abzuwiegen ist, im Vorrat wiegt sie nach, wie viel noch da ist.
 Mehr auf [sty.re/waage](https://sty.re/waage/).
 
