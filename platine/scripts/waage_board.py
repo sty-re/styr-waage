@@ -70,7 +70,7 @@ fx, fy = FPC40
 wx, wy = J_WZ
 kx, ky = J_KABEL
 TP_AT = {
-    "VSYS": (kx + 17.0, ky - 4.4, (1.4, 0), "left"), "3V3": (mu - 32.4, mv - 9.45, (-1.4, 0), "right"),
+    "VSYS": (mu + 7.5, mv + 23.0, (-1.4, 0), "right"), "3V3": (mu - 32.4, mv - 9.45, (-1.4, 0), "right"),
 
     "3V3A": (wx - 12.6, wy - 6.9, (0, -1.8), None), "LED+": (fx - 5.6, fy - 19.425, (0, -1.8), None),
     "GND1": (mu - 32.4, mv - 6.05, (-1.4, 0), "right"), "GND2": (fx - 2.2, fy - 19.425, (0, -1.8), None),
@@ -101,7 +101,7 @@ def placement():
     P["J4"] = FPC6 + (0,)
     P["SW3"] = ENC + (0,)
     P["J1"] = J_KABEL + (0,)
-    P["C2"] = (J_KABEL[0] + 13.5, J_KABEL[1] - 4.4, 0)        # SYS am Kabelstecker (Pins 23, 24 rechts)
+    P["C2"] = (J_KABEL[0] - 7.0, J_KABEL[1] - 5.7, 0)         # SYS am Kabelstecker (Pins 1, 2 links)
     P["J5"] = J_WZ + (0,)
     for i, (x, y) in enumerate(HOLES):
         P["H%d" % (i + 1)] = (x, y, 0)
@@ -149,16 +149,18 @@ def placement():
     P["C8"] = (bx + 4.6, by + 4.4, 0)
     P["R9"] = (bx, by - 2.8, 0)
     P["R10"] = (bx, by + 2.4, 0)
-    qx, qy = ex + 21.0, mv + 19.6
+    # Einschalten: obere Reihe unter den Display-Widerständen am Modul, untere Reihe über dem Kabelstecker links
+    # vom Loch rechts unten
+    qx, qy = ex + 21.4, mv + 18.0
     P["Q2"] = (qx, qy, 0)
     P["D2"] = (qx + 3.2, qy + 0.4, 90)
     P["D3"] = (qx + 5.2, qy + 0.4, 90)
     P["R7"] = (qx + 7.0, qy + 0.4, 90)
     P["C6"] = (qx + 8.4, qy + 0.4, 90)
-    P["C5"] = (qx, qy + 4.4, 90)
-    P["D4"] = (qx + 2.2, qy + 4.4, 90)
-    P["R6"] = (qx + 4.6, qy + 4.4, 90)
-    P["R8"] = (qx + 6.4, qy + 4.4, 90)
+    P["R8"] = (qx - 2.4, qy + 7.0, 90)
+    P["C5"] = (qx - 1.4, qy + 8.75, 0)
+    P["D4"] = (qx + 1.4, qy + 8.75, 0)
+    P["R6"] = (qx + 3.6, qy + 8.75, 90)
 
     # Drehgeber-Entprellung: A links, B rechts neben dem Gehäuse
     P["R23"] = (ex - 8.4, ey - 6.85, 90)
@@ -367,7 +369,7 @@ def silkscreen(board, P):
     kx, ky = J_KABEL
     T(board, "1", kx - 11.5, ky - 3.4, size=1.0, thick=0.15)
     T(board, "24", kx + 11.5, ky - 3.4, size=1.0, thick=0.15)
-    T(board, "RUECKPLATINE", kx, ky - 3.4, size=1.0, thick=0.15)
+    T(board, "RUECKPLATINE", kx - 3.5, ky - 3.4, size=1.0, thick=0.15)
 
 
     # Wiegezelle: Aderfunktion über jedem Pin
