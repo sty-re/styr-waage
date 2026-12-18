@@ -85,14 +85,14 @@ const board_t board = {
 	.akku_teiler = 2.0f, /* R10, R11 auf der Rückplatine: 1 M / 1 M */
 	.led = 47, /* netz LED_STAT */
 
-	/* Lautsprecher (I2S-Mono-Verstärker): Platzhalter, bis die Platinen-
-	 * Netzliste BCLK, LRCLK, DIN und SD festlegt (dann mit netz-Kommentar). */
-	.ton_bclk = -1,
-	.ton_lrclk = -1,
-	.ton_din = -1,
+	/* Lautsprecher (MAX98357A, I2S mono): ~SD_MODE liegt fest am Teiler
+	 * (kein GPIO); der I2S-Takt steht in Ruhe und im Schlaf. */
+	.ton_bclk = 56, /* netz I2S_BCLK */
+	.ton_lrclk = 57, /* netz I2S_LRCLK */
+	.ton_din = 38, /* netz I2S_DIN */
 	.ton_sd = -1,
 
-	/* GPIO38, 56, 57 ohne Anschluss, 52 und 53 an der unbestückten
-	 * Stiftleiste der Rückplatine (EXT_IO1, EXT_IO2). */
-	.frei = {38, 52, 53, 56, 57, -1},
+	/* GPIO52 und 53 an der unbestückten Stiftleiste der Rückplatine
+	 * (EXT_IO1, EXT_IO2). */
+	.frei = {52, 53, -1},
 };
