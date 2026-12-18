@@ -383,7 +383,7 @@ def boden(lippe_versatz=(0.0, 0.0)):
     # Kabelauslass des Akkufachs nach vorn, Tunnel der Kabelbinderbrücken
     loecher.append(kasten(*FACH_KABEL, FACH_O - 6, FACH_O + 1))
     for x, y in RP["loecher"]:      # Kernloch, endet 0,5 mm über der Unterseite
-        loecher.append(walze(x, y, KT["kernloch"] / 2, Z_UNTEN + 0.5, RP["unterseite_z"] + 1))
+        loecher.append(walze(x, y, KT["kernloch"] / 2, Z_UNTEN + 1.5, RP["unterseite_z"] + 1))
     bx, by = ZELLE_X1 + 14.0, ZELLE_Y1 - 6.0
     loecher.append(kasten(bx - 1.5, bx + 1.5, by - 5, by + 5, Z_BODEN - 0.5, Z_BODEN + 1.5))
     for bx, by in ((79.0, 40.0), (85.0, -75.0), (85.0, 25.0)):
@@ -669,8 +669,9 @@ def traeger():
     # Dome für Fangbolzen, Sitze der Passstifte, Magnete
     for x, y in FANG:
         teile.append(walze(x, y, 4.0, FANG_DOM_U, SPINNE_U + 0.5))
-    for x, y in (STIFT_1, STIFT_2) + tuple(MAGNETE):
+    for x, y in (STIFT_1,) + tuple(MAGNETE):
         teile.append(walze(x, y, 7.0, PLATTE_U - 10.0, PLATTE_U - 1))
+    teile.append(walze(*STIFT_2, 10.0, PLATTE_U - 10.0, PLATTE_U - 1))     # Langloch braucht mehr Fleisch
     form = vereinige(teile)
 
     frei = [kasten(ZELLE_X0 - LUFT, ZELLE_X1 + LUFT, ZELLE_Y0 - LUFT, ZELLE_Y1 + LUFT, 0, Z_ZELLE_O + LUFT),

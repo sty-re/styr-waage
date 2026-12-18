@@ -118,8 +118,8 @@ def kamera(ren, ziel, richtung, abstand, winkel=18.0):
     ren.ResetCameraClippingRange()
 
 
-SICHTBAR = {"gehaeuse", "front", "platte", "drehknopf", "display", "fuesse", "usb", "boden", "platine", "bauteile",
-            "kragen"}
+SICHTBAR = {"gehaeuse", "front", "platte", "drehknopf", "display", "fuesse", "boden", "kragen", "kappen",
+            "usb_buchse", "achsbund"}
 
 
 def auswahl(druck, zukauf, variante, schema, namen):
@@ -145,11 +145,18 @@ def rendere(variante, schema, nur=None, gebaut=None):
         dateien.append(d)
     if nur in (None, "nah"):
         ren, fe = szene(auswahl(druck, zukauf, variante, schema, SICHTBAR), (1400, 1000))
-        ziel = punkt(D_U1 - 2, D_V0 + 6, 0)
+        ziel = punkt(D_U1 + 4, D_V0 + 4, 0)
         o = (0.0, SIN, COS)
-        richtung = (0.45 + o[0], 0.15 + o[1], o[2])
-        kamera(ren, ziel, richtung, 190, winkel=14)
+        richtung = (0.35 + o[0], 0.25 + o[1], o[2])
+        kamera(ren, ziel, richtung, 260, winkel=14)
         d = BILDER / f"{variante}-{schema}-fuge.png"
+        speichern(fe, d)
+        dateien.append(d)
+    if nur in (None, "vorn"):
+        ren, fe = szene(auswahl(druck, zukauf, variante, schema, SICHTBAR), (1600, 900))
+        ziel = punkt(0, 40, 0)
+        kamera(ren, ziel, (0.0, SIN, COS), 900, winkel=14)
+        d = BILDER / f"{variante}-{schema}-front.png"
         speichern(fe, d)
         dateien.append(d)
     if nur == "innen":
@@ -174,10 +181,13 @@ SCHNITT_FARBEN = {
 SCHNITTE = [
     # Name, Ebenenpunkt, Normale (Blickrichtung von dort), Bildmitte, halbe Bildhöhe in mm, Teile oder None (alle)
     ("schnitt-boden-gehaeuse", (0, 20, 0), (0, 1, 0), (95, 20, 10), 9, None),
-    ("schnitt-front-knick", (40, 0, 0), (1, 0, 0), (40, 58, 47), 9, None),
-    ("schnitt-front-unten", (40, 0, 0), (1, 0, 0), (40, 122, 9), 9, None),
-    ("schnitt-front-seite", (0, 85, 0), (0, 1, 0), (98, 85, 32), 9, None),
-    ("schnitt-akkudeckel", (-12, 0, 0), (1, 0, 0), (-12, 20, 14), 14, None),
+    ("schnitt-knick", (40, 0, 0), (1, 0, 0), (40, 57, 48), 6, None),
+    ("schnitt-front-unten", (-60, 0, 0), (1, 0, 0), (-60, 120, 12), 12, None),
+    ("schnitt-seitenfuge", (0, 0, 30), (0, 0, 1), (97, 58, 30), 8, None),
+    ("schnitt-display-unterkante", (-20, 0, 0), (1, 0, 0), (-20, 116, 15), 8, None),
+    ("schnitt-knopf", (DG["u"], 0, 0), (1, 0, 0), punkt(DG["u"], DG["v"], -2), 14, None),
+    ("schnitt-usb", (64, 0, 0), (1, 0, 0), (64, -127, 15), 8, None),
+    ("schnitt-akkudeckel", (-68, 0, 0), (1, 0, 0), (-68, -97, 14), 14, None),
     ("schnitt-platte-kragen", (0, -36, 0), (0, 1, 0), (86, -36, 52), 8, None),
     ("schnitt-platte-stift", (0, -70, 0), (0, 1, 0), (-55, -70, 52), 9, None),
     ("schnitt-wiegezelle", (0, -36, 0), (0, 1, 0), (0, -36, 28), 40, None),
@@ -225,7 +235,7 @@ def schnittbild(gebaut, name, punkt0, normale, mitte, halb, teile=None, variante
     r = (normale[0], -normale[1], normale[2])
     c.SetFocalPoint(*ziel)
     c.SetPosition(*(np.array(ziel) + 500 * np.array(r)))
-    c.SetViewUp(0, 0, 1)
+    c.SetViewUp(*((0, -1, 0) if abs(normale[2]) > 0.9 else (0, 0, 1)))
     c.SetParallelScale(halb)
     ren.ResetCameraClippingRange()
     d = BILDER / f"{name}.png"

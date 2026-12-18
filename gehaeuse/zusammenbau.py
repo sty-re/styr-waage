@@ -87,6 +87,18 @@ def zukaufteile(variante):
     # Füße
     z["fuesse"] = (vereinige([walze(x, y, KT["fuss_durchmesser"] / 2, Z_UNTEN + KT["fuss_senkung"] - KT["fuss_hoehe"],
                                     Z_UNTEN + KT["fuss_senkung"]) for x, y in T.FUESSE]), "gummi")
+    # Dichtband um die Modulkante (bündiges Glas) und Dichtband unter der Leiste am Knick
+    if VARIANTEN[variante]["rand"] is None:
+        k = T.DICHT_SPALT
+        aussen_ = kasten_f(D_U0 - k + 0.02, D_U1 + k - 0.02, D_V0 - k + 0.02, D_V1 + k - 0.02, T.DICHT_N0, T.DICHT_N1)
+        z["dichtband"] = (aussen_.cut(kasten_f(D_U0, D_U1, D_V0, D_V1, 0, 10)), "gummi")
+    t = 1.0
+    zt = lambda y: y - T.Y_DECK + H_INNEN  # noqa: E731
+    from geometrie import polygon_yz
+    band = polygon_yz([(T.Y_DECK - 3.0, zt(T.Y_DECK - 3.0) - 0.02), (T.Y_DECK - 0.3, zt(T.Y_DECK - 0.3) - 0.02),
+                       (T.Y_DECK - 0.3 - t / 2 ** 0.5, zt(T.Y_DECK - 0.3) - 0.02 - t / 2 ** 0.5 * 1.0 - 0.7),
+                       (T.Y_DECK - 3.0 - t / 2 ** 0.5, zt(T.Y_DECK - 3.0) - 0.02 - t / 2 ** 0.5 - 0.7)], -90, 90)
+    z["knickdichtung"] = (band, "gummi")
     # Display mit größter Dicke
     z["display"] = (kasten_f(D_U0, D_U1, D_V0, D_V1, n_glas, n_rueck_max), "glas")
     # 40-poliges Kabel: Umlenkung unter der Modulkante, Versteifung auf der Rückseite, Rest zum Stecker

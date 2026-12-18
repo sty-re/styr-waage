@@ -5,7 +5,7 @@ nur eine Außenfläche treffen (Gehäuse, Haube, Platte, Knopf, Glas, Kragen,
 Boden, Füße). Trifft er zuerst ein inneres Teil (Platine, Zelle, Träger,
 Kabel ...), führt von oben ein offener Weg ins Gerät: Das ist ein Leck.
 
-python regen.py [--selbsttest]   (--selbsttest: Decklippe entfernt, muss scheitern)
+python regen.py [--selbsttest]   (--selbsttest: Front mit den alten, durchgehenden Kernlöchern, muss scheitern)
 """
 import argparse
 import json
@@ -22,7 +22,9 @@ from masse import *  # noqa: F401,F403
 
 AUSSEN = {"gehaeuse", "front", "platte", "drehknopf", "achsbund", "display", "kragen", "boden", "fuesse"}
 ABSICHT = {"usb_buchse"}     # gewollte Öffnung: die Buchse selbst
-RASTER = 2.0
+DICHTUNG = {"dichtband", "knickdichtung"}   # Dichtungen dürfen tief liegen, sie schließen die Fuge
+RASTER = 1.5
+TIEFE_LOCH = 1.0             # Treffer tiefer als das unter der Hülle: Loch oder Fuge ins Innere
 WINKEL = (0.0, 15.0, 30.0)
 RICHTUNGEN_JE_KEGEL = 12
 
@@ -60,6 +62,13 @@ def pruefen(alle):
     ys = np.arange(-TIEFE / 2 - 6, TIEFE / 2 + 6, RASTER)
     gx, gy = np.meshgrid(xs, ys)
     ziel = np.column_stack([gx.ravel(), gy.ravel(), np.full(gx.size, 30.0)])
+    from geometrie import koerper
+    import math as _m
+    k = 2 - _m.sqrt(2)
+    t = TIEFE_LOCH
+    huelle = koerper(t, H - t, FASE - t * k, H - t / COS, FASE - t * k, Z_UNTEN + t)
+    p_h, d_h = netz(huelle, 0.1)
+    huelle_netz = trimesh.Trimesh(p_h, d_h, process=True)
     lecks, absicht, gesamt = [], 0, 0
     treffer_je_teil = {}
     for r in richtungen():
@@ -67,10 +76,11 @@ def pruefen(alle):
         richt = np.repeat(r[None, :], len(start), axis=0)
         orte, strahl, dreieck = m.ray.intersects_location(start, richt, multiple_hits=False)
         gesamt += len(start)
-        for o, s_, t in zip(orte, strahl, dreieck):
-            n = namen[teil[t]]
+        tief = huelle_netz.contains(orte) if len(orte) else []
+        for o, s_, t_, ti in zip(orte, strahl, dreieck, tief):
+            n = namen[teil[t_]]
             treffer_je_teil[n] = treffer_je_teil.get(n, 0) + 1
-            if n in AUSSEN:
+            if (n in AUSSEN and not ti) or n in DICHTUNG:
                 continue
             if n in ABSICHT:
                 absicht += 1
@@ -78,12 +88,6 @@ def pruefen(alle):
             lecks.append({"teil": n, "ort": [round(float(c), 1) for c in o], "richtung": [round(float(c), 2) for c in r]})
     return {"strahlen": gesamt, "raster_mm": RASTER, "winkel": list(WINKEL), "treffer_je_teil": treffer_je_teil,
             "lecks": len(lecks), "lecks_beispiele": lecks[:20], "buchse_getroffen": absicht}
-
-
-def ohne_decklippe(gehaeuse):
-    """Gegentest: Decklippe entfernt, die Fuge über der Haube liegt offen."""
-    import teile as T
-    return gehaeuse.cut(kasten(-300, 300, T.Y_HAUBE - SCHATTEN - 0.01, 300, H - 3, H + 1))
 
 
 if __name__ == "__main__":
@@ -94,7 +98,8 @@ if __name__ == "__main__":
     druck, zukauf = Z.baue(a.variante)
     alle = {**druck, **zukauf}
     if a.selbsttest:
-        alle["gehaeuse"] = (ohne_decklippe(alle["gehaeuse"][0]), alle["gehaeuse"][1])
+        import teile as T
+        alle["front"] = (T.front(a.variante, alte_bohrung=True), alle["front"][1])
     erg = pruefen(alle)
     ziel = pathlib.Path(__file__).resolve().parent / "ausgabe" / (
         f"regen-{a.variante}{'-selbsttest' if a.selbsttest else ''}.json")

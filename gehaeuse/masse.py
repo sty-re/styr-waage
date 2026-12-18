@@ -10,7 +10,8 @@ import pathlib
 import tomllib
 
 WURZEL = pathlib.Path(__file__).resolve().parent.parent
-with open(WURZEL / "masse.toml", "rb") as f:
+import os  # noqa: E402
+with open(os.environ.get("STYR_MASSE", WURZEL / "masse.toml"), "rb") as f:
     M = tomllib.load(f)
 
 GE, FR, DI, DG, PL, WZ, PT, AK, KT, RP = (M[k] for k in (

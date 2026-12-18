@@ -104,3 +104,90 @@ def bewerten(erg):
         if not (lo - 1e-3 <= d <= hi + 1e-3):
             fehler.append(f"{fuge}: {was} {d} mm, soll {lo} bis {hi}")
     return fehler
+
+
+# Lage von Display und Knopf auf der Front ------------------------------------
+
+def lage_front():
+    """Ränder um Glas und Knopf auf der sichtbaren Frontfläche.
+
+    Glas oben und unten gleich weit vom Rand, Knopf auf derselben Mittellinie.
+    Glas und Knopf stehen als Gruppe mittig: Rand links bis zum Glas gleich
+    dem Abstand vom Knopf zur rechten Kante. Alles auf 0,1 mm.
+    """
+    v_oben, v_unten = 0.0, (TIEFE / 2 - KNICK) / COS - T.FRONT_UNTEN_FASE
+    u_links, u_rechts = -(BREITE / 2 - FASE), BREITE / 2 - FASE
+    knopf_rechts = u_rechts - DG["u"] - DG["knopf_durchmesser"] / 2
+    rand = {"oben": D_V0 - v_oben, "unten": v_unten - D_V1, "links": D_U0 - u_links}
+    knopf_soll_v = (v_oben + v_unten) / 2
+    erg = {k: round(v, 2) for k, v in rand.items()}
+    erg.update({"glas_zu_knopf": round(DG["u"] - DG["knopf_durchmesser"] / 2 - D_U1, 2),
+                "knopf_zu_rechter_kante": round(knopf_rechts, 2),
+                "gruppe_versatz_u": round((rand["links"] - knopf_rechts) / 2, 3),
+                "knopf_versatz_v": round(DG["v"] - knopf_soll_v, 3),
+                "knopf_zu_glashoehe": round(DG["knopf_durchmesser"] / D_H, 3),
+                "aktive_flaeche_ueber_mitte": round(((D_V0 + D_V1) / 2) - (D_V0 + DI["rand_oben"]
+                                                    + (DI["sicht_hoehe"] - DI["aktiv_hoehe"]) / 2 + DI["aktiv_hoehe"] / 2), 2)})
+    fehler = []
+    if abs(rand["oben"] - rand["unten"]) > 0.1:
+        fehler.append(f"Glas oben und unten ungleich weit vom Rand: {erg}")
+    if abs(rand["links"] - knopf_rechts) > 0.1:
+        fehler.append(f"Glas und Knopf nicht als Gruppe mittig: {erg}")
+    if abs(erg["knopf_versatz_v"]) > 0.1:
+        fehler.append("Knopf nicht auf der Mittellinie")
+    if erg["glas_zu_knopf"] < 0.5 * DG["knopf_durchmesser"] / 2:
+        fehler.append("Knopf zu nah am Glas")
+    if not 0.55 <= erg["knopf_zu_glashoehe"] <= 0.65:
+        fehler.append("Knopfdurchmesser nicht 55 bis 65 % der Glashöhe")
+    return erg, fehler
+
+
+# Außenhaut: nur gewollte Öffnungen -------------------------------------------
+
+def _loecher_in(form, ebene):
+    """Innere Ränder (Öffnungen) in Außenflächen einer Ebene. ebene: (Punkt, Normale)."""
+    import cadquery as cq
+    p0, n = cq.Vector(*ebene[0]), cq.Vector(*ebene[1]).normalized()
+    mitten = []
+    for fl in form.Faces():
+        if fl.geomType() != "PLANE":
+            continue
+        c = fl.Center()
+        if abs((c - p0).dot(n)) > 0.02 or fl.normalAt(c).dot(n) < 0.999:
+            continue
+        for w in fl.innerWires():
+            mitten.append(w.Center())
+    return mitten
+
+
+def aussenhaut(alle):
+    """Zählt Öffnungen in den Sichtflächen; jede muss zu einer gewollten Öffnung gehören."""
+    o = (0.0, SIN, COS)
+    pruef = [
+        ("front", "Schräge", (punkt(0, 40, 0), o), 2, "Displayausschnitt, Achsbund"),
+        ("gehaeuse", "Deck", ((0, -60, H), (0, 0, 1)), 1, "Durchbruch der Platte"),
+        ("gehaeuse", "Rückwand", ((0, -TIEFE / 2, 20), (0, -1, 0)), 1, "USB-C"),
+        ("gehaeuse", "Seitenwand rechts", ((BREITE / 2, 0, 20), (1, 0, 0)), 0, ""),
+        ("gehaeuse", "Seitenwand links", ((-BREITE / 2, 0, 20), (-1, 0, 0)), 0, ""),
+        ("front", "Schürze rechts", ((BREITE / 2, 100, 20), (1, 0, 0)), 0, ""),
+        ("front", "Schürze links", ((-BREITE / 2, 100, 20), (-1, 0, 0)), 0, ""),
+        ("platte", "Oberseite", ((0, -36, H_PLATTE_OBEN), (0, 0, 1)), 0, ""),
+    ]
+    erg, fehler = [], []
+    for teil, flaeche, ebene, soll, was in pruef:
+        n = len(_loecher_in(alle[teil][0], ebene))
+        erg.append({"teil": teil, "flaeche": flaeche, "oeffnungen": n, "soll": soll, "gewollt": was})
+        if n != soll:
+            fehler.append(f"Außenhaut {teil}/{flaeche}: {n} Öffnungen, soll {soll}")
+    # Unterseite des Bodens: jede Öffnung an einer bekannten Stelle
+    import teile as T2
+    soll_orte = ([(x, y) for x, y in T2.FUESSE] + T2.DOME_GEHAEUSE + T2.DOME_FRONT + T2.DOME_FRONT_KURZ
+                 + T2.M3_ALU_FEST + [(T2.ANSCHLAG_X, T2.ANSCHLAG_Y), (X_FEST, sum(ZELL_LOECHER_Y) / 2)] + T2.FANG)
+    unten = _loecher_in(alle["boden"][0], ((0, 0, Z_UNTEN), (0, 0, -1)))
+    fremd = [(round(c.x, 1), round(c.y, 1)) for c in unten
+             if min((c.x - x) ** 2 + (c.y - y) ** 2 for x, y in soll_orte) > 0.5 ** 2]
+    erg.append({"teil": "boden", "flaeche": "Unterseite", "oeffnungen": len(unten), "soll": len(soll_orte),
+                "gewollt": "Füße, Bodenschrauben, Zellenplatte, Anschlag, Kappen", "fremd": fremd})
+    if fremd or len(unten) != len(soll_orte):
+        fehler.append(f"Außenhaut Boden: {len(unten)} Öffnungen, soll {len(soll_orte)}, fremd {fremd}")
+    return erg, fehler

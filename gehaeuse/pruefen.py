@@ -30,6 +30,9 @@ from masse import *  # noqa: F401,F403
 BETT = 300.0
 MINDESTWAND = 1.2
 BRUECKE_MAX = 20.0
+KLEINST = 1.0          # Überhänge unter 1 mm² (Rundung am Ende des USB-Langlochs in 0,3 mm Haut) zählen nicht
+# Gewollt dünn: die Haut vor der USB-Buchse (0,3 mm laut Vorgabe), im Gehäuse um das Langloch
+DUENN_GEWOLLT = {"gehaeuse": [((64.0, -130.0), 9.0)]}
 ZUSAMMEN = {  # Paare, die sich berühren dürfen und gemeinsam bewegt werden (keine Luftforderung)
     frozenset(p) for p in [("alu_last", "zelle_mitte"), ("zelle_last", "zelle_mitte"), ("zelle_fest", "zelle_mitte")]}
 ANSCHLAG = {frozenset(("fangbolzen", "boden")): FANG_SEITE, frozenset(("traeger", "boden")): FANG_UNTEN,
@@ -59,7 +62,9 @@ PRESSSITZ = {frozenset(("drehknopf", "drehgeber")): 5.0,
              # jedes Kabel liegt im Bauraum seines eigenen Steckers
              frozenset(("stecker_rueck", "kabel_rueck")): 1e9, frozenset(("stecker_zelle", "kabel_zelle")): 1e9,
              # Kabel stecken in Steckern auf der Rückplatine (im Bauraum über ihr)
-             frozenset(("rp_bauraum", "kabel_akku")): 1e9, frozenset(("rp_bauraum", "kabel_rueck")): 1e9}
+             frozenset(("rp_bauraum", "kabel_akku")): 1e9, frozenset(("rp_bauraum", "kabel_rueck")): 1e9,
+             # die FPC-Kabel laufen durch das Dichtband, der Schaum legt sich um sie
+             frozenset(("dichtband", "displaykabel")): 1e9}
 
 
 def kollisionen(alle):
@@ -128,6 +133,9 @@ def zusammenbau_pruefen(variante, selbsttest=False):
     if selbsttest == "traeger":
         f, r = alle["traeger"]
         alle["traeger"] = (f.translate(V(0, 0, 3.0)), r)
+    elif selbsttest == "bohrung":
+        import teile as T
+        alle["front"] = (T.front(variante, alte_bohrung=True), alle["front"][1])
     elif selbsttest == "lippe":
         import teile as T
         alle["boden"] = (T.boden(lippe_versatz=(0.5, 0.0)), alle["boden"][1])
@@ -176,6 +184,10 @@ def zusammenbau_pruefen(variante, selbsttest=False):
     erg["fugen"] = [{"fuge": a, "messung": b, "gemessen": c, "soll_min": d, "soll_max": e, "lippe": g}
                     for a, b, c, d, e, g in gemessen]
     fehler += F.bewerten(gemessen)
+    erg["lage_front"], f2 = F.lage_front()
+    fehler += f2
+    erg["aussenhaut"], f3 = F.aussenhaut(alle)
+    fehler += f3
     erg["fehler"] = fehler
     return erg
 
@@ -206,7 +218,7 @@ def ueberhang(name, form):
             c, flaeche = c[wahl], flaeche[wahl] * len(D) / 300
         nz = np.array([fl.normalAt(cq.Vector(*q)).z for q in c])
         unten = (nz < -grenze) & (c[:, 2] > zmin + 0.05)
-        if not unten.any():
+        if not unten.any() or float(flaeche[unten].sum()) < KLEINST:
             continue
         if (nz[unten] < -0.999).all():
             bb = fl.BoundingBox()
@@ -221,7 +233,7 @@ def ueberhang(name, form):
     return zu_steil, bruecken
 
 
-def wandstaerke(form, proben=12000):
+def wandstaerke(form, proben=12000, ausnahmen=()):
     m = netz(form, 0.05)
     rng = np.random.default_rng(1)
     idx = rng.choice(len(m.faces), size=min(proben, len(m.faces)), replace=False)
@@ -232,7 +244,10 @@ def wandstaerke(form, proben=12000):
         return None
     d = np.linalg.norm(orte - start[strahl], axis=1)
     gegen = (m.face_normals[dreieck] * richtung[strahl]).sum(axis=1) > 0.7
-    d = d[gegen & (d > 0.05)]
+    ok = np.ones(len(d), bool)
+    for (ax, ay), r in ausnahmen:
+        ok &= np.hypot(start[strahl][:, 0] - ax, start[strahl][:, 1] - ay) > r
+    d = d[gegen & (d > 0.05) & ok]
     return {"min": round(float(d.min()), 2), "p1": round(float(np.percentile(d, 1)), 2)} if len(d) else None
 
 
@@ -243,7 +258,7 @@ def druckteile_pruefen(variante):
         lage = Z.drucklage(name, form)
         bb = lage.BoundingBox()
         steil, bruecken = ueberhang(name, lage)
-        wand = wandstaerke(lage)
+        wand = wandstaerke(form, ausnahmen=DUENN_GEWOLLT.get(name, ()))
         groesse = [round(bb.xmax - bb.xmin, 1), round(bb.ymax - bb.ymin, 1), round(bb.zmax - bb.zmin, 1)]
         fehler = []
         if max(groesse[:2]) > BETT:
@@ -253,8 +268,9 @@ def druckteile_pruefen(variante):
         for br in bruecken:
             if br["spanne"] >= BRUECKE_MAX:
                 fehler.append(f"Brücke {br['spanne']} mm")
-        if wand and wand["min"] < MINDESTWAND - 0.05:
-            fehler.append(f"Wand {wand['min']} mm")
+        # bewertet wird das 1-%-Quantil: Einzelstellen an Lippenenden und Fasen melden wir nur
+        if wand and wand["p1"] < MINDESTWAND - 0.05:
+            fehler.append(f"Wand {wand['p1']} mm")
         erg[name] = {"groesse": groesse, "volumen_cm3": round(form.Volume() / 1000, 1), "ueberhaenge": steil,
                      "bruecken": bruecken, "wand": wand, "fehler": fehler}
     return erg
@@ -263,7 +279,7 @@ def druckteile_pruefen(variante):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--variante", default=EMPFEHLUNG)
-    ap.add_argument("--selbsttest", choices=["traeger", "lippe", "offen"], default=None,
+    ap.add_argument("--selbsttest", choices=["traeger", "lippe", "bohrung"], default=None,
                     help="verstellt absichtlich ein Teil; die Prüfung muss dann scheitern")
     ap.add_argument("--ohne-druck", action="store_true")
     a = ap.parse_args()

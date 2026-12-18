@@ -130,6 +130,32 @@ ERSETZUNGEN = [
      "# 1,5 mm über der Innenseite des Bodens (Bauraum großzügig gerechnet).\n"),
     ('akku_polster = "Schaumstoff PE 30 x 20 x 2 mm, einseitig klebend"\n',
      'akku_polster = "Schaumstoff PE 30 x 20 x 2 mm, einseitig klebend"\n\n[rueckplatine]\n# Vom Gehäuseskript angelegt (2026-12-18). Zweite Platine mit USB-C-Buchse,\n# Lader, Akkuschutz und Akkustecker, waagerecht auf vier Domen des Bodens an\n# der Rückwand, Bauteile oben, Kabel mit Steckern zur Hauptplatine.\n# Gerätekoordinaten (siehe oben), die Buchse steckt nach hinten (-y).\n# Lage rechts hinten: frei von Wiegezelle, Füßen, Rippen und Fangbolzen; der\n# Akku liegt links daneben, sein Kabel bleibt kurz.\nx_min = 8.0\nx_max = 80.0\ny_min = -127.3                 # Hinterkante, 0,3 mm vor der Innenseite der Rückwand\ny_max = -97.3\ndicke = 1.6\nunterseite_z = 10.5            # auf 4,5 mm hohen Domen über dem Boden (innen z = 6)\n# Lasche unter der Buchse, reicht in eine Tasche der Rückwand\nlasche_x = [58.0, 70.0]\nlasche_y_min = -129.3\nloecher = [[55.5, -123.5], [72.5, -123.5], [12.0, -123.5], [12.0, -101.0]]   # M3, zwei neben der Buchse\n# Vom Platinenskript: Die Löcher neben der Buchse lagen bei x = 57 und 71. Ein\n# Schraubenkopf (5,6 mm) hätte dort das Buchsengehäuse (x 59,5 bis 68,5) um\n# 0,3 mm überdeckt und die hinteren Schirmlaschen berührt. Jetzt 1,2 mm Luft.\nloch_durchmesser = 3.2\nfreiraum_oben = 12.0           # über der Platine frei bis zum Rippenträger (dieser hält 1,5 mm Luft darüber)\nanschlag_y = -97.1             # Rippe des Bodens vor der Vorderkante, nimmt die Steckkraft\nbuchse = "HRO TYPE-C-31-M-12 (C165948), liegend"\nbuchse_x = 64.0\nbuchse_breite = 8.94\nbuchse_hoehe = 3.26\nbuchse_laenge = 7.35\nbuchse_ueberstand = 0.4        # über die Platinenkante (Datenblatt)\nbuchse_vorderkante_y = -129.7  # 0,3 mm hinter der Außenfläche der Rückwand\nschlitz = [9.4, 3.7]           # Langloch in der Rückwand, volle Endradien\n'),
+    # Gruppe aus Glas und Knopf mittig auf der Front (2026-12-18, zweiter Schritt)
+    ("# (Fasenkanten). Glas mit gleichem Rand oben, unten und links: 6,97 mm.\n"
+     "# Die leuchtende Fläche sitzt damit 2,5 mm über der Mitte (Datenblatt:\n"
+     "# aktive Fläche 31,11 statt 33,6 mm von oben). Bisher -36,25 / 37,25.\n"
+     "u_mitte = -40.28        # Mitte des Moduls in der Front\n",
+     "# (Fasenkanten). Glas oben und unten 6,97 mm vom Rand. Glas und Knopf\n"
+     "# stehen als Gruppe mittig: Rand links = Abstand Knopf zur rechten Kante\n"
+     "# = 15,37 mm, Glas zu Knopf 23,76 mm. Die leuchtende Fläche sitzt 2,5 mm\n"
+     "# über der Mitte (Datenblatt: aktive Fläche 31,11 statt 33,6 mm von oben).\n"
+     "# Bisher -36,25 / 37,25, im ersten Schritt -40,28 / 40,57.\n"
+     "u_mitte = -31.88        # Mitte des Moduls in der Front\n"),
+    ("# Mitte zwischen rechter Glaskante (u 12,47) und rechter Frontkante (100),\n"
+     "# auf der Mittellinie der Front. Bisher 52,0 / 37,25.\n"
+     "u = 56.23\n",
+     "# Auf der Mittellinie der Front, 15,37 mm (Rand) von der rechten Kante bis\n"
+     "# zum Knopf (Durchmesser 40). Bisher 52,0 / 37,25, im ersten Schritt 56,23.\n"
+     "u = 64.63\n"),
+    ("# Front um du = -4,03 und dv = +3,32. Mit ihm wandern die beiden Kabel und\n",
+     "# Front um du = +4,37 und dv = +3,32 (Glas und Knopf als Gruppe mittig). Mit\n"
+     "# ihm wandern die beiden Kabel und\n"),
+    ("loecher = [[-71.0, 12.0], [-48.16, 52.0], [24.0, 12.0], [24.0, 52.0], [93.5, 52.0]]\n",
+     "loecher = [[-71.0, 12.0], [-39.76, 52.0], [24.0, 12.0], [24.0, 52.0], [93.5, 52.0]]\n"),
+    ("fpc40_u = -64.03\n", "fpc40_u = -55.63\n"),
+    ("fpc6_u = -39.03\n", "fpc6_u = -30.63\n"),
+    ("sperr_vorderseite = [[-51.7, -44.6, 3.0, 55.0, 2.0], [-74.5, -67.5, 3.0, 15.5, 2.0], [-74.8, -53.3, 48.4, 56.0, 3.0]]\n",
+     "sperr_vorderseite = [[-43.3, -36.2, 3.0, 55.0, 2.0], [-74.5, -67.5, 3.0, 15.5, 2.0], [-66.4, -44.9, 48.4, 56.0, 3.0]]\n"),
 ]
 
 
