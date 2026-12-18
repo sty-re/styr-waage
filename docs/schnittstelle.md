@@ -127,13 +127,18 @@ data: {
   kleinerer oder gleicher Nummer.
 - `kochen` ist `null`, wenn niemand kocht. Kochen mehrere Rezepte
   gleichzeitig, gilt das zuletzt geänderte.
-- `seite` und `seiten` zählen wie der Kochmodus (die Zutatenseite zählt
-  mit). `text` ist der Satz der Seite, auf der Zutatenseite der Titel.
+- `seite` zählt ab 0 wie die Kochsitzung, die Zutatenseite ist Seite 0.
+  Die Waage zeigt `seite + 1` von `seiten`. `text` ist der Satz der
+  Seite, auf der Zutatenseite der Titel.
+- Es gibt einen Stand und einen Vorratsauftrag für alle Waagen im Haus,
+  nicht je Waage.
 - `wiegen` sind die Zutaten dieser Seite in g, in der Reihenfolge des
   Rezepts. Leer, wenn die Seite nichts zu wiegen hat. `id` ist der
   Schlüssel, unter dem der Kochmodus die Zutat abhakt (`haken`).
-  `erledigt` spiegelt den Haken.
-- `bild` fehlt, wenn der Schritt kein Foto hat. Die Adresse liefert ein
+  `erledigt` spiegelt den Haken. Hat eine Waage die Zutat mit `gewogen`
+  abgehakt, trägt der Eintrag zusätzlich `gewogen_g`.
+- `bild` fehlt, wenn der Schritt kein Foto hat oder das Foto kein JPEG
+  ist. Ein progressives JPEG beantwortet der Server mit `415`. Die Adresse liefert ein
   JPEG, vom Server auf höchstens `b` × `h` verkleinert, Baseline (kein
   progressives JPEG, das kann der Dekoder der Waage nicht), höchstens
   150 kB. Die Adresse ändert sich, wenn sich das Foto ändert.
@@ -158,7 +163,10 @@ Content-Type: application/json
 
 Eine Meldung je Aufruf, die Verbindung bleibt offen (Keep-Alive).
 Antwort `200` mit `{ "nr": 419 }` (die Nummer des Stands danach) oder
-`4xx` mit `fehler`. Jede Meldung außer `gewicht` trägt eine `id` (zufällig, 16 Hex-Zeichen): Kommt sie zweimal an, zählt sie einmal. Die
+`4xx` mit `fehler`. `gewogen` mit einer Zutat, die nicht zur Seite
+gehört, und `angebot` mit einem abgelaufenen Auftrag bekommen `409`.
+`weiter` und `zurueck` ohne Kochsitzung bekommen `200` und bewirken
+nichts. Jede Meldung außer `gewicht` und `zustand` trägt eine `id` (zufällig, 16 Hex-Zeichen): Kommt sie zweimal an, zählt sie einmal. Die
 Waage wiederholt eine Meldung höchstens dreimal im Abstand von 1 s und
 zeigt dann "Styr antwortet nicht".
 
