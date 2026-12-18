@@ -7,6 +7,10 @@
 # Gerät:  x nach rechts (von vorn gesehen), y nach vorn zum Benutzer,
 #         z nach oben. Ursprung in der Mitte der Grundfläche auf der
 #         Tischplatte.
+#         Achtung: x rechts, y zum Benutzer und z oben ergeben ein
+#         linkshändiges System. CAD rechnet rechtshändig. Das
+#         Gehäuseskript rechnet mit den Zahlen dieser Datei und spiegelt
+#         beim Export y: In STEP und 3MF zeigt die Front nach -y.
 # Front:  die 30° geneigte Bedienfläche. u nach rechts (wie x), v die
 #         Schräge hinab ab der Oberkante der Frontplatte, n senkrecht
 #         in das Gerät hinein ab der Außenfläche der Front.
