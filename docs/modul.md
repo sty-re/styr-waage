@@ -8,7 +8,8 @@ offen da.
 
 ## Quellen
 
-Alle Dateien liegen in `platine/datasheets/`. Seitenangaben sind die
+Die Dateien liegen nicht im Repo, Quellen in
+`platine/datasheets/LIESMICH.md`. Seitenangaben sind die
 gedruckten Seitenzahlen der Dokumente.
 
 | Kürzel | Dokument | Fassung | Datum | Datei |

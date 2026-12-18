@@ -8,7 +8,8 @@ Schaltung, Pinbelegung, Kabel, Ströme und Kosten stehen in `platine/README.md`;
 die `platine/scripts/` erzeugt. Dieses Dokument begründet die Wahl der Bauteile.
 
 Bestand, Klasse und Preise stammen aus der Teile-API von JLCPCB, abgefragt am 2026-12-18. Die Datenblätter liegen
-in `platine/datasheets/` (Dateiname beginnt mit `lcsc_<LCSC-Nummer>` oder `ti_`). Seitenangaben sind PDF-Seiten.
+nicht im Repo; `platine/datasheets/LIESMICH.md` nennt jedes mit Quelle und sagt, wie die LCSC-Teile nach `platine/datasheets/` kommen
+(Dateiname beginnt mit `lcsc_<LCSC-Nummer>` oder `ti_`). Seitenangaben sind PDF-Seiten.
 
 ## 1. Wandler für die Wiegezelle
 

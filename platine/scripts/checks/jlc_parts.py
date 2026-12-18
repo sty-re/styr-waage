@@ -1,6 +1,6 @@
 """Resolve LCSC part numbers through JLCPCB's parts API and keep the raw answers.
 
-  python <skill>/scripts/jlc_parts.py [--bom fab/jlcpcb-order/<name>-bom.csv] [--boards 5] [C1234 ...]
+  python scripts/checks/jlc_parts.py [--bom fab/jlcpcb-order/<name>-bom.csv] [--boards 5] [C1234 ...]
 
 For every LCSC number of the BOM and of the hand-soldered THT list next to it (plus any given on the command line) this POSTs the number to JLCPCB's
 `selectSmtComponentList` search, keeps the exact-match record in fab/jlc_parts/<LCSC>.json and prints

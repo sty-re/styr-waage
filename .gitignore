@@ -24,3 +24,6 @@ platine/werkzeuge/__pycache__/
 platine/scripts/__pycache__/
 platine/scripts/checks/__pycache__/
 platine/styr-waage-backups/
+# Datenblätter der Hersteller: nicht weitergeben, nur lokal (Liste in LIESMICH.md)
+docs/datenblaetter/*.pdf
+platine/datasheets/*.pdf

@@ -1,7 +1,7 @@
 """JLCPCB's own footprint (EasyEDA package) for an LCSC number: fetch, cache, parse.
 
-  python <skill>/scripts/easyeda_fp.py C8598 C165948 ...        (fetch missing ones and print the pads)
-  python <skill>/scripts/easyeda_fp.py --refresh C8598           (fetch again even if cached)
+  python scripts/checks/easyeda_fp.py C8598 C165948 ...        (fetch missing ones and print the pads)
+  python scripts/checks/easyeda_fp.py --refresh C8598           (fetch again even if cached)
 
 Source: https://easyeda.com/api/products/<LCSC>/components, a plain request (it answered without a browser user
 agent on 2026-10-29; if it ever refuses, ask instead of disguising the request).  The raw answer is cached in fab/jlc_footprints/<LCSC>.json;

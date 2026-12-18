@@ -1,6 +1,6 @@
 """Keyword search in JLCPCB's parts API (same endpoint as jlc_parts.py), for picking parts.
 
-  python <skill>/scripts/jlc_search.py "HF32F-G" ["keyword" ...] [--n 20] [--basic]
+  python scripts/checks/jlc_search.py "HF32F-G" ["keyword" ...] [--n 20] [--basic]
 
 --basic asks the API for Basic parts only ("componentLibraryType": "base").  Prints LCSC number, MPN, brand, package, Basic/Extended, stock and the first price break per hit.
 """
