@@ -44,6 +44,10 @@ USB = (RP["buchse_x"], RP["buchse_vorderkante_y"] + 3.65)
 # x = kabel_x aus masse.toml, so weit rechts wie möglich (README, Kabel zur Rückplatine)
 J_KABEL = (RP["kabel_x"], Y1 - 0.6 - 3.5)
 LR_ORIGIN = (17.2, Y0 + 5.1)
+# Reset-Taster SKRTLAE010 um 180 Grad gedreht: Stößel bei Footprint y = +2,04 zeigt nach -y zur Rückwand,
+# Achse 1,7 mm über der Platine. Lage aus masse.toml (reset_x, reset_spitze_y), dort liest das Gehäuse sie.
+SKRT_SPITZE, SKRT_ACHSE_Z = 2.04, 1.7
+RESET = (RP["reset_x"], RP["reset_spitze_y"] + SKRT_SPITZE)
 
 
 WB.OX, WB.OY = OX, OY                           # die Zeichenhilfen von waage_board rechnen mit diesem Versatz
@@ -98,6 +102,13 @@ def placement():
     P["R12"] = (55.0, -107.4, 90)
     P["C5"] = (47.4, -107.4, 90)
     P["C6"] = (72.5, -105.0, 0)
+    # Temperatur beim Laden: Teiler an TEMP neben dem TP4056, NTC am linken Rand neben dem Akku, 55 mm vom Lader
+    P["R17"] = (57.0, -110.2, 90)
+    P["R18"] = (55.8, -110.2, 90)
+    P["TH1"] = (11.0, -112.0, 90)
+    # Reset-Taster an der Hinterkante, Widerstand davor
+    P["SW1"] = RESET + (180,)
+    P["R16"] = (RESET[0] + 2.6, RESET[1] + 3.2, 0)
     # Erweiterung links: Lochraster, Stiftleiste, Qwiic mit Pull-ups
     P["LR1"] = LR_ORIGIN + (0,)
     P["J5"] = (36.0, Y0 + 5.1, 0)
@@ -121,7 +132,9 @@ def add_pours(board):
 def silkscreen(board, P):
     T = WB.add_text
     T(board, "Styr-Waage Rueckplatine rev A", 17.0, Y0 + 1.9, size=1.0, thick=0.15, justify="left")
-    T(board, REV_DATE, 43.6, Y0 + 1.9, size=1.0, thick=0.15, justify="left")
+    T(board, REV_DATE, 25.6, Y1 - 1.3, size=1.0, thick=0.15, justify="left")    # hinten steht der Taster
+    x, y = RESET
+    T(board, "RESET", x - 1.0, y + 3.2, size=1.0, thick=0.15)
     # Akku: Plus und Minus groß unter den Pins (Polung käuflicher Akkus nicht genormt)
     j2 = board.FindFootprintByReference("J2")
     for pad in j2.Pads():
@@ -207,6 +220,9 @@ def build():
     WB.add_keepout(board, WB.rect(lx - 1.8, ly - 1.8, lx + 6 * 2.54 + 1.8, ly + 6 * 2.54 + 1.8), "lochraster",
                    layers=(pcbnew.F_Cu, pcbnew.B_Cu), fill=False)
     add_pours(board)
+    # Unter dem Stößel kein Kupfer (Datenblatt SKRTLAE010, Lötbild)
+    x, y = RESET
+    WB.add_keepout(board, WB.rect(x - 1.0, y - 1.6, x + 1.0, y - 0.3), "stoessel", layers=(pcbnew.F_Cu,))
     silkscreen(board, P)
     tb = board.GetTitleBlock()
     tb.SetTitle("Styr-Waage Rückplatine")

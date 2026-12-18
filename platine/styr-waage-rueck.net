@@ -1,8 +1,8 @@
 (export
 	(version "E")
 	(design
-		(source "C:\\Users\\info\\styr-waage\\platine\\styr-waage-rueck.kicad_sch")
-		(date "2026-12-18T08:22:42")
+		(source "styr-waage-rueck.kicad_sch")
+		(date "2026-12-18T11:54:51")
 		(tool "Eeschema 10.0.6")
 		(sheet
 			(number "1")
@@ -1900,6 +1900,331 @@
 			)
 		)
 		(comp
+			(ref "R16")
+			(value "470")
+			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(description "Resistor")
+			(fields
+				(field
+					(name "LCSC") "C25117")
+				(field
+					(name "MPN") "0402WGF4700TCE")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25117")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF4700TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "usb_akku")
+			)
+			(property
+				(name "Sheetfile")
+				(value "usb_akku.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/usb_akku/")
+				(tstamps "/d6b9f6aa-229b-5302-90f9-ce0c55997844/")
+			)
+			(tstamps "0821d361-3239-5091-b2e6-8e0c2a054137")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R17")
+			(value "4.7k")
+			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(description "Resistor")
+			(fields
+				(field
+					(name "LCSC") "C25900")
+				(field
+					(name "MPN") "0402WGF4701TCE")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25900")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF4701TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "usb_akku")
+			)
+			(property
+				(name "Sheetfile")
+				(value "usb_akku.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/usb_akku/")
+				(tstamps "/d6b9f6aa-229b-5302-90f9-ce0c55997844/")
+			)
+			(tstamps "f932b057-95e1-517f-b457-675135b5a33d")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R18")
+			(value "1.5k")
+			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(description "Resistor")
+			(fields
+				(field
+					(name "LCSC") "C25867")
+				(field
+					(name "MPN") "0402WGF1501TCE")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25867")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1501TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "usb_akku")
+			)
+			(property
+				(name "Sheetfile")
+				(value "usb_akku.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/usb_akku/")
+				(tstamps "/d6b9f6aa-229b-5302-90f9-ce0c55997844/")
+			)
+			(tstamps "525855b9-732c-5bc6-a46f-e33025dfb919")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "SW1")
+			(value "RESET")
+			(footprint "StyrWaage:SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010")
+			(description "side push tact switch")
+			(fields
+				(field
+					(name "LCSC") "C110293")
+				(field
+					(name "MPN") "SKRTLAE010")
+				(field
+					(name "Footprint") "StyrWaage:SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "side push tact switch")
+			)
+			(libsource
+				(lib "StyrWaage")
+				(part "SKRT")
+				(description "side push tact switch")
+			)
+			(property
+				(name "LCSC")
+				(value "C110293")
+			)
+			(property
+				(name "MPN")
+				(value "SKRTLAE010")
+			)
+			(property
+				(name "Sheetname")
+				(value "usb_akku")
+			)
+			(property
+				(name "Sheetfile")
+				(value "usb_akku.kicad_sch")
+			)
+			(sheetpath
+				(names "/usb_akku/")
+				(tstamps "/d6b9f6aa-229b-5302-90f9-ce0c55997844/")
+			)
+			(tstamps "e0169c21-3f2c-5737-97a4-b7665bcbed8d")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "MP")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "TH1")
+			(value "10k B3380")
+			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(description "Temperature dependent resistor, negative temperature coefficient")
+			(fields
+				(field
+					(name "LCSC") "C77131")
+				(field
+					(name "MPN") "NCP15XH103F03RC")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Temperature dependent resistor, negative temperature coefficient")
+			)
+			(libsource
+				(lib "Device")
+				(part "Thermistor_NTC")
+				(description "Temperature dependent resistor, negative temperature coefficient")
+			)
+			(property
+				(name "LCSC")
+				(value "C77131")
+			)
+			(property
+				(name "MPN")
+				(value "NCP15XH103F03RC")
+			)
+			(property
+				(name "Sheetname")
+				(value "usb_akku")
+			)
+			(property
+				(name "Sheetfile")
+				(value "usb_akku.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "thermistor NTC resistor sensor RTD")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_* RV_*")
+			)
+			(sheetpath
+				(names "/usb_akku/")
+				(tstamps "/d6b9f6aa-229b-5302-90f9-ce0c55997844/")
+			)
+			(tstamps "03d0f100-045a-5b58-a320-245b176dfe91")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
 			(ref "U1")
 			(value "SRV05-4A")
 			(footprint "Package_TO_SOT_SMD:SOT-23-6")
@@ -3223,6 +3548,41 @@
 			)
 		)
 		(libpart
+			(lib "Device")
+			(part "Thermistor_NTC")
+			(description "Temperature dependent resistor, negative temperature coefficient")
+			(footprints
+				(fp "R_*")
+				(fp "RV_*")
+			)
+			(fields
+				(field
+					(name "Reference") "TH")
+				(field
+					(name "Value") "Thermistor_NTC")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Temperature dependent resistor, negative temperature coefficient")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
 			(lib "Mechanical")
 			(part "MountingHole")
 			(description "Mounting Hole without connection")
@@ -3465,6 +3825,41 @@
 				(pin
 					(num "4")
 					(name "4")
+					(type "passive")
+				)
+				(pin
+					(num "MP")
+					(name "MP")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "StyrWaage")
+			(part "SKRT")
+			(description "side push tact switch")
+			(fields
+				(field
+					(name "Reference") "SW")
+				(field
+					(name "Value") "SKRT")
+				(field
+					(name "Footprint") "StyrWaage:SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "side push tact switch")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "A")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "B")
 					(type "passive")
 				)
 				(pin
@@ -4068,6 +4463,22 @@
 		)
 		(net
 			(code "10")
+			(name "/usb_akku/CHIP_EN")
+			(class "Default")
+			(node
+				(ref "J3")
+				(pin "3")
+				(pinfunction "P3_3")
+				(pintype "passive")
+			)
+			(node
+				(ref "R16")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "11")
 			(name "/usb_akku/PR1")
 			(class "Default")
 			(node
@@ -4088,7 +4499,7 @@
 			)
 		)
 		(net
-			(code "11")
+			(code "12")
 			(name "/usb_akku/PROG")
 			(class "Default")
 			(node
@@ -4104,7 +4515,23 @@
 			)
 		)
 		(net
-			(code "12")
+			(code "13")
+			(name "/usb_akku/RST_SW")
+			(class "Default")
+			(node
+				(ref "R16")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "SW1")
+				(pin "2")
+				(pinfunction "B_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "14")
 			(name "/usb_akku/STDBY_N")
 			(class "Default")
 			(node
@@ -4121,7 +4548,43 @@
 			)
 		)
 		(net
-			(code "13")
+			(code "15")
+			(name "/usb_akku/TEMP")
+			(class "Default")
+			(node
+				(ref "R18")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "TH1")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U2")
+				(pin "1")
+				(pinfunction "TEMP_1")
+				(pintype "input")
+			)
+		)
+		(net
+			(code "16")
+			(name "/usb_akku/TEMP_R")
+			(class "Default")
+			(node
+				(ref "R17")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R18")
+				(pin "1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "17")
 			(name "/usb_akku/USB_DN")
 			(class "USB")
 			(node
@@ -4150,7 +4613,7 @@
 			)
 		)
 		(net
-			(code "14")
+			(code "18")
 			(name "/usb_akku/USB_DP")
 			(class "USB")
 			(node
@@ -4179,7 +4642,7 @@
 			)
 		)
 		(net
-			(code "15")
+			(code "19")
 			(name "/usb_akku/VBAT_ADC")
 			(class "Default")
 			(node
@@ -4205,7 +4668,7 @@
 			)
 		)
 		(net
-			(code "16")
+			(code "20")
 			(name "/usb_akku/VBUS_DET")
 			(class "Default")
 			(node
@@ -4226,7 +4689,7 @@
 			)
 		)
 		(net
-			(code "17")
+			(code "21")
 			(name "/usb_akku/XB_VDD")
 			(class "Default")
 			(node
@@ -4247,7 +4710,7 @@
 			)
 		)
 		(net
-			(code "18")
+			(code "22")
 			(name "EXT_IO1")
 			(class "Default")
 			(node
@@ -4264,7 +4727,7 @@
 			)
 		)
 		(net
-			(code "19")
+			(code "23")
 			(name "EXT_IO2")
 			(class "Default")
 			(node
@@ -4281,7 +4744,7 @@
 			)
 		)
 		(net
-			(code "20")
+			(code "24")
 			(name "EXT_SCL")
 			(class "Default")
 			(node
@@ -4303,7 +4766,7 @@
 			)
 		)
 		(net
-			(code "21")
+			(code "25")
 			(name "EXT_SDA")
 			(class "Default")
 			(node
@@ -4325,7 +4788,7 @@
 			)
 		)
 		(net
-			(code "22")
+			(code "26")
 			(name "GND")
 			(class "Default")
 			(node
@@ -4419,12 +4882,6 @@
 			)
 			(node
 				(ref "J3")
-				(pin "3")
-				(pinfunction "P3_3")
-				(pintype "passive")
-			)
-			(node
-				(ref "J3")
 				(pin "4")
 				(pinfunction "P4_4")
 				(pintype "passive")
@@ -4484,6 +4941,23 @@
 				(pintype "passive")
 			)
 			(node
+				(ref "SW1")
+				(pin "1")
+				(pinfunction "A_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "SW1")
+				(pin "MP")
+				(pinfunction "MP_MP")
+				(pintype "passive")
+			)
+			(node
+				(ref "TH1")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
 				(ref "TP4")
 				(pin "1")
 				(pinfunction "1_1")
@@ -4494,12 +4968,6 @@
 				(pin "2")
 				(pinfunction "VN_2")
 				(pintype "passive")
-			)
-			(node
-				(ref "U2")
-				(pin "1")
-				(pinfunction "TEMP_1")
-				(pintype "input")
 			)
 			(node
 				(ref "U2")
@@ -4533,7 +5001,7 @@
 			)
 		)
 		(net
-			(code "23")
+			(code "27")
 			(name "RXD0")
 			(class "Default")
 			(node
@@ -4550,7 +5018,7 @@
 			)
 		)
 		(net
-			(code "24")
+			(code "28")
 			(name "SYS")
 			(class "POWER")
 			(node
@@ -4618,7 +5086,7 @@
 			)
 		)
 		(net
-			(code "25")
+			(code "29")
 			(name "TXD0")
 			(class "Default")
 			(node
@@ -4635,7 +5103,7 @@
 			)
 		)
 		(net
-			(code "26")
+			(code "30")
 			(name "VBAT")
 			(class "POWER")
 			(node
@@ -4679,7 +5147,7 @@
 			)
 		)
 		(net
-			(code "27")
+			(code "31")
 			(name "VBUS")
 			(class "POWER")
 			(node
@@ -4709,6 +5177,11 @@
 				(ref "J1")
 				(pin "B9")
 				(pinfunction "VBUS_B9")
+				(pintype "passive")
+			)
+			(node
+				(ref "R17")
+				(pin "1")
 				(pintype "passive")
 			)
 			(node
@@ -4759,7 +5232,7 @@
 			)
 		)
 		(net
-			(code "28")
+			(code "32")
 			(name "unconnected-(J1-SBU1-PadA8)")
 			(class "Default")
 			(node
@@ -4770,7 +5243,7 @@
 			)
 		)
 		(net
-			(code "29")
+			(code "33")
 			(name "unconnected-(J1-SBU2-PadB8)")
 			(class "Default")
 			(node
@@ -4781,7 +5254,7 @@
 			)
 		)
 		(net
-			(code "30")
+			(code "34")
 			(name "unconnected-(J2-PadMP)")
 			(class "Default")
 			(node
@@ -4792,7 +5265,7 @@
 			)
 		)
 		(net
-			(code "31")
+			(code "35")
 			(name "unconnected-(U3-VT-Pad1)")
 			(class "Default")
 			(node
@@ -4803,7 +5276,7 @@
 			)
 		)
 		(net
-			(code "32")
+			(code "36")
 			(name "unconnected-(U4-~{ST}-Pad8)")
 			(class "Default")
 			(node

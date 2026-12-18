@@ -18,6 +18,6 @@
 # Analogteil: Leiterbahnen und Vias der lauten Klassen (Display, Hintergrundlicht, USB) bleiben 1,5 mm von Bahnen und Pads des Wandlers weg
 # (route.py gibt Freerouting dieselbe Regel mit 1,6 mm).
 (rule "analog_abstand"
-    (condition "A.NetClass == 'ANALOG' && (B.NetClass == 'LCD' || B.NetClass == 'HV' || B.NetClass == 'USB') && B.Type != 'pad' && B.Type != 'zone'")
+    (condition "A.NetClass == 'ANALOG' && (B.NetClass == 'LCD' || B.NetClass == 'HV' || B.NetClass == 'USB' || B.NetClass == 'AUDIO') && B.Type != 'pad' && B.Type != 'zone'")
     (constraint clearance (min 1.5mm)))
 

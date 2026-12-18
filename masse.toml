@@ -161,6 +161,25 @@ sperr_vorderseite = [[-43.3, -36.2, 3.0, 55.0, 2.0], [-74.5, -67.5, 3.0, 15.5, 2
 # v_max etwa 10 mm Platz in der Ebene der Platine.
 stecker_hoehe = 5.5
 stecker_wiegezelle_u = 37.0
+# Vom Platinenskript: Lautsprecherbuchse J6, JST PH 2-polig liegend wie die
+# Buchse der Wiegezelle (5,5 mm hoch, Steckseite bei v = 55,5, Öffnung nach
+# unten), rechts neben ihr, außerhalb des Displays. u ist die Mitte, die
+# Buchse ist mit Haltepads 8,2 mm breit. Das Kabel kommt dort unten heraus
+# und läuft nach rechts oder hinten zum Lautsprecher, weg vom Kabel der
+# Wiegezelle (der Ausgang des Klasse-D-Verstärkers ist ungefiltert).
+stecker_lautsprecher_u = 52.0
+
+[lautsprecher]
+# Vom Platinenskript: FUET FS3020MS0820-H4.7-P2.0-L150 (LCSC C20613571),
+# 8 Ohm, 2 W, 90 dB, rechteckig, Litze 150 mm mit JST-PH-Stecker 2-polig,
+# gesteckt an J6 der Hauptplatine ([platine] stecker_lautsprecher_u).
+# Schallöffnung nach unten oder hinten, nie in der Front oder oben. Maße
+# außen über alles; die Membranseite ist die große Fläche.
+teil = "FUET FS3020MS0820-H4.7-P2.0-L150"
+laenge = 30.0
+breite = 20.0
+hoehe = 4.7
+kabel_laenge = 150.0
 
 [wiegezelle]
 # CZL601 / YZC-1B 5 kg, baugleich im Umriss mit Sauter CP 5-3P1 und
@@ -266,3 +285,12 @@ buchse_laenge = 7.35
 buchse_ueberstand = 0.4        # über die Platinenkante (Datenblatt)
 buchse_vorderkante_y = -129.7  # 0,3 mm hinter der Außenfläche der Rückwand
 schlitz = [9.4, 3.7]           # Langloch in der Rückwand, volle Endradien
+# Vom Platinenskript: Reset-Taster SW1 (Alps SKRTLAE010, seitlich betätigt)
+# hinter einem Nadelloch in der Rückwand. Der Stößel zeigt nach hinten (-y),
+# seine Achse liegt parallel zur Buchse, 18 mm links von ihr, damit eine
+# Büroklammer nicht in die Buchse rutscht. Gerätekoordinaten wie oben.
+reset_x = 46.0                 # Stößelachse
+reset_z = 15.3                 # Stößelachse: Oberseite der Platine (13,6) + 1,7 mm
+reset_stoessel_d = 2.0         # Durchmesser des Stößels
+reset_spitze_y = -126.6        # Stößelspitze, 1,0 mm vor der Innenseite der Rückwand (-127,6)
+reset_hub = 0.2                # Betätigungsweg; die Nadel muss bis y = -126,4 reichen

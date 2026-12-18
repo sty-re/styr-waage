@@ -1,8 +1,8 @@
 (export
 	(version "E")
 	(design
-		(source "C:\\Users\\info\\styr-waage\\platine\\styr-waage.kicad_sch")
-		(date "2026-12-18T07:43:26")
+		(source "styr-waage.kicad_sch")
+		(date "2026-12-18T18:29:17")
 		(tool "Eeschema 10.0.6")
 		(sheet
 			(number "1")
@@ -206,6 +206,54 @@
 				(rev "A")
 				(date "2026-12-18")
 				(source "wandler.kicad_sch")
+				(comment
+					(number "1")
+					(value "")
+				)
+				(comment
+					(number "2")
+					(value "")
+				)
+				(comment
+					(number "3")
+					(value "")
+				)
+				(comment
+					(number "4")
+					(value "")
+				)
+				(comment
+					(number "5")
+					(value "")
+				)
+				(comment
+					(number "6")
+					(value "")
+				)
+				(comment
+					(number "7")
+					(value "")
+				)
+				(comment
+					(number "8")
+					(value "")
+				)
+				(comment
+					(number "9")
+					(value "")
+				)
+			)
+		)
+		(sheet
+			(number "6")
+			(name "/lautsprecher/")
+			(tstamps "/1878ac74-114d-5771-bc73-51bc23545ff5/")
+			(title_block
+				(title "Styr-Waage - lautsprecher")
+				(company)
+				(rev "A")
+				(date "2026-12-18")
+				(source "lautsprecher.kicad_sch")
 				(comment
 					(number "1")
 					(value "")
@@ -760,72 +808,6 @@
 				(tstamps "/b4710b06-e74f-5457-a94a-7b450d537d69/")
 			)
 			(tstamps "a60727e5-7ef9-5e6b-8590-4b1585b8337a")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "C39")
-			(value "100n")
-			(footprint "Capacitor_SMD:C_0402_1005Metric")
-			(description "Unpolarized capacitor")
-			(fields
-				(field
-					(name "LCSC") "C1525")
-				(field
-					(name "MPN") "CL05B104KO5NNNC")
-				(field
-					(name "Footprint") "Capacitor_SMD:C_0402_1005Metric")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description") "Unpolarized capacitor")
-			)
-			(libsource
-				(lib "Device")
-				(part "C")
-				(description "Unpolarized capacitor")
-			)
-			(property
-				(name "LCSC")
-				(value "C1525")
-			)
-			(property
-				(name "MPN")
-				(value "CL05B104KO5NNNC")
-			)
-			(property
-				(name "Sheetname")
-				(value "versorgung")
-			)
-			(property
-				(name "Sheetfile")
-				(value "versorgung.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "cap capacitor")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "C_*")
-			)
-			(sheetpath
-				(names "/versorgung/")
-				(tstamps "/b4710b06-e74f-5457-a94a-7b450d537d69/")
-			)
-			(tstamps "83123a47-06b0-55ec-b7e1-dc55839ab729")
 			(units
 				(unit
 					(name "A")
@@ -2158,76 +2140,6 @@
 						)
 						(pin
 							(num "3")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "U10")
-			(value "TPS3422EG")
-			(footprint "Package_SON:Texas_USON-6_1x1.45mm_P0.5mm_SMD")
-			(description "push-button reset timer 7.5 s")
-			(fields
-				(field
-					(name "LCSC") "C70288")
-				(field
-					(name "MPN") "TPS3422EGDRYR")
-				(field
-					(name "Footprint") "Package_SON:Texas_USON-6_1x1.45mm_P0.5mm_SMD")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description") "push-button reset timer 7.5 s")
-			)
-			(libsource
-				(lib "StyrWaage")
-				(part "TPS3422")
-				(description "push-button reset timer 7.5 s")
-			)
-			(property
-				(name "LCSC")
-				(value "C70288")
-			)
-			(property
-				(name "MPN")
-				(value "TPS3422EGDRYR")
-			)
-			(property
-				(name "Sheetname")
-				(value "versorgung")
-			)
-			(property
-				(name "Sheetfile")
-				(value "versorgung.kicad_sch")
-			)
-			(sheetpath
-				(names "/versorgung/")
-				(tstamps "/b4710b06-e74f-5457-a94a-7b450d537d69/")
-			)
-			(tstamps "039f843b-1a61-5cb5-ab11-c221cc0a5954")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "4")
-						)
-						(pin
-							(num "3")
-						)
-						(pin
-							(num "5")
-						)
-						(pin
-							(num "6")
-						)
-						(pin
-							(num "2")
-						)
-						(pin
-							(num "1")
 						)
 					)
 				)
@@ -9051,6 +8963,566 @@
 				)
 			)
 		)
+		(comp
+			(ref "C41")
+			(value "22u 25V")
+			(footprint "Capacitor_SMD:C_0805_2012Metric")
+			(description "Unpolarized capacitor")
+			(fields
+				(field
+					(name "LCSC") "C45783")
+				(field
+					(name "MPN") "CL21A226MAQNNNE")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0805_2012Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Unpolarized capacitor")
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C45783")
+			)
+			(property
+				(name "MPN")
+				(value "CL21A226MAQNNNE")
+			)
+			(property
+				(name "Sheetname")
+				(value "lautsprecher")
+			)
+			(property
+				(name "Sheetfile")
+				(value "lautsprecher.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/lautsprecher/")
+				(tstamps "/1878ac74-114d-5771-bc73-51bc23545ff5/")
+			)
+			(tstamps "e3cdc3ca-63e5-565d-8031-e21d9e6410b2")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C42")
+			(value "100n")
+			(footprint "Capacitor_SMD:C_0402_1005Metric")
+			(description "Unpolarized capacitor")
+			(fields
+				(field
+					(name "LCSC") "C1525")
+				(field
+					(name "MPN") "CL05B104KO5NNNC")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Unpolarized capacitor")
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1525")
+			)
+			(property
+				(name "MPN")
+				(value "CL05B104KO5NNNC")
+			)
+			(property
+				(name "Sheetname")
+				(value "lautsprecher")
+			)
+			(property
+				(name "Sheetfile")
+				(value "lautsprecher.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/lautsprecher/")
+				(tstamps "/1878ac74-114d-5771-bc73-51bc23545ff5/")
+			)
+			(tstamps "3442c4f8-8518-54cc-b1fc-5a8268579b04")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C43")
+			(value "100n")
+			(footprint "Capacitor_SMD:C_0402_1005Metric")
+			(description "Unpolarized capacitor")
+			(fields
+				(field
+					(name "LCSC") "C1525")
+				(field
+					(name "MPN") "CL05B104KO5NNNC")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Unpolarized capacitor")
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1525")
+			)
+			(property
+				(name "MPN")
+				(value "CL05B104KO5NNNC")
+			)
+			(property
+				(name "Sheetname")
+				(value "lautsprecher")
+			)
+			(property
+				(name "Sheetfile")
+				(value "lautsprecher.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/lautsprecher/")
+				(tstamps "/1878ac74-114d-5771-bc73-51bc23545ff5/")
+			)
+			(tstamps "7c8457a5-0479-56b9-9c6e-8ed5e1960ef1")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J6")
+			(value "Lautsprecher PH2")
+			(footprint "StyrWaage:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal")
+			(description "JST PH 2P side entry")
+			(fields
+				(field
+					(name "LCSC") "C54582899")
+				(field
+					(name "MPN") "XY-S2B-PH-SM4-TB")
+				(field
+					(name "Footprint") "StyrWaage:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "JST PH 2P side entry")
+			)
+			(libsource
+				(lib "StyrWaage")
+				(part "JST_PH_2H")
+				(description "JST PH 2P side entry")
+			)
+			(property
+				(name "LCSC")
+				(value "C54582899")
+			)
+			(property
+				(name "MPN")
+				(value "XY-S2B-PH-SM4-TB")
+			)
+			(property
+				(name "Sheetname")
+				(value "lautsprecher")
+			)
+			(property
+				(name "Sheetfile")
+				(value "lautsprecher.kicad_sch")
+			)
+			(sheetpath
+				(names "/lautsprecher/")
+				(tstamps "/1878ac74-114d-5771-bc73-51bc23545ff5/")
+			)
+			(tstamps "32a6f11d-1129-5b21-aed6-6cf3cdf196c3")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "MP")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R75")
+			(value "0")
+			(footprint "Resistor_SMD:R_0805_2012Metric")
+			(description "Resistor")
+			(fields
+				(field
+					(name "LCSC") "C17477")
+				(field
+					(name "MPN") "0805W8F0000T5E")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0805_2012Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C17477")
+			)
+			(property
+				(name "MPN")
+				(value "0805W8F0000T5E")
+			)
+			(property
+				(name "Sheetname")
+				(value "lautsprecher")
+			)
+			(property
+				(name "Sheetfile")
+				(value "lautsprecher.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/lautsprecher/")
+				(tstamps "/1878ac74-114d-5771-bc73-51bc23545ff5/")
+			)
+			(tstamps "6a45d743-e1f2-5707-be6b-4e57e2d43b40")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R76")
+			(value "100k")
+			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(description "Resistor")
+			(fields
+				(field
+					(name "LCSC") "C25741")
+				(field
+					(name "MPN") "0402WGF1003TCE")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25741")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1003TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "lautsprecher")
+			)
+			(property
+				(name "Sheetfile")
+				(value "lautsprecher.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/lautsprecher/")
+				(tstamps "/1878ac74-114d-5771-bc73-51bc23545ff5/")
+			)
+			(tstamps "781aa300-ea8a-5651-a223-e602f072dd36")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R77")
+			(value "10k")
+			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(description "Resistor")
+			(fields
+				(field
+					(name "LCSC") "C25744")
+				(field
+					(name "MPN") "0402WGF1002TCE")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25744")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1002TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "lautsprecher")
+			)
+			(property
+				(name "Sheetfile")
+				(value "lautsprecher.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/lautsprecher/")
+				(tstamps "/1878ac74-114d-5771-bc73-51bc23545ff5/")
+			)
+			(tstamps "e0517c39-1678-5c82-a996-e606bf3cf49d")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "U10")
+			(value "MAX98357A")
+			(footprint "StyrWaage:TQFN-16-1EP_3x3mm_P0.5mm_EP1.23x1.23mm")
+			(description "I2S class D mono amplifier")
+			(fields
+				(field
+					(name "LCSC") "C910544")
+				(field
+					(name "MPN") "MAX98357AETE+T")
+				(field
+					(name "Footprint") "StyrWaage:TQFN-16-1EP_3x3mm_P0.5mm_EP1.23x1.23mm")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "I2S class D mono amplifier")
+			)
+			(libsource
+				(lib "StyrWaage")
+				(part "MAX98357A")
+				(description "I2S class D mono amplifier")
+			)
+			(property
+				(name "LCSC")
+				(value "C910544")
+			)
+			(property
+				(name "MPN")
+				(value "MAX98357AETE+T")
+			)
+			(property
+				(name "Sheetname")
+				(value "lautsprecher")
+			)
+			(property
+				(name "Sheetfile")
+				(value "lautsprecher.kicad_sch")
+			)
+			(sheetpath
+				(names "/lautsprecher/")
+				(tstamps "/1878ac74-114d-5771-bc73-51bc23545ff5/")
+			)
+			(tstamps "039f843b-1a61-5cb5-ab11-c221cc0a5954")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "7")
+						)
+						(pin
+							(num "8")
+						)
+						(pin
+							(num "16")
+						)
+						(pin
+							(num "14")
+						)
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "11")
+						)
+						(pin
+							(num "15")
+						)
+						(pin
+							(num "17")
+						)
+						(pin
+							(num "9")
+						)
+						(pin
+							(num "10")
+						)
+						(pin
+							(num "5")
+						)
+						(pin
+							(num "6")
+						)
+						(pin
+							(num "12")
+						)
+						(pin
+							(num "13")
+						)
+					)
+				)
+			)
+		)
 	)
 	(groups)
 	(variants)
@@ -10395,6 +10867,41 @@
 		)
 		(libpart
 			(lib "StyrWaage")
+			(part "JST_PH_2H")
+			(description "JST PH 2P side entry")
+			(fields
+				(field
+					(name "Reference") "J")
+				(field
+					(name "Value") "JST_PH_2H")
+				(field
+					(name "Footprint") "StyrWaage:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "JST PH 2P side entry")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "1")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "2")
+					(type "passive")
+				)
+				(pin
+					(num "MP")
+					(name "MP")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "StyrWaage")
 			(part "JST_PH_5")
 			(description "JST PH 5P side entry")
 			(fields
@@ -10439,6 +10946,111 @@
 				(pin
 					(num "MP")
 					(name "MP")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "StyrWaage")
+			(part "MAX98357A")
+			(description "I2S class D mono amplifier")
+			(fields
+				(field
+					(name "Reference") "U")
+				(field
+					(name "Value") "MAX98357A")
+				(field
+					(name "Footprint") "StyrWaage:TQFN-16-1EP_3x3mm_P0.5mm_EP1.23x1.23mm")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "I2S class D mono amplifier")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "DIN")
+					(type "input")
+				)
+				(pin
+					(num "2")
+					(name "GAIN_SLOT")
+					(type "input")
+				)
+				(pin
+					(num "3")
+					(name "GND")
+					(type "power_in")
+				)
+				(pin
+					(num "4")
+					(name "~{SD_MODE}")
+					(type "input")
+				)
+				(pin
+					(num "5")
+					(name "NC")
+					(type "no_connect")
+				)
+				(pin
+					(num "6")
+					(name "NC")
+					(type "no_connect")
+				)
+				(pin
+					(num "7")
+					(name "VDD")
+					(type "power_in")
+				)
+				(pin
+					(num "8")
+					(name "VDD")
+					(type "passive")
+				)
+				(pin
+					(num "9")
+					(name "OUTP")
+					(type "output")
+				)
+				(pin
+					(num "10")
+					(name "OUTN")
+					(type "output")
+				)
+				(pin
+					(num "11")
+					(name "GND")
+					(type "passive")
+				)
+				(pin
+					(num "12")
+					(name "NC")
+					(type "no_connect")
+				)
+				(pin
+					(num "13")
+					(name "NC")
+					(type "no_connect")
+				)
+				(pin
+					(num "14")
+					(name "LRCLK")
+					(type "input")
+				)
+				(pin
+					(num "15")
+					(name "GND")
+					(type "passive")
+				)
+				(pin
+					(num "16")
+					(name "BCLK")
+					(type "input")
+				)
+				(pin
+					(num "17")
+					(name "GND")
 					(type "passive")
 				)
 			)
@@ -10565,56 +11177,6 @@
 					(num "3")
 					(name "VDD")
 					(type "power_in")
-				)
-			)
-		)
-		(libpart
-			(lib "StyrWaage")
-			(part "TPS3422")
-			(description "push-button reset timer 7.5 s")
-			(fields
-				(field
-					(name "Reference") "U")
-				(field
-					(name "Value") "TPS3422")
-				(field
-					(name "Footprint") "Package_SON:Texas_USON-6_1x1.45mm_P0.5mm_SMD")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description") "push-button reset timer 7.5 s")
-			)
-			(pins
-				(pin
-					(num "1")
-					(name "~{RST}")
-					(type "open_collector")
-				)
-				(pin
-					(num "2")
-					(name "GND")
-					(type "power_in")
-				)
-				(pin
-					(num "3")
-					(name "PB1")
-					(type "input")
-				)
-				(pin
-					(num "4")
-					(name "VCC")
-					(type "power_in")
-				)
-				(pin
-					(num "5")
-					(name "TS")
-					(type "input")
-				)
-				(pin
-					(num "6")
-					(name "TST")
-					(type "input")
 				)
 			)
 		)
@@ -11360,6 +11922,114 @@
 		)
 		(net
 			(code "26")
+			(name "/lautsprecher/AMP_GAIN")
+			(class "Default")
+			(node
+				(ref "R76")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U10")
+				(pin "2")
+				(pinfunction "GAIN_SLOT_2")
+				(pintype "input")
+			)
+		)
+		(net
+			(code "27")
+			(name "/lautsprecher/AMP_SD")
+			(class "Default")
+			(node
+				(ref "C43")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R77")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U10")
+				(pin "4")
+				(pinfunction "~{SD_MODE}_4")
+				(pintype "input")
+			)
+		)
+		(net
+			(code "28")
+			(name "/lautsprecher/SPK_N")
+			(class "AUDIO")
+			(node
+				(ref "J6")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U10")
+				(pin "10")
+				(pinfunction "OUTN_10")
+				(pintype "output")
+			)
+		)
+		(net
+			(code "29")
+			(name "/lautsprecher/SPK_P")
+			(class "AUDIO")
+			(node
+				(ref "J6")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U10")
+				(pin "9")
+				(pinfunction "OUTP_9")
+				(pintype "output")
+			)
+		)
+		(net
+			(code "30")
+			(name "/lautsprecher/SYS_AMP")
+			(class "POWER")
+			(node
+				(ref "C41")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C42")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R75")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R76")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U10")
+				(pin "7")
+				(pinfunction "VDD_7")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U10")
+				(pin "8")
+				(pinfunction "VDD_8")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "31")
 			(name "/rechner/+3V3_MOD")
 			(class "POWER")
 			(node
@@ -11391,7 +12061,7 @@
 			)
 		)
 		(net
-			(code "27")
+			(code "32")
 			(name "/rechner/BOOT")
 			(class "Default")
 			(node
@@ -11419,7 +12089,7 @@
 			)
 		)
 		(net
-			(code "28")
+			(code "33")
 			(name "/rechner/ENC_A")
 			(class "Default")
 			(node
@@ -11440,7 +12110,7 @@
 			)
 		)
 		(net
-			(code "29")
+			(code "34")
 			(name "/rechner/ENC_A_RAW")
 			(class "Default")
 			(node
@@ -11461,7 +12131,7 @@
 			)
 		)
 		(net
-			(code "30")
+			(code "35")
 			(name "/rechner/ENC_B")
 			(class "Default")
 			(node
@@ -11482,7 +12152,7 @@
 			)
 		)
 		(net
-			(code "31")
+			(code "36")
 			(name "/rechner/ENC_B_RAW")
 			(class "Default")
 			(node
@@ -11503,7 +12173,7 @@
 			)
 		)
 		(net
-			(code "32")
+			(code "37")
 			(name "/rechner/IO37_PD")
 			(class "Default")
 			(node
@@ -11519,7 +12189,7 @@
 			)
 		)
 		(net
-			(code "33")
+			(code "38")
 			(name "/rechner/LED_STAT")
 			(class "Default")
 			(node
@@ -11535,7 +12205,7 @@
 			)
 		)
 		(net
-			(code "34")
+			(code "39")
 			(name "/rechner/LED_STAT_K")
 			(class "Default")
 			(node
@@ -11551,7 +12221,7 @@
 			)
 		)
 		(net
-			(code "35")
+			(code "40")
 			(name "/rechner/STRAP60")
 			(class "Default")
 			(node
@@ -11567,7 +12237,7 @@
 			)
 		)
 		(net
-			(code "36")
+			(code "41")
 			(name "/rechner/TXD0_M")
 			(class "Default")
 			(node
@@ -11583,7 +12253,7 @@
 			)
 		)
 		(net
-			(code "37")
+			(code "42")
 			(name "/versorgung/EN_3V3")
 			(class "Default")
 			(node
@@ -11622,7 +12292,7 @@
 			)
 		)
 		(net
-			(code "38")
+			(code "43")
 			(name "/versorgung/FB_3V3")
 			(class "Default")
 			(node
@@ -11643,7 +12313,7 @@
 			)
 		)
 		(net
-			(code "39")
+			(code "44")
 			(name "/versorgung/PWR_ON_D")
 			(class "Default")
 			(node
@@ -11660,7 +12330,7 @@
 			)
 		)
 		(net
-			(code "40")
+			(code "45")
 			(name "/versorgung/SW_3V3")
 			(class "POWER")
 			(node
@@ -11677,7 +12347,7 @@
 			)
 		)
 		(net
-			(code "41")
+			(code "46")
 			(name "/versorgung/SW_BL")
 			(class "HV")
 			(node
@@ -11700,14 +12370,9 @@
 			)
 		)
 		(net
-			(code "42")
+			(code "47")
 			(name "/versorgung/SYS_S")
 			(class "Default")
-			(node
-				(ref "C39")
-				(pin "1")
-				(pintype "passive")
-			)
 			(node
 				(ref "C5")
 				(pin "2")
@@ -11723,15 +12388,9 @@
 				(pin "2")
 				(pintype "passive")
 			)
-			(node
-				(ref "U10")
-				(pin "4")
-				(pinfunction "VCC_4")
-				(pintype "power_in")
-			)
 		)
 		(net
-			(code "43")
+			(code "48")
 			(name "/wandler/SYS_WZ")
 			(class "Default")
 			(node
@@ -11752,7 +12411,7 @@
 			)
 		)
 		(net
-			(code "44")
+			(code "49")
 			(name "/wandler/WZ_DOUT_A")
 			(class "Default")
 			(node
@@ -11768,7 +12427,7 @@
 			)
 		)
 		(net
-			(code "45")
+			(code "50")
 			(name "/wandler/WZ_INN")
 			(class "ANALOG")
 			(node
@@ -11794,7 +12453,7 @@
 			)
 		)
 		(net
-			(code "46")
+			(code "51")
 			(name "/wandler/WZ_INP")
 			(class "ANALOG")
 			(node
@@ -11820,7 +12479,7 @@
 			)
 		)
 		(net
-			(code "47")
+			(code "52")
 			(name "/wandler/WZ_SCLK_A")
 			(class "Default")
 			(node
@@ -11836,7 +12495,7 @@
 			)
 		)
 		(net
-			(code "48")
+			(code "53")
 			(name "/wandler/WZ_SN")
 			(class "ANALOG")
 			(node
@@ -11852,7 +12511,7 @@
 			)
 		)
 		(net
-			(code "49")
+			(code "54")
 			(name "/wandler/WZ_SP")
 			(class "ANALOG")
 			(node
@@ -11868,13 +12527,18 @@
 			)
 		)
 		(net
-			(code "50")
+			(code "55")
 			(name "BAT_MESS_EN")
 			(class "Default")
 			(node
 				(ref "J1")
 				(pin "13")
 				(pinfunction "P13_13")
+				(pintype "passive")
+			)
+			(node
+				(ref "R77")
+				(pin "1")
 				(pintype "passive")
 			)
 			(node
@@ -11885,7 +12549,7 @@
 			)
 		)
 		(net
-			(code "51")
+			(code "56")
 			(name "BL_PWM")
 			(class "Default")
 			(node
@@ -11902,7 +12566,7 @@
 			)
 		)
 		(net
-			(code "52")
+			(code "57")
 			(name "CC1_ADC")
 			(class "Default")
 			(node
@@ -11919,7 +12583,7 @@
 			)
 		)
 		(net
-			(code "53")
+			(code "58")
 			(name "CC2_ADC")
 			(class "Default")
 			(node
@@ -11936,7 +12600,7 @@
 			)
 		)
 		(net
-			(code "54")
+			(code "59")
 			(name "CHG_N")
 			(class "Default")
 			(node
@@ -11953,12 +12617,18 @@
 			)
 		)
 		(net
-			(code "55")
+			(code "60")
 			(name "CHIP_EN")
 			(class "Default")
 			(node
 				(ref "C14")
 				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "J1")
+				(pin "3")
+				(pinfunction "P3_3")
 				(pintype "passive")
 			)
 			(node
@@ -11985,12 +12655,6 @@
 				(pintype "input")
 			)
 			(node
-				(ref "U10")
-				(pin "1")
-				(pinfunction "~{RST}_1")
-				(pintype "open_collector")
-			)
-			(node
 				(ref "U7")
 				(pin "2")
 				(pinfunction "~{RESET}_2")
@@ -11998,7 +12662,7 @@
 			)
 		)
 		(net
-			(code "56")
+			(code "61")
 			(name "ENC_SW")
 			(class "Default")
 			(node
@@ -12020,7 +12684,7 @@
 			)
 		)
 		(net
-			(code "57")
+			(code "62")
 			(name "EXC")
 			(class "ANALOG")
 			(node
@@ -12059,7 +12723,7 @@
 			)
 		)
 		(net
-			(code "58")
+			(code "63")
 			(name "EXT_IO1")
 			(class "Default")
 			(node
@@ -12076,7 +12740,7 @@
 			)
 		)
 		(net
-			(code "59")
+			(code "64")
 			(name "EXT_IO2")
 			(class "Default")
 			(node
@@ -12093,7 +12757,7 @@
 			)
 		)
 		(net
-			(code "60")
+			(code "65")
 			(name "EXT_SCL")
 			(class "Default")
 			(node
@@ -12110,7 +12774,7 @@
 			)
 		)
 		(net
-			(code "61")
+			(code "66")
 			(name "EXT_SDA")
 			(class "Default")
 			(node
@@ -12127,7 +12791,7 @@
 			)
 		)
 		(net
-			(code "62")
+			(code "67")
 			(name "GND")
 			(class "Default")
 			(node
@@ -12206,12 +12870,22 @@
 				(pintype "passive")
 			)
 			(node
-				(ref "C39")
+				(ref "C40")
 				(pin "2")
 				(pintype "passive")
 			)
 			(node
-				(ref "C40")
+				(ref "C41")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C42")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C43")
 				(pin "2")
 				(pintype "passive")
 			)
@@ -12257,12 +12931,6 @@
 				(ref "J1")
 				(pin "26")
 				(pinfunction "MP_26")
-				(pintype "passive")
-			)
-			(node
-				(ref "J1")
-				(pin "3")
-				(pinfunction "P3_3")
 				(pintype "passive")
 			)
 			(node
@@ -12601,21 +13269,27 @@
 			)
 			(node
 				(ref "U10")
-				(pin "2")
-				(pinfunction "GND_2")
+				(pin "11")
+				(pinfunction "GND_11")
+				(pintype "passive")
+			)
+			(node
+				(ref "U10")
+				(pin "15")
+				(pinfunction "GND_15")
+				(pintype "passive")
+			)
+			(node
+				(ref "U10")
+				(pin "17")
+				(pinfunction "GND_17")
+				(pintype "passive")
+			)
+			(node
+				(ref "U10")
+				(pin "3")
+				(pinfunction "GND_3")
 				(pintype "power_in")
-			)
-			(node
-				(ref "U10")
-				(pin "5")
-				(pinfunction "TS_5")
-				(pintype "input")
-			)
-			(node
-				(ref "U10")
-				(pin "6")
-				(pinfunction "TST_6")
-				(pintype "input")
 			)
 			(node
 				(ref "U5")
@@ -12637,7 +13311,7 @@
 			)
 		)
 		(net
-			(code "63")
+			(code "68")
 			(name "GNDA")
 			(class "ANALOG")
 			(node
@@ -12713,7 +13387,58 @@
 			)
 		)
 		(net
-			(code "64")
+			(code "69")
+			(name "I2S_BCLK")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "66")
+				(pinfunction "IO56_66")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "U10")
+				(pin "16")
+				(pinfunction "BCLK_16")
+				(pintype "input")
+			)
+		)
+		(net
+			(code "70")
+			(name "I2S_DIN")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "49")
+				(pinfunction "IO38_49")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "U10")
+				(pin "1")
+				(pinfunction "DIN_1")
+				(pintype "input")
+			)
+		)
+		(net
+			(code "71")
+			(name "I2S_LRCLK")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "67")
+				(pinfunction "IO57_67")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "U10")
+				(pin "14")
+				(pinfunction "LRCLK_14")
+				(pintype "input")
+			)
+		)
+		(net
+			(code "72")
 			(name "LCD_B3_M")
 			(class "LCD")
 			(node
@@ -12729,7 +13454,7 @@
 			)
 		)
 		(net
-			(code "65")
+			(code "73")
 			(name "LCD_B4_M")
 			(class "LCD")
 			(node
@@ -12745,7 +13470,7 @@
 			)
 		)
 		(net
-			(code "66")
+			(code "74")
 			(name "LCD_B5_M")
 			(class "LCD")
 			(node
@@ -12761,7 +13486,7 @@
 			)
 		)
 		(net
-			(code "67")
+			(code "75")
 			(name "LCD_B6_M")
 			(class "LCD")
 			(node
@@ -12777,7 +13502,7 @@
 			)
 		)
 		(net
-			(code "68")
+			(code "76")
 			(name "LCD_B7_M")
 			(class "LCD")
 			(node
@@ -12793,7 +13518,7 @@
 			)
 		)
 		(net
-			(code "69")
+			(code "77")
 			(name "LCD_DE_M")
 			(class "LCD")
 			(node
@@ -12809,7 +13534,7 @@
 			)
 		)
 		(net
-			(code "70")
+			(code "78")
 			(name "LCD_DISP")
 			(class "LCD")
 			(node
@@ -12831,7 +13556,7 @@
 			)
 		)
 		(net
-			(code "71")
+			(code "79")
 			(name "LCD_G2_M")
 			(class "LCD")
 			(node
@@ -12847,7 +13572,7 @@
 			)
 		)
 		(net
-			(code "72")
+			(code "80")
 			(name "LCD_G3_M")
 			(class "LCD")
 			(node
@@ -12863,7 +13588,7 @@
 			)
 		)
 		(net
-			(code "73")
+			(code "81")
 			(name "LCD_G4_M")
 			(class "LCD")
 			(node
@@ -12879,7 +13604,7 @@
 			)
 		)
 		(net
-			(code "74")
+			(code "82")
 			(name "LCD_G5_M")
 			(class "LCD")
 			(node
@@ -12895,7 +13620,7 @@
 			)
 		)
 		(net
-			(code "75")
+			(code "83")
 			(name "LCD_G6_M")
 			(class "LCD")
 			(node
@@ -12911,7 +13636,7 @@
 			)
 		)
 		(net
-			(code "76")
+			(code "84")
 			(name "LCD_G7_M")
 			(class "LCD")
 			(node
@@ -12927,7 +13652,7 @@
 			)
 		)
 		(net
-			(code "77")
+			(code "85")
 			(name "LCD_HSYNC_M")
 			(class "LCD")
 			(node
@@ -12943,7 +13668,7 @@
 			)
 		)
 		(net
-			(code "78")
+			(code "86")
 			(name "LCD_PCLK_M")
 			(class "LCD")
 			(node
@@ -12959,7 +13684,7 @@
 			)
 		)
 		(net
-			(code "79")
+			(code "87")
 			(name "LCD_PWR_OFF")
 			(class "LCD")
 			(node
@@ -12980,7 +13705,7 @@
 			)
 		)
 		(net
-			(code "80")
+			(code "88")
 			(name "LCD_R3_M")
 			(class "LCD")
 			(node
@@ -12996,7 +13721,7 @@
 			)
 		)
 		(net
-			(code "81")
+			(code "89")
 			(name "LCD_R4_M")
 			(class "LCD")
 			(node
@@ -13012,7 +13737,7 @@
 			)
 		)
 		(net
-			(code "82")
+			(code "90")
 			(name "LCD_R5_M")
 			(class "LCD")
 			(node
@@ -13028,7 +13753,7 @@
 			)
 		)
 		(net
-			(code "83")
+			(code "91")
 			(name "LCD_R6_M")
 			(class "LCD")
 			(node
@@ -13044,7 +13769,7 @@
 			)
 		)
 		(net
-			(code "84")
+			(code "92")
 			(name "LCD_R7_M")
 			(class "LCD")
 			(node
@@ -13060,7 +13785,7 @@
 			)
 		)
 		(net
-			(code "85")
+			(code "93")
 			(name "LCD_VSYNC_M")
 			(class "LCD")
 			(node
@@ -13076,7 +13801,7 @@
 			)
 		)
 		(net
-			(code "86")
+			(code "94")
 			(name "LED_A")
 			(class "HV")
 			(node
@@ -13114,7 +13839,7 @@
 			)
 		)
 		(net
-			(code "87")
+			(code "95")
 			(name "LED_K")
 			(class "HV")
 			(node
@@ -13136,7 +13861,7 @@
 			)
 		)
 		(net
-			(code "88")
+			(code "96")
 			(name "PWR_BTN")
 			(class "Default")
 			(node
@@ -13167,15 +13892,9 @@
 				(pinfunction "S1_E")
 				(pintype "passive")
 			)
-			(node
-				(ref "U10")
-				(pin "3")
-				(pinfunction "PB1_3")
-				(pintype "input")
-			)
 		)
 		(net
-			(code "89")
+			(code "97")
 			(name "PWR_HOLD")
 			(class "Default")
 			(node
@@ -13192,7 +13911,7 @@
 			)
 		)
 		(net
-			(code "90")
+			(code "98")
 			(name "RXD0")
 			(class "Default")
 			(node
@@ -13215,7 +13934,7 @@
 			)
 		)
 		(net
-			(code "91")
+			(code "99")
 			(name "STDBY_N")
 			(class "Default")
 			(node
@@ -13232,7 +13951,7 @@
 			)
 		)
 		(net
-			(code "92")
+			(code "100")
 			(name "SYS")
 			(class "SYSPWR")
 			(node
@@ -13297,6 +14016,11 @@
 				(pintype "passive")
 			)
 			(node
+				(ref "R75")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
 				(ref "TP1")
 				(pin "1")
 				(pinfunction "1_1")
@@ -13316,7 +14040,7 @@
 			)
 		)
 		(net
-			(code "93")
+			(code "101")
 			(name "TP_INT")
 			(class "Default")
 			(node
@@ -13338,7 +14062,7 @@
 			)
 		)
 		(net
-			(code "94")
+			(code "102")
 			(name "TP_RST")
 			(class "Default")
 			(node
@@ -13360,7 +14084,7 @@
 			)
 		)
 		(net
-			(code "95")
+			(code "103")
 			(name "TP_SCL")
 			(class "Default")
 			(node
@@ -13382,7 +14106,7 @@
 			)
 		)
 		(net
-			(code "96")
+			(code "104")
 			(name "TP_SDA")
 			(class "Default")
 			(node
@@ -13404,7 +14128,7 @@
 			)
 		)
 		(net
-			(code "97")
+			(code "105")
 			(name "TXD0")
 			(class "Default")
 			(node
@@ -13426,7 +14150,7 @@
 			)
 		)
 		(net
-			(code "98")
+			(code "106")
 			(name "USB_DN")
 			(class "USB")
 			(node
@@ -13443,7 +14167,7 @@
 			)
 		)
 		(net
-			(code "99")
+			(code "107")
 			(name "USB_DP")
 			(class "USB")
 			(node
@@ -13460,7 +14184,7 @@
 			)
 		)
 		(net
-			(code "100")
+			(code "108")
 			(name "VBAT_ADC")
 			(class "Default")
 			(node
@@ -13482,7 +14206,7 @@
 			)
 		)
 		(net
-			(code "101")
+			(code "109")
 			(name "VBUS_DET")
 			(class "Default")
 			(node
@@ -13505,7 +14229,7 @@
 			)
 		)
 		(net
-			(code "102")
+			(code "110")
 			(name "WZ_DOUT")
 			(class "Default")
 			(node
@@ -13527,7 +14251,7 @@
 			)
 		)
 		(net
-			(code "103")
+			(code "111")
 			(name "WZ_EXC_N")
 			(class "Default")
 			(node
@@ -13549,7 +14273,7 @@
 			)
 		)
 		(net
-			(code "104")
+			(code "112")
 			(name "WZ_SCLK")
 			(class "Default")
 			(node
@@ -13571,7 +14295,7 @@
 			)
 		)
 		(net
-			(code "105")
+			(code "113")
 			(name "unconnected-(J3-P1-Pad1)")
 			(class "Default")
 			(node
@@ -13582,7 +14306,7 @@
 			)
 		)
 		(net
-			(code "106")
+			(code "114")
 			(name "unconnected-(J3-P2-Pad2)")
 			(class "Default")
 			(node
@@ -13593,7 +14317,7 @@
 			)
 		)
 		(net
-			(code "107")
+			(code "115")
 			(name "unconnected-(J3-P3-Pad3)")
 			(class "Default")
 			(node
@@ -13604,7 +14328,7 @@
 			)
 		)
 		(net
-			(code "108")
+			(code "116")
 			(name "unconnected-(J3-P4-Pad4)")
 			(class "Default")
 			(node
@@ -13615,40 +14339,18 @@
 			)
 		)
 		(net
-			(code "109")
-			(name "unconnected-(U1-IO38-Pad49)")
+			(code "117")
+			(name "unconnected-(J6-PadMP)")
 			(class "Default")
 			(node
-				(ref "U1")
-				(pin "49")
-				(pinfunction "IO38_49")
-				(pintype "bidirectional+no_connect")
+				(ref "J6")
+				(pin "MP")
+				(pinfunction "MP_MP")
+				(pintype "passive+no_connect")
 			)
 		)
 		(net
-			(code "110")
-			(name "unconnected-(U1-IO56-Pad66)")
-			(class "Default")
-			(node
-				(ref "U1")
-				(pin "66")
-				(pinfunction "IO56_66")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "111")
-			(name "unconnected-(U1-IO57-Pad67)")
-			(class "Default")
-			(node
-				(ref "U1")
-				(pin "67")
-				(pinfunction "IO57_67")
-				(pintype "bidirectional+no_connect")
-			)
-		)
-		(net
-			(code "112")
+			(code "118")
 			(name "unconnected-(U1-NC-Pad33)")
 			(class "Default")
 			(node
@@ -13659,7 +14361,7 @@
 			)
 		)
 		(net
-			(code "113")
+			(code "119")
 			(name "unconnected-(U1-NC-Pad34)")
 			(class "Default")
 			(node
@@ -13670,7 +14372,7 @@
 			)
 		)
 		(net
-			(code "114")
+			(code "120")
 			(name "unconnected-(U1-NC-Pad35)")
 			(class "Default")
 			(node
@@ -13681,7 +14383,7 @@
 			)
 		)
 		(net
-			(code "115")
+			(code "121")
 			(name "unconnected-(U1-NC-Pad36)")
 			(class "Default")
 			(node
@@ -13692,7 +14394,7 @@
 			)
 		)
 		(net
-			(code "116")
+			(code "122")
 			(name "unconnected-(U1-NC-Pad37)")
 			(class "Default")
 			(node
@@ -13703,7 +14405,7 @@
 			)
 		)
 		(net
-			(code "117")
+			(code "123")
 			(name "unconnected-(U1-NC-Pad38)")
 			(class "Default")
 			(node
@@ -13714,7 +14416,7 @@
 			)
 		)
 		(net
-			(code "118")
+			(code "124")
 			(name "unconnected-(U1-NC-Pad39)")
 			(class "Default")
 			(node
@@ -13725,7 +14427,7 @@
 			)
 		)
 		(net
-			(code "119")
+			(code "125")
 			(name "unconnected-(U1-NC-Pad91)")
 			(class "Default")
 			(node
@@ -13736,7 +14438,7 @@
 			)
 		)
 		(net
-			(code "120")
+			(code "126")
 			(name "unconnected-(U8-NC-Pad4)")
 			(class "Default")
 			(node
@@ -13747,13 +14449,57 @@
 			)
 		)
 		(net
-			(code "121")
+			(code "127")
 			(name "unconnected-(U9-REFOUT-Pad8)")
 			(class "Default")
 			(node
 				(ref "U9")
 				(pin "8")
 				(pinfunction "REFOUT_8")
+				(pintype "no_connect")
+			)
+		)
+		(net
+			(code "128")
+			(name "unconnected-(U10-NC-Pad5)")
+			(class "Default")
+			(node
+				(ref "U10")
+				(pin "5")
+				(pinfunction "NC_5")
+				(pintype "no_connect")
+			)
+		)
+		(net
+			(code "129")
+			(name "unconnected-(U10-NC-Pad6)")
+			(class "Default")
+			(node
+				(ref "U10")
+				(pin "6")
+				(pinfunction "NC_6")
+				(pintype "no_connect")
+			)
+		)
+		(net
+			(code "130")
+			(name "unconnected-(U10-NC-Pad12)")
+			(class "Default")
+			(node
+				(ref "U10")
+				(pin "12")
+				(pinfunction "NC_12")
+				(pintype "no_connect")
+			)
+		)
+		(net
+			(code "131")
+			(name "unconnected-(U10-NC-Pad13)")
+			(class "Default")
+			(node
+				(ref "U10")
+				(pin "13")
+				(pinfunction "NC_13")
 				(pintype "no_connect")
 			)
 		)

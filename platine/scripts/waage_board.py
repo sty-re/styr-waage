@@ -13,6 +13,7 @@ hinab), in mm. Die Bestückungsseite zeigt zur Front, KiCads Draufsicht ist also
 durch die Front auf die Platine, ohne Spiegelung. Auf der KiCad-Seite liegt die Platine bei (OX, OY).
 """
 import math
+import re
 import os
 import sys
 import tomllib
@@ -62,6 +63,8 @@ J_KABEL = (PL["kabel_rueck_u"], V1 - 0.6 - 3.5)
 # JST PH liegend: Steckseite (Fab-Umriss y = 4,4) bei v = 55,5, die Haltepads (bis y = 4,6) 0,3 mm vor der Kante
 PH_V = V1 - 0.3 - 4.6
 J_WZ = (PL["stecker_wiegezelle_u"], PH_V)
+# Lautsprecherbuchse J6, JST PH 2-polig liegend wie J5, rechts daneben und außerhalb des Displays
+J_SPK = (PL["stecker_lautsprecher_u"], PH_V)
 
 
 # Testpunkte: (u, v, Lage der Beschriftung relativ zum Pad (du, dv), Ausrichtung), je an einem Anker
@@ -103,6 +106,18 @@ def placement():
     P["J1"] = J_KABEL + (0,)
     P["C2"] = (J_KABEL[0] - 7.0, J_KABEL[1] - 5.7, 0)         # SYS am Kabelstecker (Pins 1, 2 links)
     P["J5"] = J_WZ + (0,)
+    # Verstärker über der Lautsprecherbuchse, um 270 Grad gedreht: OUTP/OUTN unten zu J6 (3 mm), VDD links mit
+    # 22 uF und 100 nF, I2S rechts zum Modul, GAIN und SD oben. Rückstrom über In1 nach rechts zum Kabelstecker,
+    # nicht am Analogteil vorbei.
+    sx, sy = J_SPK
+    P["J6"] = J_SPK + (0,)
+    P["U10"] = (sx + 0.5, sy - 9.1, 270)
+    P["C42"] = (sx - 2.2, sy - 8.8, 270)          # SYS_AMP oben, GND unten zum festen Via (fixed_tracks)
+    P["C41"] = (sx - 3.7, sy - 8.8, 270)
+    P["R75"] = (sx - 3.5, sy - 12.5, 270)         # SYS oben, SYS_AMP unten zu den Kondensatoren
+    P["R76"] = (sx + 1.9, sy - 12.3, 90)
+    P["C43"] = (sx - 0.3, sy - 12.3, 90)
+    P["R77"] = (sx - 0.3, sy - 14.3, 90)
     for i, (x, y) in enumerate(HOLES):
         P["H%d" % (i + 1)] = (x, y, 0)
     for i in range(len(S.TEST_PADS)):
@@ -115,8 +130,6 @@ def placement():
     P["U7"] = (mu - 17.4, mv - 4.65, 0)
     P["C15"] = (mu - 20.2, mv - 4.65, 90)
     P["R70"] = (mu - 15.6, mv - 8.15, 90)                     # Messbrücke Modul, zwischen Wandler und C12
-    P["U10"] = (mu - 17.4, mv - 1.6, 0)                       # Langer Druck: TPS3422 neben dem Wächter
-    P["C39"] = (mu - 20.2, mv - 1.6, 90)
     P["R12"] = (mu - 14.1, mv - 5.45, 0)
     P["C14"] = (mu - 14.1, mv - 3.95, 0)
     P["SW1"] = (mu - 25.5, mv - 6.65, 0)
@@ -163,7 +176,7 @@ def placement():
     P["D7"] = (ex + 15.9, mv + 15.3, 0)                       # VBUS_DET an EN_3V3, unter dem Modul
     P["R8"] = (qx - 2.4, qy + 7.0, 90)
     P["C5"] = (qx - 1.4, qy + 8.75, 0)
-    P["R74"] = (mu - 17.4, mv + 0.3, 0)                       # SYS zu SYS_S, neben U10
+    P["R74"] = (mu - 17.4, mv + 0.3, 0)                       # SYS zu SYS_S
     P["D4"] = (qx + 1.4, qy + 8.75, 0)
     P["R6"] = (qx + 3.6, qy + 8.75, 90)
 
@@ -223,7 +236,12 @@ def placement():
 
 # ----------------------------------------------------------------------------- Netzliste und Footprints
 def read_netlist():
-    n = parse(open(NETLIST, encoding="utf-8").read())
+    # kicad-cli schreibt den absoluten Pfad des Schaltplans in die Netzliste; im Repo steht nur der Dateiname
+    text = open(NETLIST, encoding="utf-8").read()
+    clean = re.sub(r'\(source "[^"]*[\\/]([^"\\/]+\.kicad_sch)"\)', r'(source "\1")', text)
+    if clean != text:
+        open(NETLIST, "w", encoding="utf-8", newline="").write(clean)
+    n = parse(clean)
     comps = []
     for c in children(child(n, "components"), "comp"):
         fields = {}
@@ -387,7 +405,9 @@ def silkscreen(board, P):
     wx, wy = J_WZ
     for pin, role in S.WZ_ROLES:
         T(board, role, wx - 4.0 + (pin - 1) * 2.0, wy - 5.6, size=1.0, thick=0.15)
-    T(board, "WIEGEZELLE", wx + 9.6, wy - 3.0, size=1.0, thick=0.15, angle=90)
+    T(board, "WIEGEZELLE", wx, wy - 7.0, size=1.0, thick=0.15)
+    sx, sy = J_SPK
+    T(board, "LAUTSPRECHER", sx - 0.3, sy - 5.7, size=1.0, thick=0.15)
     # Display: Kabelpin 1 und 40 an den Enden des 40-poligen Steckers, Pin 1 und 6 am Touchstecker
     fx, fy = FPC40
     T(board, "1", fx - 9.75, fy + 4.6, size=1.0, thick=0.15)
@@ -441,6 +461,42 @@ def fixed_tracks(board):
     a, l2, d5 = pad_xy(board, "U6", "1"), pad_xy(board, "L2", "2"), pad_xy(board, "D5", "2")
     track(a, (a[0], l2[1]), "U6", "1", 0.4)
     track(l2, (d5[0], l2[1]), "U6", "1", 0.4)
+    # Displaystecker: jedes Massepad der Padreihe (0,5 bzw. 1,0 mm Raster) bekommt ein festes Via 1,6 mm darunter,
+    # benachbarte Massepads ein gemeinsames. Sonst kann Freerouting ein Massepad zwischen fremden Bahnen einschließen,
+    # und finish() findet keinen Platz mehr für ein Via.
+    for ref in ("J3", "J4"):
+        fp = board.FindFootprintByReference(ref)
+        gnd = sorted((pad_xy(board, ref, p.GetNumber()), p.GetNumber()) for p in fp.Pads()
+                     if p.GetNetname() == "GND" and p.GetNumber().isdigit() and p.GetSize().y > p.GetSize().x)
+        gruppen = []
+        for xy, num in gnd:
+            if gruppen and xy[0] - gruppen[-1][-1][0][0] < 0.6 and abs(xy[1] - gruppen[-1][-1][0][1]) < 0.01:
+                gruppen[-1].append((xy, num))
+            else:
+                gruppen.append([(xy, num)])
+        for g in gruppen:
+            via_xy = (sum(xy[0] for xy, _ in g) / len(g), g[0][0][1] + 1.6)
+            v = pcbnew.PCB_VIA(board)
+            v.SetPosition(V(*via_xy))
+            v.SetDrill(mm(0.3))
+            v.SetWidth(mm(0.6))
+            v.SetNet(board.FindNet("GND"))
+            v.SetLocked(True)
+            board.Add(v)
+            for xy, num in g:
+                track(xy, via_xy, ref, num, 0.25)
+    # Verstärker: Massepads von C41 und C42 auf ein festes Via darunter, zwischen ihnen und der Lautsprecherbuchse
+    c41, c42 = pad_xy(board, "C41", "2"), pad_xy(board, "C42", "2")
+    via_xy = ((c41[0] + c42[0]) / 2, c41[1] + 1.1)
+    v = pcbnew.PCB_VIA(board)
+    v.SetPosition(V(*via_xy))
+    v.SetDrill(mm(0.3))
+    v.SetWidth(mm(0.6))
+    v.SetNet(board.FindNet("GND"))
+    v.SetLocked(True)
+    board.Add(v)
+    track(c41, via_xy, "C41", "2", 0.4)
+    track(c42, via_xy, "C42", "2", 0.4)
 
 
 def build():

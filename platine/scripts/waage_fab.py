@@ -66,7 +66,11 @@ CPL_CORRECTIONS = {
     "C25905": (0, 0.0, 0.0), "C26083": (0, 0.0, 0.0), "C25900": (0, 0.0, 0.0), "C25744": (0, 0.0, 0.0),
     "C25741": (0, 0.0, 0.0), "C25879": (0, 0.0, 0.0), "C25076": (0, 0.0, 0.0),             # Widerstände
     "C3235557": (270, 0.0, 0.0),    # TPS2116 SOT-583-8 (zweite Runde)
-    "C70288": (270, 0.0, 0.0),      # TPS3422 USON-6 (zweite Runde)
+    "C110293": (0, 0.0, 0.04),      # Alps SKRTLAE010, Reset-Taster der Rückplatine
+    "C25867": (0, 0.0, 0.0),        # 1,5 k 0402
+    "C77131": (0, 0.0, 0.0),        # NTC NCP15XH103F03RC 0402
+    "C910544": (270, 0.0, 0.0),     # MAX98357A TQFN-16
+    "C54582899": (0, 0.0, -0.03),   # XYECONN S2B-PH-SM4-TB
     "C5218924": (180, 0.0, 0.0),    # TLV803EA30 SOT-23
     "C23630": (0, 0.0, 0.0),        # 2,2 uF 0603
     "C17477": (0, 0.0, 0.0),        # 0 Ohm 0805
@@ -120,7 +124,7 @@ def assembled(fp):
 NUTZEN = os.path.join(FAB, "nutzen", NAME + "-nutzen.kicad_pcb")
 N_SCHLITZ_OBEN, N_SCHLITZ_UNTEN, N_RAND, N_STEG = 8.0, 2.0, 7.0, 5.0
 N_STEGE_OBEN = [(-75.0, -70.0), (-2.5, 2.5), (93.0, 98.0)]          # u-Bereiche der Stege an der Oberkante
-N_STEGE_UNTEN = [(-75.0, -70.0), (-42.5, -37.5), (-12.5, -7.5), (50.0, 55.0), (95.5, 98.0)]   # rechts schmal: Kabel bis 94,5
+N_STEGE_UNTEN = [(-75.0, -70.0), (-42.5, -37.5), (-12.5, -7.5), (57.5, 62.5), (95.5, 98.0)]   # rechts schmal: Kabel bis 94,5
 N_BOHR, N_TEILUNG = 0.5, 0.8
 
 
@@ -438,7 +442,7 @@ def heights(board, limits):
         v1_ = pcbnew.ToMM(bb.GetBottom()) - OY
         if ref.startswith("SW3"):
             lim, why = None, "Drehgeber"
-        elif ref in ("J2", "J5"):
+        elif ref in ("J2", "J5", "J6"):
             lim, why = limits["stecker"], "JST-Buchse"
         elif u_right <= limits["display_u1"]:
             lim, why = limits["display"], "hinter dem Display"
@@ -634,6 +638,30 @@ def masse_check(board, M):
     return probs
 
 
+def reset_check(board, RP):
+    """Reset-Taster der Rückplatine gegen masse.toml: SW1 liegt bei reset_x und reset_spitze_y (Stößel 2,04 mm vor
+    dem Ursprung, um 180 Grad gedreht), die Spitze endet 0,5 bis 1,5 mm vor der Innenseite der Rückwand (0,3 mm
+    hinter y_min), reset_z ist Platinenoberseite + 1,7 mm (Achse des Stößels, Datenblatt SKRTLAE010), und die
+    Achse liegt mindestens 12 mm neben der Buchse. Gibt Textzeile und Probleme zurück."""
+    probs = []
+    sw = board.FindFootprintByReference("SW1")
+    q = sw.GetPosition()
+    x, y = pcbnew.ToMM(q.x), pcbnew.ToMM(q.y) - 160.0          # OY der Rückplatine
+    tip = y - 2.04
+    wall = RP["y_min"] - 0.3
+    if math.hypot(x - RP["reset_x"], tip - RP["reset_spitze_y"]) > 0.01 or             abs(sw.GetOrientationDegrees() % 360 - 180) > 0.01:
+        probs.append("SW1 liegt nicht bei reset_x / reset_spitze_y aus masse.toml (Platine neu bauen)")
+    if not 0.5 <= tip - wall <= 1.5:
+        probs.append("Stößel endet %.2f mm vor der Rückwand, verlangt 0,5 bis 1,5" % (tip - wall))
+    z = RP["unterseite_z"] + RP["dicke"] + 1.7
+    if abs(RP["reset_z"] - z) > 0.01:
+        probs.append("reset_z = %.2f, aus Platine und Taster folgt %.2f" % (RP["reset_z"], z))
+    if abs(RP["reset_x"] - RP["buchse_x"]) < 12.0:
+        probs.append("Reset-Taster nur %.1f mm neben der Buchse" % abs(RP["reset_x"] - RP["buchse_x"]))
+    line = "Reset-Taster SW1: Achse x = %.2f, z = %.2f, Spitze y = %.2f, %.2f mm vor der Rückwand, %.1f mm neben "         "der Buchse: %s" % (x, z, tip, tip - wall, abs(x - RP["buchse_x"]), "; ".join(probs) if probs else "ok")
+    return line, probs
+
+
 def gnda_tie_check(board):
     """GNDA darf GND nur über R60 berühren: kein Teil außer R60 hat Pads an beiden Netzen."""
     probs = []
@@ -739,6 +767,9 @@ def main():
     out.append("")
     out += ol
     tie = [] if RUECK else gnda_tie_check(board)
+    if RUECK:
+        line, tie = reset_check(board, RP)
+        out.append(line)
     if not RUECK:
         out.append("GNDA-Verbindung zu GND: nur R60%s" % ("" if not tie else " NICHT: " + "; ".join(tie)))
         mc = masse_check(board, M)

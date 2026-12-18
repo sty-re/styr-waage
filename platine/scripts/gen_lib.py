@@ -208,10 +208,11 @@ def ec12d():
     return fp
 
 
-def kicad(lib, name, out_name=None, drop_silk=None, model_box=None, model=None):
+def kicad(lib, name, out_name=None, drop_silk=None, model_box=None, model=None, pad_y=None):
     """Footprint aus KiCads Bibliothek, Bestückungsdruck auf 0,15 mm verbreitert; optional Linien
     entfernen (drop_silk(start, end) -> True) und ein Ersatzmodell (Quader über dem Fab-Umriss,
-    Höhe model_box) oder ein anderes KiCad-Modell (model = (Pfad, Versatz)) setzen."""
+    Höhe model_box) oder ein anderes KiCad-Modell (model = (Pfad, Versatz)) setzen. pad_y = {Padnummer: (y_min,
+    y_max)} kürzt Pads in y."""
     node = parse(open(os.path.join(KICAD_FP, lib + ".pretty", name + ".kicad_mod"), encoding="utf-8").read())
     keep = []
     fab = []
@@ -231,6 +232,10 @@ def kicad(lib, name, out_name=None, drop_silk=None, model_box=None, model=None):
                     fab.append(tuple(float(v) for v in child(c, k)[1:3]))
             if child(c, "layer")[1] == "F.Fab" and c[0] == "fp_poly":
                 fab += [tuple(float(v) for v in q[1:3]) for q in children(child(c, "pts"), "xy")]
+        if isinstance(c, list) and c and c[0] == "pad" and pad_y and c[1] in pad_y:
+            y0, y1 = pad_y[c[1]]
+            child(c, "at")[2] = f((y0 + y1) / 2)
+            child(c, "size")[2] = f(y1 - y0)
         if isinstance(c, list) and c and c[0] == "model" and (model_box or model):
             continue
         keep.append(c)
@@ -270,9 +275,32 @@ def main():
     out.append(kicad("Connector_JST", "JST_PH_B2B-PH-SM4-TB_1x02-1MP_P2.00mm_Vertical", model_box=6.6))
 
 
+    # Reset-Taster Alps SKRTLAE010 (C110293) auf der Rückplatine. KiCads Lötbild (wie das von Alps und EasyEDA)
+    # legt die Kontaktpads 0,08 mm und die Haltepads 0,15 mm neben die Löcher der Zapfen; JLCPCB und die DRC
+    # verlangen 0,3 mm. Kontaktpads enden deshalb 0,5 mm vor der Lochmitte statt bei 0 (Rand 0,32 mm), die
+    # Haltepads beginnen bei y = 0,8 statt 0,6 (Rand 0,35 mm). Die Anschlüsse treten bei y = -1,35 aus dem
+    # Gehäuse, die Kontaktpads reichen weiter 1,3 mm darunter und 0,45 mm davor.
+    # KiCad 10 hat kein 3D-Modell dazu: Gehäuse 4,5 x 2,56 x 3,3 mm (y -1,35 bis 1,21), Stößel 2 x 2 mm um die Achse
+    # 1,7 mm über der Platine bis y = 2,04 (Datenblatt S. 1).
+    wrl.box_wrl(os.path.join(MODELS, "SKRTLAE010.wrl"), [(-2.25, -1.35, 2.25, 1.21, 0, 3.3)], color=(0.75, 0.75, 0.75))
+    wrl.box_wrl(os.path.join(MODELS, "SKRTLAE010_stoessel.wrl"), [(-1.0, 1.21, 1.0, 2.04, 0.7, 2.7)],
+                color=(0.15, 0.15, 0.15))
+    name, text = kicad("Button_Switch_SMD", "SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010",
+                       pad_y={"1": (-1.8, -0.5), "2": (-1.8, -0.5), "MP": (0.8, 1.5)},
+                       model=(PRJ3D + "/SKRTLAE010.wrl", (0, 0, 0)))
+    i = text.rstrip().rfind(")")
+    stoessel = ('\t(model "%s/SKRTLAE010_stoessel.wrl" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) '
+                '(rotate (xyz 0 0 0)))\n' % PRJ3D)
+    text = text[:i] + stoessel + ")\n"
+    out.append((name, text))
+    # MAX98357A (TQFN-16 3 x 3, Maxim T1633): KiCad 10 hat zu diesem Footprint kein 3D-Modell; das Gehäuse ist
+    # dasselbe wie beim TQFN-16 mit 1,6-mm-Pad (3 x 3 x 0,75 mm), nur das Pad darunter ist kleiner.
+    out.append(kicad("Package_DFN_QFN", "TQFN-16-1EP_3x3mm_P0.5mm_EP1.23x1.23mm",
+                     model=(KICAD3D + "/Package_DFN_QFN.3dshapes/TQFN-16-1EP_3x3mm_P0.5mm_EP1.6x1.6mm.step", (0, 0, 0))))
     # JST PH liegend (S2B, S5B), XKB TS-1187A und ESOP-8 haben in KiCad 10 kein 3D-Modell: Quader in der
     # Höhe aus dem jeweiligen Datenblatt (JST PH S. 1: 5,5 mm; TS-1187A 1,5 mm; ESOP-8 1,75 mm)
     out.append(kicad("Connector_JST", "JST_PH_S5B-PH-SM4-TB_1x05-1MP_P2.00mm_Horizontal", model_box=5.5))
+    out.append(kicad("Connector_JST", "JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal", model_box=5.5))
     out.append(kicad("Button_Switch_SMD", "SW_Push_1P1T_XKB_TS-1187A", model_box=1.5))
     out.append(kicad("Package_SO", "SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm", model_box=1.75))
     for name, text in out:

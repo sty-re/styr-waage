@@ -82,12 +82,19 @@ R("R15", "100k", S1, "PR1", "GND")
 C("C2", "22u 25V", S1, "SYS", "GND")
 C("C7", "22u 25V", S1, "SYS", "GND")
 C("C8", "22u 25V", S1, "SYS", "GND")
-# Lader TP4056 (C16581): 2,2 k an PROG = 425 bis 575 mA (S. 4), TEMP an GND schaltet die Temperaturmessung ab
-# (S. 8), CE an VCC
+# Lader TP4056 (C16581): 2,2 k an PROG = 425 bis 575 mA (S. 4), CE an VCC. TEMP mit NTC: Unter 45 % oder über
+# 80 % von VCC hält er das Laden an (S. 5: 43 bis 45 % und 80 bis 82 %; S. 10 bis 11). R1 = 4,7 k + 1,5 k = 6,2 k
+# von VBUS, NTC Murata NCP15XH103F03RC (10 k, B25/50 = 3380 K, 1 %) nach GND, ohne R2 (S. 11: nur eine Grenze
+# wichtig). Heiß: 45 % von VCC bei R_NTC = 0,818 x 6,2 k = 5,07 k, also 42,7 °C; bei 43 % (Grenze) 4,68 k, 45,2 °C.
+# Kalt: 80 % bei R_NTC = 4 x 6,2 k = 24,8 k, etwa +3 °C, bei 82 % 28,2 k, etwa 0 °C. Der Teiler hängt an VBUS:
+# ohne USB fließt nichts aus dem Akku. Der NTC sitzt am linken Rand neben dem Akku, weit vom TP4056.
 P("U2", G.PROJLIB, "TP4056", "TP4056", LIB + "SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm", "C16581", S1,
-  {"4": "VBUS", "8": "VBUS", "1": "GND", "2": "PROG", "3": "GND", "9": "GND", "5": "VBAT", "7": "CHG_N",
+  {"4": "VBUS", "8": "VBUS", "1": "TEMP", "2": "PROG", "3": "GND", "9": "GND", "5": "VBAT", "7": "CHG_N",
    "6": "STDBY_N"})
 R("R6", "2.2k", S1, "PROG", "GND")
+R("R17", "4.7k", S1, "VBUS", "TEMP_R")
+R("R18", "1.5k", S1, "TEMP_R", "TEMP")
+P("TH1", "Device", "Thermistor_NTC", "10k B3380", W.R04, "C77131", S1, {"1": "TEMP", "2": "GND"})
 C("C3", "10u 25V", S1, "VBAT", "GND")
 # Akku an JST PH 2-polig stehend (C160352): Pin 1 Plus, Pin 2 Minus (SparkFun-Belegung, docs/zukaufteile.md).
 # XB5353A (C80628) auf der Minusseite: GND an Zellminus (BATN), VM an die Masse der Platine, VDD über 100 Ohm vom
@@ -113,6 +120,15 @@ conn = {str(k): net for k, net in W.CABLE24.items()}
 conn["25"] = conn["26"] = "GND"
 P("J3", G.PROJLIB, "FPC24", "KH-FPC1.0-24P", LIB + "FPC_Kinghelm_KH-FPC1.0-H2.0-24P", "C5123103", S1, conn)
 C("C6", "100n", S1, "+3V3", "GND")
+# Reset-Taster hinter einem Nadelloch in der Rückwand: Alps SKRTLAE010 (C110293), seitlich betätigt, Stößel zur
+# Rückwand. Zieht CHIP_EN (Kabelpin 3, auf der Hauptplatine 10 k nach 3V3 und 1 uF) über 470 Ohm auf GND:
+# 3,33 V x 470 / 10,47 k = 0,15 V, unter VIL_nRST = 0,15 x VDD = 0,49 V bei 3,24 V (Chipdatenblatt S. 90). Die
+# 470 Ohm begrenzen den Entladestrom der 1 uF auf 7 mA. Haltepads und Kontakt 1/3 an GND, Kontakt 2 über den
+# Widerstand an CHIP_EN: Ein Funke über die Büroklammer an den Kunststoffstößel springt auf GND oder geht über
+# 470 Ohm in die 1 uF an EN (8 kV aus 150 pF heben sie um höchstens 1,2 V); keine eigene ESD-Diode.
+P("SW1", G.PROJLIB, "SKRT", "RESET", LIB + "SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010", "C110293",
+  S1, {"1": "GND", "MP": "GND", "2": "RST_SW"})
+R("R16", "470", S1, "RST_SW", "CHIP_EN")
 for i, net in enumerate(("GND", "VBUS", "VBAT", "BATN", "XB_VDD", "+3V3")):
     P("#FLG%d" % (i + 1), "power", "PWR_FLAG", "PWR_FLAG", "", None, S1, {"1": net})
 

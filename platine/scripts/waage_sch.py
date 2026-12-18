@@ -27,7 +27,7 @@ G.REV = "A"
 G.NOT_IN_BOM = ("#", "TP", "H")
 G.NS = uuid.UUID("5c1e0a7e-8b3d-4f21-9a6c-2d7e4b19c3a8")
 G.ROOT_UUID = G.uid("styr-waage-root")
-SHEETS = ["versorgung", "rechner", "display", "wandler"]
+SHEETS = ["versorgung", "rechner", "display", "wandler", "lautsprecher"]
 G.SHEET_UUID = {s: G.uid("sheet-" + s) for s in SHEETS}
 G.POWER_NETS = {"GND": ("power", "GND"), "+3V3": ("power", "+3V3"), "VBUS": ("power", "VBUS"),
                 "GNDA": ("power", "GNDA"), "SYS": ("StyrWaage", "SYS"), "VBAT": ("StyrWaage", "VBAT"),
@@ -61,7 +61,8 @@ def C(ref, value, sheet, p1, p2, fp=None, lcsc=None):
 
 
 # LCSC-Nummern (Basic, abgefragt 2026-12-18 mit werkzeuge/teile.py). Widerstände 0402 1 %.
-L_R = {"22": "C25092", "100": "C25076", "470": "C25117", "1k": "C11702", "2.2k": "C25879", "4.7k": "C25900",
+L_R = {"22": "C25092", "100": "C25076", "470": "C25117", "1k": "C11702", "1.5k": "C25867", "2.2k": "C25879",
+       "4.7k": "C25900",
        "5.1k": "C25905", "10k": "C25744", "22k": "C25768", "100k": "C25741", "1M": "C26083", "0": "C17168"}
 L_C = {"100n": ("C1525", C04), "10n": ("C15195", C04), "1u": ("C52923", C04),
        "2.2u": ("C23630", C06), "10u 25V": ("C15850", C08), "22u 25V": ("C45783", C08), "1u 50V": ("C28323", C08)}
@@ -131,11 +132,10 @@ G.IC_SYMBOLS.update({
     # Schwelle 3,08 V +-2 %, Hysterese 1,2 %, 200 ms, 0,25 uA (Datenblatt SLVSES2J S. 3 bis 6)
     "TLV803EA30": ("U", SOT23, "", "voltage supervisor 3.08 V, open drain",
                    [("3", "VDD", "power_in"), ("1", "GND", "power_in")], [("2", "~{RESET}", "open_collector")]),
-    # TI TPS3422EG DRY (USON-6 1 x 1,45): 1 RST (offener Drain), 2 GND, 3 PB1 (65 k intern nach VCC), 4 VCC,
-    # 5 TS (GND: 7,5 s, 6 bis 9 s), 6 TST (an GND oder VCC); Reset-Impuls 400 ms (SBVS211B S. 3 bis 5)
-    "TPS3422": ("U", "Package_SON:Texas_USON-6_1x1.45mm_P0.5mm_SMD", "", "push-button reset timer 7.5 s",
-                [("4", "VCC", "power_in"), ("3", "PB1", "input"), ("5", "TS", "input"), ("6", "TST", "input"),
-                 ("2", "GND", "power_in")], [("1", "~{RST}", "open_collector")]),
+    # Alps SKRTLAE010, Taster seitlich betätigt: 1 und 3 verbunden (beide Pads "1"), schaltet gegen 2; MP sind
+    # die beiden Haltepads (Datenblatt C110293 S. 3, KiCad-Footprint)
+    "SKRT": ("SW", LIB + "SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010", "", "side push tact switch",
+             [("1", "A", "passive"), ("MP", "MP", "passive")], [("2", "B", "passive")]),
     # TI TPS2116 DRL (SOT-583-8): 1 GND, 2+7 VOUT, 3 VIN1, 4 PR1, 5 MODE, 6 VIN2, 8 ST (SLVSFG1A S. 3)
     "TPS2116": ("U", "Package_TO_SOT_SMD:SOT-583-8", "", "power mux 2.5 A, priority switchover",
                 [("3", "VIN1", "power_in"), ("6", "VIN2", "power_in"), ("4", "PR1", "input"), ("5", "MODE", "input"),
@@ -166,6 +166,17 @@ G.IC_SYMBOLS.update({
     "JST_SH_4": ("J", "Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal", "", "JST SH 4P (Qwiic)",
                  [("1", "1", "passive"), ("2", "2", "passive"), ("3", "3", "passive"), ("4", "4", "passive")],
                  [("MP", "MP", "passive")]),
+    "JST_PH_2H": ("J", LIB + "JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal", "", "JST PH 2P side entry",
+                  [("1", "1", "passive"), ("2", "2", "passive")], [("MP", "MP", "passive")]),
+    # Maxim MAX98357A, TQFN-16 3 x 3 (T1633+4): 1 DIN, 2 GAIN_SLOT, 3/11/15 GND, 4 SD_MODE, 5/6/12/13 N.C.,
+    # 7/8 VDD, 9 OUTP, 10 OUTN, 14 LRCLK, 16 BCLK, EP nicht intern verbunden, an GND (Datenblatt Rev 7 S. 15)
+    "MAX98357A": ("U", LIB + "TQFN-16-1EP_3x3mm_P0.5mm_EP1.23x1.23mm", "", "I2S class D mono amplifier",
+                  [("7+8", "VDD", "power_in"), ("16", "BCLK", "input"), ("14", "LRCLK", "input"),
+                   ("1", "DIN", "input"), ("4", "~{SD_MODE}", "input"), ("2", "GAIN_SLOT", "input"),
+                   ("3+11+15+17", "GND", "power_in")],
+                  [("9", "OUTP", "output"), ("10", "OUTN", "output"),
+                   ("5", "NC", "no_connect"), ("6", "NC", "no_connect"), ("12", "NC", "no_connect"),
+                   ("13", "NC", "no_connect")]),
     "JST_PH_5": ("J", LIB + "JST_PH_S5B-PH-SM4-TB_1x05-1MP_P2.00mm_Horizontal", "", "JST PH 5P side entry",
                  [("1", "1", "passive"), ("2", "2", "passive"), ("3", "3", "passive"), ("4", "4", "passive"),
                   ("5", "5", "passive")], [("MP", "MP", "passive")]),
@@ -173,13 +184,14 @@ G.IC_SYMBOLS.update({
 G.IC_WIDTH.update({"ESP32-S31-WROOM-3": 12.7, "FPC40": 7.62})
 
 # ============================================================================= Versorgung
-# Verbindung zur Rückplatine (USB-C, Lader, Akku): FFC 1,0 mm, 24 Leiter, Kinghelm KH-FPC1.0-H2.0SMT-24P-QCHF
-# (C5123103, Kontakte oben und unten, 0,5 A je Kontakt). SYS und GND auf je vier Kontakten (2 A, Spitzenstrom des
-# Geräts 1,2 A), die Belegung ist spiegelsymmetrisch für die Versorgung: ein verdreht eingelegtes Kabel legt SYS
-# wieder auf SYS und GND auf GND. Beide Stecker liegen mit Pad 1 links (kleines x, von vorn bzw. von oben gesehen),
+# Verbindung zur Rückplatine (USB-C, Lader, Akku, Reset-Taster): FFC 1,0 mm, 24 Leiter, Kinghelm
+# KH-FPC1.0-H2.0SMT-24P-QCHF (C5123103, Kontakte oben und unten, 0,5 A je Kontakt). SYS auf vier, GND auf drei
+# Kontakten: 1,2 A Spitze / 3 = 0,4 A je GND-Kontakt, unter 0,5 A (Stecker) und 0,8 A (Molex 15167). Pin 3 trägt
+# CHIP_EN zum Reset-Taster in der Rückwand, neben SYS und GND, weit weg von USB (5, 6). Ein verdreht eingelegtes
+# Kabel legt SYS auf SYS, GND auf GND und CHIP_EN auf GND (das Modul bleibt im Reset). Beide Stecker liegen mit Pad 1 links (kleines x, von vorn bzw. von oben gesehen),
 # das Kabel läuft ohne Verdrehung und wird nur um Achsen parallel zu x gebogen: links bleibt links, Kabelpin k =
 # Steckerpad k auf beiden Platinen. Die Kontakte oben und unten machen die Lage der Kabelseite gleichgültig.
-CABLE24 = {1: "SYS", 2: "SYS", 3: "GND", 4: "GND", 5: "USB_DP", 6: "USB_DN", 7: "CC1_ADC", 8: "CC2_ADC",
+CABLE24 = {1: "SYS", 2: "SYS", 3: "CHIP_EN", 4: "GND", 5: "USB_DP", 6: "USB_DN", 7: "CC1_ADC", 8: "CC2_ADC",
            9: "VBUS_DET", 10: "CHG_N", 11: "STDBY_N", 12: "VBAT_ADC", 13: "BAT_MESS_EN", 14: "EXT_SDA",
            15: "EXT_SCL", 16: "EXT_IO1", 17: "EXT_IO2", 18: "TXD0", 19: "RXD0", 20: "+3V3", 21: "GND", 22: "GND",
            23: "SYS", 24: "SYS"}
@@ -194,8 +206,8 @@ C("C2", "22u 25V", "versorgung", "SYS", "GND")
 # von USB, springt das Gate mit, VGS bleibt 0 und Q2 sperrt. Die Entprellung des Tasters bleibt (4,7 k x 100 nF).
 # Selbsthaltung (PRUEFUNG 2.11): 1 M und 2,2 uF (0603, bei 3 V noch etwa 1,8 uF) halten EN nach kurzem Druck, bis
 # EN unter die Schwelle 0,4 bis 0,85 V fällt (TLV62569 S. 5): von 3,0 bis 4,3 V aus 2,3 bis 5,2 s.
-# SYS_S: SYS für die kleinen Verbraucher mit kleinen Pads (Taster-Pull-up, C5, TPS3422), hinter der 0-Ohm-Brücke
-# R74, damit Freerouting sie mit 0,2 mm statt der 0,8 mm von SYS anschließt (dort fließen nur Mikroampere)
+# SYS_S: SYS für Taster-Pull-up R6 und C5 (0402-Pads), hinter der 0-Ohm-Brücke R74, damit Freerouting sie mit
+# 0,2 mm statt der 0,8 mm von SYS anschließt (dort fließen nur Mikroampere)
 R("R74", "0", "versorgung", "SYS", "SYS_S")
 R("R6", "4.7k", "versorgung", "SYS_S", "PWR_BTN")
 C("C5", "100n", "versorgung", "PWR_BTN", "SYS_S")
@@ -211,13 +223,8 @@ R("R8", "100k", "versorgung", "+3V3", "ENC_SW")
 # hebt EN_3V3 über D7 auf (2,5 V - Vf) x 1 M / 1,05 M = 1,9 bis 2,1 V, über VIH 1,2 V (TLV62569 S. 5). Bei VBUS =
 # 4,4 V und -20 °C (Vf 0,6 V) noch 1,5 V. Ohne USB sperrt D7: kein Strom aus EN_3V3 in den Teiler.
 P("D7", "Device", "D", "1N4148WS", "Diode_SMD:D_SOD-323", L_1N4148, "versorgung", {"1": "EN_3V3", "2": "VBUS_DET"})
-# Langer Druck setzt das Modul zurück, unabhängig von der Firmware (PRUEFUNG 2.3): TPS3422EG aus SYS, PB1 direkt am
-# Taster (PWR_BTN, gedrückt 0 V, VIL 0,3 V), TS an GND: nach 6 bis 9 s (typisch 7,5 s) zieht RST CHIP_EN für
-# 320 bis 480 ms auf GND. Kurzer und mittellanger Druck (Tara, Aus, bis 5 s) lösen nicht aus. Ruhestrom 0,35 uA bei
-# 3,3 V, höchstens 1 uA bei 6,5 V bis 85 °C; gedrückt 106 uA (S. 4).
-P("U10", G.PROJLIB, "TPS3422", "TPS3422EG", "Package_SON:Texas_USON-6_1x1.45mm_P0.5mm_SMD", "C70288", "versorgung",
-  {"4": "SYS_S", "2": "GND", "3": "PWR_BTN", "5": "GND", "6": "GND", "1": "CHIP_EN"})
-C("C39", "100n", "versorgung", "SYS_S", "GND")
+# Reset ohne Firmware: Taster SW1 der Rückplatine hinter einem Nadelloch in der Rückwand zieht CHIP_EN über
+# 470 Ohm und Kabelpin 3 auf GND (rueck_sch.py).
 # 3,3 V: TLV62569DBV (C141836), 2,2 uH und 22 uF nach Tabelle 4 (S. 9), FB-Teiler 100 k / 22 k:
 # 0,6 V x (1 + 100/22) = 3,327 V (Gleichung 2, R2 <= 200 k)
 P("U5", G.PROJLIB, "TLV62569DBV", "TLV62569", "Package_TO_SOT_SMD:SOT-23-5", "C141836", "versorgung",
@@ -254,7 +261,7 @@ ESP = {"3": "+3V3_MOD", "4": "+3V3_MOD", "5": "CHIP_EN",
        "8": "WZ_SCLK", "9": "WZ_DOUT", "6": "ENC_SW", "7": "ENC_A", "10": "LCD_PWR_OFF", "11": "PWR_HOLD",
        "12": "VBUS_DET", "13": "WZ_EXC_N",
        "27": "TP_SDA", "28": "TP_SCL", "29": "TP_INT", "30": "TP_RST", "31": "LCD_DISP", "32": "BL_PWM",
-       "40": "USB_DP", "41": "USB_DN", "46": "IO37_PD", "49": "NC", "50": "ENC_B",
+       "40": "USB_DP", "41": "USB_DN", "46": "IO37_PD", "49": "I2S_DIN", "50": "ENC_B",
        "52": "BAT_MESS_EN", "56": "CHG_N", "57": "LED_STAT", "58": "VBAT_ADC", "59": "STDBY_N",
        "60": "CC1_ADC", "61": "CC2_ADC",
        "68": "TXD0_M", "69": "RXD0", "70": "STRAP60", "71": "BOOT"}
@@ -263,7 +270,8 @@ for k in GND_PADS.split("+"):
 for sig, pad in LCD_IO.items():
     ESP[pad] = "LCD_%s_M" % sig
 # Erweiterung auf der Rückplatine: zwei freie GPIOs und ein eigener I2C (GPIO52 bis 55); kein LP-GPIO ist mehr frei
-for pad, net in (("62", "EXT_IO1"), ("63", "EXT_IO2"), ("64", "EXT_SDA"), ("65", "EXT_SCL"), ("66", "NC"), ("67", "NC")):
+for pad, net in (("62", "EXT_IO1"), ("63", "EXT_IO2"), ("64", "EXT_SDA"), ("65", "EXT_SCL"), ("66", "I2S_BCLK"),
+                 ("67", "I2S_LRCLK")):
     ESP[pad] = net
 P("U1", G.PROJLIB, "ESP32-S31-WROOM-3", "ESP32-S31-WROOM-3-N16R16V", LIB + "ESP32-S31-WROOM-3", "C55371223",
   "rechner", ESP)
@@ -312,6 +320,32 @@ P("#FLG8", "power", "PWR_FLAG", "PWR_FLAG", "", None, "rechner", {"1": "GNDA"})
 P("#FLG9", "power", "PWR_FLAG", "PWR_FLAG", "", None, "rechner", {"1": "+3V3_MOD"})
 P("#FLG10", "power", "PWR_FLAG", "PWR_FLAG", "", None, "wandler", {"1": "SYS_WZ"})
 P("#FLG11", "power", "PWR_FLAG", "PWR_FLAG", "", None, "versorgung", {"1": "SYS_S"})
+
+# ============================================================================= Lautsprecher
+# MAX98357A (C910544), I2S Klasse D mono, aus SYS vor dem 3,3-V-Regler (2,5 bis 5,5 V, Datenblatt S. 4). Eigene
+# Messbrücke R75 (0 Ohm 0805) zu SYS_AMP, 22 uF und 100 nF direkt an VDD (S. 33: 10 uF und 0,1 uF, mehr bei langer
+# Zuleitung). I2S an den drei freien GPIOs: BCLK GPIO56, LRCLK GPIO57, DIN GPIO38; keine Strapping-Pins.
+# SD_MODE an BAT_MESS_EN (GPIO42): Es ist kein vierter GPIO frei. Hoch heißt Verstärker an (linker Kanal,
+# 3,3 V x 100 k / 110 k = 3,0 V > 1,4 V) und Akkuteiler an (1,7 bis 2,1 uA); tief oder hochohmig (Tiefschlaf, Reset)
+# heißt Abschaltung mit 0,6 uA, über den internen 100-k-Pull-down (S. 4, S. 17). Ohne Takt bliebe er in Standby
+# mit 340 uA. 10 k und 100 nF halten Störungen der 30-cm-Leitung fern. GAIN_SLOT über 100 k an VDD: 3 dB, 0 dBFS =
+# 5,1 dBV = 1,8 V eff, 0,4 W an 8 Ohm, unter VDD auch bei leerem Akku (Tabelle 8, S. 28). Ohne Ausgangsfilter:
+# Fig. 14 zeigt 30 cm Lautsprecherkabel ohne Filter unter der Grenze von EN55022B (S. 28).
+R("R75", "0", "lautsprecher", "SYS", "SYS_AMP", fp=R08, lcsc="C17477")
+C("C41", "22u 25V", "lautsprecher", "SYS_AMP", "GND")
+C("C42", "100n", "lautsprecher", "SYS_AMP", "GND")
+P("U10", G.PROJLIB, "MAX98357A", "MAX98357A", LIB + "TQFN-16-1EP_3x3mm_P0.5mm_EP1.23x1.23mm", "C910544",
+  "lautsprecher", {"7": "SYS_AMP", "8": "SYS_AMP", "16": "I2S_BCLK", "14": "I2S_LRCLK", "1": "I2S_DIN",
+                   "4": "AMP_SD", "2": "AMP_GAIN", "3": "GND", "11": "GND", "15": "GND", "17": "GND",
+                   "9": "SPK_P", "10": "SPK_N", "5": "NC", "6": "NC", "12": "NC", "13": "NC"})
+R("R76", "100k", "lautsprecher", "AMP_GAIN", "SYS_AMP")
+R("R77", "10k", "lautsprecher", "BAT_MESS_EN", "AMP_SD")
+C("C43", "100n", "lautsprecher", "AMP_SD", "GND")
+# Lautsprecher an JST PH 2-polig liegend (XYECONN XY-S2B-PH-SM4-TB, C54582899, baugleich mit JST S2B-PH-SM4-TB):
+# verpolsicher gesteckt, passend zum Stecker des FUET FS3020MS0820-H4.7-P2.0-L150 (README, Lautsprecher)
+P("J6", G.PROJLIB, "JST_PH_2H", "Lautsprecher PH2", LIB + "JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal",
+  "C54582899", "lautsprecher", {"1": "SPK_P", "2": "SPK_N", "MP": "NC"})
+P("#FLG12", "power", "PWR_FLAG", "PWR_FLAG", "", None, "lautsprecher", {"1": "SYS_AMP"})
 
 # ============================================================================= Display
 # Serienwiderstände 22 Ohm am Modul für Daten, PCLK, DE, HSYNC, VSYNC. Basic hat keine Widerstandsnetzwerke unter
@@ -442,6 +476,7 @@ NOTES = {
                "Drehgeber, Status-LED, Testpunkte.",
     "display": "RGB565 über die IO-MUX-Pins mit 22 Ohm, 40-poliges FPC (Steckerpad p = Kabelpin 41 - p), Touch-FPC.",
     "wandler": "CS1237 ratiometrisch an der schaltbaren Brückenspeisung, eigener RT9080-33, GNDA an einem Punkt an GND.",
+    "lautsprecher": "MAX98357A aus SYS, I2S an GPIO56/57/38, SD_MODE an BAT_MESS_EN, 3 dB, Lautsprecher an JST PH.",
 }
 
 
@@ -476,7 +511,8 @@ def schematic():
 
 
 NETCLASS_PATTERNS = {
-    "POWER": ["+3V3", "+3V3_LCD", "SW_3V3", "+3V3_MOD", "PANEL_Q5"],
+    "POWER": ["+3V3", "+3V3_LCD", "SW_3V3", "+3V3_MOD", "PANEL_Q5", "SYS_AMP"],
+    "AUDIO": ["SPK_P", "SPK_N"],
     "SYSPWR": ["SYS"],
 
     "HV": ["LED_A", "SW_BL", "LED_K"],
@@ -498,6 +534,7 @@ def project():
         nc("USB", 0.2, 0.2, 2, diff_pair_width=0.2, diff_pair_gap=0.2),
         nc("LCD", 0.15, 0.15, 3),
         nc("ANALOG", 0.25, 0.2, 4),
+        nc("AUDIO", 0.4, 0.2, 6),                  # Ausgänge des Klasse-D-Verstärkers, 330 kHz Rechteck
     ]
     # lokale Netze heißen /blatt/NAME, globale NAME: beide Formen
     pro["net_settings"]["netclass_patterns"] = [{"netclass": c, "pattern": q}
@@ -536,7 +573,7 @@ DRU = '''(version 1)
 # Analogteil: Leiterbahnen und Vias der lauten Klassen (Display, Hintergrundlicht, USB) bleiben 1,5 mm von Bahnen und Pads des Wandlers weg
 # (route.py gibt Freerouting dieselbe Regel mit 1,6 mm).
 (rule "analog_abstand"
-    (condition "A.NetClass == 'ANALOG' && (B.NetClass == 'LCD' || B.NetClass == 'HV' || B.NetClass == 'USB') && B.Type != 'pad' && B.Type != 'zone'")
+    (condition "A.NetClass == 'ANALOG' && (B.NetClass == 'LCD' || B.NetClass == 'HV' || B.NetClass == 'USB' || B.NetClass == 'AUDIO') && B.Type != 'pad' && B.Type != 'zone'")
     (constraint clearance (min 1.5mm)))
 
 '''
