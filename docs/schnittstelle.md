@@ -65,9 +65,12 @@ GET /waage/v1/ca   → das Wurzelzertifikat der CA als PEM, ohne Schlüssel
 Caddy schickt seine Wurzel nicht in der Kette mit, nur Blatt und
 Zwischenzertifikat. Das Zwischenzertifikat lebt bei `tls internal` nur
 sieben Tage, die Wurzel zehn Jahre. Deshalb hängt die Waage an der
-Wurzel und holt sie über diesen Weg. Das Tor beantwortet ihn selbst aus
-seinem PKI-Ordner (`pki/authorities/local/root.crt`), Styr ist daran
-nicht beteiligt. Genau ein Zertifikat, selbst signiert.
+Wurzel und holt sie über diesen Weg. Styr beantwortet ihn aus der Datei
+in `WAAGE_CA_DATEI`, das ist Caddys `pki/authorities/local/root.crt`,
+schreibgeschützt eingebunden; das Tor reicht ihn durch wie jeden Weg
+unter `/waage/v1/`. Genau ein Zertifikat, selbst signiert,
+`Content-Type: application/x-pem-file`. Ohne Schlüssel offen wie das
+Koppeln. Ohne `WAAGE_CA_DATEI` antwortet Styr `404`.
 
 Beim Einrichten, nach der Adresse und vor dem Koppelcode:
 
@@ -110,10 +113,9 @@ Zertifikat löscht die gespeicherte CA.
 
 Was Styr dafür zeigt: Auf der Koppelseite (Einstellungen › Waagen ›
 Koppeln) steht unter dem Code "Fingerabdruck" mit derselben
-Zeichenfolge in derselben Aufteilung, berechnet aus derselben Datei wie
-im Tor. Styr bekommt sie schreibgeschützt eingebunden, der Pfad steht
-in einer Umgebungsvariable (Vorschlag: `WAAGE_CA_DATEI`). Ohne die
-Variable zeigt Styr keinen Fingerabdruck. Das Zertifikat des Tors muss
+Zeichenfolge in derselben Aufteilung, berechnet aus derselben Datei, die
+`/waage/v1/ca` ausliefert. Ohne `WAAGE_CA_DATEI` zeigt Styr keinen
+Fingerabdruck. Das Zertifikat des Tors muss
 den Namen oder die IP aus der Adresse tragen, mit der die Waage
 eingerichtet wird.
 
@@ -137,10 +139,11 @@ Schlüssel statt Cookie.
 
    ```
    POST /waage/v1/koppeln
-   { "code": "ABCDEFGH23", "fassung": "1.0.0", "geraet": "a1b2c3d4e5f6" }
+   { "code": "ABCDEFGH23", "fassung": "1.0.0", "platine": "testboard", "geraet": "a1b2c3d4e5f6" }
    ```
 
    `geraet` ist die MAC des Moduls in Hex, nur zur Anzeige in Styr.
+   `platine` ist das Kennzeichen der Platine (siehe Aktualisieren).
    Antwort `200`:
 
    ```
@@ -191,7 +194,7 @@ data: {
     "timer": [ { "id": "t1", "rest_ms": 532000, "laeuft": true } ]
   },
   "vorrat": null,
-  "fassung": "1.0.1"
+  "fassungen": { "testboard": "1.0.1", "platine-a": "1.1.0" }
 }
 ```
 
@@ -225,8 +228,9 @@ data: {
   ```
 
   Sie verfällt nach zwei Minuten ohne Gewicht.
-- `fassung` ist die Firmware, die Styr für diese Waage bereithält
-  (siehe Aktualisieren).
+- `fassungen` sind die Fassungen, die Styr bereithält, je Kennzeichen
+  der Platine. Jede Waage liest nur ihre; fehlt ihr Kennzeichen, liegt
+  für sie nichts bereit (siehe Aktualisieren).
 
 ## Von der Waage zu Styr: Meldungen
 
@@ -251,7 +255,7 @@ zeigt dann "Styr antwortet nicht".
 | `zurueck` | `id`, `seite` | Blättert auf `seite - 1`. |
 | `gewogen` | `id`, `zutat` (die `id` aus `wiegen`), `g` | Hakt die Zutat in der Kochsitzung ab. Das Gewicht steht im Stand, gebucht wird nichts. |
 | `angebot` | `id`, `g`, `auftrag` (optional) | Bietet ein Gewicht für den Vorrat an. Mit `auftrag` gehört es zu der Bitte vom Telefon, ohne steht es fünf Minuten als "Auf der Waage: 412 g" auf der Vorratsseite bereit. |
-| `zustand` | `akku` (0 bis 100), `laedt` (bool), `fassung`, `rssi` | Für die Anzeige unter Einstellungen › Waagen. Alle 60 s und nach dem Verbinden. |
+| `zustand` | `akku` (0 bis 100), `laedt` (bool), `fassung`, `platine`, `rssi` | Für die Anzeige unter Einstellungen › Waagen. Alle 60 s und nach dem Verbinden. |
 
 `gewicht` schickt die Waage nur, solange `kochen` oder `vorrat` nicht
 `null` ist, höchstens viermal je Sekunde, und nur, wenn sich der Wert
@@ -275,19 +279,34 @@ am Telefon eine Zeile dafür wählt.
 ## Aktualisieren
 
 ```
-GET /waage/v1/firmware            → { "fassung": "1.0.1", "groesse": 1482752, "sha256": "<hex>" }
-GET /waage/v1/firmware/1.0.1.bin  → das Abbild, application/octet-stream, mit Range
+GET /waage/v1/firmware/testboard            → { "fassung": "1.0.1", "groesse": 1482752, "sha256": "<hex>" }
+GET /waage/v1/firmware/testboard/1.0.1.bin  → das Abbild, application/octet-stream, mit Range
 ```
 
+Testboard und eigene Platine brauchen verschiedene Abbilder. Jede
+Platine hat deshalb ein Kennzeichen: `testboard` (Waveshare) und
+`platine-a` (die Platine aus `platine/`). Es steht als Projektname
+`styr-waage-<kennzeichen>` in der App-Beschreibung des Abbilds
+(`esp_app_desc_t`, `firmware/CMakeLists.txt`), höchstens 20 Zeichen aus
+`a-z`, `0-9` und `-`. Die Waage liest es zur Laufzeit von dort und nennt
+es beim Koppeln, im `zustand` und im Pfad der Firmware.
+
 Die Firmware lädt eine angemeldete Person unter Einstellungen › Waagen
-hoch. Sie liegt in der Datenbank, wie die Rezeptbilder, damit sie im
-täglichen Dump steckt. Styr hält genau eine Fassung bereit, höchstens
-4 MB.
+hoch. Platine und Fassung liest Styr aus dem Abbild: das Magic Byte
+`0xE9`, das Magic Word `0xABCD5432` der App-Beschreibung bei Byte 32,
+`version` bei 48 und `project_name` bei 80 (je 32 Byte mit Null am
+Ende). Ein Abbild ohne bekanntes Kennzeichen oder mit einer Fassung, die
+nicht aus drei Zahlen besteht, lehnt Styr ab. Sie liegt in der
+Datenbank, wie die Rezeptbilder, damit sie im täglichen Dump steckt.
+Styr hält je Platine genau eine Fassung bereit, höchstens 4 MB; ein
+neues Abbild ersetzt die Fassung derselben Platine. Eine Fassung lässt
+sich zurückziehen, danach antwortet die Auskunft für diese Platine `404`
+und `fassungen` nennt sie nicht mehr.
 
 Das Abbild antwortet mit `ETag: "<sha256>"` und versteht
-`Range: bytes=<von>-` (206 mit `Content-Range`, 416 außerhalb). Das Tor
-darf diesen Weg nicht komprimieren, sonst passen Größe und Bereiche
-nicht mehr.
+`Range: bytes=<von>-` (206 mit `Content-Range`, 416 außerhalb). Styr
+komprimiert keine Antwort. Das Tor darf diesen Weg auch nicht
+komprimieren, sonst passen Größe und Bereiche nicht mehr.
 
 ### Wann die Waage lädt
 
@@ -339,11 +358,11 @@ sperrt die neue für 24 h.
 Für den Pull Request im Styr-Repo:
 
 - Tabelle `waage` (Name, Schlüssel-Hash, Koppel-Hash und -Frist,
-  gekoppelt am, zuletzt gesehen, Fassung, Akku) und `waage_firmware`
-  (Fassung, Abbild als `bytea`, SHA-256).
+  gekoppelt am, zuletzt gesehen, Fassung, Platine, Akku) und
+  `waage_firmware` (Platine, Fassung, Abbild als `bytea`, SHA-256).
 - `lib/server/waage_geraet.ts` nach dem Muster von `station_geraet.ts`.
   Koppelcode und Hash daraus wiederverwenden, nicht kopieren.
-- In `hooks.server.ts`: `/waage/v1/koppeln` offen, alles andere unter
+- In `hooks.server.ts`: `/waage/v1/koppeln` und `/waage/v1/ca` offen, alles andere unter
   `/waage/v1/` nur mit Geräteschlüssel, ohne Umleitung (401 als JSON).
   Der Schlüssel öffnet nichts außerhalb von `/waage/v1/`.
 - `lib/server/waage.ts`: der Stand je Waage im Speicher, gebaut aus der
@@ -351,11 +370,11 @@ Für den Pull Request im Styr-Repo:
   Kochmodus) und dem Vorratsauftrag. Blättern und Abhaken gehen als
   Handlung in die Kochsitzung, wie von einem Gerät.
 - Live-Bereich `waage` für die Telefone (nur das Signal, wie bisher).
-- Einstellungen › Waagen: anlegen, koppeln, entfernen, Firmware
-  hochladen, zuletzt gesehen, Akku. Die Koppelseite zeigt den
-  Fingerabdruck der CA aus `WAAGE_CA_DATEI` (siehe Zertifikat).
-- Im Tor (`styr-waage-tor`): `GET /waage/v1/ca` liefert
-  `pki/authorities/local/root.crt` aus dem Datenordner von Caddy.
+- Einstellungen › Waagen: anlegen, koppeln, entfernen, Firmware je
+  Platine hochladen und zurückziehen, zuletzt gesehen, Akku. Die
+  Koppelseite zeigt den Fingerabdruck der CA aus `WAAGE_CA_DATEI` (siehe
+  Zertifikat).
+- `GET /waage/v1/ca` liefert dieselbe Datei als PEM.
 - Vorratsblatt: "Mit der Waage wiegen" und "Übernehmen".
 - Kochmodus: das Gewicht der Waage auf der Seite, die etwas zu wiegen
   hat.
