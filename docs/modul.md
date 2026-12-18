@@ -494,7 +494,8 @@ dagegen (`firmware/werkzeuge/pins-pruefen.py`). Kurzfassung:
 | Selbsthaltung | 5 (LP) |
 | USB erkannt | 6 (LP) |
 | Brückenspeisung an (low) | 7 (LP) |
-| Akkumessung an, Akkuspannung | 42, 48 |
+| Akkumessung und Verstärker an, Akkuspannung | 42, 48 |
+| Lautsprecher I2S BCLK, LRCLK, DIN | 56, 57, 38 |
 | Laden, voll | 46, 49 |
 | CC1, CC2 der USB-Buchse (über 10 kΩ) | 50, 51 |
 | Status-LED | 47 |
@@ -581,7 +582,7 @@ Anmerkungen:
   verschlüsseltem PSRAM (#19675) und OTG-Flashen (#19665). PPA in LVGL ist
   nur für den P4 als unterstützt geführt.
 - **Eine einzige Variante im Bestand.** Bei JLCPCB hat nur C55371223
-  (WROOM-3-N16R16V) Ware: am 2026-12-18 erst 87, am selben Tag noch 23 Stück,
+  (WROOM-3-N16R16V) Ware: am 2026-12-18 erst 87, am selben Tag noch 10 Stück,
   9,12 $. Alle anderen
   S31-Module und -Chips stehen auf 0, auch der kleinere WROOM-1. Am Bestelltag
   neu prüfen; bei Bedarf beim Lieferanten vorbestellen lassen.
@@ -605,4 +606,4 @@ Anmerkungen:
 - **Funkzulassung** (CE/RED) des WROOM-3 nicht geprüft.
 - **Akku und Reset.** Mit LiPo und langsamen Flanken empfiehlt Espressif
   einen Spannungswächter auf EN ([H] S. 8). Gebaut: TLV803EA30 mit 3,02 bis
-  3,14 V, dazu ein Taster-Reset nach 6 bis 9 s langem Druck (TPS3422).
+  3,14 V, dazu ein Reset-Taster hinter einem Nadelloch in der Rückwand.

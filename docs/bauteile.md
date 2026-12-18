@@ -2,7 +2,8 @@
 
 Stand 2026-12-18, nach der Prüfung vor der Bestellung (platine/PRUEFUNG.md). Gebaut sind zwei Platinen: die
 **Hauptplatine** hinter der Front (Modul, Regler, Wandler, Display, Drehgeber) und die **Rückplatine** am Boden an
-der Rückwand (USB-C, Lader, Akkuschutz, Lastteilung, Akkubuchse). Ein 24-poliges Flachkabel verbindet beide.
+der Rückwand (USB-C, Lader, Akkuschutz, Lastteilung, Akkubuchse, Reset-Taster). Ein 24-poliges Flachkabel
+verbindet beide.
 Schaltung, Pinbelegung, Kabel, Ströme und Kosten stehen in `platine/README.md`; maßgeblich sind die Netzlisten,
 die `platine/scripts/` erzeugt. Dieses Dokument begründet die Wahl der Bauteile.
 
@@ -88,7 +89,13 @@ doppelt so teuer), EC11E1834403 (ohne Rastung), Mitsumi SIQ-02FVS3 (Daumenrad, k
   3,7 µA höchstens bis 85 °C (S. 5).
 - **Akkuschutz XB5353A**, ein Baustein mit eingebautem MOSFET: Überladung 4,25 bis 4,35 V, Tiefentladung 2,3 bis
   2,5 V, Überstrom 2,1 bis 3,9 A, Ruhestrom 2,8 µA typisch, 6 µA höchstens (S. 3). Die Schutzplatine im Akku
-  schaltet früher (4,28 V und 3,0 V); der XB5353A schützt, wenn ein Akku ohne Schutzplatine eingesetzt wird.
+  schaltet früher (4,28 V und 3,0 V); der XB5353A ist die zweite, unabhängige Stufe. Ein Akku mit eigener
+  Schutzplatine ist Pflicht, weil nur sie das Kabel zwischen Zelle und Buchse schützt.
+- **Laden nach Temperatur:** NTC Murata NCP15XH103F03RC (C77131, 10 kΩ, B 3380 K) am TEMP des TP4056, mit
+  6,2 kΩ (4,7 kΩ + 1,5 kΩ, Basic) von VBUS. Laden nur zwischen etwa 3 und 43 °C, im ungünstigsten Fall 0 bis
+  45 °C (Schwellen 45 und 80 % von VCC, S. 5 und S. 10 bis 11). Der NTC sitzt neben dem Akku, weit vom Lader.
+- **Keine Sicherung:** Überstrom und Kurzschluss schalten XB5353A und Schutzplatine unabhängig ab; eine Polyfuse
+  kostete bis 0,12 V am Abwärtswandler bei leerem Akku.
 
 Verworfen:
 
@@ -126,9 +133,10 @@ Basic-Regler XC6206, HT7533, AMS1117 (zu wenig Strom oder zu viel Abfall).
   von Q2: Ein Sprung von SYS beim Einlegen des Akkus oder Anstecken von USB schaltet nicht ein (PRUEFUNG 2.2).
 - **USB schaltet ein:** VBUS_DET hebt EN über eine Diode auf etwa 2 V. Mit USB ist 3,3 V immer an; das Gerät kann
   am Kabel geflasht werden und den Ladezustand zeigen. Ohne USB sperrt die Diode.
-- **Langer Druck setzt zurück:** TPS3422EG (C70288) aus SYS, Eingang direkt am Taster. Nach 6 bis 9 s (typisch
-  7,5 s) zieht er EN des Moduls für 320 bis 480 ms auf GND, unabhängig von der Firmware. Kurzer und mittellanger
-  Druck (Tara, Aus) bleiben darunter. Ruhestrom 0,35 µA bei 3,3 V, höchstens 1 µA (S. 4).
+- **Reset ohne Firmware:** Taster Alps SKRTLAE010 (C110293, seitlich betätigt) auf der Rückplatine hinter einem
+  Nadelloch in der Rückwand, 18 mm neben der USB-C-Buchse. Er zieht EN des Moduls über 470 Ω und Kabelpin 3 auf
+  GND, auch wenn die Firmware hängt. Der Drehknopf löst keinen Reset aus. Lage des Stößels in masse.toml
+  [rueckplatine].
 - **Hintergrundlicht** bleibt aus, solange die Firmware nichts treibt (CTRL mit 300 kΩ intern nach GND).
 - **Akkuspannung:** Teiler 1 MΩ / 1 MΩ auf der Rückplatine, Fußpunkt über 2N7002 abschaltbar (GPIO42).
 - **Schlafen:** Modul im Tiefschlaf, LP-GPIOs halten Brücke aus und Selbsthaltung an. Die Panel-Logik bleibt
@@ -149,6 +157,7 @@ Die Rechnung der Ströme "Aus" und im Schlaf steht in `platine/README.md`.
 - **Wiegezelle:** JST S5B-PH-SM4-TB (C265104), liegend an der Unterkante der Hauptplatine, 5 Pins mit Schirm.
 - **Akku:** JST B2B-PH-SM4-TB (C160352), stehend auf der Rückplatine, großes + und − im Druck.
 - **Flachkabel zwischen den Platinen:** Stecker Kinghelm KH-FPC1.0-H2.0SMT-24P (C5123103) auf beiden Platinen,
+  SYS auf vier, GND auf drei Kontakten (0,4 A je Kontakt bei 1,2 A Spitze, Stecker 0,5 A), EN auf Kontakt 3,
   Kabel Molex 0151670419 (Premo-Flex 15167, 24 Leiter, 1,0 mm, 305 mm, Typ A), Zukaufteil bei DigiKey. JLCPCB
   führt diese Reihe nur bis 200 mm; der Weg im Gerät ist rund 246 mm lang.
 - **Testpunkte:** Hauptplatine VSYS, 3V3, 3V3A, LED+, GND, TX, RX, EN, BOOT, SCLK, DOUT, E+, GNDA; Rückplatine
@@ -158,7 +167,7 @@ Die Rechnung der Ströme "Aus" und im Schlaf steht in `platine/README.md`.
 
 **ESP32-S31-WROOM-3-N16R16V** (C55371223), siehe `docs/modul.md`. JLCPCB bestückt es nur in Standard-Bestückung;
 alle Pads liegen unter dem 22 × 24 mm großen Modul, von Hand also nur mit Heißluft oder Heizplatte. Bestand am
-2026-12-18 zuletzt 23 Stück.
+2026-12-18 zuletzt 10 Stück.
 
 ## 8. Hintergrundlicht
 
@@ -173,6 +182,21 @@ Das Panel (display.md) hat 8 LEDs in Reihe, 40 mA, 22,4 bis 27,2 V.
 - Schaltknoten kurz auf der Bestückungsseite, keine 3,3-V-Fläche unter der Spule.
 
 Verworfen: MT9284 (bis 7 LEDs, Abschaltung bei 28 V ohne Mindestwert), SY7200A (10 µA Abschaltstrom).
+
+## 9. Lautsprecher
+
+### Gewählt: MAX98357AETE+T (C910544) mit FUET FS3020MS0820-H4.7-P2.0-L150 (C20613571)
+
+- I2S-Verstärker Klasse D, mono, auf der Hauptplatine neben der Lautsprecherbuchse, aus SYS (2,5 bis 5,5 V).
+  19 928 Stück auf Lager, 1,24 $ einzeln, 0,81 $ ab 100 (2026-12-18). Ruhestrom 2,4 mA, abgeschaltet 0,6 µA,
+  ohne Takt aber 340 µA (Datenblatt S. 4); abgeschaltet wird deshalb über SD_MODE, das an BAT_MESS_EN hängt.
+- Verstärkung 3 dB: 0,4 W an 8 Ω bei 0 dBFS, ohne Begrenzung bis 3,3 V Akku. Kein Ausgangsfilter (Datenblatt
+  Fig. 14: 30 cm Kabel ohne Filter unter EN55022B).
+- I2S an GPIO56 (BCLK), GPIO57 (LRCLK), GPIO38 (DIN).
+- Lautsprecher 8 Ω, 2 W, 90 dB, 30 × 20 × 4,7 mm, 150 mm Litze mit JST-PH-Stecker; Buchse JST PH 2-polig liegend
+  (XYECONN, C54582899). LCSC hat 30 Stück, genug für das Muster.
+
+Verworfen: NS4168 (C910588), weniger Bestand, mindestens 3,0 V und 13 mA Ruhestrom.
 
 ## Stückliste und Kosten
 
