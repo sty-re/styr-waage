@@ -1098,7 +1098,7 @@ static void einstellungen_zeigen(const sicht_t *s)
 	snprintf(werte[0], sizeof(werte[0]), "%u %%", (unsigned)s->einst->helligkeit);
 	snprintf(werte[1], sizeof(werte[1]), "%u min", (unsigned)s->einst->schlaf_min);
 	snprintf(werte[2], sizeof(werte[2]), "%s", s->gekoppelt && s->waage_name ? s->waage_name : "Einrichten");
-	snprintf(werte[3], sizeof(werte[3]), "");
+	werte[3][0] = '\0';
 	if (s->ota_angebot && s->ota_gewuenscht && s->ota_grund != OTA_GRUND_KEINER)
 		snprintf(werte[4], sizeof(werte[4]), "%s", ota_grund_text(s->ota_grund));
 	else if (s->ota_angebot) snprintf(werte[4], sizeof(werte[4]), "%s laden", s->ota_angebot);
