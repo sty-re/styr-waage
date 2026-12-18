@@ -132,10 +132,9 @@ static void angebot_senden(ablauf_t *a, const char *auftrag)
 
 static void zustand_senden(ablauf_t *a)
 {
-	char id[MELDUNG_ID_LAENGE + 1], m[MELDUNG_MAX];
-	post_id(a->post, id);
-	size_t n = meldung_zustand(m, sizeof(m), id, a->akku, a->usb, a->fassung, a->rssi);
-	post_anhaengen(a->post, id, m, n, a->jetzt_ms);
+	char m[MELDUNG_MAX];
+	size_t n = meldung_zustand(m, sizeof(m), a->akku, a->usb, a->fassung, a->rssi);
+	post_anhaengen(a->post, "", m, n, a->jetzt_ms);
 	a->zustand_ms = a->jetzt_ms;
 	a->zustand_faellig = false;
 }
@@ -709,7 +708,7 @@ void ablauf_sicht(const ablauf_t *a, sicht_t *s)
 	if (a->stand_da && a->stand.kochen_da) {
 		const stand_kochen_t *k = &a->stand.kochen;
 		s->text = k->text;
-		s->seite_nr = k->seite;
+		s->seite_nr = k->seite + 1;
 		s->seiten = k->seiten;
 		s->bild = k->bild[0] && strcmp(k->bild, a->bild_geladen) == 0;
 		s->zutaten = k->anzahl_wiegen;

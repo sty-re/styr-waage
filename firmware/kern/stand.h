@@ -24,6 +24,7 @@ typedef struct {
 	char name[STAND_NAME_MAX];
 	float ziel_g;
 	bool erledigt;
+	float gewogen_g;     /* von einer Waage gemeldet, sonst -1 */
 } stand_zutat_t;
 
 typedef struct {
@@ -35,7 +36,7 @@ typedef struct {
 typedef struct {
 	char rezept_id[STAND_ID_MAX];
 	char titel[STAND_TITEL_MAX];
-	int seite;
+	int seite;           /* ab 0, die Zutatenseite ist 0 */
 	int seiten;
 	char text[STAND_TEXT_MAX];
 	char bild[STAND_BILD_MAX];   /* leer: kein Foto */

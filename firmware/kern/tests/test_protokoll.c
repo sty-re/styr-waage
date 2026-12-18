@@ -135,7 +135,7 @@ static const char *BEISPIEL =
 	"{\"nr\":418,\"kochen\":{\"rezept\":{\"id\":\"r-1\",\"titel\":\"Pizzateig\"},\"seite\":3,\"seiten\":9,"
 	"\"text\":\"Mehl und Salz in die Sch\xC3\xBCssel geben.\",\"bild\":\"/waage/v1/bild/schritt/b7?b=800&h=480\","
 	"\"wiegen\":[{\"id\":\"z-mehl\",\"name\":\"Mehl\",\"ziel_g\":500,\"erledigt\":false},"
-	"{\"id\":\"z-salz\",\"name\":\"Salz\",\"ziel_g\":10,\"erledigt\":true},"
+	"{\"id\":\"z-salz\",\"name\":\"Salz\",\"ziel_g\":10,\"erledigt\":true,\"gewogen_g\":11},"
 	"{\"id\":\"z-ohne\",\"name\":\"Wasser\",\"ziel_g\":null,\"erledigt\":false}],"
 	"\"timer\":[{\"id\":\"t1\",\"rest_ms\":532000,\"laeuft\":true}]},"
 	"\"vorrat\":{\"auftrag\":\"a-9\",\"name\":\"Mehl Type 405\",\"bisher_g\":1000,\"rest_ms\":110000},"
@@ -159,6 +159,8 @@ static void stand_wie_in_der_schnittstelle(void)
 	PRUEFE_NAHE(s.kochen.wiegen[0].ziel_g, 500, 0);
 	PRUEFE(!s.kochen.wiegen[0].erledigt);
 	PRUEFE(s.kochen.wiegen[1].erledigt);
+	PRUEFE_NAHE(s.kochen.wiegen[1].gewogen_g, 11, 0);
+	PRUEFE(s.kochen.wiegen[0].gewogen_g < 0);
 	PRUEFE_GLEICH(s.kochen.anzahl_timer, 1);
 	PRUEFE_GLEICH(s.kochen.timer[0].rest_ms, 532000);
 	PRUEFE(s.kochen.timer[0].laeuft);
@@ -197,8 +199,14 @@ static void meldungen_wie_in_der_schnittstelle(void)
 	PRUEFE_TEXT(m, "{\"art\":\"angebot\",\"id\":\"0123456789abcdef\",\"g\":412}");
 	meldung_angebot(m, sizeof(m), "0123456789abcdef", 1412, "a-9");
 	PRUEFE_TEXT(m, "{\"art\":\"angebot\",\"id\":\"0123456789abcdef\",\"g\":1412,\"auftrag\":\"a-9\"}");
-	meldung_zustand(m, sizeof(m), "0123456789abcdef", 87, true, "1.0.0", -61);
-	PRUEFE_TEXT(m, "{\"art\":\"zustand\",\"id\":\"0123456789abcdef\",\"akku\":87,\"laedt\":true,\"fassung\":\"1.0.0\",\"rssi\":-61}");
+	meldung_zustand(m, sizeof(m), 87, true, "1.0.0", -61);
+	PRUEFE_TEXT(m, "{\"art\":\"zustand\",\"akku\":87,\"laedt\":true,\"fassung\":\"1.0.0\",\"rssi\":-61}");
+	/* Akku unbekannt: das Feld fehlt; rssi bleibt im Bereich von Styr. */
+	meldung_zustand(m, sizeof(m), -1, false, "1.0.0", 3);
+	PRUEFE_TEXT(m, "{\"art\":\"zustand\",\"laedt\":false,\"fassung\":\"1.0.0\",\"rssi\":0}");
+	/* Styr nimmt beim Angebot nur g ab 0. */
+	meldung_angebot(m, sizeof(m), "0123456789abcdef", -12, "a-9");
+	PRUEFE_TEXT(m, "{\"art\":\"angebot\",\"id\":\"0123456789abcdef\",\"g\":0,\"auftrag\":\"a-9\"}");
 	meldung_koppeln(m, sizeof(m), "ABCDEFGH23", "1.0.0", "a1b2c3d4e5f6");
 	PRUEFE_TEXT(m, "{\"code\":\"ABCDEFGH23\",\"fassung\":\"1.0.0\",\"geraet\":\"a1b2c3d4e5f6\"}");
 	/* Zu kleiner Puffer: nichts Halbes. */
@@ -398,8 +406,10 @@ static void post_401_und_abgelehnt(void)
 	post_start(&p, zaehler_zufall, &z);
 	post_eine(&p, "1111111111111111", 0);
 	post_eine(&p, "2222222222222222", 0);
-	PRUEFE_GLEICH(post_ergebnis(&p, 404, 0), POST_ABGELEHNT);
+	/* 409: fremde Zutat oder abgelaufener Auftrag, nicht wiederholen. */
+	PRUEFE_GLEICH(post_ergebnis(&p, 409, 0), POST_ABGELEHNT);
 	PRUEFE_GLEICH(p.anzahl, 1);
+	PRUEFE(!p.antwortet_nicht);
 	PRUEFE_GLEICH(post_ergebnis(&p, 401, 0), POST_NICHT_GEKOPPELT);
 	PRUEFE(p.nicht_gekoppelt);
 	PRUEFE_GLEICH(p.anzahl, 0);

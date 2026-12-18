@@ -163,6 +163,7 @@ static void kochschritt_zutat_fuer_zutat(void)
 	sicht_t s;
 	ablauf_sicht(&g.a, &s);
 	PRUEFE_TEXT(s.zutat, "Mehl");
+	PRUEFE_GLEICH(s.seite_nr, 4); /* Styr zählt ab 0, die Waage zeigt ab 1 */
 	PRUEFE_NAHE(s.ziel_g, 500, 0);
 	PRUEFE_GLEICH(s.gramm, 0); /* Tara beim Betreten */
 

@@ -250,7 +250,7 @@ typedef struct {
 	int zutaten;
 	const char *text;
 	bool bild;             /* Foto geladen und gültig */
-	int seite_nr;
+	int seite_nr;          /* ab 1, wie die Waage sie zeigt */
 	int seiten;
 	bool timer;
 	int32_t timer_rest_ms;

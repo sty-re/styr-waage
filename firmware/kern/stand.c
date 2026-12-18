@@ -30,6 +30,7 @@ static void kochen_lesen(const json_t *j, int k, stand_kochen_t *aus)
 			if (!(ziel > 0)) continue; /* ohne Ziel nichts zu wiegen */
 			zt->ziel_g = (float)ziel;
 			zt->erledigt = json_feld_bool(j, z, "erledigt", false);
+			zt->gewogen_g = (float)json_feld_zahl(j, z, "gewogen_g", -1);
 			aus->anzahl_wiegen++;
 		}
 	}

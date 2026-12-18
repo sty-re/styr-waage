@@ -5,9 +5,11 @@
  * - Drossel für "gewicht": höchstens viermal je Sekunde, nur bei einer
  *   Änderung um 1 g oder einem Wechsel von stabil, nur während gekocht
  *   wird oder ein Vorratsauftrag offen ist.
- * - Postausgang: jede andere Meldung trägt eine id und wird höchstens
- *   dreimal im Abstand von 1 s wiederholt, der Reihe nach. Danach gilt
- *   "Styr antwortet nicht". Nichts wird für später aufgehoben.
+ * - Postausgang: jede andere Meldung wird höchstens dreimal im Abstand
+ *   von 1 s wiederholt, der Reihe nach, mit derselben id (außer
+ *   "zustand", das keine trägt). Danach gilt "Styr antwortet nicht".
+ *   Ein 4xx wie 409 (fremde Zutat, abgelaufener Auftrag) wird nicht
+ *   wiederholt. Nichts wird für später aufgehoben.
  * - Kanal: Neuverbinden nach 1 s, verdoppelt bis 30 s. Stände mit
  *   kleinerer oder gleicher Nummer werden verworfen.
  */
@@ -27,9 +29,12 @@ size_t meldung_gewicht(char *aus, size_t n, int32_t g, bool stabil, bool ueberla
 size_t meldung_weiter(char *aus, size_t n, const char *id, int seite);
 size_t meldung_zurueck(char *aus, size_t n, const char *id, int seite);
 size_t meldung_gewogen(char *aus, size_t n, const char *id, const char *zutat, int32_t g);
-/* auftrag darf NULL oder leer sein: Angebot ohne Bitte vom Telefon. */
+/* auftrag darf NULL oder leer sein: Angebot ohne Bitte vom Telefon.
+ * Styr nimmt nur g ab 0. */
 size_t meldung_angebot(char *aus, size_t n, const char *id, int32_t g, const char *auftrag);
-size_t meldung_zustand(char *aus, size_t n, const char *id, int akku, bool laedt, const char *fassung, int rssi);
+/* Ohne id: Styr merkt sich nur den letzten Zustand. akku < 0: unbekannt,
+ * das Feld fehlt dann. */
+size_t meldung_zustand(char *aus, size_t n, int akku, bool laedt, const char *fassung, int rssi);
 
 /* POST /waage/v1/koppeln */
 size_t meldung_koppeln(char *aus, size_t n, const char *code, const char *fassung, const char *geraet);

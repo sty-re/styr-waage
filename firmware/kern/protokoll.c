@@ -64,22 +64,22 @@ size_t meldung_angebot(char *aus, size_t n, const char *id, int32_t g, const cha
 	json_objekt_auf(&s);
 	json_feld_text_schreiben(&s, "art", "angebot");
 	json_feld_text_schreiben(&s, "id", id);
-	json_feld_ganz_schreiben(&s, "g", g);
+	json_feld_ganz_schreiben(&s, "g", g < 0 ? 0 : g);
 	if (auftrag && auftrag[0]) json_feld_text_schreiben(&s, "auftrag", auftrag);
 	json_objekt_zu(&s);
 	return json_schreiben_ende(&s);
 }
 
-size_t meldung_zustand(char *aus, size_t n, const char *id, int akku, bool laedt, const char *fassung, int rssi)
+size_t meldung_zustand(char *aus, size_t n, int akku, bool laedt, const char *fassung, int rssi)
 {
-	if (akku < 0) akku = 0;
 	if (akku > 100) akku = 100;
+	if (rssi > 0) rssi = 0;
+	if (rssi < -127) rssi = -127;
 	json_schreiber_t s;
 	json_schreiben_start(&s, aus, n);
 	json_objekt_auf(&s);
 	json_feld_text_schreiben(&s, "art", "zustand");
-	json_feld_text_schreiben(&s, "id", id);
-	json_feld_ganz_schreiben(&s, "akku", akku);
+	if (akku >= 0) json_feld_ganz_schreiben(&s, "akku", akku);
 	json_feld_bool_schreiben(&s, "laedt", laedt);
 	json_feld_text_schreiben(&s, "fassung", fassung);
 	json_feld_ganz_schreiben(&s, "rssi", rssi);
