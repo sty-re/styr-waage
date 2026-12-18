@@ -111,16 +111,21 @@ n_vorderseite = 11.0    # Abstand der Bestückungsseite von der Außenfläche de
 hoehe_bauteile_max = 4.0        # außer Drehgeber; hinter dem Display höchstens 4,5 mm frei
 hoehe_rueckseite_max = 2.5      # Lötstellen
 loch_durchmesser = 3.2          # M3
-loecher = [[-71.0, 12.0], [-44.0, 52.0], [24.0, 12.0], [24.0, 52.0], [93.5, 52.0]]
+# Vom Gehäuseskript (2026-12-18): Das Display rückt nach den Regeln für die
+# Front um du = -4,03 und dv = +3,32. Mit ihm wandern die beiden Kabel und
+# damit das Loch zwischen ihnen (bisher -44 / 52), die FPC-Stecker (bisher
+# -60 / 32 und -35 / 32) und die Sperrflächen. Platinenumriss und die
+# übrigen Löcher bleiben.
+loecher = [[-71.0, 12.0], [-48.16, 52.0], [24.0, 12.0], [24.0, 52.0], [93.5, 52.0]]
 # Das Loch links unten lag bei u = -71 im Weg des 40-poligen Displaykabels
 # (u -70,25 bis -49,75, kommt von v_max her zum Stecker). Es sitzt jetzt
 # zwischen den beiden Kabeln (das 6-polige liegt bei u -38,5 bis -31,5).
 # Stecker für die Displaykabel, Mitte der Kontaktreihe. Die Kabel kommen
 # von unten (großes v), die Stecker öffnen nach unten.
-fpc40_u = -60.0
-fpc40_v = 32.0
-fpc6_u = -35.0
-fpc6_v = 32.0
+fpc40_u = -64.03
+fpc40_v = 35.32
+fpc6_u = -39.03
+fpc6_v = 35.32
 # Modul mit Antenne: Die Antenne ragt über die Oberkante der Platine
 # (kleines v), weg von Display und Akku.
 modul_u = 81.0
@@ -137,7 +142,7 @@ kabel_rueck_laenge = 200.0
 # Display (die rechte trägt das Loch bei u = -44, die linke das bei
 # u = -71) und der versteifte Teil des 40-poligen Kabels. Je Zeile
 # u_min, u_max, v_min, v_max, größte Bauteilhöhe auf der Vorderseite.
-sperr_vorderseite = [[-47.5, -40.5, 3.0, 55.0, 2.0], [-74.5, -67.5, 3.0, 15.5, 2.0], [-70.5, -49.5, 45.0, 56.0, 3.0]]
+sperr_vorderseite = [[-51.7, -44.6, 3.0, 55.0, 2.0], [-74.5, -67.5, 3.0, 15.5, 2.0], [-74.8, -53.3, 48.4, 56.0, 3.0]]
 # Ergänzt vom Platinenskript (platine/README.md, Abschnitt Mechanik):
 # Die Wiegezelle steckt an einer JST-PH-Buchse, liegend, Öffnung zur
 # Unterkante (v_max). Sie ist 5,5 mm hoch, mehr als hoehe_bauteile_max;
@@ -223,7 +228,7 @@ x_max = 80.0
 y_min = -127.3                 # Hinterkante, 0,3 mm vor der Innenseite der Rückwand
 y_max = -97.3
 dicke = 1.6
-unterseite_z = 10.5            # auf 4,5 mm hohen Domen über dem Boden (innen z = 6)
+unterseite_z = 12.0            # auf 6 mm hohen Domen: Kernloch endet 1,5 mm über der Unterseite
 # Lasche unter der Buchse, reicht in eine Tasche der Rückwand
 lasche_x = [58.0, 70.0]
 lasche_y_min = -129.3
