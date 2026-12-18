@@ -14,7 +14,14 @@
 [geraet]
 breite = 208.0
 tiefe = 260.0
-hoehe = 56.0            # mit Füßen und Platte, darf das Gehäuseskript bis 60 anheben
+hoehe = 60.0            # mit Füßen und Platte, Oberkante der Wiegeplatte
+# Vom Gehäuseskript auf 60 angehoben: Zwischen Deck und Platte liegen das
+# Labyrinth (Kragen 3 mm, Luft 1,5 mm darüber und darunter) und eine
+# 6,5 mm dicke Platte, die als Sandwich gedruckt steif genug ist.
+deck_hoehe = 52.0       # Oberseite des Decks hinter dem Knick
+knick_y = 58.0          # hier beginnt die Schräge, Oberkante der Front
+boden_unterkante = 3.6  # Füße 4,1 mm in 0,5 mm tiefen Senkungen
+boden_dicke = 2.4
 neigung_grad = 30.0
 eckradius = 22.0
 fase = 4.0              # 45°-Fase statt Rundung, druckt kopfüber ohne Stützen
@@ -22,8 +29,13 @@ wand = 2.4
 farben = ["graphit", "weiss"]
 
 [front]
-breite = 199.0          # u von -99.5 bis +99.5
-laenge = 74.5           # v von 0 bis 74.5
+# Die Front reicht vom Knick (v = 0) bis an die Innenkante der Fasen.
+# Ihre Fuge zum Gehäuse liegt damit in Körperkanten: oben im Knick,
+# seitlich und unten im Übergang von Fläche zu Fase. Gegenüber dem
+# Konzept liegt v = 0 dadurch 3,5 mm weiter oben (y = 58 statt 61),
+# Display, Drehgeber und Platine rücken mit und gewinnen unten Platz.
+breite = 200.0          # u von -100 bis +100
+laenge = 78.5           # v von 0 bis 78,5
 dicke = 2.0
 
 [display]
@@ -53,6 +65,15 @@ kabel40_steif_dicke = 1.2
 kabel6_mitte_von_links = 54.0       # aus der Zeichnung abgegriffen, am Muster nachmessen
 kabel6_breite = 7.0
 kabel_dicke = 0.3
+# Lage im Gehäuse (Gehäuseskript, empfohlene Frontvariante "blende"):
+# Das Glas liegt hinter einem 1,2 mm dicken Fensterrand, die Rückseite
+# des Moduls bei n = 5,9 (mit Dickentoleranz 6,2). Variante "fenster":
+# 1,5 und 6,2 (6,5). Variante "tasche": Glas bündig, 0 und 4,7 (5,0).
+n_glas = 1.2
+# Unter der Modulkante sind in v 3,5 mm für die Umlenkung um 180°
+# freigehalten. Nachgerechnet: Der tiefste Punkt des Kabelbogens liegt
+# 2,1 mm über der Innenseite des Bodens.
+kabel_biegeraum = 3.5
 
 [drehgeber]
 # Alps EC12D1524403, bedrahtet, von Hand gelötet. Sitzt auf der
@@ -95,6 +116,17 @@ modul_antenne_ueber_kante = "v_min"
 # gedreht.
 usb_v = 42.0
 usb_kante = "u_max"
+# Vom Gehäuseskript: Die Buchse muss als Mid-Mount in einem Ausschnitt
+# der Platine sitzen, Mitte der Buchse in der Platinenebene. Eine auf
+# der Bestückungsseite liegende Buchse (Mitte bei n = 9,4) sitzt so
+# dicht unter der Schräge, dass die runde Senkung für einen Stecker mit
+# 12,5 x 7 mm Griff in die Fase schneidet. Bei n = 11,8 bleiben 0,6 mm.
+usb_mitte_n = 11.8
+# Vom Gehäuseskript: Hier liegen Leisten des Klemmrahmens hinter dem
+# Display (die rechte trägt das Loch bei u = -44, die linke das bei
+# u = -71) und der versteifte Teil des 40-poligen Kabels. Je Zeile
+# u_min, u_max, v_min, v_max, größte Bauteilhöhe auf der Vorderseite.
+sperr_vorderseite = [[-47.5, -40.5, 3.0, 55.0, 2.0], [-74.5, -67.5, 3.0, 15.5, 2.0], [-70.5, -49.5, 45.0, 56.0, 3.0]]
 
 [wiegezelle]
 # CZL601 / YZC-1B 5 kg, baugleich im Umriss mit Sauter CP 5-3P1 und
@@ -104,10 +136,16 @@ laenge = 130.0
 breite = 30.0
 hoehe = 22.0
 gewinde = "M6"
-# Platzhalter, noch nicht aus einer Zeichnung gelesen: Das Gehäuseskript
-# setzt hier die Werte aus docs/datenblaetter/Zemic-L6D.pdf ein.
+# Lochbild aus der Zeichnung der Zemic L6D, docs/datenblaetter/Zemic-L6D.pdf
+# Seite 3 (Nr. 2022.12 L6D Rev12). CZL601-standardloadcells.pdf Seite 1
+# zeigt dieselben Maße (106, 12, 15, 30). Je Ende zwei Gewinde M6-6H
+# durchgehend, das Paar liegt QUER zur Zelle, mittig auf der Breite.
 lochabstand_laengs = 106.0      # zwischen den beiden Lochpaaren
-lochabstand_paar = 15.0         # innerhalb eines Paars, entlang der Länge
+lochabstand_paar = 15.0         # innerhalb eines Paars, quer zur Zelle
+loch_vom_ende = 12.0
+block_laenge = 25.0             # Befestigungsblock je Ende, dazwischen der Messteil
+# Einbau: Zelle längs x, festes Ende mit Kabel rechts (+x) auf dem Boden,
+# Lastende links. Der Träger reicht über den Messteil bis zur Mitte.
 durchbiegung_nennlast = 0.65
 ueberlast_anschlag_prozent = 120
 kabel_laenge = 420.0
@@ -118,8 +156,8 @@ mitte_y = -36.0         # unter der Mitte der Wiegeplatte
 breite = 192.0
 tiefe = 174.0
 eckradius = 15.0
-dicke = 2.4
-spalt_rundum = 1.5
+dicke = 6.5             # als Sandwich gedruckt, 5 Decklagen, 20 % Füllung
+spalt_rundum = 1.5      # Luft zwischen Plattenunterseite und Deck
 
 [akku]
 # LiPo 103450 mit Schutzplatine und JST-PH-Stecker.
@@ -136,3 +174,17 @@ einsatz_loch = 4.0
 einsatz_laenge = 5.7
 fuss_durchmesser = 19.1
 fuss_hoehe = 4.1
+fuss_senkung = 0.5
+schraube_kopf_durchmesser = 5.6   # ISO 14583 M3
+schraube_kopf_hoehe = 2.2
+kernloch = 2.5                    # M3 direkt in gedruckte Dome
+durchgang = 3.4
+einsatz_aussen = 4.6
+# Wiegezelle: Aluplatten zwischen Zelle und Druckteil (Zukaufteil,
+# AlMg3 4 mm, gesägt und gebohrt).
+aluplatte_dicke = 4.0
+schraube_zelle = "ISO 7380-1 M6x16 10.9"
+m6_kopf_durchmesser = 10.5
+m6_kopf_hoehe = 3.3
+anschlag_schraube = "ISO 4026 M3x10 mit Polyamid-Klemmteil"
+schaumband_dicke = 1.5             # PE geschlossenzellig, einseitig klebend
