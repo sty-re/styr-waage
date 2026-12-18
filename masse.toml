@@ -1,0 +1,138 @@
+# Gemeinsame Maße der Styr-Waage, in Millimetern.
+# Das Gehäuseskript (gehaeuse/) und das Platinenskript (platine/) lesen
+# beide diese Datei. Wer hier etwas ändert, baut beides neu.
+#
+# Zwei Bezugssysteme:
+#
+# Gerät:  x nach rechts (von vorn gesehen), y nach vorn zum Benutzer,
+#         z nach oben. Ursprung in der Mitte der Grundfläche auf der
+#         Tischplatte.
+# Front:  die 30° geneigte Bedienfläche. u nach rechts (wie x), v die
+#         Schräge hinab ab der Oberkante der Frontplatte, n senkrecht
+#         in das Gerät hinein ab der Außenfläche der Front.
+
+[geraet]
+breite = 208.0
+tiefe = 260.0
+hoehe = 56.0            # mit Füßen und Platte, darf das Gehäuseskript bis 60 anheben
+neigung_grad = 30.0
+eckradius = 22.0
+fase = 4.0              # 45°-Fase statt Rundung, druckt kopfüber ohne Stützen
+wand = 2.4
+farben = ["graphit", "weiss"]
+
+[front]
+breite = 199.0          # u von -99.5 bis +99.5
+laenge = 74.5           # v von 0 bis 74.5
+dicke = 2.0
+
+[display]
+# Newhaven NHD-4.3-800480CF-ASXP-CTP, Zeichnung im Datenblatt S. 4.
+teil = "NHD-4.3-800480CF-ASXP-CTP"
+breite = 105.5
+hoehe = 67.2
+toleranz = 0.2
+dicke = 4.7
+dicke_toleranz = 0.3
+aktiv_breite = 95.04
+aktiv_hoehe = 53.86
+sicht_breite = 96.1     # Sichtfläche des Touch, bis dahin reicht der schwarze Rand
+sicht_hoehe = 54.8
+rand_oben = 3.8         # Modulkante bis Sichtfläche
+rand_unten = 8.6
+rand_seite = 4.7
+u_mitte = -36.25        # Mitte des Moduls in der Front
+v_mitte = 37.25
+# Beide Kabel treten an der unteren Längsseite aus (großes v) und werden
+# an der Wurzel um 180° auf die Rückseite gelegt.
+kabel40_mitte_von_links = 29.0      # 18,75 bis 39,25 von der linken Modulkante, von vorn gesehen
+kabel40_breite = 20.5
+kabel40_laenge = 44.6               # ab Modulkante, flach ausgelegt
+kabel40_steif = 25.3                # Bauteilbereich mit Versteifung ab der Modulkante, nicht knicken
+kabel40_steif_dicke = 1.2
+kabel6_mitte_von_links = 54.0       # aus der Zeichnung abgegriffen, am Muster nachmessen
+kabel6_breite = 7.0
+kabel_dicke = 0.3
+
+[drehgeber]
+# Alps EC12D1524403, bedrahtet, von Hand gelötet. Sitzt auf der
+# Vorderseite der Platine.
+teil = "EC12D1524403"
+u = 52.0
+v = 37.25
+achse_ueber_platine = 17.5
+achse_durchmesser = 6.0
+achse_form = "D, Abflachung 5 mm lang"
+knopf_durchmesser = 35.0
+knopf_hoehe = 9.0
+
+[platine]
+# Liegt parallel hinter der Front. Bauteile (SMD) und der Drehgeber
+# sitzen auf der Seite, die zur Front zeigt. Die Rückseite bleibt leer
+# bis auf die Lötstellen des Drehgebers.
+u_min = -75.0
+u_max = 98.0
+v_min = 8.0
+v_max = 56.0
+dicke = 1.6
+n_vorderseite = 11.0    # Abstand der Bestückungsseite von der Außenfläche der Front
+hoehe_bauteile_max = 4.0        # außer Drehgeber; hinter dem Display höchstens 4,5 mm frei
+hoehe_rueckseite_max = 2.5      # Lötstellen
+loch_durchmesser = 3.2          # M3
+loecher = [[-71.0, 12.0], [-71.0, 52.0], [24.0, 12.0], [24.0, 52.0], [93.5, 52.0]]
+# Stecker für die Displaykabel, Mitte der Kontaktreihe. Die Kabel kommen
+# von unten (großes v), die Stecker öffnen nach unten.
+fpc40_u = -60.0
+fpc40_v = 32.0
+fpc6_u = -35.0
+fpc6_v = 32.0
+# Modul mit Antenne: Die Antenne ragt über die Oberkante der Platine
+# (kleines v), weg von Display und Akku.
+modul_u = 81.0
+modul_antenne_ueber_kante = "v_min"
+# USB-C an der rechten Kante, Steckrichtung +u. Durch die Neigung der
+# Platine ist die Buchse in der Seitenwand um 30° um ihre Steckachse
+# gedreht.
+usb_v = 42.0
+usb_kante = "u_max"
+
+[wiegezelle]
+# CZL601 / YZC-1B 5 kg, baugleich im Umriss mit Sauter CP 5-3P1 und
+# Zemic L6D. Lochbild am gelieferten Teil nachmessen.
+teil = "CZL601-5kg"
+laenge = 130.0
+breite = 30.0
+hoehe = 22.0
+gewinde = "M6"
+# Platzhalter, noch nicht aus einer Zeichnung gelesen: Das Gehäuseskript
+# setzt hier die Werte aus docs/datenblaetter/Zemic-L6D.pdf ein.
+lochabstand_laengs = 106.0      # zwischen den beiden Lochpaaren
+lochabstand_paar = 15.0         # innerhalb eines Paars, entlang der Länge
+durchbiegung_nennlast = 0.65
+ueberlast_anschlag_prozent = 120
+kabel_laenge = 420.0
+mitte_x = 0.0
+mitte_y = -36.0         # unter der Mitte der Wiegeplatte
+
+[platte]
+breite = 192.0
+tiefe = 174.0
+eckradius = 15.0
+dicke = 2.4
+spalt_rundum = 1.5
+
+[akku]
+# LiPo 103450 mit Schutzplatine und JST-PH-Stecker.
+laenge = 52.5
+breite = 34.5
+dicke = 10.3
+fach_hoehe = 11.5       # der Akku quillt mit dem Alter auf
+kabel_laenge = 100.0
+
+[kleinteile]
+schraube = "ISO 14583 M3x8 A2"
+einsatz = "ruthex RX-M3x5.7"
+einsatz_loch = 4.0
+einsatz_laenge = 5.7
+fuss_durchmesser = 19.1
+fuss_hoehe = 4.1
