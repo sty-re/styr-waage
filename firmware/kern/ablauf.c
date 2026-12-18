@@ -10,14 +10,23 @@
 #define ZUSTAND_ABSTAND_MS 60000u
 #define ANGEBOT_RUECKMELDUNG_MS 2000u
 
-enum { ZEILE_HELLIGKEIT, ZEILE_SCHLAFEN, ZEILE_WLAN, ZEILE_ABGLEICH, ZEILE_FASSUNG };
+enum {
+	ZEILE_HELLIGKEIT,
+	ZEILE_SCHLAFEN,
+	ZEILE_WLAN,
+	ZEILE_ABGLEICH,
+	ZEILE_FASSUNG,
+	ZEILE_KUERZEL,
+	ZEILE_EINHEIT,
+	ZEILE_EINST_ANZAHL,
+};
 
 static bool ota_angebot_neuer(const ablauf_t *a);
 
-/* Die Zeile "Fassung" ist nur wählbar, wenn eine neuere bereitliegt. */
 static int zeilen_einstellungen(const ablauf_t *a)
 {
-	return ota_angebot_neuer(a) ? ZEILE_FASSUNG + 1 : ZEILE_FASSUNG;
+	(void)a;
+	return ZEILE_EINST_ANZAHL;
 }
 
 static bool vorbei(uint32_t jetzt, uint32_t seit, uint32_t dauer)
@@ -53,6 +62,21 @@ void ablauf_start(ablauf_t *a, waage_t *w, postausgang_t *p, const einstellungen
 	a->waage = w;
 	a->post = p;
 	a->einst = *e;
+	if (!a->einst.kuerzel_gesetzt) {
+		kuerzel_standard(a->einst.kuerzel);
+		a->einst.kuerzel_gesetzt = 1;
+	} else {
+		kuerzel_pruefen(a->einst.kuerzel);
+	}
+	if (a->einst.standard_einheit >= EINHEIT_ANZAHL) a->einst.standard_einheit = EINHEIT_G;
+	a->einheit = (einheit_t)a->einst.standard_einheit;
+	a->ziel_entwurf_g = 250;
+	a->baecker_entwurf_g = 500;
+	a->stueck_ref_idx = 1;
+	a->koch_skalierung = 100;
+	timer_init(&a->timer);
+	stueck_init(&a->stueck);
+	baecker_init(&a->baecker);
 	kopieren(a->fassung, sizeof(a->fassung), fassung);
 	kopieren(a->platine, sizeof(a->platine), platine);
 	a->gekoppelt = gekoppelt;
@@ -243,6 +267,7 @@ static void menue_oeffnen(ablauf_t *a, seite_t s)
 	a->menue = s;
 	a->auswahl = 0;
 	a->wert_aendern = false;
+	a->fokus_knopf = 0;
 	a->fehler[0] = '\0';
 	a->beschaeftigt = false;
 	if (s == SEITE_WLAN) {
@@ -251,6 +276,12 @@ static void menue_oeffnen(ablauf_t *a, seite_t s)
 	}
 	if (s == SEITE_ABGLEICH_LEER) a->waage->abgleich_null_da = false;
 	if (s == SEITE_GEKOPPELT || s == SEITE_ABGLEICH_FERTIG) a->fertig_ms = a->jetzt_ms;
+	if (s == SEITE_ZIEL_STELLEN) a->ziel_entwurf_g = a->ziel_frei_g > 0 ? a->ziel_frei_g : 250;
+	if (s == SEITE_ZUWIEGEN && !a->zuwiegen.aktiv) zuwiegen_start(&a->zuwiegen);
+	if (s == SEITE_BAECKER) {
+		if (a->waage->gramm >= BAECKER_MIN_G) a->baecker_entwurf_g = a->waage->gramm;
+		else if (a->baecker.aktiv) a->baecker_entwurf_g = a->baecker.basis_g;
+	}
 }
 
 static void wert_aendern(ablauf_t *a, int zeile, int schritte)
@@ -267,6 +298,9 @@ static void wert_aendern(ablauf_t *a, int zeile, int schritte)
 		if (m < 1) m = 1;
 		if (m > 30) m = 30;
 		e->schlaf_min = (uint8_t)m;
+	} else if (zeile == ZEILE_EINHEIT) {
+		a->einheit = einheit_naechste((einheit_t)e->standard_einheit, schritte);
+		e->standard_einheit = (uint8_t)a->einheit;
 	} else {
 		return;
 	}
@@ -278,6 +312,7 @@ static void einstellungen_zeile(ablauf_t *a, int zeile)
 	a->auswahl = zeile;
 	if (zeile == ZEILE_WLAN) menue_oeffnen(a, SEITE_WLAN);
 	else if (zeile == ZEILE_ABGLEICH) menue_oeffnen(a, SEITE_ABGLEICH_LEER);
+	else if (zeile == ZEILE_KUERZEL) menue_oeffnen(a, SEITE_KUERZEL);
 	else if (zeile == ZEILE_FASSUNG) {
 		/* Bestätigt: laden, sobald die Platte leer ist und niemand kocht. */
 		if (!ota_angebot_neuer(a)) return;
@@ -285,6 +320,59 @@ static void einstellungen_zeile(ablauf_t *a, int zeile)
 		a->ota_spaeter = false;
 		a->menue = SEITE_WIEGEN;
 	} else a->wert_aendern = !a->wert_aendern;
+}
+
+static int32_t gramm_schritt(int32_t wert, int schritte, int32_t min_g, int32_t max_g)
+{
+	int dir = schritte > 0 ? 1 : -1;
+	int n = schritte > 0 ? schritte : -schritte;
+	for (int i = 0; i < n; i++) {
+		int32_t s = (wert < 200 || (wert == 200 && dir < 0))    ? 10
+		            : (wert < 1000 || (wert == 1000 && dir < 0)) ? 25
+		                                                         : 50;
+		wert += dir * s;
+		if (wert < min_g) wert = min_g;
+		if (wert > max_g) wert = max_g;
+	}
+	return wert;
+}
+
+static void aktion_ausfuehren(ablauf_t *a, aktion_t aktion, int schritt)
+{
+	switch (aktion) {
+	case AKTION_TARA:
+		a->halten = false;
+		waage_tara(a->waage);
+		break;
+	case AKTION_EINHEIT:
+		a->stueck.aktiv = false;
+		a->einheit = einheit_naechste(a->einheit, schritt == 0 ? 1 : schritt);
+		break;
+	case AKTION_HALTEN:
+		a->halten = !a->halten;
+		if (a->halten) a->halten_gramm = a->waage->gramm;
+		break;
+	case AKTION_AN_STYR:
+		if (verbunden_mit_styr(a)) {
+			if (a->waage->stabil) angebot_senden(a, NULL);
+			else a->angebot_wartet = true;
+			a->vorrat_auftrag[0] = '\0';
+		}
+		break;
+	case AKTION_WERKZEUGE: menue_oeffnen(a, SEITE_WERKZEUGE); break;
+	case AKTION_TIMER:
+		if (a->timer.abgelaufen) timer_quittieren(&a->timer);
+		else menue_oeffnen(a, SEITE_TIMER);
+		break;
+	case AKTION_ZIEL: menue_oeffnen(a, SEITE_ZIEL_STELLEN); break;
+	case AKTION_ZUWIEGEN: menue_oeffnen(a, SEITE_ZUWIEGEN); break;
+	case AKTION_STUECK: menue_oeffnen(a, SEITE_STUECK); break;
+	case AKTION_BAECKER: menue_oeffnen(a, SEITE_BAECKER); break;
+	case AKTION_EINSTELLUNGEN: menue_oeffnen(a, SEITE_EINSTELLUNGEN); break;
+	case AKTION_HELLIGKEIT: wert_aendern(a, ZEILE_HELLIGKEIT, schritt == 0 ? 1 : schritt); break;
+	case AKTION_KEINE:
+	default: break;
+	}
 }
 
 static void netz_waehlen(ablauf_t *a, int i)
@@ -337,7 +425,8 @@ static void menue_schliessen(ablauf_t *a)
 	case SEITE_WLAN:
 	case SEITE_ADRESSE:
 	case SEITE_ABGLEICH_LEER:
-	case SEITE_ABGLEICH_GEWICHT: menue_oeffnen(a, SEITE_EINSTELLUNGEN); break;
+	case SEITE_ABGLEICH_GEWICHT:
+	case SEITE_KUERZEL: menue_oeffnen(a, SEITE_EINSTELLUNGEN); break;
 	case SEITE_KENNWORT:
 	case SEITE_VERBINDEN: menue_oeffnen(a, SEITE_WLAN); break;
 	case SEITE_KOPPELCODE:
@@ -394,18 +483,30 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 	a->seite = bestimmen(a);
 	switch (a->seite) {
 	case SEITE_WIEGEN:
-		if (e == EINGABE_KNOPF || e == EINGABE_TARA) waage_tara(a->waage);
-		else if ((e == EINGABE_KNOPF_LANG || e == EINGABE_ANBIETEN) && verbunden_mit_styr(a)) {
-			if (a->waage->stabil) angebot_senden(a, NULL);
-			else a->angebot_wartet = true;
-			a->vorrat_auftrag[0] = '\0';
-		} else if (e == EINGABE_EINSTELLUNGEN) menue_oeffnen(a, SEITE_EINSTELLUNGEN);
+		if (e == EINGABE_TARA) {
+			a->halten = false;
+			waage_tara(a->waage);
+		} else if (e == EINGABE_ANBIETEN) aktion_ausfuehren(a, AKTION_AN_STYR, 1);
+		else if (e == EINGABE_EINSTELLUNGEN) menue_oeffnen(a, SEITE_EINSTELLUNGEN);
+		else if (e == EINGABE_WERKZEUGE) menue_oeffnen(a, SEITE_WERKZEUGE);
+		else if (e == EINGABE_AKTION) aktion_ausfuehren(a, (aktion_t)wert, 1);
+		else if (e == EINGABE_KNOPF) {
+			if (a->timer.abgelaufen) timer_quittieren(&a->timer);
+			else aktion_ausfuehren(a, (aktion_t)a->einst.kuerzel[AUSLOESER_KNOPF_KURZ], 1);
+		} else if (e == EINGABE_KNOPF_LANG) aktion_ausfuehren(a, (aktion_t)a->einst.kuerzel[AUSLOESER_KNOPF_LANG], 1);
+		else if (e == EINGABE_DREHEN) aktion_ausfuehren(a, (aktion_t)a->einst.kuerzel[AUSLOESER_DREHEN], wert);
+		else if (e == EINGABE_DOPPELDIPP) aktion_ausfuehren(a, (aktion_t)a->einst.kuerzel[AUSLOESER_DOPPELDIPP], 1);
+		else if (e == EINGABE_WISCHEN_LINKS) aktion_ausfuehren(a, (aktion_t)a->einst.kuerzel[AUSLOESER_WISCHEN_LINKS], 1);
+		else if (e == EINGABE_WISCHEN_RECHTS) aktion_ausfuehren(a, (aktion_t)a->einst.kuerzel[AUSLOESER_WISCHEN_RECHTS], 1);
+		else if (e == EINGABE_WISCHEN_OBEN) aktion_ausfuehren(a, (aktion_t)a->einst.kuerzel[AUSLOESER_WISCHEN_OBEN], 1);
+		else if (e == EINGABE_WISCHEN_UNTEN) aktion_ausfuehren(a, (aktion_t)a->einst.kuerzel[AUSLOESER_WISCHEN_UNTEN], 1);
 		break;
 
 	case SEITE_KOCHEN_ZIEL:
 		if (e == EINGABE_KNOPF || e == EINGABE_WEITER) kochen_weiter(a);
-		else if (e == EINGABE_TARA) waage_tara(a->waage);
-		else if (e == EINGABE_ZURUECK) melden(a, meldung_zurueck, a->stand.kochen.seite);
+		else if (e == EINGABE_KNOPF_LANG || e == EINGABE_TARA) waage_tara(a->waage);
+		else if (e == EINGABE_ZURUECK || e == EINGABE_WISCHEN_RECHTS) melden(a, meldung_zurueck, a->stand.kochen.seite);
+		else if (e == EINGABE_WERKZEUGE || e == EINGABE_WISCHEN_OBEN) menue_oeffnen(a, SEITE_WERKZEUGE);
 		else if (e == EINGABE_DREHEN && a->stand.kochen.anzahl_wiegen > 0) {
 			int n = a->stand.kochen.anzahl_wiegen;
 			zutat_waehlen(a, ((a->zutat + wert) % n + n) % n);
@@ -413,8 +514,13 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		break;
 
 	case SEITE_KOCHEN_TEXT:
-		if (e == EINGABE_KNOPF || e == EINGABE_WEITER) kochen_weiter(a);
-		else if (e == EINGABE_ZURUECK) melden(a, meldung_zurueck, a->stand.kochen.seite);
+		if (e == EINGABE_WEITER) kochen_weiter(a);
+		else if (e == EINGABE_ZURUECK || e == EINGABE_WISCHEN_RECHTS) melden(a, meldung_zurueck, a->stand.kochen.seite);
+		else if (e == EINGABE_KNOPF) {
+			if (a->fokus_knopf == 1) melden(a, meldung_zurueck, a->stand.kochen.seite);
+			else kochen_weiter(a);
+		} else if (e == EINGABE_DREHEN) a->fokus_knopf = wert < 0 ? 1 : 0;
+		else if (e == EINGABE_WERKZEUGE || e == EINGABE_WISCHEN_OBEN) menue_oeffnen(a, SEITE_WERKZEUGE);
 		else if (e == EINGABE_TARA) waage_tara(a->waage);
 		break;
 
@@ -435,13 +541,22 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 				a->auswahl = z < 0 ? 0 : z >= n ? n - 1 : z;
 			}
 		} else if (e == EINGABE_KNOPF) einstellungen_zeile(a, a->auswahl);
-		else if (e == EINGABE_ZEILE) {
+		else if (e == EINGABE_KNOPF_LANG) {
+			if (a->wert_aendern) a->wert_aendern = false;
+			else a->menue = SEITE_WIEGEN;
+		} else if (e == EINGABE_ZEILE) {
 			a->wert_aendern = false;
 			einstellungen_zeile(a, wert);
 		} else if (e == EINGABE_MINUS || e == EINGABE_PLUS) {
 			a->auswahl = wert;
 			wert_aendern(a, wert, e == EINGABE_PLUS ? 1 : -1);
-		} else if (e == EINGABE_SCHLIESSEN || e == EINGABE_WEITER) a->menue = SEITE_WIEGEN;
+		} else if (e == EINGABE_WERT_SCHRITT) {
+			wert_aendern(a, a->auswahl, wert);
+		} else if (e == EINGABE_SCHLIESSEN || e == EINGABE_WEITER) {
+			if (a->wert_aendern && e == EINGABE_WEITER) a->wert_aendern = false;
+			else if (a->wert_aendern && e == EINGABE_SCHLIESSEN) a->wert_aendern = false;
+			else a->menue = SEITE_WIEGEN;
+		}
 		break;
 
 	case SEITE_WLAN:
@@ -502,19 +617,21 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		break;
 
 	case SEITE_ZERTIFIKAT:
-		if (e == EINGABE_KNOPF || e == EINGABE_WEITER) {
+		if (e == EINGABE_DREHEN) a->fokus_knopf = wert < 0 ? 1 : 0;
+		else if (e == EINGABE_WEITER || (e == EINGABE_KNOPF && a->fokus_knopf == 0)) {
 			a->ca_bestaetigt = true;
 			befehl(a, BEFEHL_ZERTIFIKAT_ANNEHMEN);
 			menue_oeffnen(a, SEITE_KOPPELCODE);
-		} else if (e == EINGABE_SCHLIESSEN) {
+		} else if (e == EINGABE_SCHLIESSEN || (e == EINGABE_KNOPF && a->fokus_knopf == 1)) {
 			zertifikat_vergessen(a);
 			menue_oeffnen(a, SEITE_ADRESSE);
 		}
 		break;
 
 	case SEITE_ZERTIFIKAT_FEHLER:
-		if (e == EINGABE_KNOPF || e == EINGABE_WEITER) menue_oeffnen(a, SEITE_ADRESSE);
-		else if (e == EINGABE_SCHLIESSEN) a->menue = SEITE_WIEGEN;
+		if (e == EINGABE_DREHEN) a->fokus_knopf = wert < 0 ? 1 : 0;
+		else if (e == EINGABE_WEITER || (e == EINGABE_KNOPF && a->fokus_knopf == 0)) menue_oeffnen(a, SEITE_ADRESSE);
+		else if (e == EINGABE_SCHLIESSEN || (e == EINGABE_KNOPF && a->fokus_knopf == 1)) a->menue = SEITE_WIEGEN;
 		break;
 
 	case SEITE_GEKOPPELT:
@@ -542,6 +659,189 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 				menue_oeffnen(a, SEITE_ABGLEICH_FERTIG);
 			} else abgleich_fehler(a, r);
 		} else if (e == EINGABE_SCHLIESSEN) menue_schliessen(a);
+		break;
+
+	case SEITE_WERKZEUGE: {
+		int anzahl = kochen_aktiv(a) ? 9 : 8;
+		if (e == EINGABE_DREHEN) {
+			int z = a->auswahl + wert;
+			a->auswahl = z < 0 ? 0 : z >= anzahl ? anzahl - 1 : z;
+		} else if (e == EINGABE_KNOPF || e == EINGABE_ZEILE) {
+			int idx = e == EINGABE_ZEILE ? wert : a->auswahl;
+			a->auswahl = idx;
+			if (idx == 0) {
+				aktion_ausfuehren(a, AKTION_EINHEIT, 1);
+			} else if (idx == 1) menue_oeffnen(a, SEITE_ZIEL_STELLEN);
+			else if (idx == 2) menue_oeffnen(a, SEITE_ZUWIEGEN);
+			else if (idx == 3) menue_oeffnen(a, SEITE_TIMER);
+			else if (idx == 4) menue_oeffnen(a, SEITE_BAECKER);
+			else if (idx == 5) menue_oeffnen(a, SEITE_STUECK);
+			else if (idx == 6) {
+				aktion_ausfuehren(a, AKTION_HALTEN, 1);
+				a->menue = SEITE_WIEGEN;
+			} else if (idx == 7) menue_oeffnen(a, SEITE_EINSTELLUNGEN);
+			else if (idx == 8 && kochen_aktiv(a)) {
+				static const int SKALEN[] = {50, 75, 100, 125, 150, 175, 200};
+				int k = 2;
+				for (int i = 0; i < 7; i++)
+					if (SKALEN[i] == a->koch_skalierung) k = i;
+				a->koch_skalierung = SKALEN[(k + 1) % 7];
+			}
+		} else if (e == EINGABE_SCHLIESSEN || e == EINGABE_WISCHEN_UNTEN || e == EINGABE_KNOPF_LANG) {
+			a->menue = SEITE_WIEGEN;
+		}
+		break;
+	}
+
+	case SEITE_ZIEL_STELLEN:
+		if (e == EINGABE_DREHEN) {
+			a->ziel_entwurf_g = gramm_schritt(a->ziel_entwurf_g, wert, 10, 5000);
+		} else if (e == EINGABE_WERT_SCHRITT) {
+			int32_t neu = a->ziel_entwurf_g + wert;
+			if (neu < 10) neu = 10;
+			if (neu > 5000) neu = 5000;
+			a->ziel_entwurf_g = neu;
+		} else if (e == EINGABE_KNOPF || e == EINGABE_WEITER) {
+			a->ziel_frei_g = a->ziel_entwurf_g;
+			a->stueck.aktiv = false;
+			a->menue = SEITE_WIEGEN;
+		} else if (e == EINGABE_ZURUECKSETZEN || e == EINGABE_KNOPF_LANG) {
+			a->ziel_frei_g = 0;
+			a->menue = SEITE_WIEGEN;
+		} else if (e == EINGABE_SCHLIESSEN) {
+			a->menue = SEITE_WIEGEN;
+		}
+		break;
+
+	case SEITE_ZUWIEGEN:
+		if (e == EINGABE_DREHEN) {
+			int f = a->fokus_knopf + wert;
+			a->fokus_knopf = f < 0 ? 0 : f > 2 ? 2 : f;
+		} else if (e == EINGABE_WEITER || (e == EINGABE_KNOPF && a->fokus_knopf == 0)) {
+			if (a->waage->gramm > 0 && zuwiegen_hinzufuegen(&a->zuwiegen, a->waage->gramm)) {
+				a->halten = false;
+				waage_tara(a->waage);
+			} else if (a->zuwiegen.anzahl > 0) {
+				a->menue = SEITE_WIEGEN;
+			}
+		} else if (e == EINGABE_ZURUECKSETZEN || (e == EINGABE_KNOPF && a->fokus_knopf == 1)) {
+			if (e == EINGABE_ZURUECKSETZEN && wert == 1) {
+				zuwiegen_rueckgaengig(&a->zuwiegen);
+			} else {
+				zuwiegen_beenden(&a->zuwiegen);
+				a->menue = SEITE_WIEGEN;
+			}
+		} else if (e == EINGABE_SCHLIESSEN || (e == EINGABE_KNOPF && a->fokus_knopf == 2)) {
+			if (a->zuwiegen.anzahl == 0) zuwiegen_beenden(&a->zuwiegen);
+			a->menue = SEITE_WIEGEN;
+		}
+		break;
+
+	case SEITE_TIMER:
+		if (e == EINGABE_DREHEN) {
+			if (!a->timer.laeuft) timer_aendern(&a->timer, wert);
+		} else if (e == EINGABE_WERT_SCHRITT) {
+			if (wert > 0) timer_stellen(&a->timer, wert);
+		} else if (e == EINGABE_KNOPF || e == EINGABE_WEITER) {
+			timer_start_pause(&a->timer, a->jetzt_ms);
+		} else if (e == EINGABE_ZURUECKSETZEN || e == EINGABE_KNOPF_LANG) {
+			timer_loeschen(&a->timer);
+		} else if (e == EINGABE_SCHLIESSEN || e == EINGABE_WISCHEN_OBEN) {
+			a->menue = SEITE_WIEGEN;
+		}
+		break;
+
+	case SEITE_STUECK:
+		if (e == EINGABE_DREHEN) {
+			int idx = a->stueck_ref_idx + wert;
+			a->stueck_ref_idx = idx < 0 ? 0 : idx > 3 ? 3 : idx;
+			a->fehler[0] = '\0';
+		} else if (e == EINGABE_ZEILE) {
+			if (wert >= 0 && wert < 4) a->stueck_ref_idx = wert;
+			a->fehler[0] = '\0';
+		} else if (e == EINGABE_KNOPF || e == EINGABE_WEITER) {
+			if (stueck_einmessen(&a->stueck, STUECK_REFERENZEN[a->stueck_ref_idx], a->waage->netto_g)) {
+				a->ziel_frei_g = 0;
+				baecker_beenden(&a->baecker);
+				a->halten = false;
+				a->menue = SEITE_WIEGEN;
+			} else {
+				kopieren(a->fehler, sizeof(a->fehler), "Referenz auflegen (mindestens 1 g)");
+			}
+		} else if (e == EINGABE_ZURUECKSETZEN || e == EINGABE_KNOPF_LANG) {
+			stueck_beenden(&a->stueck);
+			a->menue = SEITE_WIEGEN;
+		} else if (e == EINGABE_SCHLIESSEN) {
+			a->menue = SEITE_WIEGEN;
+		}
+		break;
+
+	case SEITE_BAECKER:
+		if (e == EINGABE_DREHEN) {
+			a->baecker_entwurf_g = gramm_schritt(a->baecker_entwurf_g, wert, BAECKER_MIN_G, BAECKER_MAX_G);
+		} else if (e == EINGABE_WERT_SCHRITT) {
+			if (wert == 0 && a->waage->gramm >= BAECKER_MIN_G) {
+				a->baecker_entwurf_g = a->waage->gramm;
+			} else if (wert != 0) {
+				int32_t neu = a->baecker_entwurf_g + wert;
+				if (neu < BAECKER_MIN_G) neu = BAECKER_MIN_G;
+				if (neu > BAECKER_MAX_G) neu = BAECKER_MAX_G;
+				a->baecker_entwurf_g = neu;
+			}
+		} else if (e == EINGABE_KNOPF || e == EINGABE_WEITER) {
+			if (baecker_setzen(&a->baecker, a->baecker_entwurf_g)) {
+				stueck_beenden(&a->stueck);
+				a->menue = SEITE_WIEGEN;
+			}
+		} else if (e == EINGABE_ZURUECKSETZEN || e == EINGABE_KNOPF_LANG) {
+			baecker_beenden(&a->baecker);
+			a->menue = SEITE_WIEGEN;
+		} else if (e == EINGABE_SCHLIESSEN) {
+			a->menue = SEITE_WIEGEN;
+		}
+		break;
+
+	case SEITE_KUERZEL:
+		if (e == EINGABE_DREHEN) {
+			if (a->wert_aendern) {
+				a->einst.kuerzel[a->auswahl] = (uint8_t)kuerzel_naechste_aktion(
+					(ausloeser_t)a->auswahl, (aktion_t)a->einst.kuerzel[a->auswahl], wert);
+				a->einst.kuerzel_gesetzt = 1;
+				befehl(a, BEFEHL_SICHERN_EINSTELLUNGEN);
+			} else {
+				int z = a->auswahl + wert;
+				a->auswahl = z < 0 ? 0 : z >= AUSLOESER_ANZAHL ? AUSLOESER_ANZAHL - 1 : z;
+			}
+		} else if (e == EINGABE_KNOPF) {
+			a->wert_aendern = !a->wert_aendern;
+		} else if (e == EINGABE_ZEILE && wert >= 0 && wert < AUSLOESER_ANZAHL) {
+			a->auswahl = wert;
+			a->wert_aendern = true;
+		} else if ((e == EINGABE_PLUS || e == EINGABE_MINUS) && wert >= 0 && wert < AUSLOESER_ANZAHL) {
+			a->auswahl = wert;
+			a->einst.kuerzel[wert] = (uint8_t)kuerzel_naechste_aktion(
+				(ausloeser_t)wert, (aktion_t)a->einst.kuerzel[wert], e == EINGABE_PLUS ? 1 : -1);
+			a->einst.kuerzel_gesetzt = 1;
+			befehl(a, BEFEHL_SICHERN_EINSTELLUNGEN);
+		} else if (e == EINGABE_WERT_SCHRITT) {
+			if (wert >= 0 && wert < AKTION_ANZAHL) {
+				a->einst.kuerzel[a->auswahl] = (uint8_t)wert;
+				kuerzel_pruefen(a->einst.kuerzel);
+				a->einst.kuerzel_gesetzt = 1;
+				befehl(a, BEFEHL_SICHERN_EINSTELLUNGEN);
+				a->wert_aendern = false;
+			}
+		} else if (e == EINGABE_ZURUECKSETZEN) {
+			kuerzel_standard(a->einst.kuerzel);
+			a->einst.kuerzel_gesetzt = 1;
+			a->wert_aendern = false;
+			befehl(a, BEFEHL_SICHERN_EINSTELLUNGEN);
+		} else if (e == EINGABE_WEITER && a->wert_aendern) {
+			a->wert_aendern = false;
+		} else if (e == EINGABE_SCHLIESSEN || e == EINGABE_KNOPF_LANG) {
+			if (a->wert_aendern) a->wert_aendern = false;
+			else menue_schliessen(a);
+		}
 		break;
 
 	case SEITE_ZU_SCHWER:
@@ -862,12 +1162,15 @@ void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms)
 		return;
 	}
 
-	/* Wach halten: Laständerung, Kochsitzung, Vorratsauftrag. */
+	/* Lokaler Küchentimer läuft unabhängig vom Netz. */
+	timer_takt(&a->timer, jetzt_ms);
+
+	/* Wach halten: Laständerung, Kochsitzung, Vorratsauftrag, aktiver Timer. */
 	if (fabsf(w->brutto_g - a->brutto_ref) >= AKTIVITAET_G) {
 		a->aktiv_ms = jetzt_ms;
 		a->brutto_ref = w->brutto_g;
 	}
-	if (kochen_aktiv(a) || vorrat_aktiv(a)) a->aktiv_ms = jetzt_ms;
+	if (kochen_aktiv(a) || vorrat_aktiv(a) || a->timer.laeuft || a->timer.abgelaufen) a->aktiv_ms = jetzt_ms;
 
 	/* Ohne Kanal ist der Stand nach kurzer Zeit nichts mehr wert. */
 	if (a->stand_da && !a->kanal_verbunden && vorbei(jetzt_ms, a->kanal_weg_ms, KANAL_GNADE_MS)) {
@@ -991,7 +1294,7 @@ void ablauf_sicht(const ablauf_t *a, sicht_t *s)
 	const waage_t *w = a->waage;
 	s->seite = a->seite;
 	s->meldung = a->meldung;
-	s->gramm = w->gramm;
+	s->gramm = a->halten ? a->halten_gramm : w->gramm;
 	s->stabil = w->stabil;
 	s->tara = w->tara_aktiv;
 	s->bereit = waage_bereit(w);
@@ -1002,7 +1305,28 @@ void ablauf_sicht(const ablauf_t *a, sicht_t *s)
 	s->akku = a->akku;
 	s->usb = a->usb;
 	s->voll = a->voll;
+	s->verbunden = verbunden_mit_styr(a);
 	s->gekoppelt = a->gekoppelt;
+	s->einheit = a->einheit;
+	s->halten = a->halten;
+	s->ziel_frei_g = a->ziel_frei_g;
+	s->ziel_entwurf_g = a->ziel_entwurf_g;
+	s->zuwiegen_aktiv = a->zuwiegen.aktiv;
+	s->zuwiegen_anzahl = a->zuwiegen.anzahl;
+	s->zuwiegen_posten = a->zuwiegen.posten;
+	s->zuwiegen_gesamt_g = zuwiegen_summe(&a->zuwiegen, w->gramm);
+	s->stueck_aktiv = a->stueck.aktiv;
+	s->stueck_anzahl = stueck_berechnen(&a->stueck, a->halten ? (float)a->halten_gramm : w->netto_g);
+	s->stueck_einzel_g = a->stueck.einzel_g;
+	s->stueck_ref_idx = a->stueck_ref_idx;
+	s->baecker_aktiv = a->baecker.aktiv;
+	s->baecker_basis_g = a->baecker.basis_g;
+	s->baecker_entwurf_g = a->baecker_entwurf_g;
+	s->baecker_prozent = baecker_prozent(&a->baecker, s->gramm);
+	s->koch_skalierung = a->koch_skalierung;
+	s->kochen_aktiv = kochen_aktiv(a);
+	s->fokus_knopf = a->fokus_knopf;
+	s->timer_dauer_ms = a->timer.dauer_ms;
 	s->fehler = a->fehler;
 	s->beschaeftigt = a->beschaeftigt;
 	s->netze = a->netze;
@@ -1028,6 +1352,7 @@ void ablauf_sicht(const ablauf_t *a, sicht_t *s)
 
 	if (a->stand_da && a->stand.kochen_da) {
 		const stand_kochen_t *k = &a->stand.kochen;
+		s->rezept_titel = k->titel;
 		s->text = k->text;
 		s->seite_nr = k->seite + 1;
 		s->seiten = k->seiten;
@@ -1035,7 +1360,7 @@ void ablauf_sicht(const ablauf_t *a, sicht_t *s)
 		s->zutaten = k->anzahl_wiegen;
 		if (a->zutat >= 0 && a->zutat < k->anzahl_wiegen) {
 			s->zutat = k->wiegen[a->zutat].name;
-			s->ziel_g = k->wiegen[a->zutat].ziel_g;
+			s->ziel_g = k->wiegen[a->zutat].ziel_g * (float)a->koch_skalierung / 100.0f;
 			s->zutat_nr = a->zutat + 1;
 		}
 		/* Der Timer, der als nächster abläuft. */
@@ -1050,6 +1375,15 @@ void ablauf_sicht(const ablauf_t *a, sicht_t *s)
 				s->timer_laeuft = t->laeuft;
 			}
 		}
+	}
+	/* Lokaler Küchentimer: immer auf der Timer-Seite und auf Wiegen/sonst,
+	 * wenn kein Styr-Timer läuft oder der lokale abgelaufen ist. */
+	if (a->seite == SEITE_TIMER || a->timer.abgelaufen || (a->timer.aktiv && !s->timer)) {
+		s->timer = a->timer.aktiv || a->seite == SEITE_TIMER;
+		s->timer_rest_ms = a->timer.rest_ms;
+		s->timer_laeuft = a->timer.laeuft;
+		s->timer_abgelaufen = a->timer.abgelaufen;
+		s->timer_lokal = true;
 	}
 	if (a->stand_da && a->stand.vorrat_da) {
 		s->vorrat_name = a->stand.vorrat.name;

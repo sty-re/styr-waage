@@ -40,6 +40,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "funktionen.h"
 #include "protokoll.h"
 #include "stand.h"
 #include "ota.h"
@@ -84,6 +85,13 @@ typedef enum {
 	SEITE_AKTUALISIEREN,
 	SEITE_LADEN,                /* Ladezustand vor dem Schlafen am Kabel */
 	SEITE_AKKU_LEER,
+	SEITE_WERKZEUGE,            /* Werkzeugblatt über Griff oder Wischen */
+	SEITE_ZIEL_STELLEN,         /* Freies Zielgewicht einstellen */
+	SEITE_ZUWIEGEN,             /* Zuwiegen-Liste mit Zwischensummen */
+	SEITE_TIMER,                /* Lokaler Küchentimer */
+	SEITE_STUECK,               /* Stückzählen einmessen */
+	SEITE_BAECKER,              /* Bäckerprozente (Basis 100 %) */
+	SEITE_KUERZEL,              /* Belegbare Kürzel und Gesten */
 	SEITE_ANZAHL,
 } seite_t;
 
@@ -111,6 +119,15 @@ typedef enum {
 	EINGABE_PLUS,           /* wert: Zeile */
 	EINGABE_TEXT,           /* text: bestätigte Eingabe der Tastatur */
 	EINGABE_NEU_SUCHEN,     /* WLAN-Liste neu laden */
+	EINGABE_DOPPELDIPP,     /* Doppeltipp auf die Zahl */
+	EINGABE_WISCHEN_LINKS,
+	EINGABE_WISCHEN_RECHTS,
+	EINGABE_WISCHEN_OBEN,
+	EINGABE_WISCHEN_UNTEN,
+	EINGABE_WERKZEUGE,      /* Griff oder Werkzeuge öffnen */
+	EINGABE_AKTION,         /* wert: aktion_t direkt ausführen */
+	EINGABE_WERT_SCHRITT,   /* wert: direkte Änderung (z. B. +100 g, Preset) */
+	EINGABE_ZURUECKSETZEN,  /* Ziel/Liste/Timer/Kürzel zurücksetzen */
 } eingabe_t;
 
 typedef enum {
@@ -136,8 +153,11 @@ typedef enum {
 } befehl_t;
 
 typedef struct {
-	uint8_t helligkeit;      /* Prozent, 10 bis 100 */
-	uint8_t schlaf_min;      /* 1 bis 30 */
+	uint8_t helligkeit;                /* Prozent, 10 bis 100 */
+	uint8_t schlaf_min;                /* 1 bis 30 */
+	uint8_t standard_einheit;          /* einheit_t */
+	uint8_t kuerzel_gesetzt;           /* 0: Standard beim Start laden */
+	uint8_t kuerzel[AUSLOESER_ANZAHL]; /* aktion_t je Auslöser */
 } einstellungen_t;
 
 typedef struct {
@@ -255,6 +275,21 @@ typedef struct {
 	/* Abgleich */
 	int abgleich_g;
 
+	/* Erweiterte Waagenfunktionen */
+	einheit_t einheit;
+	bool halten;
+	int32_t halten_gramm;
+	int32_t ziel_frei_g;
+	int32_t ziel_entwurf_g;
+	zuwiegen_t zuwiegen;
+	kuechentimer_t timer;
+	stueck_t stueck;
+	int stueck_ref_idx;
+	baecker_t baecker;
+	int32_t baecker_entwurf_g;
+	int koch_skalierung;      /* Prozent, 50 bis 200, Standard 100 */
+	int fokus_knopf;          /* Drehknopf-Fokus auf Seiten mit mehreren Knöpfen */
+
 	befehl_t befehle[ABLAUF_BEFEHLE_MAX];
 	int anzahl_befehle;
 	int befehl_kopf;
@@ -326,6 +361,7 @@ typedef struct {
 	bool bereit;
 
 	/* Kochschritt */
+	const char *rezept_titel;
 	const char *zutat;
 	float ziel_g;
 	int zutat_nr;          /* ab 1 */
@@ -337,6 +373,11 @@ typedef struct {
 	bool timer;
 	int32_t timer_rest_ms;
 	bool timer_laeuft;
+	bool timer_lokal;
+	bool timer_abgelaufen;
+	int32_t timer_dauer_ms;
+	int koch_skalierung;
+	bool kochen_aktiv;
 
 	/* Vorrat */
 	const char *vorrat_name;
@@ -377,6 +418,26 @@ typedef struct {
 	int akku;
 	bool usb;
 	bool voll;             /* der Lader meldet fertig */
+	bool verbunden;
+
+	/* Erweiterte Waagenfunktionen */
+	einheit_t einheit;
+	bool halten;
+	int32_t ziel_frei_g;
+	int32_t ziel_entwurf_g;
+	bool zuwiegen_aktiv;
+	int zuwiegen_anzahl;
+	const int32_t *zuwiegen_posten;
+	int32_t zuwiegen_gesamt_g;
+	bool stueck_aktiv;
+	int32_t stueck_anzahl;
+	float stueck_einzel_g;
+	int stueck_ref_idx;
+	bool baecker_aktiv;
+	int32_t baecker_basis_g;
+	int32_t baecker_entwurf_g;
+	float baecker_prozent;
+	int fokus_knopf;
 } sicht_t;
 
 void ablauf_sicht(const ablauf_t *a, sicht_t *s);

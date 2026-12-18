@@ -21,7 +21,7 @@ set(STYR_FIRMWARE ${CMAKE_CURRENT_SOURCE_DIR}/..)
 add_subdirectory(${STYR_FIRMWARE}/kern kern)
 
 enable_testing()
-foreach(name filter waage protokoll ota knopf ablauf)
+foreach(name filter waage protokoll ota knopf funktionen ablauf)
 	add_executable(test_${name} ${STYR_FIRMWARE}/kern/tests/test_${name}.c ${STYR_FIRMWARE}/kern/tests/pruefen.c)
 	target_link_libraries(test_${name} styr_kern)
 	add_test(NAME ${name} COMMAND test_${name})

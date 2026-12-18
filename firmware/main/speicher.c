@@ -92,17 +92,46 @@ void speicher_abgleich_schreiben(const abgleich_t *a)
 	blob_schreiben("abgleich", &n, sizeof(n));
 }
 
+typedef struct {
+	uint32_t kennung;
+	einstellungen_t daten;
+} einstellungen_nvs_t;
+#define EINST_KENNUNG 0x53574532u /* "SWE2" */
+
 void speicher_einstellungen_lesen(einstellungen_t *e)
 {
-	einstellungen_t n;
-	if (blob_lesen("einst", &n, sizeof(n)) && n.helligkeit >= 10 && n.helligkeit <= 100 && n.schlaf_min >= 1 &&
-	    n.schlaf_min <= 30)
-		*e = n;
+	einstellungen_nvs_t neu;
+	if (blob_lesen("einst2", &neu, sizeof(neu)) && neu.kennung == EINST_KENNUNG &&
+	    neu.daten.helligkeit >= 10 && neu.daten.helligkeit <= 100 && neu.daten.schlaf_min >= 1 &&
+	    neu.daten.schlaf_min <= 30) {
+		*e = neu.daten;
+		if (e->standard_einheit >= EINHEIT_ANZAHL) e->standard_einheit = EINHEIT_G;
+		if (!e->kuerzel_gesetzt) {
+			kuerzel_standard(e->kuerzel);
+			e->kuerzel_gesetzt = 1;
+		} else {
+			kuerzel_pruefen(e->kuerzel);
+		}
+		return;
+	}
+	/* Rückwärtskompatibel zur alten Fassung mit zwei Byte. */
+	struct {
+		uint8_t helligkeit;
+		uint8_t schlaf_min;
+	} alt;
+	if (blob_lesen("einst", &alt, sizeof(alt)) && alt.helligkeit >= 10 && alt.helligkeit <= 100 &&
+	    alt.schlaf_min >= 1 && alt.schlaf_min <= 30) {
+		e->helligkeit = alt.helligkeit;
+		e->schlaf_min = alt.schlaf_min;
+	}
+	kuerzel_standard(e->kuerzel);
+	e->kuerzel_gesetzt = 1;
 }
 
 void speicher_einstellungen_schreiben(const einstellungen_t *e)
 {
-	blob_schreiben("einst", e, sizeof(*e));
+	einstellungen_nvs_t neu = {.kennung = EINST_KENNUNG, .daten = *e};
+	blob_schreiben("einst2", &neu, sizeof(neu));
 }
 
 bool speicher_wlan_lesen(char ssid[33], char kennwort[65])
