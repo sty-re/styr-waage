@@ -26,7 +26,7 @@ static void messen(void *arg)
 		printf("# fehler: der Wandler antwortet nicht\n");
 		vTaskDelete(NULL);
 	}
-	drehgeber_start(board.dreh_a, board.dreh_b, board.taster, board.zaehler_je_raste);
+	drehgeber_start(board.dreh_a, board.dreh_b, board.taster, board.zaehler_je_raste, board.dreh_pull_intern);
 	static waage_t w;
 	waage_start(&w, &a, wandler_takt_hz());
 

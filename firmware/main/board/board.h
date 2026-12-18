@@ -2,9 +2,10 @@
  * Was die Firmware über die Platine wissen muss. Je Platine eine Datei,
  * gewählt in menuconfig (Styr-Waage › Platine):
  *
- * - eigene_platine.c: die Platine aus platine/, Pins aus docs/modul.md
- *   (Tabelle "Pin-Zuordnung für die Waage"), Panel aus docs/display.md,
- *   Wandler, Drehgeber und Versorgung aus docs/bauteile.md.
+ * - eigene_platine.c: die Platine aus platine/, Pins aus der Netzliste
+ *   platine/styr-waage.net (Tabelle in platine/README.md, Pinbelegung),
+ *   Panel aus docs/display.md. werkzeuge/pins-pruefen.py vergleicht die
+ *   Datei mit der Netzliste (ctest "pins").
  * - waveshare_s31_43c.c: Waveshare ESP32-S31-Touch-LCD-4.3C als Testboard
  *   (docs/modul.md, Abschnitt Testboard), Wandler und Drehgeber an der
  *   Leiste H4.
@@ -32,7 +33,8 @@ typedef struct {
 	bool pclk_fallend;           /* Daten an der fallenden Flanke ausgeben */
 	int licht_pwm;
 	uint32_t licht_pwm_hz;
-	int anzeige_versorgung;      /* P-FET vor Display-Logik und Touch, aktiv high */
+	int anzeige_aus;             /* P-FET vor der Panel-Logik (nicht Touch), high = aus;
+	                              * -1: Panel immer versorgt */
 
 	/* Touch */
 	beruehrung_art_t beruehrung;
@@ -47,16 +49,23 @@ typedef struct {
 	/* Drehgeber mit Taster */
 	int dreh_a, dreh_b, taster;
 	int zaehler_je_raste;        /* PCNT-Zählschritte je Raste (vierfach gezählt) */
+	bool dreh_pull_intern;       /* interne Pull-ups an A und B; false: die Platine hat eigene */
 
 	/* Versorgung */
 	int halten;                  /* Selbsthaltung des 3,3-V-Reglers, high = an */
 	int ladestatus;              /* TP4056 CHRG, low = lädt */
+	int geladen;                 /* TP4056 STDBY, low = voll */
 	int vbus;                    /* Teiler von VBUS, high = USB steckt */
+	int cc1_adc, cc2_adc;        /* CC der USB-C-Buchse (5,1 k nach GND): Strom des Netzteils */
 	akku_art_t akku;
 	int akku_adc;
 	int akku_mess_ein;           /* schaltet den Teiler zu, high = an */
 	float akku_teiler;           /* Akkuspannung / Spannung am Pin */
 	int led;                     /* Status-LED, aktiv low */
+
+	/* Pins ohne Anschluss: bekommen einen Pull-down, damit sie im Schlaf
+	 * nicht offen stehen. Ende mit -1. */
+	int frei[8];
 } board_t;
 
 extern const board_t board;

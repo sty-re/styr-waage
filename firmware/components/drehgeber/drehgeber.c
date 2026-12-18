@@ -15,7 +15,7 @@ static int stabil_unten, roh_gleich, roh_alt;
 static int64_t unten_seit;
 static bool lang_gemeldet;
 
-esp_err_t drehgeber_start(int a, int b, int taster, int zaehler_je_raste)
+esp_err_t drehgeber_start(int a, int b, int taster, int zaehler_je_raste, bool pull_intern)
 {
 	je_raste = zaehler_je_raste > 0 ? zaehler_je_raste : 2;
 	pin_taster = taster;
@@ -43,10 +43,11 @@ esp_err_t drehgeber_start(int a, int b, int taster, int zaehler_je_raste)
 	ESP_ERROR_CHECK(pcnt_channel_set_level_action(ka, PCNT_CHANNEL_LEVEL_ACTION_KEEP, PCNT_CHANNEL_LEVEL_ACTION_INVERSE));
 	ESP_ERROR_CHECK(pcnt_channel_set_edge_action(kb, PCNT_CHANNEL_EDGE_ACTION_INCREASE, PCNT_CHANNEL_EDGE_ACTION_DECREASE));
 	ESP_ERROR_CHECK(pcnt_channel_set_level_action(kb, PCNT_CHANNEL_LEVEL_ACTION_KEEP, PCNT_CHANNEL_LEVEL_ACTION_INVERSE));
-	/* Die Drehgeber-Pins brauchen Pull-ups; die Platine hat 10 kΩ, das
-	 * Testboard nicht. */
-	gpio_set_pull_mode(a, GPIO_PULLUP_ONLY);
-	gpio_set_pull_mode(b, GPIO_PULLUP_ONLY);
+	/* Die eigene Platine hat 100 k nach 3V3; ein interner Pull-up dazu
+	 * kostet im Schlaf Strom, wenn ein Kontakt in der Rast geschlossen ist. */
+	gpio_pull_mode_t pull = pull_intern ? GPIO_PULLUP_ONLY : GPIO_FLOATING;
+	gpio_set_pull_mode(a, pull);
+	gpio_set_pull_mode(b, pull);
 	ESP_ERROR_CHECK(pcnt_unit_add_watch_point(einheit, 30000));
 	ESP_ERROR_CHECK(pcnt_unit_add_watch_point(einheit, -30000));
 	ESP_ERROR_CHECK(pcnt_unit_enable(einheit));

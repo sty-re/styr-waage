@@ -24,6 +24,7 @@ static const char *TAG = "anzeige";
 #define LICHT_AUFLOESUNG LEDC_TIMER_10_BIT
 
 static esp_lcd_panel_handle_t panel;
+static esp_err_t panel_start(void);
 static lv_display_t *anzeige;
 static SemaphoreHandle_t lvgl_sperre;
 static i2c_master_bus_handle_t i2c;
@@ -59,31 +60,79 @@ void bildschirm_licht(int prozent)
 	if (an) licht_setzen(prozent);
 }
 
+/* Dauer von n Bildern beim eingestellten Timing, aufgerundet. */
+static uint32_t bilder_ms(int n)
+{
+	uint32_t zeile = 800u + board.hsync_puls + board.hsync_hinten + board.hsync_vorn;
+	uint32_t bild = 480u + board.vsync_puls + board.vsync_hinten + board.vsync_vorn;
+	return (uint32_t)((uint64_t)zeile * bild * n * 1000u / board.pclk_hz) + 1;
+}
+
+/*
+ * Ein- und Ausschalten nach dem Datenblatt des Panels (docs/display.md,
+ * PDF-Seite 13, "Power ON/OFF" und "Enter/Exit Standby"):
+ *
+ * Aus: Licht aus, DISP low, dann laufen PCLK und Sync noch 10 Bilder, bis
+ * das Panel im Standby ist. Danach gibt der Treiber alle Panelpins frei
+ * (hochohmig), erst dann fällt die Versorgung. So treibt kein Pin in ein
+ * stromloses Panel.
+ *
+ * An: Versorgung, VDD steigt in höchstens 20 ms, der interne Reset braucht
+ * weitere 10 ms. Dann Signale und DISP high; das Panel zeigt erst nach gut
+ * 10 Bildern das Bild, deshalb das Licht danach.
+ *
+ * Ohne schaltbare Versorgung (Testboard) bleibt das Panel versorgt und
+ * geht nur über DISP in den Standby.
+ */
 void bildschirm_aus(void)
 {
+	if (!an) return;
 	an = false;
 	licht_setzen(0);
+	if (!panel) return;
 	if (board.lcd_disp >= 0) esp_lcd_panel_disp_on_off(panel, false);
-	if (board.anzeige_versorgung >= 0) gpio_set_level(board.anzeige_versorgung, 0);
+	if (board.anzeige_aus < 0) return;
+	vTaskDelay(pdMS_TO_TICKS(bilder_ms(10) + 20));
+	bildschirm_sperren(portMAX_DELAY);
+	esp_lcd_panel_del(panel);
+	panel = NULL;
+	bildschirm_freigeben();
+	gpio_set_level(board.anzeige_aus, 1);
 }
 
 void bildschirm_an(void)
 {
-	if (board.anzeige_versorgung >= 0) gpio_set_level(board.anzeige_versorgung, 1);
-	if (board.lcd_disp >= 0) esp_lcd_panel_disp_on_off(panel, true);
+	if (an) return;
+	uint32_t licht_nach = 40;
+	if (board.anzeige_aus >= 0 && !panel) {
+		gpio_set_level(board.anzeige_aus, 0);
+		vTaskDelay(pdMS_TO_TICKS(20 + 10 + 10));
+		bildschirm_sperren(portMAX_DELAY);
+		esp_err_t e = panel_start();
+		bildschirm_freigeben();
+		if (e != ESP_OK) {
+			ESP_LOGE(TAG, "Panel geht nach dem Schlafen nicht: %s", esp_err_to_name(e));
+			return;
+		}
+		licht_nach = bilder_ms(12);
+	} else if (panel && board.lcd_disp >= 0) {
+		esp_lcd_panel_disp_on_off(panel, true);
+		licht_nach = bilder_ms(12);
+	}
 	an = true;
 	if (bildschirm_sperren(100)) {
 		lv_obj_invalidate(lv_screen_active());
 		bildschirm_freigeben();
 	}
 	/* Licht erst nach einem Bild, sonst blitzt der alte Inhalt auf. */
-	vTaskDelay(pdMS_TO_TICKS(40));
+	vTaskDelay(pdMS_TO_TICKS(licht_nach));
 	licht_setzen(licht_prozent);
 }
 
 static void flush(lv_display_t *d, const lv_area_t *b, uint8_t *px)
 {
-	esp_lcd_panel_draw_bitmap(panel, b->x1, b->y1, b->x2 + 1, b->y2 + 1, px);
+	/* Ohne Panel (Versorgung aus) zeichnet bildschirm_an() beim Wecken alles neu. */
+	if (panel) esp_lcd_panel_draw_bitmap(panel, b->x1, b->y1, b->x2 + 1, b->y2 + 1, px);
 	lv_display_flush_ready(d);
 }
 
@@ -173,11 +222,13 @@ static esp_err_t panel_start(void)
 		.flags.fb_in_psram = 1,
 	};
 	for (int i = 0; i < 16; i++) c.data_gpio_nums[i] = board.lcd_daten[i];
-	esp_err_t e = esp_lcd_new_rgb_panel(&c, &panel);
+	esp_lcd_panel_handle_t p;
+	esp_err_t e = esp_lcd_new_rgb_panel(&c, &p);
 	if (e != ESP_OK) return e;
-	ESP_ERROR_CHECK(esp_lcd_panel_reset(panel));
-	ESP_ERROR_CHECK(esp_lcd_panel_init(panel));
-	if (board.lcd_disp >= 0) esp_lcd_panel_disp_on_off(panel, true);
+	ESP_ERROR_CHECK(esp_lcd_panel_reset(p));
+	ESP_ERROR_CHECK(esp_lcd_panel_init(p));
+	if (board.lcd_disp >= 0) esp_lcd_panel_disp_on_off(p, true);
+	panel = p;
 	return ESP_OK;
 }
 
@@ -207,10 +258,12 @@ static void licht_start(int helligkeit)
 esp_err_t bildschirm_start(int helligkeit)
 {
 	lvgl_sperre = xSemaphoreCreateRecursiveMutex();
-	if (board.anzeige_versorgung >= 0) {
-		gpio_config_t g = {.pin_bit_mask = 1ULL << board.anzeige_versorgung, .mode = GPIO_MODE_OUTPUT};
+	if (board.anzeige_aus >= 0) {
+		/* Seit dem Reset versorgt (Pull-down am Gate); erst den Pegel,
+		 * dann den Ausgang, damit das Panel nicht kurz ausgeht. */
+		gpio_set_level(board.anzeige_aus, 0);
+		gpio_config_t g = {.pin_bit_mask = 1ULL << board.anzeige_aus, .mode = GPIO_MODE_OUTPUT};
 		gpio_config(&g);
-		gpio_set_level(board.anzeige_versorgung, 1);
 	}
 	licht_start(helligkeit);
 

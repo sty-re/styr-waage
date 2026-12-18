@@ -142,7 +142,7 @@ static void angebot_senden(ablauf_t *a, const char *auftrag)
 static void zustand_senden(ablauf_t *a)
 {
 	char m[MELDUNG_MAX];
-	size_t n = meldung_zustand(m, sizeof(m), a->akku, a->usb, a->fassung, a->platine, a->rssi);
+	size_t n = meldung_zustand(m, sizeof(m), a->akku, a->laedt, a->fassung, a->platine, a->rssi);
 	post_anhaengen(a->post, "", m, n, a->jetzt_ms);
 	a->zustand_ms = a->jetzt_ms;
 	a->zustand_faellig = false;
@@ -624,10 +624,11 @@ void ablauf_zertifikat_abgelehnt(ablauf_t *a)
 	a->seite = bestimmen(a);
 }
 
-void ablauf_zustand(ablauf_t *a, int akku, bool usb, int rssi)
+void ablauf_zustand(ablauf_t *a, int akku, bool usb, bool laedt, int rssi)
 {
 	a->akku = akku;
 	a->usb = usb;
+	a->laedt = laedt;
 	a->rssi = rssi;
 }
 

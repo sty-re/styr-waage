@@ -185,7 +185,7 @@ static void bedienung(void *arg)
 			akku_messen();
 			int rssi = netz_rssi();
 			geraet_sperren();
-			ablauf_zustand(&ablauf, akku_prozent(), akku_netzteil(), rssi);
+			ablauf_zustand(&ablauf, akku_prozent(), akku_netzteil(), akku_laedt(), rssi);
 			geraet_freigeben();
 		}
 		geraet_befehle();
@@ -216,7 +216,7 @@ esp_err_t geraet_start(void)
 	ablauf_ca_gespeichert(&ablauf, ca);
 	aktualisieren_beim_start();
 	if (aktualisieren_neu()) ablauf_neue_fassung(&ablauf);
-	drehgeber_start(board.dreh_a, board.dreh_b, board.taster, board.zaehler_je_raste);
+	drehgeber_start(board.dreh_a, board.dreh_b, board.taster, board.zaehler_je_raste, board.dreh_pull_intern);
 
 	if (w == ESP_OK) xTaskCreate(messen, "messen", 6144, NULL, 10, NULL);
 	xTaskCreate(bedienung, "bedienung", 6144, NULL, 8, NULL);

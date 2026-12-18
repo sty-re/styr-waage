@@ -36,7 +36,7 @@ const board_t board = {
 	.pclk_fallend = true,
 	.licht_pwm = 47,
 	.licht_pwm_hz = 20000,
-	.anzeige_versorgung = -1,
+	.anzeige_aus = -1,
 
 	.beruehrung = BERUEHRUNG_GT911,
 	.i2c_sda = 0,
@@ -53,13 +53,18 @@ const board_t board = {
 	.dreh_b = 51,
 	.taster = 52,
 	.zaehler_je_raste = 2,
+	.dreh_pull_intern = true, /* H4 hat keine Pull-ups */
 
 	.halten = -1,
 	.ladestatus = -1,
+	.geladen = -1,
 	.vbus = -1,
+	.cc1_adc = -1,
+	.cc2_adc = -1,
 	.akku = AKKU_BQ27220,
 	.akku_adc = -1,
 	.akku_mess_ein = -1,
 	.akku_teiler = 1.0f,
 	.led = -1,
+	.frei = {-1},
 };

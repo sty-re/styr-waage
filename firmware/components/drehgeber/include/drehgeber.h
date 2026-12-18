@@ -20,7 +20,8 @@ typedef enum {
 	DREH_LANG,
 } dreh_ereignis_t;
 
-esp_err_t drehgeber_start(int a, int b, int taster, int zaehler_je_raste);
+/* pull_intern: interne Pull-ups an A und B, wenn die Platine keine hat. */
+esp_err_t drehgeber_start(int a, int b, int taster, int zaehler_je_raste, bool pull_intern);
 
 /* Alle 10 ms aufrufen. Gibt ein Ereignis zurück oder DREH_NICHTS. */
 dreh_ereignis_t drehgeber_abfragen(int *wert);

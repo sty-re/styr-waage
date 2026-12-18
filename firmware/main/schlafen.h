@@ -6,9 +6,15 @@
  * Wandlungen, gut 6 ms) und schläft weiter, bis 20 g dazukommen oder der
  * Knopf gedrückt wird. Nach 12 h: Aus.
  *
- * Aus: Die Selbsthaltung des 3,3-V-Reglers fällt ab, die Platine ist
- * stromlos bis auf den Knopf (docs/bauteile.md, Abschnitt 5). Hängt die
- * Waage am USB, bleibt Strom da; dann Deep Sleep, den nur der Knopf weckt.
+ * Wecken aus dem Schlafen: der Knopf (GPIO-Wecker) und die Messung je
+ * Sekunde (Zeitgeber). USB weckt nicht; VBUS_DET (GPIO6) könnte es.
+ *
+ * Aus: Die Selbsthaltung des 3,3-V-Reglers fällt ab. Auf der eigenen
+ * Platine hängt EN des Reglers nur an PWR_HOLD und am Knopf, nicht an
+ * VBUS: Die Waage geht auch am USB ganz aus, der Lader lädt weiter. Den
+ * Deep Sleep danach erreicht sie nur, solange der Regler noch nachläuft
+ * (etwa 1 s über R7/C6) oder auf einer Platine, die über USB versorgt
+ * bleibt; wecken kann dann nur der Knopf (GPIO2, LP-GPIO).
  */
 #ifndef STYR_SCHLAFEN_H
 #define STYR_SCHLAFEN_H

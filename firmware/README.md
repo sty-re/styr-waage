@@ -7,7 +7,7 @@
 | `oberflaeche/simulator/` | zeichnet jede Seite als PNG nach `bilder/` |
 | `main/`, `components/` | ESP-IDF-Projekt für den ESP32-S31: Wandler CS1237, Panel, Touch, Drehgeber, Akku, WLAN, Styr, NVS, OTA, Schlafen, Messprogramm |
 | `main/board/` | je Platine eine Datei: eigene Platine, Testboard Waveshare ESP32-S31-Touch-LCD-4.3C |
-| `werkzeuge/` | `schriften.py` (Schriften erzeugen), `messen.py` (Messläufe auswerten), `esp-bauen.sh` (ESP-IDF in Docker) |
+| `werkzeuge/` | `schriften.py` (Schriften erzeugen), `messen.py` (Messläufe auswerten), `esp-bauen.sh` (ESP-IDF in Docker), `pins-pruefen.py` (Pins gegen die Netzliste) |
 
 ## Kern und Oberfläche auf dem PC
 
@@ -21,6 +21,18 @@ ctest --test-dir firmware/pc/build -C Release --output-on-failure
 ```
 
 Der Download einer neuen Fassung läuft dabei als ctest `ota_http` gegen einen Testserver (`werkzeuge/ota-pruefen.py`, braucht Python 3).
+
+## Pins der eigenen Platine
+
+Die Pins stehen nur in `main/board/eigene_platine.c`, jede Zeile mit ihrem Netz aus `platine/styr-waage.net` (`/* netz ENC_B */`). Der ctest `pins` (`werkzeuge/pins-pruefen.py`) vergleicht beides und schlägt fehl, wenn ein Netz auf einem anderen GPIO liegt, ein angeschlossenes Netz im Profil fehlt oder ein Pin in `.frei` belegt ist. Nach jeder Änderung an der Platine laufen lassen:
+
+```sh
+python firmware/werkzeuge/pins-pruefen.py
+```
+
+- Die Panel-Logik hängt hinter Q5 (GPIO4, high = aus), der Touch nicht. Beim Schlafen geht erst das Licht aus, dann DISP, nach 10 Bildern gibt der Treiber die Panelpins frei, dann fällt die Versorgung. Beim Wecken umgekehrt, mit 40 ms für VDD und den internen Reset.
+- Laden und Voll kommen von CHRG (GPIO46) und STDBY (GPIO49) des TP4056; an Styr geht `laedt` nur, solange er lädt. CC1/CC2 (GPIO50/51, ADC2) zeigen, wie viel Strom das Netzteil anbietet. Der Ladestrom ist fest, die Firmware schreibt den Wert nur ins Protokoll.
+- USB am OTG-Port benutzt die Firmware nicht; Flashen läuft über den ROM-Download. Auf Full Speed begrenzen lässt sich dabei nichts.
 
 Bilder aller Seiten nach `firmware/bilder/`:
 

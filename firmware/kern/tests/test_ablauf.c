@@ -62,7 +62,7 @@ static void starten(bool gekoppelt)
 	zufall_start(&g.z, 42);
 	einstellungen_t e = {.helligkeit = 60, .schlaf_min = 3};
 	ablauf_start(&g.a, &g.w, &g.p, &e, "1.0.0", "testboard", gekoppelt, "http://styr.lan:8080", 0);
-	ablauf_zustand(&g.a, 80, false, -60);
+	ablauf_zustand(&g.a, 80, false, false, -60);
 }
 
 /* Läuft die Zeit weiter, mit 80 Messungen je Sekunde. */
@@ -113,6 +113,36 @@ static void verbinden(void)
 	warten(0.1);
 	char m[4][MELDUNG_MAX];
 	post_abholen(m, 4); /* "zustand" nach dem Verbinden */
+}
+
+/* "laedt" an Styr kommt vom Lader, nicht davon, ob USB steckt: Ein voller
+ * Akku am Netzteil lädt nicht. */
+static void laedt_nur_beim_laden(void)
+{
+	starten(true);
+	ablauf_zustand(&g.a, 100, true, false, -60);
+	ablauf_kanal(&g.a, true);
+	warten(0.1);
+	char m[4][MELDUNG_MAX];
+	int n = post_abholen(m, 4);
+	bool gefunden = false;
+	for (int i = 0; i < n; i++)
+		if (strstr(m[i], "\"art\":\"zustand\"")) {
+			PRUEFE(strstr(m[i], "\"laedt\":false") != NULL);
+			gefunden = true;
+		}
+	PRUEFE(gefunden);
+
+	ablauf_zustand(&g.a, 90, true, true, -60);
+	warten(61);
+	n = post_abholen(m, 4);
+	gefunden = false;
+	for (int i = 0; i < n; i++)
+		if (strstr(m[i], "\"art\":\"zustand\"")) {
+			PRUEFE(strstr(m[i], "\"laedt\":true") != NULL);
+			gefunden = true;
+		}
+	PRUEFE(gefunden);
 }
 
 static uint32_t nr = 1;
@@ -459,7 +489,7 @@ static void neue_fassung_bereit(void)
 {
 	starten(true);
 	verbinden();
-	ablauf_zustand(&g.a, 80, false, -60);
+	ablauf_zustand(&g.a, 80, false, false, -60);
 	stand_leer("1.0.1");
 	g.a.beruehrt_ms = g.jetzt;
 	warten(61.0);
@@ -551,11 +581,11 @@ static void aktualisieren_nicht_wenn(void)
 	warten(1.0);
 	g.a.ota_laeuft = false;
 
-	ablauf_zustand(&g.a, OTA_AKKU_MIN - 1, false, -60);
+	ablauf_zustand(&g.a, OTA_AKKU_MIN - 1, false, false, -60);
 	PRUEFE(!ablauf_aktualisieren_erlaubt(&g.a)); /* Akku zu schwach */
-	ablauf_zustand(&g.a, OTA_AKKU_MIN - 1, true, -60);
+	ablauf_zustand(&g.a, OTA_AKKU_MIN - 1, true, false, -60);
 	PRUEFE(ablauf_aktualisieren_erlaubt(&g.a)); /* am Netzteil */
-	ablauf_zustand(&g.a, OTA_AKKU_MIN, false, -60);
+	ablauf_zustand(&g.a, OTA_AKKU_MIN, false, false, -60);
 	PRUEFE(ablauf_aktualisieren_erlaubt(&g.a));
 
 	ablauf_eingabe(&g.a, EINGABE_EINSTELLUNGEN, 0, NULL);
@@ -1003,5 +1033,6 @@ int main(void)
 	LAUF(einstellungen_mit_knopf);
 	LAUF(abgleich_am_geraet);
 	LAUF(tipp_auf_die_zahl_ist_tara);
+	LAUF(laedt_nur_beim_laden);
 	return pruef_ende("test_ablauf");
 }

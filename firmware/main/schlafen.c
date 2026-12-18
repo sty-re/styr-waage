@@ -73,7 +73,8 @@ void schlafen_aus(void)
 		gpio_set_level(board.halten, 0);
 		vTaskDelay(pdMS_TO_TICKS(500));
 	}
-	/* Noch da: Strom kommt über USB. Bis zum nächsten Druck schlafen. */
+	/* Noch da: Der Regler läuft nach oder Strom kommt von außen. Bis zum
+	 * nächsten Druck schlafen. */
 	if (board.taster >= 0 && rtc_gpio_is_valid_gpio(board.taster))
 		esp_sleep_enable_ext1_wakeup_io(1ULL << board.taster, ESP_EXT1_WAKEUP_ANY_LOW);
 	esp_deep_sleep_start();

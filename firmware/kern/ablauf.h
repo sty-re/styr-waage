@@ -194,6 +194,7 @@ typedef struct {
 	/* Akku */
 	int akku;
 	bool usb;
+	bool laedt;
 
 	/* Aktualisieren */
 	bool ota_laeuft;
@@ -259,7 +260,9 @@ void ablauf_zertifikat_geprueft(ablauf_t *a, pruefung_t p, const uint8_t *abdruc
 /* Im Betrieb hat TLS das Zertifikat von Styr abgelehnt. */
 void ablauf_zertifikat_abgelehnt(ablauf_t *a);
 /* Akku, Netzteil und Empfang, für die Anzeige und "zustand". */
-void ablauf_zustand(ablauf_t *a, int akku, bool usb, int rssi);
+/* usb: Strom kommt von außen; laedt: der Akku wird gerade geladen (nicht
+ * mehr, sobald er voll ist). */
+void ablauf_zustand(ablauf_t *a, int akku, bool usb, bool laedt, int rssi);
 /* Das Foto zur Adresse liegt dekodiert bereit (oder nicht). */
 void ablauf_bild(ablauf_t *a, const char *adresse, bool ok);
 /* "gewicht" zum Senden ohne Wiederholung. false, wenn nichts Neues da ist. */
