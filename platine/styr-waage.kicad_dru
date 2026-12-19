@@ -15,6 +15,11 @@
     (condition "A.Type == 'pad' && A.isPlated() && A.Hole_Size_X > 0.4mm")
     (constraint annular_width (min 0.2mm)))
 
+# CHIP_EN (Klasse RESET) nicht dicht neben den Displayleitungen, vor allem PCLK (route.py: 0,4 mm für Freerouting).
+(rule "reset_abstand"
+    (condition "A.NetClass == 'RESET' && B.NetClass == 'LCD'")
+    (constraint clearance (min 0.3mm)))
+
 # Analogteil: Leiterbahnen und Vias der lauten Klassen (Display, Hintergrundlicht, USB) bleiben 1,5 mm von Bahnen und Pads des Wandlers weg
 # (route.py gibt Freerouting dieselbe Regel mit 1,6 mm).
 (rule "analog_abstand"

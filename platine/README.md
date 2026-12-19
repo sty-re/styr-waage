@@ -77,8 +77,8 @@ Ergebnisse des letzten Laufs (2026-12-18, dritte Runde: Reset-Taster, Lautsprech
 | ERC | 0 Fehler, 0 Warnungen | 0 Fehler, 0 Warnungen |
 | DRC mit allen Stufen und Schaltplan-Parität | 0 Verstöße, 0 offen, 0 Footprint-Fehler | 0 Verstöße, 0 offen, 0 Footprint-Fehler |
 | Fertigungsskript | PROBLEMS: none | PROBLEMS: none, Lage des Reset-Tasters gegen masse.toml ok |
-| Passung gegen JLCPCBs Footprints | alle 112 CPL-Teile ok | alle 36 CPL-Teile ok |
-| Umriss, Bohrungen | Nutzen 173 x 72 mm geschlossen (Platine 173 x 48 mm); 727 durchkontaktiert, 54 ohne Hülse | 72 x 32 mm geschlossen; 178 durchkontaktiert, 8 ohne Hülse |
+| Passung gegen JLCPCBs Footprints | alle 113 CPL-Teile ok | alle 35 CPL-Teile ok |
+| Umriss, Bohrungen | Nutzen 173 x 72 mm geschlossen (Platine 173 x 48 mm); 638 durchkontaktiert, 54 ohne Hülse | 72 x 32 mm geschlossen; 169 durchkontaktiert, 8 ohne Hülse |
 | Druck | 0,15 mm Linie, 1,0 mm Schrift | 0,15 mm Linie, 1,0 mm Schrift |
 | Bahnbreiten | SYS 0,8 mm auf ganzer Länge, 3V3 0,5 mm, Lautsprecher 0,4 mm, Schaltknoten nur auf F.Cu | SYS, VBUS, VBAT 0,3 bis 0,6 mm |
 | Bestand für 5 (jlc_parts.py) | alles lieferbar; knappstes Teil das Modul C55371223 mit 12 Stück (abgefragt 2026-12-18), 6 nötig | alles lieferbar; knappstes Teil der FFC-Stecker C5123103 mit 2959 |
@@ -108,7 +108,7 @@ Die Regeln in den .kicad_pro- und .kicad_dru-Dateien sind mindestens so streng w
 
 KiCads Footprints zeichnen den Druck 0,12 mm breit; gen_lib.py verbreitert ihn auf 0,15 mm. Freerouting kennt die Kantenregel und die Analogregel nicht: Sperrflächen halten 0,5 mm Rand an den Kanten, und route.py gibt Freerouting die Analogregel als Specctra-Klassenabstand von 1,6 mm.
 
-Freerouting schnürt Bahnen ein, wo es eng wird, und eine seiner Ausweichstrategien ("continue-auto-neck") schnürt ganze Strecken ein, auch Versorgungen; abschalten lässt sie sich in 2.6.0 nicht. route.py routet deshalb in zwei Läufen: Zuerst nur die Versorgungen (Netzklassen SYSPWR, POWER, HV, alle anderen über --router.ignore_net_classes ausgenommen), die danach gesperrt werden, dann den Rest. Am Ende sind sie wieder frei. Die Massepads der Displaystecker und die Massepads von C41 und C42 am Verstärker haben feste Vias aus waage_board.py, damit Freerouting sie nicht zwischen fremden Bahnen einschließt. Außerdem setzt route.py nach dem Import jede Bahn wieder auf die Breite ihrer Netzklasse, wo 0,25 mm Abstand zu fremdem Kupfer bleiben (1,6 mm zwischen Analog- und lauten Klassen), sonst so breit wie möglich. Auf der Rückplatine routet Freerouting die Versorgungen mit 0,3 mm, weil 0,6 mm nicht an die Pins des TPS2116 (0,5 mm Raster) passen; danach verbreitert route.py sie auf bis zu 0,6 mm. Die kleinen Verbraucher an SYS auf der Hauptplatine (Taster-Pull-up R6, C5) hängen aus demselben Grund an SYS_S hinter der 0-Ohm-Brücke R74. Bleibt eine Versorgung danach auf mehr als 2 mm unter drei Vierteln ihrer Klassenbreite (Freerouting hat sie dann auf ganzer Strecke eingeschnürt und andere Bahnen dicht daneben gelegt), oder bleibt nach finish() eine Verbindung offen, routet route.py neu, höchstens dreimal, und bricht sonst mit Fehler ab.
+Freerouting schnürt Bahnen ein, wo es eng wird, und eine seiner Ausweichstrategien ("continue-auto-neck") schnürt ganze Strecken ein, auch Versorgungen; abschalten lässt sie sich in 2.6.0 nicht. route.py routet deshalb in zwei Läufen: Zuerst nur die Versorgungen (Netzklassen SYSPWR, POWER, HV, alle anderen über --router.ignore_net_classes ausgenommen), die danach gesperrt werden, dann den Rest. Am Ende sind sie wieder frei. Die Massepads der Displaystecker, die Massepads von C41 und C42 und das Exposed Pad des Verstärkers haben feste Vias aus waage_board.py, damit Freerouting sie nicht zwischen fremden Bahnen einschließt. Außerdem setzt route.py nach dem Import jede Bahn wieder auf die Breite ihrer Netzklasse, wo 0,25 mm Abstand zu fremdem Kupfer bleiben (1,6 mm zwischen Analog- und lauten Klassen), sonst so breit wie möglich. Auf der Rückplatine routet Freerouting die Versorgungen mit 0,3 mm, weil 0,6 mm nicht an die Pins des TPS2116 (0,5 mm Raster) passen; danach verbreitert route.py sie auf bis zu 0,6 mm. Die kleinen Verbraucher an SYS auf der Hauptplatine (Taster-Pull-up R6, C5) hängen aus demselben Grund an SYS_S hinter der 0-Ohm-Brücke R74. Bleibt eine Versorgung danach auf mehr als 2 mm unter drei Vierteln ihrer Klassenbreite (Freerouting hat sie dann auf ganzer Strecke eingeschnürt und andere Bahnen dicht daneben gelegt), bleibt nach finish() eine Verbindung offen oder meldet die DRC einen Fehler, routet route.py neu, höchstens dreimal, und bricht sonst mit Fehler ab.
 
 ## Aufbau der Hauptplatine
 
@@ -139,7 +139,7 @@ Modulpads nach dem Datenblatt ESP32-S31-WROOM-3 v0.7, Zustand nach dem Reset aus
 | Pad | GPIO | Netz | Strapping, Beschaltung | Nach dem Reset |
 |---|---|---|---|---|
 | 3, 4 | | +3V3_MOD | über Messbrücke R70 an +3V3; 22 uF und 100 nF am Modul | |
-| 5 | | CHIP_EN | 10 k nach 3V3, 1 uF, Reset-Taster SW1, Wächter TLV803EA30; über Kabelpin 3 an den Reset-Taster der Rückplatine | |
+| 5 | | CHIP_EN | 10 k nach 3V3, 1 uF, Reset-Taster SW1, Wächter TLV803EA30; über R78 (470 Ohm, direkt an J1) und Kabelpin 3 an den Reset-Taster der Rückplatine | |
 | 8 | 0 | WZ_SCLK | | IO |
 | 9 | 1 | WZ_DOUT | | IO |
 | 6 | 2 | ENC_SW (Taster des Drehgebers, LP-GPIO) | | IO |
@@ -167,7 +167,7 @@ Modulpads nach dem Datenblatt ESP32-S31-WROOM-3 v0.7, Zustand nach dem Reset aus
 | 55 | 45 | LCD_VSYNC | 22 Ohm | IE |
 | 56 | 46 | CHG_N | Pull-up intern einschalten | IE |
 | 57 | 47 | LED_STAT (rote LED, aktiv low) | 1 k | IE |
-| 58 | 48 | VBAT_ADC | 100 nF | IO |
+| 58 | 48 | VBAT_ADC | 1 nF, auf der Rückplatine noch einmal 1 nF | IO |
 | 59 | 49 | STDBY_N | Pull-up intern einschalten | IO |
 | 60 | 50 | CC1_ADC | 10 k auf der Rückplatine | IO |
 | 61 | 51 | CC2_ADC | 10 k auf der Rückplatine | IO |
@@ -313,10 +313,10 @@ Die Akkubuchse ist JST PH 2-polig, stehend, mit großem + und − im Druck neben
 Ein Hardware-Reset ohne Öffnen des Geräts: Hinter einem Nadelloch in der Rückwand sitzt SW1 der Rückplatine, ein seitlich betätigter Taster Alps SKRTLAE010 (C110293, Extended, Economic-Bestückung möglich; 47 427 Stück auf Lager, 0,143 $ einzeln, 0,116 $ ab 50, abgefragt 2026-12-18). Eine Büroklammer drückt ihn. Maße, Lötbild und Kennwerte aus dem Datenblatt von Alps (Produktseite SKRTLAE010 auf alps.com, bei LCSC unter C110293).
 
 - **Lage:** Stößel nach hinten (−y), Achse parallel zur USB-C-Buchse, bei x = 46, 18 mm links der Buchsenachse (x = 64). Eine Büroklammer, die vom Loch abrutscht, erreicht die Buchse nicht. Achse 1,7 mm über der Platine, z = 15,3. Die Stößelspitze endet bei y = −126,6, 1,0 mm vor der Innenseite der Rückwand (−127,6) und 0,7 mm innerhalb der Platinenkante. Der Hub ist 0,2 mm, die Betätigungskraft 1,6 N. Die Werte stehen in masse.toml [rueckplatine] (reset_x, reset_z, reset_stoessel_d, reset_spitze_y, reset_hub); das Gehäuse bohrt danach das Loch, die Fertigungsprüfung vergleicht die Platine mit ihnen.
-- **Schaltung:** Kontakt 1/3 und die Haltelaschen an GND, Kontakt 2 über R16 (470 Ohm) an CHIP_EN, das über Kabelpin 3 von der Hauptplatine kommt. Dort hängt CHIP_EN an 10 k nach 3V3 und 1 uF.
-- **Pegel:** Gedrückt liegt CHIP_EN bei 3,33 V x 470 / 10 470 = 0,15 V (Kabelleiter 0,22 Ohm und Kontakte vernachlässigbar). VIL von CHIP_PU ist 0,15 x VDD (Chipdatenblatt S. 90), bei 3,24 V also 0,49 V; 0,34 V Abstand. Der 1 uF entlädt sich mit höchstens 7 mA (Taster: 50 mA) und Zeitkonstante 0,45 ms; EN ist nach 1 ms unter VIL. Jeder Druck von Hand dauert länger als die verlangten 1 ms Reset.
+- **Schaltung:** Kontakt 1/3 und die Haltelaschen an GND, Kontakt 2 direkt an Kabelpin 3 (RST_KABEL). Auf der Hauptplatine sitzt R78 (470 Ohm) unmittelbar an J1 Pad 3 zwischen Kabel und CHIP_EN, das dort an 10 k nach 3V3 und 1 uF hängt. So liegt CHIP_EN nie ohne Widerstand am Kabel: Eine Lötbrücke zwischen Pad 3 und Pad 2 (SYS) brächte sonst bis 5,5 V an EN, mit R78 fließen höchstens (5,5 − 3,3) V / 470 Ohm = 4,7 mA in die Schutzdiode. CHIP_EN hat eine eigene Netzklasse mit 0,4 mm Abstand und läuft nicht dicht neben PCLK.
+- **Pegel:** Gedrückt liegt CHIP_EN bei 3,33 V x 470 / 10 470 = 0,15 V; Kabelleiter (0,22 Ohm) und Kontakte liegen mit R78 in Reihe und ändern das nicht merklich. VIL von CHIP_PU ist 0,15 x VDD (Chipdatenblatt S. 90), bei 3,24 V also 0,49 V; 0,34 V Abstand. Der 1 uF entlädt sich mit höchstens 7 mA (Taster: 50 mA) und Zeitkonstante 0,45 ms; EN ist nach 1 ms unter VIL. Jeder Druck von Hand dauert länger als die verlangten 1 ms Reset.
 - **ESD:** Keine eigene Schutzdiode. Die Büroklammer trifft den Kunststoffstößel; ein Funke springt auf das Blech des Tasters, das an GND liegt. Erreicht er doch Kontakt 2, liegen 470 Ohm vor dem 1 uF an EN: 8 kV aus 150 pF (1,2 uC) heben ihn um höchstens 1,2 V, was über 3,3 V geht, leitet die Schutzdiode des Pins in die Kondensatoren an 3V3. Eine TVS-Diode an EN brächte gegenüber den 1 uF wenig.
-- **Lötbild:** KiCads Footprint (wie das Lötbild von Alps und JLCPCB) legt die Kontaktpads 0,08 mm und die Haltepads 0,15 mm neben die Löcher der Zapfen. Der Footprint in lib/StyrWaage.pretty ist deshalb um 0,5 mm (Kontakte) und 0,2 mm (Halt) gekürzt; JLCPCBs Mindestabstand von 0,3 mm wird eingehalten. Unter dem Stößel liegt kein Kupfer.
+- **Lötbild:** KiCads Footprint (wie das Lötbild von Alps und JLCPCB) legt die Kontaktpads 0,08 mm und die Haltepads 0,15 mm neben die Löcher der Zapfen. Im Footprint in lib/StyrWaage.pretty sind die Kontaktpads um 0,5 mm gekürzt (0,32 mm zum Loch). Die Haltepads bleiben 0,9 mm lang wie bei KiCad und JLCPCB, weil sie die Kraft der Büroklammer aufnehmen; für sie gilt eine eigene DRC-Regel mit 0,15 mm zum Loch. Unter dem Stößel liegt kein Kupfer.
 
 Neu flashen im geschlossenen Gerät geht damit noch nicht: Dazu müsste GPIO61 (BOOT) beim Loslassen von RESET auf GND liegen, und dafür gibt es im Kabel keinen Leiter. BOOT (SW2) und die UART sitzen auf der Hauptplatine.
 
@@ -325,10 +325,10 @@ Neu flashen im geschlossenen Gerät geht damit noch nicht: Dazu müsste GPIO61 (
 Für Timer und Töne hat die Hauptplatine einen I2S-Verstärker Klasse D, mono, mit eigener Buchse. Der Ausgang läuft nicht über das Flachkabel: Verstärker und Buchse sitzen auf der Hauptplatine, direkt am Modul.
 
 - **Verstärker:** U10 MAX98357AETE+T (C910544, Extended; 19 928 Stück auf Lager, 1,24 $ einzeln, 0,81 $ ab 100, abgefragt 2026-12-18). Ausgewählt vor dem NS4168 (C910588, 7 878 Stück, 0,71 $): mehr Bestand, 2,5 statt 3,0 V Mindestversorgung, 2,4 statt 13 mA Ruhestrom und eine echte Abschaltung mit 0,6 uA. Datenblatt Maxim 19-6779 Rev 7.
-- **Versorgung:** aus SYS vor dem 3,3-V-Regler (2,5 bis 5,5 V), über die Messbrücke R75 (0 Ohm 0805) als SYS_AMP, mit 22 uF und 100 nF direkt an VDD (Datenblatt S. 33: 10 uF und 0,1 uF, mehr bei langer Zuleitung). Der Verstärker sitzt rechts neben der Wägezellenbuchse, außerhalb des Displays, 13 mm vom CS1237 und 5 mm außerhalb der GNDA-Fläche. Sein Rückstrom fließt über In1 nach rechts zum Kabelstecker, nicht unter dem Analogteil durch; GNDA hängt ohnehin nur über R60 an GND. Die Ausgänge haben die Netzklasse AUDIO und halten wie Display und Hintergrundlicht 1,5 mm Abstand zu den Analognetzen.
+- **Versorgung:** aus SYS vor dem 3,3-V-Regler (2,5 bis 5,5 V), über die Messbrücke R75 (0 Ohm 0805) als SYS_AMP, mit 22 uF und 100 nF direkt an VDD (Datenblatt S. 33: 10 uF und 0,1 uF, mehr bei langer Zuleitung). Das Exposed Pad hat vier feste Vias (0,3 mm, 2 x 2 mit 0,6 mm Teilung) zur Massefläche In1 (Datenblatt S. 15). Der Verstärker sitzt rechts neben der Wägezellenbuchse, außerhalb des Displays, 13 mm vom CS1237 und 5 mm außerhalb der GNDA-Fläche. Sein Rückstrom fließt über In1 nach rechts zum Kabelstecker, nicht unter dem Analogteil durch; GNDA hängt ohnehin nur über R60 an GND. Die Ausgänge haben die Netzklasse AUDIO und halten wie Display und Hintergrundlicht 1,5 mm Abstand zu den Analognetzen.
 - **I2S:** BCLK GPIO56, LRCLK GPIO57, DIN GPIO38, die drei bisher freien GPIOs; keiner ist ein Strapping-Pin (Strapping: GPIO36, 37, 60, 61). Kein MCLK nötig.
 - **Abschalten:** Ohne Takt geht der MAX98357A nur in Standby und zieht dann 340 uA (S. 4, S. 16). Stromlos (0,6 uA, höchstens 2 uA) ist er nur mit SD_MODE tief. Ein vierter GPIO ist nicht frei; SD_MODE hängt deshalb über R77 (10 k) und C43 (100 nF) an BAT_MESS_EN (GPIO42). Hoch heißt Verstärker an, linker Kanal (3,3 V x 100 k / 110 k = 3,0 V, über 1,4 V) und Akkuteiler an (etwa 2 uA, unerheblich). Tief, hochohmig, im Tiefschlaf und bei stromlosem Modul ziehen der interne 100-k-Pull-down und der 1 M auf der Rückplatine SD_MODE auf 0 V: abgeschaltet. Beim Messen des Akkus wacht der Verstärker für die Messdauer in Standby auf, ohne Takt bleibt er stumm. Knacken: Einschalten und Abschalten liegen bei −66 und −72 dBV (S. 4), die Rampe ist eingebaut; die Firmware lässt die Daten vor dem Abschalten auslaufen (Firmware-Hinweise oben).
-- **Pegel:** GAIN_SLOT über R76 (100 k) an VDD: 3 dB (Tabelle 8, S. 28). 0 dBFS Sinus ergeben 5,1 dBV = 1,8 V eff, 0,40 W an 8 Ohm; das bleibt auch bei leerem Akku (3,3 V) ohne Begrenzung. Strom aus SYS bei 0 dBFS Sinus etwa 0,13 A, bei Vollaussteuerung mit Rechteck 0,8 W und 0,26 A. Mit −3 dBFS bleibt auch ein Rechteck bei 0,4 W und 0,13 A; damit bleibt das Flachkabel mit dem Rest des Geräts unter 0,5 A je Kontakt.
+- **Pegel:** GAIN_SLOT über R76 (100 k) an VDD: 3 dB (Tabelle 8, S. 28). 0 dBFS Sinus ergeben 5,1 dBV = 1,8 V eff, 0,40 W an 8 Ohm; das bleibt auch bei leerem Akku (3,3 V) ohne Begrenzung. Strom aus SYS bei 0 dBFS Sinus etwa 0,13 A, bei Vollaussteuerung mit Rechteck 0,8 W und 0,26 A. Mit −3 dBFS bleibt auch ein Rechteck bei 0,4 W und 0,13 A; damit bleibt das Flachkabel mit dem Rest des Geräts unter 0,5 A je Kontakt. Bei leerem Akku (3,0 V) braucht dieselbe Leistung 0,16 A, zusammen mit 1,2 A sind das 0,45 A je GND-Kontakt gegen 0,5 A.
 - **Ohne Ausgangsfilter:** Das Datenblatt zeigt mit 30 cm Lautsprecherkabel ohne Filter die Abstrahlung unter EN55022B (Fig. 14, S. 28). Das Kabel hier ist 15 cm lang; Ferrite sind nicht nötig. Der Ausgang ist trotzdem ein ungefiltertes 330-kHz-Rechteck: Das Lautsprecherkabel läuft im Gehäuse nach rechts oder hinten, weg vom Kabel der Wägezelle.
 - **Buchse:** J6, JST PH 2-polig liegend (XYECONN XY-S2B-PH-SM4-TB, C54582899, baugleich mit JST S2B-PH-SM4-TB; 3 298 Stück, 0,05 $), Öffnung nach unten wie die Wägezellenbuchse, Mitte bei u = 52 (masse.toml stecker_lautsprecher_u), 5,5 mm hoch. Der Stecker ist verpolsicher. Pad 1 OUTP, Pad 2 OUTN.
 - **Lautsprecher:** FUET FS3020MS0820-H4.7-P2.0-L150 (LCSC C20613571): 8 Ohm, 2 W, 90 dB, rechteckig 30 x 20 x 4,7 mm, 150 mm Litze mit JST-PH-Stecker. 30 Stück auf Lager bei LCSC, 1,36 $; für 100 Geräte reicht das nicht. Die Ausführung ohne Litze (C782099, 96 Stück) mit einem eigenen Kabel ist der Ersatz. Maße und Kabellänge stehen in masse.toml [lautsprecher]. Schallöffnung nach unten oder hinten.
@@ -411,28 +411,28 @@ Preise der JLCPCB-Teile-API vom 2026-12-18 in der Staffel für die Stückzahl, m
 
 | | 5 Geräte | je Gerät | 100 Geräte | je Gerät |
 |---|---|---|---|---|
-| Hauptplatine: Teile (davon Modul 54,73 $ bzw. 988,16 $) | 83,71 $ | | 1372,57 $ | |
+| Hauptplatine: Teile (davon Modul 54,73 $ bzw. 988,16 $) | 83,72 $ | | 1372,74 $ | |
 | Hauptplatine: Drehgeber zum Selbstlöten | 5,22 $ | | 59,44 $ | |
-| Hauptplatine: Standard-Bestückung | 96,43 $ | | 164,27 $ | |
+| Hauptplatine: Standard-Bestückung | 97,98 $ | | 166,12 $ | |
 | Hauptplatine: Leiterplatte 4 Lagen, Nutzen 173 x 72 mm, nur Flächenanteil (Untergrenze) | 4,40 $ | | 87,94 $ | |
-| **Hauptplatine** | **189,76 $** | **37,95 $** | **1684,22 $** | **16,84 $** |
-| Rückplatine: Teile | 10,29 $ | | 144,24 $ | |
-| Rückplatine: Economic-Bestückung | 32,74 $ | | 53,41 $ | |
+| **Hauptplatine** | **191,32 $** | **38,26 $** | **1686,24 $** | **16,86 $** |
+| Rückplatine: Teile | 10,28 $ | | 144,10 $ | |
+| Rückplatine: Economic-Bestückung | 32,72 $ | | 53,09 $ | |
 | Rückplatine: Leiterplatte 2 Lagen | 2,00 $ (Sonderpreis) | | 15,42 $ (Schätzung) | |
-| **Rückplatine** | **45,03 $** | **9,01 $** | **213,07 $** | **2,13 $** |
+| **Rückplatine** | **45,01 $** | **9,00 $** | **212,61 $** | **2,13 $** |
 | Kabel Molex 0151670419 (DigiKey, 3,25 $ einzeln, 2,35 $ ab 100) | 16,25 $ | | 234,58 $ | |
 | Lautsprecher FUET FS3020MS0820-H4.7-P2.0-L150 (LCSC, 1,36 $ einzeln, 0,83 $ ab 100) | 6,80 $ | | 82,52 $ | |
-| **Summe** | **257,84 $** | **51,57 $** | **2214,39 $** | **22,14 $** |
+| **Summe** | **259,38 $** | **51,88 $** | **2215,95 $** | **22,16 $** |
 
 Für 100 Geräte reicht der heutige Bestand nicht beim Modul (12 Stück (abgefragt 2026-12-18)) und beim Lautsprecher (30 Stück); die Zeilen gelten, wenn nachbestellt oder das Modul beigestellt wird.
 
-Der Lautsprecher kostet an Teilen auf der Hauptplatine 1,24 $ für den MAX98357A und 0,05 $ für die Buchse je Gerät, dazu zwei neue Teiletypen in der Standard-Bestückung (3,06 $ je Bestellung). Der Temperaturfühler am Lader kostet auf der Rückplatine 0,02 $ Teile und 3,07 $ Extended-Gebühr je Bestellung; die beiden Widerstände sind Basic. Der Reset-Taster kostet 0,14 $ und ebenfalls 3,07 $ Extended-Gebühr.
+Der Lautsprecher kostet an Teilen auf der Hauptplatine 1,24 $ für den MAX98357A und 0,05 $ für die Buchse je Gerät, dazu zwei neue Teiletypen in der Standard-Bestückung (3,06 $ je Bestellung). Der Temperaturfühler am Lader kostet auf der Rückplatine 0,02 $ Teile und 3,07 $ Extended-Gebühr je Bestellung; die beiden Widerstände sind Basic. Der Reset-Taster kostet 0,14 $ und ebenfalls 3,07 $ Extended-Gebühr; sein Widerstand R78 auf der Hauptplatine ist ein schon vorhandener Typ. Der 1-nF-Kondensator an VBAT_ADC ist auf der Hauptplatine ein neuer Basic-Typ (1,53 $ je Bestellung).
 
-**Standard statt Economic für die Hauptplatine:** Das Modul C55371223 bestückt JLCPCB nur in Standard. Economic ohne Modul kostet an Gebühren 52,83 $ statt 96,43 $ bei 5 Platinen. Standard kostet also 43,60 $ je Bestellung mehr (8,72 $ je Platine), bei 100 Platinen 59,00 $ (0,59 $ je Platine). Dafür lötet JLCPCB das Modul. Selbst einlöten ginge nur mit Heißluft oder Heizplatte: Alle 99 Pads liegen unter dem 22 x 24 mm großen Modul, ohne Lötkante.
+**Standard statt Economic für die Hauptplatine:** Das Modul C55371223 bestückt JLCPCB nur in Standard. Economic ohne Modul kostet an Gebühren 52,85 $ statt 97,98 $ bei 5 Platinen. Standard kostet also 45,13 $ je Bestellung mehr (9,03 $ je Platine), bei 100 Platinen 60,53 $ (0,61 $ je Platine). Dafür lötet JLCPCB das Modul. Selbst einlöten ginge nur mit Heißluft oder Heizplatte: Alle 99 Pads liegen unter dem 22 x 24 mm großen Modul, ohne Lötkante.
 
-**Getrennt bestellen statt im Nutzen:** Die Rückplatine im Nutzen der Hauptplatine würde mindestens kosten: 2,08 $ mehr Leiterplattenfläche (34 mm mehr Höhe zur Untergrenze der 4-Lagen-Rate), 19,89 $ für 13 zusätzliche Teiletypen in Standard und 1,09 $ für 136 Lötstellen je Platine, zusammen 23,06 $. Getrennt kostet die Rückplatine an Gebühren und Leiterplatte 34,74 $. Der Nutzen spart also höchstens 11,68 $. Dagegen stehen: JLCPCBs Preis für 4 Lagen liegt deutlich über der Untergrenze und wächst mit der Fläche, verschiedene Designs in einem Nutzen kosten Aufpreis, und Ausbrechstege ließen Reste an der Kante, an der die USB-Buchse bündig mit der Rückwand abschließt und der Reset-Taster hinter dem Nadelloch sitzt. Getrennt ist der sichere Weg.
+**Getrennt bestellen statt im Nutzen:** Die Rückplatine im Nutzen der Hauptplatine würde mindestens kosten: 2,08 $ mehr Leiterplattenfläche (34 mm mehr Höhe zur Untergrenze der 4-Lagen-Rate), 19,89 $ für 13 zusätzliche Teiletypen in Standard und 1,07 $ für 134 Lötstellen je Platine, zusammen 23,04 $. Getrennt kostet die Rückplatine an Gebühren und Leiterplatte 34,72 $. Der Nutzen spart also höchstens 11,68 $. Dagegen stehen: JLCPCBs Preis für 4 Lagen liegt deutlich über der Untergrenze und wächst mit der Fläche, verschiedene Designs in einem Nutzen kosten Aufpreis, und Ausbrechstege ließen Reste an der Kante, an der die USB-Buchse bündig mit der Rückwand abschließt und der Reset-Taster hinter dem Nadelloch sitzt. Getrennt ist der sichere Weg.
 
-**Warum die Hauptplatine teuer ist:** Gut die Hälfte sind Teile, davon 55 $ das Modul. Die Standard-Bestückung kostet je Bestellung fest 34 $ (Rüsten, Schablone) und 1,53 $ für jeden der 38 Teiletypen. Der Preis der 4-Lagen-Leiterplatte selbst steht erst im Angebot auf jlcpcb.com.
+**Warum die Hauptplatine teuer ist:** Gut die Hälfte sind Teile, davon 55 $ das Modul. Die Standard-Bestückung kostet je Bestellung fest 34 $ (Rüsten, Schablone) und 1,53 $ für jeden der 39 Teiletypen. Der Preis der 4-Lagen-Leiterplatte selbst steht erst im Angebot auf jlcpcb.com.
 
 ## Mechanik und masse.toml
 
@@ -485,6 +485,7 @@ Hauptplatine:
 | R74 | 0 Ohm 0402 | C17168 | SYS_S für Taster-Pull-up R6 und C5: Mikroampere, Bahnen mit 0,2 mm passen an deren kleine Pads. |
 | U10 | MAX98357AETE+T | C910544 | Lautsprecher, I2S Klasse D, 0,6 uA abgeschaltet (siehe Lautsprecher). |
 | R75 | 0 Ohm 0805 | C17477 | Messbrücke für den Verstärker (SYS_AMP). |
+| R78 | 470 Ohm 0402 | C25117 | Direkt an J1 Pad 3 zwischen Kabel und CHIP_EN: begrenzt den Entladestrom des 1 uF, einen Funken über die Büroklammer und eine Lötbrücke zu SYS. |
 | J6 | XYECONN XY-S2B-PH-SM4-TB | C54582899 | Lautsprecher, JST PH 2-polig liegend; das Original von JST (C295747) hat 2 Stück auf Lager. |
 | R30 bis R49 | 22 Ohm 0402 | | Serienwiderstände der Displayleitungen. Basic hat keine Widerstandsnetzwerke unter 470 Ohm. |
 | J3 | XUNPU FPC-05FB-40PH20 | C2856837 | Vorgabe, 0,5 mm, 40-polig. |
@@ -509,7 +510,6 @@ Rückplatine:
 | J2 | JST B2B-PH-SM4-TB, stehend | C160352 | Akku. Stehend, weil auf der Rückplatine 12 mm frei sind. |
 | J3 | Kinghelm KH-FPC1.0-H2.0SMT-24P | C5123103 | Kabel zur Hauptplatine. |
 | SW1 | Alps SKRTLAE010 | C110293 | Reset hinter dem Nadelloch in der Rückwand, seitlich betätigt. |
-| R16 | 470 Ohm 0402 | C25117 | Zwischen Taster und CHIP_EN: begrenzt den Entladestrom des 1 uF und einen Funken über die Büroklammer. |
 | J4 | JST SM04B-SRSS-TB | C160404 | Qwiic, unbestückt. |
 
 ## Von Hand löten und Kaufteile
@@ -539,6 +539,8 @@ Alles hier beruht auf Datenblättern, Rechnung oder Annahmen und ist erst an ein
 - **Abwärtswandler unter Last:** Die Rechnung mit 627 mA Spitze und 3,42 V Mindesteingang ist nicht gemessen; ebenso die Erwärmung von TLV62569 und TPS61169.
 - **Hintergrundlicht:** 40 mA bei 8 LEDs, Helligkeit und Spulenstrom bei leerem Akku nicht gemessen.
 - **Akku verkehrt herum:** Verhalten des XB5353A beruht auf der Herstellerangabe.
+- **Erstes Einstecken des Akkus:** Der XB5353A schaltet nach dem Anschließen einer Zelle eventuell erst ein, wenn einmal USB (Ladespannung) anliegt. Am Muster prüfen, ob das Gerät mit frisch eingestecktem Akku ohne USB startet; sonst gehört das in die Bauanleitung.
+- **Akkumessung:** VBAT_ADC hat 2 x 1 nF bei 500 k Quelle (tau 1 ms); die Firmware wartet nach BAT_MESS_EN 10 ms. Ob der Abtastkondensator des ADC bei schnell aufeinander folgenden Messungen den Wert merklich drückt, am Muster gegen ein Messgerät prüfen.
 - **Wägezelle:** Rauschen, Drift und Abstand des Analogteils zu den schnellen Leitungen sind nicht gemessen. Farben der Adern (rot E+, weiß S−, grün S+, schwarz E−) nach der üblichen Belegung; an der gelieferten Zelle prüfen.
 - **Funk:** Antenne über der Kante, Reichweite im Gehäuse nicht gemessen.
 - **Bestückungsvorschau:** Lage und Drehung der Teile wurden gegen JLCPCBs Footprints gerechnet, nicht in JLCPCBs Vorschau angesehen. "Confirm parts placement" bei der Bestellung einschalten.

@@ -108,7 +108,6 @@ def placement():
     P["TH1"] = (11.0, -112.0, 90)
     # Reset-Taster an der Hinterkante, Widerstand davor
     P["SW1"] = RESET + (180,)
-    P["R16"] = (RESET[0] + 2.6, RESET[1] + 3.2, 0)
     # Erweiterung links: Lochraster, Stiftleiste, Qwiic mit Pull-ups
     P["LR1"] = LR_ORIGIN + (0,)
     P["J5"] = (36.0, Y0 + 5.1, 0)

@@ -105,6 +105,7 @@ def placement():
     P["SW3"] = ENC + (0,)
     P["J1"] = J_KABEL + (0,)
     P["C2"] = (J_KABEL[0] - 7.0, J_KABEL[1] - 5.7, 0)         # SYS am Kabelstecker (Pins 1, 2 links)
+    P["R78"] = (J_KABEL[0] - 10.0, J_KABEL[1] - 4.5, 180)       # 470 Ohm direkt an Pad 3 (RST_KABEL zu CHIP_EN)
     P["J5"] = J_WZ + (0,)
     # Verstärker über der Lautsprecherbuchse, um 270 Grad gedreht: OUTP/OUTN unten zu J6 (3 mm), VDD links mit
     # 22 uF und 100 nF, I2S rechts zum Modul, GAIN und SD oben. Rückstrom über In1 nach rechts zum Kabelstecker,
@@ -485,6 +486,18 @@ def fixed_tracks(board):
             board.Add(v)
             for xy, num in g:
                 track(xy, via_xy, ref, num, 0.25)
+    # Verstärker: vier Vias 0,3 mm im Exposed Pad (Datenblatt S. 15: feste Massefläche), 2 x 2 mit 0,6 mm Teilung,
+    # ganz innerhalb des 1,23-mm-Pads
+    ep = pad_xy(board, "U10", "17")
+    for dx in (-0.3, 0.3):
+        for dy in (-0.3, 0.3):
+            v = pcbnew.PCB_VIA(board)
+            v.SetPosition(V(ep[0] + dx, ep[1] + dy))
+            v.SetDrill(mm(0.3))
+            v.SetWidth(mm(0.6))
+            v.SetNet(board.FindNet("GND"))
+            v.SetLocked(True)
+            board.Add(v)
     # Verstärker: Massepads von C41 und C42 auf ein festes Via darunter, zwischen ihnen und der Lautsprecherbuchse
     c41, c42 = pad_xy(board, "C41", "2"), pad_xy(board, "C42", "2")
     via_xy = ((c41[0] + c42[0]) / 2, c41[1] + 1.1)

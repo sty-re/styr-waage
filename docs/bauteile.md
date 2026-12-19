@@ -136,7 +136,7 @@ Basic-Regler XC6206, HT7533, AMS1117 (zu wenig Strom oder zu viel Abfall).
 - **USB schaltet ein:** VBUS_DET hebt EN über eine Diode auf etwa 2 V. Mit USB ist 3,3 V immer an; das Gerät kann
   am Kabel geflasht werden und den Ladezustand zeigen. Ohne USB sperrt die Diode.
 - **Reset ohne Firmware:** Taster Alps SKRTLAE010 (C110293, seitlich betätigt) auf der Rückplatine hinter einem
-  Nadelloch in der Rückwand, 18 mm neben der USB-C-Buchse. Er zieht EN des Moduls über 470 Ω und Kabelpin 3 auf
+  Nadelloch in der Rückwand, 18 mm neben der USB-C-Buchse. Er zieht EN des Moduls über Kabelpin 3 und 470 Ω direkt am Stecker der Hauptplatine auf
   GND, auch wenn die Firmware hängt. Der Drehknopf löst keinen Reset aus. Lage des Stößels in masse.toml
   [rueckplatine].
 - **Hintergrundlicht** bleibt aus, solange die Firmware nichts treibt (CTRL mit 300 kΩ intern nach GND).

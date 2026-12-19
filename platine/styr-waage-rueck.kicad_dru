@@ -7,3 +7,8 @@
 (rule "via_via"
     (condition "A.Type == 'via' && B.Type == 'via'")
     (constraint hole_to_hole (min 0.3mm)))
+# Reset-Taster SKRTLAE010: Haltepads 0,9 mm lang wie in JLCPCBs Footprint, sie nehmen die Kraft der Büroklammer
+# auf. Zu den Löchern der eigenen Zapfen bleiben 0,15 mm.
+(rule "skrt_haltepads"
+    (condition "A.memberOfFootprint('SW1') && B.memberOfFootprint('SW1')")
+    (constraint hole_clearance (min 0.15mm)))

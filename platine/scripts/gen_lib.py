@@ -276,17 +276,18 @@ def main():
 
 
     # Reset-Taster Alps SKRTLAE010 (C110293) auf der Rückplatine. KiCads Lötbild (wie das von Alps und EasyEDA)
-    # legt die Kontaktpads 0,08 mm und die Haltepads 0,15 mm neben die Löcher der Zapfen; JLCPCB und die DRC
-    # verlangen 0,3 mm. Kontaktpads enden deshalb 0,5 mm vor der Lochmitte statt bei 0 (Rand 0,32 mm), die
-    # Haltepads beginnen bei y = 0,8 statt 0,6 (Rand 0,35 mm). Die Anschlüsse treten bei y = -1,35 aus dem
-    # Gehäuse, die Kontaktpads reichen weiter 1,3 mm darunter und 0,45 mm davor.
+    # legt die Kontaktpads 0,08 mm und die Haltepads 0,15 mm neben die Löcher der Zapfen. Kontaktpads enden
+    # deshalb 0,5 mm vor der Lochmitte statt bei 0 (Rand 0,32 mm); die Anschlüsse treten bei y = -1,35 aus dem
+    # Gehäuse, die Pads reichen weiter 1,3 mm darunter und 0,45 mm davor. Die Haltepads bleiben 0,9 mm lang wie
+    # bei KiCad und JLCPCB, weil sie die Kraft der Büroklammer aufnehmen; für sie gilt eine eigene DRC-Regel mit
+    # 0,15 mm zum Loch (rueck_sch.py, DRU).
     # KiCad 10 hat kein 3D-Modell dazu: Gehäuse 4,5 x 2,56 x 3,3 mm (y -1,35 bis 1,21), Stößel 2 x 2 mm um die Achse
     # 1,7 mm über der Platine bis y = 2,04 (Datenblatt S. 1).
     wrl.box_wrl(os.path.join(MODELS, "SKRTLAE010.wrl"), [(-2.25, -1.35, 2.25, 1.21, 0, 3.3)], color=(0.75, 0.75, 0.75))
     wrl.box_wrl(os.path.join(MODELS, "SKRTLAE010_stoessel.wrl"), [(-1.0, 1.21, 1.0, 2.04, 0.7, 2.7)],
                 color=(0.15, 0.15, 0.15))
     name, text = kicad("Button_Switch_SMD", "SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010",
-                       pad_y={"1": (-1.8, -0.5), "2": (-1.8, -0.5), "MP": (0.8, 1.5)},
+                       pad_y={"1": (-1.8, -0.5), "2": (-1.8, -0.5)},
                        model=(PRJ3D + "/SKRTLAE010.wrl", (0, 0, 0)))
     i = text.rstrip().rfind(")")
     stoessel = ('\t(model "%s/SKRTLAE010_stoessel.wrl" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) '

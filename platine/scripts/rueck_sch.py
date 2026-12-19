@@ -108,27 +108,26 @@ C("C4", "100n", S1, "XB_VDD", "BATN")
 # USB erkennen: 100 k / 100 k von VBUS, 2,5 bis 2,75 V am LP-GPIO6 der Hauptplatine (weckt beim Einstecken)
 R("R8", "100k", S1, "VBUS", "VBUS_DET")
 R("R9", "100k", S1, "VBUS_DET", "GND")
-# Akkuspannung: Teiler 1 M / 1 M, Fußpunkt über 2N7002 abschaltbar (BAT_MESS_EN, GPIO42), 100 nF hier und am
-# ADC-Pin der Hauptplatine
+# Akkuspannung: Teiler 1 M / 1 M, Fußpunkt über 2N7002 abschaltbar (BAT_MESS_EN, GPIO42), 1 nF hier und am
+# ADC-Pin der Hauptplatine: 500 k x 2 nF = 1 ms
 P("Q2", "Transistor_FET", "2N7002", "2N7002", W.SOT23, W.L_2N7002, S1, {"1": "BAT_MESS_EN", "2": "GND", "3": "BATDIV_LO"})
 R("R10", "1M", S1, "VBAT", "VBAT_ADC")
 R("R11", "1M", S1, "VBAT_ADC", "BATDIV_LO")
 R("R12", "1M", S1, "BAT_MESS_EN", "GND")
-C("C5", "100n", S1, "VBAT_ADC", "GND")
+C("C5", "1n", S1, "VBAT_ADC", "GND")
 # Kabel zur Hauptplatine: FFC 24P, Kabelpin k = Steckerpad k (Pad 1 links, Öffnung zur Vorderkante)
 conn = {str(k): net for k, net in W.CABLE24.items()}
 conn["25"] = conn["26"] = "GND"
 P("J3", G.PROJLIB, "FPC24", "KH-FPC1.0-24P", LIB + "FPC_Kinghelm_KH-FPC1.0-H2.0-24P", "C5123103", S1, conn)
 C("C6", "100n", S1, "+3V3", "GND")
 # Reset-Taster hinter einem Nadelloch in der Rückwand: Alps SKRTLAE010 (C110293), seitlich betätigt, Stößel zur
-# Rückwand. Zieht CHIP_EN (Kabelpin 3, auf der Hauptplatine 10 k nach 3V3 und 1 uF) über 470 Ohm auf GND:
-# 3,33 V x 470 / 10,47 k = 0,15 V, unter VIL_nRST = 0,15 x VDD = 0,49 V bei 3,24 V (Chipdatenblatt S. 90). Die
-# 470 Ohm begrenzen den Entladestrom der 1 uF auf 7 mA. Haltepads und Kontakt 1/3 an GND, Kontakt 2 über den
-# Widerstand an CHIP_EN: Ein Funke über die Büroklammer an den Kunststoffstößel springt auf GND oder geht über
-# 470 Ohm in die 1 uF an EN (8 kV aus 150 pF heben sie um höchstens 1,2 V); keine eigene ESD-Diode.
+# Rückwand. Zieht RST_KABEL (Kabelpin 3) auf GND; auf der Hauptplatine liegt R78 (470 Ohm) direkt an J1 Pad 3
+# zwischen Kabel und CHIP_EN (10 k nach 3V3 und 1 uF): 3,33 V x 470 / 10,47 k = 0,15 V, unter VIL_nRST = 0,15 x VDD
+# = 0,49 V bei 3,24 V (Chipdatenblatt S. 90). Die 470 Ohm begrenzen den Entladestrom der 1 uF auf 7 mA. Haltepads
+# und Kontakt 1/3 an GND, Kontakt 2 an RST_KABEL: Ein Funke über die Büroklammer an den Kunststoffstößel springt
+# auf GND oder geht über 470 Ohm in die 1 uF an EN (8 kV aus 150 pF heben sie um höchstens 1,2 V); keine ESD-Diode.
 P("SW1", G.PROJLIB, "SKRT", "RESET", LIB + "SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010", "C110293",
-  S1, {"1": "GND", "MP": "GND", "2": "RST_SW"})
-R("R16", "470", S1, "RST_SW", "CHIP_EN")
+  S1, {"1": "GND", "MP": "GND", "2": "RST_KABEL"})
 for i, net in enumerate(("GND", "VBUS", "VBAT", "BATN", "XB_VDD", "+3V3")):
     P("#FLG%d" % (i + 1), "power", "PWR_FLAG", "PWR_FLAG", "", None, S1, {"1": net})
 
@@ -235,6 +234,11 @@ DRU = '''(version 1)
 (rule "via_via"
     (condition "A.Type == 'via' && B.Type == 'via'")
     (constraint hole_to_hole (min 0.3mm)))
+# Reset-Taster SKRTLAE010: Haltepads 0,9 mm lang wie in JLCPCBs Footprint, sie nehmen die Kraft der Büroklammer
+# auf. Zu den Löchern der eigenen Zapfen bleiben 0,15 mm.
+(rule "skrt_haltepads"
+    (condition "A.memberOfFootprint('SW1') && B.memberOfFootprint('SW1')")
+    (constraint hole_clearance (min 0.15mm)))
 '''
 
 

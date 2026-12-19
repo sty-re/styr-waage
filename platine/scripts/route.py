@@ -374,10 +374,14 @@ def finish():
         fill(board)
         board.Save(BOARD)
         print("hängende Vias entfernt:", len(drop))
-    return len(drc_report().get("unconnected_items", []))
+    rep = drc_report()
+    fehler = [v for v in rep.get("violations", []) if v.get("severity") == "error"]
+    if fehler:
+        print("DRC-Fehler:", len(fehler), sorted({v.get("type") for v in fehler}))
+    return len(rep.get("unconnected_items", [])) + len(fehler)
 
 
-CLASS_CLASS = [("ANALOG", c, 1600) for c in LAUT]
+CLASS_CLASS = [("ANALOG", c, 1600) for c in LAUT] + [("RESET", "LCD", 400)]   # CHIP_EN nicht dicht neben PCLK
 
 
 def add_class_class(dsn):
@@ -391,8 +395,8 @@ def add_class_class(dsn):
 
 
 def main():
-    """Routet bis zu dreimal, solange eine Versorgung auf ganzer Strecke eingeschnürt bleibt oder Verbindungen offen
-    sind. Die Ausweichstrategie
+    """Routet bis zu dreimal, solange eine Versorgung auf ganzer Strecke eingeschnürt bleibt, Verbindungen offen
+    sind oder die DRC Fehler meldet. Die Ausweichstrategie
     "continue-auto-neck" von Freerouting 2.6.0 lässt sich nicht abschalten; route_once() routet die Versorgungen
     deshalb vorab und sperrt sie, die Prüfung fängt den Rest."""
     sys.stdout.reconfigure(line_buffering=True)
@@ -477,7 +481,10 @@ def route_once():
         print("Lauf %d: doppelte Bahnen entfernt: %d" % (lauf, len(doppelt)), flush=True)
         thin = [t_ for t_ in board.GetTracks() if t_.GetClass() == "PCB_TRACK" and t_.GetWidth() < mm(MIN_TRACK)]
         for t_ in thin:
-            t_.SetWidth(mm(MIN_TRACK))
+            if t_.GetNetname() in ("GND", "GNDA") and t_.GetLength() < mm(1.0):
+                board.Delete(t_)            # kurzer eingeschnürter Massestummel: die Fläche verbindet, finish() prüft
+            else:
+                t_.SetWidth(mm(MIN_TRACK))
         print("Lauf %d: auf %.2f mm verbreitert: %d" % (lauf, MIN_TRACK, len(thin)), flush=True)
         # Verbreitern über die Klassenbreite hinaus (ZIELBREITE) erst am Ende, wenn alle Bahnen liegen
         print("Lauf %d: auf die Breite der Netzklasse zurück: %d" % (lauf, widen_tracks(board, ziel=lauf == 2)),

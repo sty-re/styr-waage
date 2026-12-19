@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "styr-waage.kicad_sch")
-		(date "2026-12-18T18:29:17")
+		(date "2026-12-19T00:48:40")
 		(tool "Eeschema 10.0.6")
 		(sheet
 			(number "1")
@@ -12,7 +12,7 @@
 				(title "Styr-Waage")
 				(company)
 				(rev "A")
-				(date "2026-12-18")
+				(date "2026-12-19")
 				(source "styr-waage.kicad_sch")
 				(comment
 					(number "1")
@@ -60,7 +60,7 @@
 				(title "Styr-Waage - versorgung")
 				(company)
 				(rev "A")
-				(date "2026-12-18")
+				(date "2026-12-19")
 				(source "versorgung.kicad_sch")
 				(comment
 					(number "1")
@@ -108,7 +108,7 @@
 				(title "Styr-Waage - rechner")
 				(company)
 				(rev "A")
-				(date "2026-12-18")
+				(date "2026-12-19")
 				(source "rechner.kicad_sch")
 				(comment
 					(number "1")
@@ -156,7 +156,7 @@
 				(title "Styr-Waage - display")
 				(company)
 				(rev "A")
-				(date "2026-12-18")
+				(date "2026-12-19")
 				(source "display.kicad_sch")
 				(comment
 					(number "1")
@@ -204,7 +204,7 @@
 				(title "Styr-Waage - wandler")
 				(company)
 				(rev "A")
-				(date "2026-12-18")
+				(date "2026-12-19")
 				(source "wandler.kicad_sch")
 				(comment
 					(number "1")
@@ -252,7 +252,7 @@
 				(title "Styr-Waage - lautsprecher")
 				(company)
 				(rev "A")
-				(date "2026-12-18")
+				(date "2026-12-19")
 				(source "lautsprecher.kicad_sch")
 				(comment
 					(number "1")
@@ -2411,14 +2411,14 @@
 		)
 		(comp
 			(ref "C16")
-			(value "100n")
+			(value "1n")
 			(footprint "Capacitor_SMD:C_0402_1005Metric")
 			(description "Unpolarized capacitor")
 			(fields
 				(field
-					(name "LCSC") "C1525")
+					(name "LCSC") "C1523")
 				(field
-					(name "MPN") "CL05B104KO5NNNC")
+					(name "MPN") "0402B102K500NT")
 				(field
 					(name "Footprint") "Capacitor_SMD:C_0402_1005Metric")
 				(field
@@ -2434,11 +2434,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C1525")
+				(value "C1523")
 			)
 			(property
 				(name "MPN")
-				(value "CL05B104KO5NNNC")
+				(value "0402B102K500NT")
 			)
 			(property
 				(name "Sheetname")
@@ -3700,6 +3700,72 @@
 				(tstamps "/24e3f313-6a4d-561b-8bd2-ff8efed4b742/")
 			)
 			(tstamps "400ddfbb-6bdc-5c3d-b41d-8d9af4b24bea")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R78")
+			(value "470")
+			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(description "Resistor")
+			(fields
+				(field
+					(name "LCSC") "C25117")
+				(field
+					(name "MPN") "0402WGF4700TCE")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25117")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF4700TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "rechner")
+			)
+			(property
+				(name "Sheetfile")
+				(value "rechner.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/rechner/")
+				(tstamps "/24e3f313-6a4d-561b-8bd2-ff8efed4b742/")
+			)
+			(tstamps "f3c796d5-df8d-5c15-aabf-c421e36898b2")
 			(units
 				(unit
 					(name "A")
@@ -12090,6 +12156,50 @@
 		)
 		(net
 			(code "33")
+			(name "/rechner/CHIP_EN")
+			(class "RESET")
+			(node
+				(ref "C14")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R12")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R78")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "SW1")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "TP9")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "5")
+				(pinfunction "EN_5")
+				(pintype "input")
+			)
+			(node
+				(ref "U7")
+				(pin "2")
+				(pinfunction "~{RESET}_2")
+				(pintype "open_collector")
+			)
+		)
+		(net
+			(code "34")
 			(name "/rechner/ENC_A")
 			(class "Default")
 			(node
@@ -12110,7 +12220,7 @@
 			)
 		)
 		(net
-			(code "34")
+			(code "35")
 			(name "/rechner/ENC_A_RAW")
 			(class "Default")
 			(node
@@ -12131,7 +12241,7 @@
 			)
 		)
 		(net
-			(code "35")
+			(code "36")
 			(name "/rechner/ENC_B")
 			(class "Default")
 			(node
@@ -12152,7 +12262,7 @@
 			)
 		)
 		(net
-			(code "36")
+			(code "37")
 			(name "/rechner/ENC_B_RAW")
 			(class "Default")
 			(node
@@ -12173,7 +12283,7 @@
 			)
 		)
 		(net
-			(code "37")
+			(code "38")
 			(name "/rechner/IO37_PD")
 			(class "Default")
 			(node
@@ -12189,7 +12299,7 @@
 			)
 		)
 		(net
-			(code "38")
+			(code "39")
 			(name "/rechner/LED_STAT")
 			(class "Default")
 			(node
@@ -12205,7 +12315,7 @@
 			)
 		)
 		(net
-			(code "39")
+			(code "40")
 			(name "/rechner/LED_STAT_K")
 			(class "Default")
 			(node
@@ -12221,7 +12331,7 @@
 			)
 		)
 		(net
-			(code "40")
+			(code "41")
 			(name "/rechner/STRAP60")
 			(class "Default")
 			(node
@@ -12237,7 +12347,7 @@
 			)
 		)
 		(net
-			(code "41")
+			(code "42")
 			(name "/rechner/TXD0_M")
 			(class "Default")
 			(node
@@ -12253,7 +12363,7 @@
 			)
 		)
 		(net
-			(code "42")
+			(code "43")
 			(name "/versorgung/EN_3V3")
 			(class "Default")
 			(node
@@ -12292,7 +12402,7 @@
 			)
 		)
 		(net
-			(code "43")
+			(code "44")
 			(name "/versorgung/FB_3V3")
 			(class "Default")
 			(node
@@ -12313,7 +12423,7 @@
 			)
 		)
 		(net
-			(code "44")
+			(code "45")
 			(name "/versorgung/PWR_ON_D")
 			(class "Default")
 			(node
@@ -12330,7 +12440,7 @@
 			)
 		)
 		(net
-			(code "45")
+			(code "46")
 			(name "/versorgung/SW_3V3")
 			(class "POWER")
 			(node
@@ -12347,7 +12457,7 @@
 			)
 		)
 		(net
-			(code "46")
+			(code "47")
 			(name "/versorgung/SW_BL")
 			(class "HV")
 			(node
@@ -12370,7 +12480,7 @@
 			)
 		)
 		(net
-			(code "47")
+			(code "48")
 			(name "/versorgung/SYS_S")
 			(class "Default")
 			(node
@@ -12390,7 +12500,7 @@
 			)
 		)
 		(net
-			(code "48")
+			(code "49")
 			(name "/wandler/SYS_WZ")
 			(class "Default")
 			(node
@@ -12411,7 +12521,7 @@
 			)
 		)
 		(net
-			(code "49")
+			(code "50")
 			(name "/wandler/WZ_DOUT_A")
 			(class "Default")
 			(node
@@ -12427,7 +12537,7 @@
 			)
 		)
 		(net
-			(code "50")
+			(code "51")
 			(name "/wandler/WZ_INN")
 			(class "ANALOG")
 			(node
@@ -12453,7 +12563,7 @@
 			)
 		)
 		(net
-			(code "51")
+			(code "52")
 			(name "/wandler/WZ_INP")
 			(class "ANALOG")
 			(node
@@ -12479,7 +12589,7 @@
 			)
 		)
 		(net
-			(code "52")
+			(code "53")
 			(name "/wandler/WZ_SCLK_A")
 			(class "Default")
 			(node
@@ -12495,7 +12605,7 @@
 			)
 		)
 		(net
-			(code "53")
+			(code "54")
 			(name "/wandler/WZ_SN")
 			(class "ANALOG")
 			(node
@@ -12511,7 +12621,7 @@
 			)
 		)
 		(net
-			(code "54")
+			(code "55")
 			(name "/wandler/WZ_SP")
 			(class "ANALOG")
 			(node
@@ -12527,7 +12637,7 @@
 			)
 		)
 		(net
-			(code "55")
+			(code "56")
 			(name "BAT_MESS_EN")
 			(class "Default")
 			(node
@@ -12549,7 +12659,7 @@
 			)
 		)
 		(net
-			(code "56")
+			(code "57")
 			(name "BL_PWM")
 			(class "Default")
 			(node
@@ -12566,7 +12676,7 @@
 			)
 		)
 		(net
-			(code "57")
+			(code "58")
 			(name "CC1_ADC")
 			(class "Default")
 			(node
@@ -12583,7 +12693,7 @@
 			)
 		)
 		(net
-			(code "58")
+			(code "59")
 			(name "CC2_ADC")
 			(class "Default")
 			(node
@@ -12600,7 +12710,7 @@
 			)
 		)
 		(net
-			(code "59")
+			(code "60")
 			(name "CHG_N")
 			(class "Default")
 			(node
@@ -12614,51 +12724,6 @@
 				(pin "56")
 				(pinfunction "IO46_56")
 				(pintype "bidirectional")
-			)
-		)
-		(net
-			(code "60")
-			(name "CHIP_EN")
-			(class "Default")
-			(node
-				(ref "C14")
-				(pin "1")
-				(pintype "passive")
-			)
-			(node
-				(ref "J1")
-				(pin "3")
-				(pinfunction "P3_3")
-				(pintype "passive")
-			)
-			(node
-				(ref "R12")
-				(pin "2")
-				(pintype "passive")
-			)
-			(node
-				(ref "SW1")
-				(pin "1")
-				(pinfunction "1_1")
-				(pintype "passive")
-			)
-			(node
-				(ref "TP9")
-				(pin "1")
-				(pinfunction "1_1")
-				(pintype "passive")
-			)
-			(node
-				(ref "U1")
-				(pin "5")
-				(pinfunction "EN_5")
-				(pintype "input")
-			)
-			(node
-				(ref "U7")
-				(pin "2")
-				(pinfunction "~{RESET}_2")
-				(pintype "open_collector")
 			)
 		)
 		(net
@@ -13912,6 +13977,22 @@
 		)
 		(net
 			(code "98")
+			(name "RST_KABEL")
+			(class "RESET")
+			(node
+				(ref "J1")
+				(pin "3")
+				(pinfunction "P3_3")
+				(pintype "passive")
+			)
+			(node
+				(ref "R78")
+				(pin "1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "99")
 			(name "RXD0")
 			(class "Default")
 			(node
@@ -13934,7 +14015,7 @@
 			)
 		)
 		(net
-			(code "99")
+			(code "100")
 			(name "STDBY_N")
 			(class "Default")
 			(node
@@ -13951,7 +14032,7 @@
 			)
 		)
 		(net
-			(code "100")
+			(code "101")
 			(name "SYS")
 			(class "SYSPWR")
 			(node
@@ -14040,7 +14121,7 @@
 			)
 		)
 		(net
-			(code "101")
+			(code "102")
 			(name "TP_INT")
 			(class "Default")
 			(node
@@ -14062,7 +14143,7 @@
 			)
 		)
 		(net
-			(code "102")
+			(code "103")
 			(name "TP_RST")
 			(class "Default")
 			(node
@@ -14084,7 +14165,7 @@
 			)
 		)
 		(net
-			(code "103")
+			(code "104")
 			(name "TP_SCL")
 			(class "Default")
 			(node
@@ -14106,7 +14187,7 @@
 			)
 		)
 		(net
-			(code "104")
+			(code "105")
 			(name "TP_SDA")
 			(class "Default")
 			(node
@@ -14128,7 +14209,7 @@
 			)
 		)
 		(net
-			(code "105")
+			(code "106")
 			(name "TXD0")
 			(class "Default")
 			(node
@@ -14150,7 +14231,7 @@
 			)
 		)
 		(net
-			(code "106")
+			(code "107")
 			(name "USB_DN")
 			(class "USB")
 			(node
@@ -14167,7 +14248,7 @@
 			)
 		)
 		(net
-			(code "107")
+			(code "108")
 			(name "USB_DP")
 			(class "USB")
 			(node
@@ -14184,7 +14265,7 @@
 			)
 		)
 		(net
-			(code "108")
+			(code "109")
 			(name "VBAT_ADC")
 			(class "Default")
 			(node
@@ -14206,7 +14287,7 @@
 			)
 		)
 		(net
-			(code "109")
+			(code "110")
 			(name "VBUS_DET")
 			(class "Default")
 			(node
@@ -14229,7 +14310,7 @@
 			)
 		)
 		(net
-			(code "110")
+			(code "111")
 			(name "WZ_DOUT")
 			(class "Default")
 			(node
@@ -14251,7 +14332,7 @@
 			)
 		)
 		(net
-			(code "111")
+			(code "112")
 			(name "WZ_EXC_N")
 			(class "Default")
 			(node
@@ -14273,7 +14354,7 @@
 			)
 		)
 		(net
-			(code "112")
+			(code "113")
 			(name "WZ_SCLK")
 			(class "Default")
 			(node
@@ -14295,7 +14376,7 @@
 			)
 		)
 		(net
-			(code "113")
+			(code "114")
 			(name "unconnected-(J3-P1-Pad1)")
 			(class "Default")
 			(node
@@ -14306,7 +14387,7 @@
 			)
 		)
 		(net
-			(code "114")
+			(code "115")
 			(name "unconnected-(J3-P2-Pad2)")
 			(class "Default")
 			(node
@@ -14317,7 +14398,7 @@
 			)
 		)
 		(net
-			(code "115")
+			(code "116")
 			(name "unconnected-(J3-P3-Pad3)")
 			(class "Default")
 			(node
@@ -14328,7 +14409,7 @@
 			)
 		)
 		(net
-			(code "116")
+			(code "117")
 			(name "unconnected-(J3-P4-Pad4)")
 			(class "Default")
 			(node
@@ -14339,7 +14420,7 @@
 			)
 		)
 		(net
-			(code "117")
+			(code "118")
 			(name "unconnected-(J6-PadMP)")
 			(class "Default")
 			(node
@@ -14350,7 +14431,7 @@
 			)
 		)
 		(net
-			(code "118")
+			(code "119")
 			(name "unconnected-(U1-NC-Pad33)")
 			(class "Default")
 			(node
@@ -14361,7 +14442,7 @@
 			)
 		)
 		(net
-			(code "119")
+			(code "120")
 			(name "unconnected-(U1-NC-Pad34)")
 			(class "Default")
 			(node
@@ -14372,7 +14453,7 @@
 			)
 		)
 		(net
-			(code "120")
+			(code "121")
 			(name "unconnected-(U1-NC-Pad35)")
 			(class "Default")
 			(node
@@ -14383,7 +14464,7 @@
 			)
 		)
 		(net
-			(code "121")
+			(code "122")
 			(name "unconnected-(U1-NC-Pad36)")
 			(class "Default")
 			(node
@@ -14394,7 +14475,7 @@
 			)
 		)
 		(net
-			(code "122")
+			(code "123")
 			(name "unconnected-(U1-NC-Pad37)")
 			(class "Default")
 			(node
@@ -14405,7 +14486,7 @@
 			)
 		)
 		(net
-			(code "123")
+			(code "124")
 			(name "unconnected-(U1-NC-Pad38)")
 			(class "Default")
 			(node
@@ -14416,7 +14497,7 @@
 			)
 		)
 		(net
-			(code "124")
+			(code "125")
 			(name "unconnected-(U1-NC-Pad39)")
 			(class "Default")
 			(node
@@ -14427,7 +14508,7 @@
 			)
 		)
 		(net
-			(code "125")
+			(code "126")
 			(name "unconnected-(U1-NC-Pad91)")
 			(class "Default")
 			(node
@@ -14438,7 +14519,7 @@
 			)
 		)
 		(net
-			(code "126")
+			(code "127")
 			(name "unconnected-(U8-NC-Pad4)")
 			(class "Default")
 			(node
@@ -14449,7 +14530,7 @@
 			)
 		)
 		(net
-			(code "127")
+			(code "128")
 			(name "unconnected-(U9-REFOUT-Pad8)")
 			(class "Default")
 			(node
@@ -14460,7 +14541,7 @@
 			)
 		)
 		(net
-			(code "128")
+			(code "129")
 			(name "unconnected-(U10-NC-Pad5)")
 			(class "Default")
 			(node
@@ -14471,7 +14552,7 @@
 			)
 		)
 		(net
-			(code "129")
+			(code "130")
 			(name "unconnected-(U10-NC-Pad6)")
 			(class "Default")
 			(node
@@ -14482,7 +14563,7 @@
 			)
 		)
 		(net
-			(code "130")
+			(code "131")
 			(name "unconnected-(U10-NC-Pad12)")
 			(class "Default")
 			(node
@@ -14493,7 +14574,7 @@
 			)
 		)
 		(net
-			(code "131")
+			(code "132")
 			(name "unconnected-(U10-NC-Pad13)")
 			(class "Default")
 			(node

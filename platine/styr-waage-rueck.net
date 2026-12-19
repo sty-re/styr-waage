@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "styr-waage-rueck.kicad_sch")
-		(date "2026-12-18T11:54:51")
+		(date "2026-12-18T20:20:15")
 		(tool "Eeschema 10.0.6")
 		(sheet
 			(number "1")
@@ -416,14 +416,14 @@
 		)
 		(comp
 			(ref "C5")
-			(value "100n")
+			(value "1n")
 			(footprint "Capacitor_SMD:C_0402_1005Metric")
 			(description "Unpolarized capacitor")
 			(fields
 				(field
-					(name "LCSC") "C1525")
+					(name "LCSC") "C1523")
 				(field
-					(name "MPN") "CL05B104KO5NNNC")
+					(name "MPN") "0402B102K500NT")
 				(field
 					(name "Footprint") "Capacitor_SMD:C_0402_1005Metric")
 				(field
@@ -439,11 +439,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C1525")
+				(value "C1523")
 			)
 			(property
 				(name "MPN")
-				(value "CL05B104KO5NNNC")
+				(value "0402B102K500NT")
 			)
 			(property
 				(name "Sheetname")
@@ -1885,72 +1885,6 @@
 				(tstamps "/d6b9f6aa-229b-5302-90f9-ce0c55997844/")
 			)
 			(tstamps "48700798-0d7c-5bfc-a56c-77373bcaf0e3")
-			(units
-				(unit
-					(name "A")
-					(pins
-						(pin
-							(num "1")
-						)
-						(pin
-							(num "2")
-						)
-					)
-				)
-			)
-		)
-		(comp
-			(ref "R16")
-			(value "470")
-			(footprint "Resistor_SMD:R_0402_1005Metric")
-			(description "Resistor")
-			(fields
-				(field
-					(name "LCSC") "C25117")
-				(field
-					(name "MPN") "0402WGF4700TCE")
-				(field
-					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
-				(field
-					(name "Datasheet")
-				)
-				(field
-					(name "Description") "Resistor")
-			)
-			(libsource
-				(lib "Device")
-				(part "R")
-				(description "Resistor")
-			)
-			(property
-				(name "LCSC")
-				(value "C25117")
-			)
-			(property
-				(name "MPN")
-				(value "0402WGF4700TCE")
-			)
-			(property
-				(name "Sheetname")
-				(value "usb_akku")
-			)
-			(property
-				(name "Sheetfile")
-				(value "usb_akku.kicad_sch")
-			)
-			(property
-				(name "ki_keywords")
-				(value "R res resistor")
-			)
-			(property
-				(name "ki_fp_filters")
-				(value "R_*")
-			)
-			(sheetpath
-				(names "/usb_akku/")
-				(tstamps "/d6b9f6aa-229b-5302-90f9-ce0c55997844/")
-			)
-			(tstamps "0821d361-3239-5091-b2e6-8e0c2a054137")
 			(units
 				(unit
 					(name "A")
@@ -4463,22 +4397,6 @@
 		)
 		(net
 			(code "10")
-			(name "/usb_akku/CHIP_EN")
-			(class "Default")
-			(node
-				(ref "J3")
-				(pin "3")
-				(pinfunction "P3_3")
-				(pintype "passive")
-			)
-			(node
-				(ref "R16")
-				(pin "2")
-				(pintype "passive")
-			)
-		)
-		(net
-			(code "11")
 			(name "/usb_akku/PR1")
 			(class "Default")
 			(node
@@ -4499,7 +4417,7 @@
 			)
 		)
 		(net
-			(code "12")
+			(code "11")
 			(name "/usb_akku/PROG")
 			(class "Default")
 			(node
@@ -4515,12 +4433,13 @@
 			)
 		)
 		(net
-			(code "13")
-			(name "/usb_akku/RST_SW")
+			(code "12")
+			(name "/usb_akku/RST_KABEL")
 			(class "Default")
 			(node
-				(ref "R16")
-				(pin "1")
+				(ref "J3")
+				(pin "3")
+				(pinfunction "P3_3")
 				(pintype "passive")
 			)
 			(node
@@ -4531,7 +4450,7 @@
 			)
 		)
 		(net
-			(code "14")
+			(code "13")
 			(name "/usb_akku/STDBY_N")
 			(class "Default")
 			(node
@@ -4548,7 +4467,7 @@
 			)
 		)
 		(net
-			(code "15")
+			(code "14")
 			(name "/usb_akku/TEMP")
 			(class "Default")
 			(node
@@ -4569,7 +4488,7 @@
 			)
 		)
 		(net
-			(code "16")
+			(code "15")
 			(name "/usb_akku/TEMP_R")
 			(class "Default")
 			(node
@@ -4584,7 +4503,7 @@
 			)
 		)
 		(net
-			(code "17")
+			(code "16")
 			(name "/usb_akku/USB_DN")
 			(class "USB")
 			(node
@@ -4613,7 +4532,7 @@
 			)
 		)
 		(net
-			(code "18")
+			(code "17")
 			(name "/usb_akku/USB_DP")
 			(class "USB")
 			(node
@@ -4642,7 +4561,7 @@
 			)
 		)
 		(net
-			(code "19")
+			(code "18")
 			(name "/usb_akku/VBAT_ADC")
 			(class "Default")
 			(node
@@ -4668,7 +4587,7 @@
 			)
 		)
 		(net
-			(code "20")
+			(code "19")
 			(name "/usb_akku/VBUS_DET")
 			(class "Default")
 			(node
@@ -4689,7 +4608,7 @@
 			)
 		)
 		(net
-			(code "21")
+			(code "20")
 			(name "/usb_akku/XB_VDD")
 			(class "Default")
 			(node
@@ -4710,7 +4629,7 @@
 			)
 		)
 		(net
-			(code "22")
+			(code "21")
 			(name "EXT_IO1")
 			(class "Default")
 			(node
@@ -4727,7 +4646,7 @@
 			)
 		)
 		(net
-			(code "23")
+			(code "22")
 			(name "EXT_IO2")
 			(class "Default")
 			(node
@@ -4744,7 +4663,7 @@
 			)
 		)
 		(net
-			(code "24")
+			(code "23")
 			(name "EXT_SCL")
 			(class "Default")
 			(node
@@ -4766,7 +4685,7 @@
 			)
 		)
 		(net
-			(code "25")
+			(code "24")
 			(name "EXT_SDA")
 			(class "Default")
 			(node
@@ -4788,7 +4707,7 @@
 			)
 		)
 		(net
-			(code "26")
+			(code "25")
 			(name "GND")
 			(class "Default")
 			(node
@@ -5001,7 +4920,7 @@
 			)
 		)
 		(net
-			(code "27")
+			(code "26")
 			(name "RXD0")
 			(class "Default")
 			(node
@@ -5018,7 +4937,7 @@
 			)
 		)
 		(net
-			(code "28")
+			(code "27")
 			(name "SYS")
 			(class "POWER")
 			(node
@@ -5086,7 +5005,7 @@
 			)
 		)
 		(net
-			(code "29")
+			(code "28")
 			(name "TXD0")
 			(class "Default")
 			(node
@@ -5103,7 +5022,7 @@
 			)
 		)
 		(net
-			(code "30")
+			(code "29")
 			(name "VBAT")
 			(class "POWER")
 			(node
@@ -5147,7 +5066,7 @@
 			)
 		)
 		(net
-			(code "31")
+			(code "30")
 			(name "VBUS")
 			(class "POWER")
 			(node
@@ -5232,7 +5151,7 @@
 			)
 		)
 		(net
-			(code "32")
+			(code "31")
 			(name "unconnected-(J1-SBU1-PadA8)")
 			(class "Default")
 			(node
@@ -5243,7 +5162,7 @@
 			)
 		)
 		(net
-			(code "33")
+			(code "32")
 			(name "unconnected-(J1-SBU2-PadB8)")
 			(class "Default")
 			(node
@@ -5254,7 +5173,7 @@
 			)
 		)
 		(net
-			(code "34")
+			(code "33")
 			(name "unconnected-(J2-PadMP)")
 			(class "Default")
 			(node
@@ -5265,7 +5184,7 @@
 			)
 		)
 		(net
-			(code "35")
+			(code "34")
 			(name "unconnected-(U3-VT-Pad1)")
 			(class "Default")
 			(node
@@ -5276,7 +5195,7 @@
 			)
 		)
 		(net
-			(code "36")
+			(code "35")
 			(name "unconnected-(U4-~{ST}-Pad8)")
 			(class "Default")
 			(node

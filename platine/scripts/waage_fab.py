@@ -69,6 +69,7 @@ CPL_CORRECTIONS = {
     "C110293": (0, 0.0, 0.04),      # Alps SKRTLAE010, Reset-Taster der Rückplatine
     "C25867": (0, 0.0, 0.0),        # 1,5 k 0402
     "C77131": (0, 0.0, 0.0),        # NTC NCP15XH103F03RC 0402
+    "C1523": (0, 0.0, 0.0),         # 1 nF 0402 (VBAT_ADC)
     "C910544": (270, 0.0, 0.0),     # MAX98357A TQFN-16
     "C54582899": (0, 0.0, -0.03),   # XYECONN S2B-PH-SM4-TB
     "C5218924": (180, 0.0, 0.0),    # TLV803EA30 SOT-23

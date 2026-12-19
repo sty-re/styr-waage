@@ -64,7 +64,7 @@ def C(ref, value, sheet, p1, p2, fp=None, lcsc=None):
 L_R = {"22": "C25092", "100": "C25076", "470": "C25117", "1k": "C11702", "1.5k": "C25867", "2.2k": "C25879",
        "4.7k": "C25900",
        "5.1k": "C25905", "10k": "C25744", "22k": "C25768", "100k": "C25741", "1M": "C26083", "0": "C17168"}
-L_C = {"100n": ("C1525", C04), "10n": ("C15195", C04), "1u": ("C52923", C04),
+L_C = {"100n": ("C1525", C04), "10n": ("C15195", C04), "1n": ("C1523", C04), "1u": ("C52923", C04),
        "2.2u": ("C23630", C06), "10u 25V": ("C15850", C08), "22u 25V": ("C45783", C08), "1u 50V": ("C28323", C08)}
 L_AO3401 = "C15127"   # AO3401A, P-FET SOT-23: 1 G, 2 S, 3 D (Datenblatt S. 1)
 L_2N7002 = "C8545"    # 2N7002 SOT-23: 1 G, 2 S, 3 D
@@ -191,7 +191,7 @@ G.IC_WIDTH.update({"ESP32-S31-WROOM-3": 12.7, "FPC40": 7.62})
 # Kabel legt SYS auf SYS, GND auf GND und CHIP_EN auf GND (das Modul bleibt im Reset). Beide Stecker liegen mit Pad 1 links (kleines x, von vorn bzw. von oben gesehen),
 # das Kabel läuft ohne Verdrehung und wird nur um Achsen parallel zu x gebogen: links bleibt links, Kabelpin k =
 # Steckerpad k auf beiden Platinen. Die Kontakte oben und unten machen die Lage der Kabelseite gleichgültig.
-CABLE24 = {1: "SYS", 2: "SYS", 3: "CHIP_EN", 4: "GND", 5: "USB_DP", 6: "USB_DN", 7: "CC1_ADC", 8: "CC2_ADC",
+CABLE24 = {1: "SYS", 2: "SYS", 3: "RST_KABEL", 4: "GND", 5: "USB_DP", 6: "USB_DN", 7: "CC1_ADC", 8: "CC2_ADC",
            9: "VBUS_DET", 10: "CHG_N", 11: "STDBY_N", 12: "VBAT_ADC", 13: "BAT_MESS_EN", 14: "EXT_SDA",
            15: "EXT_SCL", 16: "EXT_IO1", 17: "EXT_IO2", 18: "TXD0", 19: "RXD0", 20: "+3V3", 21: "GND", 22: "GND",
            23: "SYS", 24: "SYS"}
@@ -301,9 +301,14 @@ R("R16", "470", "rechner", "TXD0_M", "TXD0")
 # Status-LED rot (KT-0603R) gegen 3V3, aktiv low an GPIO47: (3,3 - 2,0) V / 1 k = 1,3 mA
 P("D6", "Device", "LED", "rot", "LED_SMD:LED_0603_1608Metric", "C2286", "rechner", {"1": "LED_STAT_K", "2": "+3V3"})
 R("R17", "1k", "rechner", "LED_STAT_K", "LED_STAT")
-# Akkuspannung: Der Teiler mit abschaltbarem Fußpunkt sitzt auf der Rückplatine, hier nur 100 nF am ADC-Pin
-# ([H] S. 16). CC1/CC2 (über 10 k) und VBUS_DET kommen ebenfalls von dort.
-C("C16", "100n", "rechner", "VBAT_ADC", "GND")
+# Akkuspannung: Der Teiler mit abschaltbarem Fußpunkt sitzt auf der Rückplatine (1 M / 1 M, Quelle 500 k), hier
+# 1 nF am ADC-Pin, auf der Rückplatine noch einmal 1 nF: zusammen 2 nF, tau = 500 k x 2 nF = 1 ms, nach 10 ms
+# eingeschwungen. Der Abtastkondensator des ADC (einige pF) zieht je Abtastung weniger als 1 % der Ladung ab.
+# CC1/CC2 (über 10 k) und VBUS_DET kommen ebenfalls von der Rückplatine.
+C("C16", "1n", "rechner", "VBAT_ADC", "GND")
+# Reset-Taster der Rückplatine: R78 (470 Ohm) sitzt direkt an J1 Pad 3, damit CHIP_EN nie ohne Widerstand am Kabel
+# liegt; eine Lötbrücke zu Pad 2 (SYS) legte sonst bis 5,5 V an EN. Gedrückt: 3,33 V x 470 / 10,47 k = 0,15 V.
+R("R78", "470", "rechner", "RST_KABEL", "CHIP_EN")
 # Drehgeber EC12D (C112349, von Hand): C an GND, A und B mit 100 k nach 3V3 (in Rastlage kann ein Kontakt
 # geschlossen sein: 33 uA statt 330 uA bei 10 k), 10 k / 10 nF als Entprellung (1,1 ms steigend, 0,1 ms fallend).
 # Taster D-E zwischen GND und PWR_BTN.
@@ -512,6 +517,7 @@ def schematic():
 
 NETCLASS_PATTERNS = {
     "POWER": ["+3V3", "+3V3_LCD", "SW_3V3", "+3V3_MOD", "PANEL_Q5", "SYS_AMP"],
+    "RESET": ["CHIP_EN", "RST_KABEL"],
     "AUDIO": ["SPK_P", "SPK_N"],
     "SYSPWR": ["SYS"],
 
@@ -535,6 +541,7 @@ def project():
         nc("LCD", 0.15, 0.15, 3),
         nc("ANALOG", 0.25, 0.2, 4),
         nc("AUDIO", 0.4, 0.2, 6),                  # Ausgänge des Klasse-D-Verstärkers, 330 kHz Rechteck
+        nc("RESET", 0.2, 0.2, 7),                  # CHIP_EN: zu den Displaynetzen 0,3 mm (DRU), nicht dicht neben PCLK
     ]
     # lokale Netze heißen /blatt/NAME, globale NAME: beide Formen
     pro["net_settings"]["netclass_patterns"] = [{"netclass": c, "pattern": q}
@@ -569,6 +576,11 @@ DRU = '''(version 1)
 (rule "pth_annular_ring"
     (condition "A.Type == 'pad' && A.isPlated() && A.Hole_Size_X > 0.4mm")
     (constraint annular_width (min 0.2mm)))
+
+# CHIP_EN (Klasse RESET) nicht dicht neben den Displayleitungen, vor allem PCLK (route.py: 0,4 mm für Freerouting).
+(rule "reset_abstand"
+    (condition "A.NetClass == 'RESET' && B.NetClass == 'LCD'")
+    (constraint clearance (min 0.3mm)))
 
 # Analogteil: Leiterbahnen und Vias der lauten Klassen (Display, Hintergrundlicht, USB) bleiben 1,5 mm von Bahnen und Pads des Wandlers weg
 # (route.py gibt Freerouting dieselbe Regel mit 1,6 mm).
