@@ -1,6 +1,6 @@
 # Bestellliste für fünf Waagen
 
-Preise vom 2026-12-18, ohne Versand, Zoll und Einfuhrumsatzsteuer.
+Preise vom 2026-12-18, Flachkabel und Wiegezelle vom 2026-12-20, ohne Versand, Zoll und Einfuhrumsatzsteuer.
 Dollarpreise sind netto. Bei Europreisen steht dabei, ob netto oder brutto.
 Woher jede Zahl stammt, steht in [zukaufteile.md](zukaufteile.md),
 [display.md](display.md) und im Abschnitt Kosten von
@@ -14,7 +14,7 @@ gemessen ([zukaufteile.md](zukaufteile.md), Entscheidung zur Wiegezelle).
 | Teil | Menge | Shop | Preis |
 |---|---|---|---|
 | Testboard Waveshare ESP32-S31-Touch-LCD-4.3C, ohne Gehäuse | 1 | [waveshare.com](https://www.waveshare.com/esp32-s31-touch-lcd-4.3c.htm), auch [Amazon.de](https://www.amazon.de/-/en/Waveshare/dp/B0HQJ9BMKR) | 45,99 $ |
-| Wiegezelle CZL601, 5 kg | 1 | siehe Wiegezelle unten | etwa 6,60 $ |
+| Wiegezelle CZL601, 5 kg | 1 | siehe Wiegezelle unten | ab 6,89 € |
 
 ## Platinen bei JLCPCB
 
@@ -30,7 +30,7 @@ unter Bestellen.
 Der Preis der Hauptplatine ist eine Untergrenze: Die 4-Lagen-Leiterplatte
 ist nur mit ihrem Flächenanteil gerechnet, den Preis nennt erst das
 Angebot. Vom Modul
-[C55371223](https://jlcpcb.com/parts/componentSearch?searchTxt=C55371223)
+[C55371223](https://jlcpcb.com/partdetail/C55371223)
 waren 12 Stück da, fünf Geräte brauchen 6.
 
 ## Elektronik
@@ -38,7 +38,7 @@ waren 12 Stück da, fünf Geräte brauchen 6.
 | Teil | Menge | Shop | Einzelpreis | Summe |
 |---|---|---|---|---|
 | Display Newhaven NHD-4.3-800480CF-ASXP-CTP, Revision Rev3A | 5 | [Newhaven](https://newhavendisplay.com/4-3-inch-ips-capacitive-tft/), sonst [DigiKey](https://www.digikey.de/de/products/result?keywords=NHD-4.3-800480CF-ASXP-CTP) für 65,74 € | 50,70 € netto | 253,50 € |
-| Flachkabel Molex 0151670419, 24 Leiter, 305 mm | 5 | [DigiKey WM16432-ND](https://www.digikey.de/de/products/result?keywords=WM16432-ND) | 3,25 $ | 16,25 $ |
+| Flachkabel Molex 0151670419, 24 Leiter, 305 mm | 5 | [DigiKey WM16432-ND](https://www.digikey.de/de/products/result?keywords=WM16432-ND) | 2,54 € netto | 12,70 € |
 | Drehgeber Alps EC12D1524403 | 5 | [DigiKey](https://www.digikey.de/de/products/detail/alps-alpine/EC12D1524403/19529174) | 1,72 € netto | 8,60 € |
 | Lautsprecher FUET FS3020MS0820-H4.7-P2.0-L150 | 5 | [LCSC C20613571](https://www.lcsc.com/product-detail/C20613571.html) | 1,36 $ | 6,80 $ |
 | Akku LP103450, 2000 mAh, mit Schutzplatine | 5 | [Eckstein ZB07009](https://eckstein-shop.de/LiPo-Akku-Lithium-Ion-Polymer-Batterie-37V-2000mAh-mit-JST-PHR-2-Stecker-LP103450-EN) | 8,75 € brutto | 43,75 € |
@@ -54,10 +54,11 @@ AliExpress, die Preise schwanken dort je Händler.
 
 | Teil | Menge | Shop | Einzelpreis | Summe |
 |---|---|---|---|---|
-| CZL601 / YZC-1B, 5 kg, 130 × 30 × 22 mm, 4 × M6 | 5 | [AliExpress, Suche](https://www.aliexpress.com/w/wholesale-czl601-5kg.html), ein Angebot: [CZL-601, Variante 5 kg](https://www.aliexpress.us/item/3256807472622912.html) | etwa 6,60 $ | 33,00 $ |
+| CZL601 / YZC-1B, 5 kg, 130 × 30 × 22 mm, 4 × M6 | 5 | [AliExpress, Suche](https://www.aliexpress.com/w/wholesale-czl601-5kg.html), ein Angebot: [CZL-601, Variante 5 kg](https://www.aliexpress.us/item/3256807472622912.html) | ab 6,89 € | 34,45 € |
 
-In der Suche standen am 2026-12-20 auch Angebote für 9,68 $ und 17,20 $.
-Vor dem Kauf im Angebot die Maße 130 × 30 × 22 mm und die Variante 5 kg
+Das günstigste Angebot in der Suche stand am 2026-12-20 bei 6,89 €, andere
+bei 11,69 bis 18,59 €. Das sind Startpreise der Angebote, dazu kommen
+Einfuhrabgaben. Vor dem Kauf im Angebot die Maße 130 × 30 × 22 mm und die Variante 5 kg
 prüfen. Ersatz mit Prüfklasse ist die
 [Sauter CP 5-3P1](https://kern-waagen.shop/guenstig-kaufen/messzelle-sauter-cp-5-3p1-68982/)
 für 54,00 € netto.
@@ -97,14 +98,14 @@ dunkler als das Gehäuse, eine der vier Rollen ist dann Jet Black.
 | | Dollar | Euro |
 |---|---|---|
 | Platinen bei JLCPCB | 231,11 $ | |
-| Elektronik | 23,05 $ | 305,85 € |
-| Wiegezellen | 33,00 $ | |
+| Elektronik | 6,80 $ | 318,55 € |
+| Wiegezellen | | 34,45 € |
 | Gehäuse und Kleinteile | 9,56 $ | 149,43 € |
-| **Summe** | **296,72 $** | **455,28 €** |
-| je Gerät | 59,34 $ | 91,06 € |
+| **Summe** | **247,47 $** | **502,43 €** |
+| je Gerät | 49,49 $ | 100,49 € |
 
 Nicht enthalten sind das Testboard, die vier Teile ohne lieferbaren
 Artikel und der Aufpreis der 4-Lagen-Leiterplatte über ihrem
-Flächenanteil. In der Eurosumme stehen Display und Drehgeber netto, der
+Flächenanteil. In der Eurosumme stehen Display, Flachkabel und Drehgeber netto, der
 Rest brutto. Von Einsätzen, Schrauben, Scheiben, Füßen und Kabelbindern
 bleibt aus den Packungen Vorrat übrig.
