@@ -2,8 +2,8 @@
 Erzeugt alle fotorealistischen Bilder der Styr-Waage in einem Zug neu:
 1. Laedt fehlende CC0-Assets (Poly Haven) nach renderings\assets\.
 2. Exportiert die aktuelle Geometrie aus gehaeuse\ nach renderings\build\.
-3. Rendert alle 31 Studio-, Nah-, Explosions- und Kuechenbilder nach renderings\bilder\,
-   davon 7 mit Alu- oder Steinplatte.
+3. Rendert alle 35 Studio-, Nah-, Explosions- und Kuechenbilder nach renderings\bilder\,
+   davon 7 mit Alu- oder Steinplatte und 4 mit der Metallhaube (gehaeuse\metallhaube.py).
 
 Aufruf:
     .\renderings\alle.ps1
@@ -35,6 +35,8 @@ if (-not $OhneExport) {
     foreach ($p in @("petg", "alu", "stein")) {
         & $Python $ExportSkript --variante $Variante --platte $p
         if ($LASTEXITCODE -ne 0) { throw "export.py fehlgeschlagen (Exit $LASTEXITCODE)" }
+        & $Python $ExportSkript --variante $Variante --platte $p --haube metall
+        if ($LASTEXITCODE -ne 0) { throw "export.py --haube metall fehlgeschlagen (Exit $LASTEXITCODE)" }
     }
 }
 
@@ -75,7 +77,12 @@ $Auftraege = @(
     @{ Szene = "studio-seite";        Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "studio-seite-graphit-stein.png";       Platte = "stein" },
     @{ Szene = "nah-fuge-platte";     Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "nah-fuge-platte-alu.png";              Platte = "alu" },
     @{ Szene = "nah-fuge-platte";     Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "nah-fuge-platte-stein.png";            Platte = "stein" },
-    @{ Szene = "kueche-abwiegen";     Schema = "graphit"; Bild = "kochen-ziel.png";           Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "kueche-abwiegen-stein.png";            Platte = "stein" }
+    @{ Szene = "kueche-abwiegen";     Schema = "graphit"; Bild = "kochen-ziel.png";           Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "kueche-abwiegen-stein.png";            Platte = "stein" },
+    # Metallhaube (316L, glasperlgestrahlt) mit schwarzem Stirnteil
+    @{ Szene = "studio-dreiviertel";  Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "metall-studio-dreiviertel-alu.png";    Platte = "alu";   Haube = "metall" },
+    @{ Szene = "studio-dreiviertel";  Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "metall-studio-dreiviertel-stein.png";  Platte = "stein"; Haube = "metall" },
+    @{ Szene = "nah-fuge-metall";     Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "metall-nah-fuge.png";                                    Haube = "metall" },
+    @{ Szene = "studio-hinten-unten"; Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "metall-studio-hinten-unten.png";                         Haube = "metall" }
 )
 
 # Alte, nicht mehr definierte Bilder aus renderings\bilder\ entfernen
@@ -96,6 +103,7 @@ foreach ($a in $Auftraege) {
     $Nr++
     $Ziel = Join-Path $BilderDir $a.Datei
     $Platte = if ($a.Platte) { $a.Platte } else { "petg" }
+    $Haube = if ($a.Haube) { $a.Haube } else { "petg" }
     Write-Host ("[{0,2}/{1}] Rendere {2} ({3}, {4}, {5} spp) ..." -f $Nr, $Auftraege.Count, $a.Datei, $a.Schema, $a.Res, $Samples)
     $t0 = Get-Date
     # Windows PowerShell 5.1 macht aus jeder stderr-Zeile einen Fehler; Blender warnt dort nur.
@@ -105,6 +113,7 @@ foreach ($a in $Auftraege) {
         --schema $a.Schema `
         --variante $Variante `
         --platte $Platte `
+        --haube $Haube `
         --bildschirm $a.Bild `
         --bildschirm2 $a.Bild2 `
         --aufloesung $a.Res `

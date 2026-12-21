@@ -2,6 +2,7 @@
 
 Aufruf (mit der Python-Umgebung von gehaeuse/):
     gehaeuse\.venv\Scripts\python.exe renderings\export.py [--variante blende|fenster|tasche|alle] [--platte petg|alu|stein]
+        [--haube petg|metall]
 """
 from __future__ import annotations
 
@@ -86,7 +87,7 @@ def _druck_achse_gespiegelt(name: str, sin_w: float, cos_w: float) -> list[float
     """Richtung der Druck-Z-Achse im gespiegelten Einbau-Koordinatensystem.
     Konvention: Druckbett liegt bei dot(Normal, druck_achse) == -1.0.
     """
-    if name in ("gehaeuse", "platte", "unterrahmen", "kragen", "traeger", "akkudeckel"):
+    if name in ("gehaeuse", "platte", "unterrahmen", "kragen", "traeger", "akkudeckel", "stirnteil", "resethalter"):
         return [0.0, 0.0, -1.0]
     if name in ("front", "klemmrahmen", "drehknopf"):
         # Aussenseite auf dem Bett; Schichten wachsen in +n (ins Geraet).
@@ -108,17 +109,25 @@ def exportiere_variante(
     Z,
     quelle: str,
     platte: str = "petg",
+    haube: str = "petg",
 ) -> pathlib.Path:
-    ziel = ausgabe_dir / (variante if platte == "petg" else f"{variante}-{platte}")
+    ordner = variante if platte == "petg" else f"{variante}-{platte}"
+    ziel = ausgabe_dir / (ordner if haube == "petg" else f"{ordner}-metall")
     ziel.mkdir(parents=True, exist_ok=True)
 
-    druck, zukauf = Z.baue(variante, platte) if platte != "petg" else Z.baue(variante)
+    farbe = Z.farbe
+    if haube == "metall":
+        import metallhaube as MH
+        druck, zukauf = MH.baue(variante, platte)
+        farbe = MH.farbe_metall
+    else:
+        druck, zukauf = Z.baue(variante, platte) if platte != "petg" else Z.baue(variante)
     hoehe = M.platte_oben(platte) if hasattr(M, "platte_oben") else M.H_PLATTE_OBEN
     schemata = list(M.GE.get("farben", ["graphit", "weiss"]))
     bewegt_set = set(getattr(Z, "BEWEGT", set()))
 
     teile_meta = {}
-    alle = [(n, f, r, "druck") for n, (f, r) in druck.items()] + [
+    alle = [(n, f, r, "metall" if r == "metall" else "druck") for n, (f, r) in druck.items()] + [
         (n, f, r, "zukauf") for n, (f, r) in zukauf.items()
     ]
 
@@ -139,7 +148,7 @@ def exportiere_variante(
             gesamt_max[i] = max(gesamt_max[i], bmax[i])
 
         farben = {
-            schema: [round(float(c), 4) for c in Z.farbe(rolle, schema, variante)]
+            schema: [round(float(c), 4) for c in farbe(rolle, schema, variante)]
             for schema in schemata
         }
         teile_meta[name] = {
@@ -205,6 +214,7 @@ def exportiere_variante(
             "hoehe": hoehe,
             "deck_hoehe": M.H,
             "knick_y_gespiegelt": -M.KNICK,
+            "trennung_y": M.M.get("metallhaube", {}).get("trennung_y") if haube == "metall" else None,
             "neigung_grad": M.GE["neigung_grad"],
             "front_normale_aussen": front_normale_aussen,
             "front_rechts": front_rechts,
@@ -252,13 +262,14 @@ def main() -> None:
     ap.add_argument("--ang", type=float, default=0.08, help="Winkel-Toleranz in rad")
     ap.add_argument("--ausgabe", type=pathlib.Path, default=STANDARD_AUSGABE)
     ap.add_argument("--platte", default="petg", help="petg, alu oder stein")
+    ap.add_argument("--haube", default="petg", help="petg oder metall (gehaeuse/metallhaube.py)")
     args = ap.parse_args()
 
     M, T, Z, quelle = _importiere_module(args.ausgabe)
     varianten = list(M.VARIANTEN.keys()) if args.variante == "alle" else [args.variante]
     try:
         for v in varianten:
-            exportiere_variante(v, args.ausgabe, args.tol, args.ang, M, T, Z, quelle, args.platte)
+            exportiere_variante(v, args.ausgabe, args.tol, args.ang, M, T, Z, quelle, args.platte, args.haube)
     except Exception as exc:  # noqa: BLE001
         if quelle == "HEAD":
             raise
@@ -266,7 +277,7 @@ def main() -> None:
         M, T, Z, quelle = _importiere_module(args.ausgabe, erzwinge_head=True)
         varianten = list(M.VARIANTEN.keys()) if args.variante == "alle" else [args.variante]
         for v in varianten:
-            exportiere_variante(v, args.ausgabe, args.tol, args.ang, M, T, Z, quelle, args.platte)
+            exportiere_variante(v, args.ausgabe, args.tol, args.ang, M, T, Z, quelle, args.platte, args.haube)
 
 
 if __name__ == "__main__":

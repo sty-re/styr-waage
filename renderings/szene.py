@@ -25,6 +25,7 @@ FIRMWARE_BILDER = REPO / "firmware" / "bilder"
 
 MM = 0.001
 PLATTE = "petg"          # petg, alu oder stein; setzt main() aus --platte
+HAUBE = "petg"           # petg oder metall (gehaeuse/metallhaube.py); setzt main() aus --haube
 
 # Teile, die im zusammengebauten Zustand aussen oder durch Fugen/Oeffnungen sichtbar sind
 SICHTBAR_AUSSEN = {
@@ -57,6 +58,8 @@ SICHTBAR_AUSSEN = {
     "buegel",
     "fangbolzen",
     "magnete",
+    "stirnteil",
+    "kleber_stirn",
 }
 
 
@@ -79,6 +82,7 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--schema", default="graphit", choices=["graphit", "weiss"])
     ap.add_argument("--variante", default="blende")
     ap.add_argument("--platte", default="petg", choices=["petg", "alu", "stein"])
+    ap.add_argument("--haube", default="petg", choices=["petg", "metall"])
     ap.add_argument("--bildschirm", default="wiegen.png", help="PNG aus firmware/bilder/ oder Pfad")
     ap.add_argument("--bildschirm2", default="kochen-ziel.png", help="Zweites Display fuer beide-farben")
     ap.add_argument("--aufloesung", default="2400x1600", help="BreitexHoehe, z.B. 2400x1600")
@@ -837,6 +841,35 @@ def mat_eloxal(name: str) -> bpy.types.Material:
     return mat
 
 
+def mat_edelstahl_gestrahlt(name: str) -> bpy.types.Material:
+    """316L aus dem Laserschmelzen, glasperlgestrahlt und passiviert: seidenmatt, sehr feines Korn, keine Richtung."""
+    mat, nt, bsdf, _ = _neues_material(name)
+    # Edelstahl reflektiert etwa 55 % (F0 linear 0,55), das Strahlen macht ihn matt (Rauheit um 0,5)
+    bsdf.inputs["Base Color"].default_value = rgb_linear([0.78, 0.78, 0.79])
+    bsdf.inputs["Metallic"].default_value = 1.0
+    texcoord = nt.nodes.new("ShaderNodeTexCoord")
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 2200.0
+    noise.inputs["Detail"].default_value = 6.0
+    nt.links.new(texcoord.outputs["Object"], noise.inputs["Vector"])
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.inputs["To Min"].default_value = 0.46
+    mr.inputs["To Max"].default_value = 0.54
+    nt.links.new(noise.outputs["Fac"], mr.inputs["Value"])
+    nt.links.new(mr.outputs["Result"], bsdf.inputs["Roughness"])
+    # Strahlkorn als feine Unebenheit
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.06
+    bump.inputs["Distance"].default_value = 0.02 * MM
+    nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
+    bevel = nt.nodes.new("ShaderNodeBevel")
+    bevel.samples = 4
+    bevel.inputs["Radius"].default_value = 0.25 * MM
+    nt.links.new(bevel.outputs["Normal"], bump.inputs["Normal"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
 def mat_granit(name: str) -> bpy.types.Material:
     """Dunkler Granit (Nero Assoluto), geschliffen: fast schwarz, sehr feines graues Korn, seidenmatt."""
     mat, nt, bsdf, _ = _neues_material(name)
@@ -951,7 +984,7 @@ def material_fuer_teil(
     }
     naht = z_naht_map.get(teil_name)
     if info["gruppe"] == "druck":
-        if rolle in ("front", "knopf") and srgb[0] < 0.15:
+        if rolle in ("front", "knopf", "stirn") and srgb[0] < 0.15:
             return mat_petg(
                 mat_name, [0.100, 0.100, 0.109], info["druck_achse"],
                 schicht_staerke=0.68, rauheit=0.46, bevel_mm=0.18, z_naht_xy=naht,
@@ -973,6 +1006,8 @@ def material_fuer_teil(
 
     if teil_name == "display":
         return mat_display_koerper(mat_name)
+    if rolle == "metall":
+        return mat_edelstahl_gestrahlt(mat_name)
     if rolle == "eloxal":
         return mat_eloxal(mat_name)
     if rolle == "granit":
@@ -1040,7 +1075,7 @@ def lade_waage(
     emission_staerke: float = 1.25,
     prefix: str = "waage",
 ) -> tuple[bpy.types.Object, dict[str, bpy.types.Object], dict]:
-    ordner = BUILD_DIR / (variante if PLATTE == "petg" else f"{variante}-{PLATTE}")
+    ordner = BUILD_DIR / ((variante if PLATTE == "petg" else f"{variante}-{PLATTE}") + ("-metall" if HAUBE == "metall" else ""))
     meta_pfad = ordner / "teile.json"
     if not meta_pfad.is_file():
         raise FileNotFoundError(f"teile.json fehlt: {meta_pfad}. Erst renderings/export.py ausfuehren.")
@@ -2792,6 +2827,16 @@ def richte_szene_ein(args: argparse.Namespace) -> None:
         flaechenlicht("FrontFugeStreif", (0.52, -0.10, 0.42), ziel, 1.8, 0.35, 0.25, spread_deg=70.0)
         setze_kamera(ort_m=(0.270, -0.255, 0.145), ziel_m=ziel, brennweite_mm=105.0, blende=8.0, fokus_punkt_m=ziel)
 
+    elif szene == "nah-fuge-metall":
+        # Metallhaube: Trennfuge zum Stirnteil an Deck und Seitenwand, von rechts vorn
+        baue_studio(schema, hohlkehle_rot_z=40.0)
+        _, _, meta = lade_waage(variante, schema, bild1, emission_staerke=1.35)
+        deck_z = meta["geraet"]["deck_hoehe"] * MM
+        trenn_y = -meta["geraet"].get("trennung_y", 39.0) * MM
+        ziel = (0.094, trenn_y, deck_z - 0.012)
+        flaechenlicht("MetallFugeStreif", (0.50, -0.05, 0.40), ziel, 1.8, 0.35, 0.25, spread_deg=70.0)
+        setze_kamera(ort_m=(0.300, -0.215, 0.150), ziel_m=ziel, brennweite_mm=105.0, blende=8.0, fokus_punkt_m=ziel)
+
     elif szene == "nah-drehknopf":
         baue_studio(schema, hohlkehle_rot_z=35.0)
         _, _, meta = lade_waage(variante, schema, bild1, emission_staerke=1.35)
@@ -3043,8 +3088,9 @@ def richte_szene_ein(args: argparse.Namespace) -> None:
 def main() -> None:
     t0 = time.perf_counter()
     args = parse_args()
-    global PLATTE
+    global PLATTE, HAUBE
     PLATTE = args.platte
+    HAUBE = args.haube
     breite, hoehe = (int(x) for x in args.aufloesung.lower().split("x"))
 
     szene_leeren()
