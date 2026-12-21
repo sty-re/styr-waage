@@ -618,8 +618,10 @@ static void verzug_messen(void)
 	gewicht_szenario("Last 0 auf 500 g, Platte schwingt", 500.0f, true);
 	gewicht_szenario("Last 0 auf 5 g, Sprung", 5.0f, false);
 	rampe_szenario("Einschütten 0 bis 500 g in 1 s", 500.0f, 1000);
-	/* "Entdecken" unten links auf Wiegen (stil: RAND, FUSS_Y, 216 x 76). */
-	tipp_szenario("Tipp auf Entdecken", (lv_area_t){RAND, FUSS_Y, RAND + 215, FUSS_Y + KNOPF_H - 1}, 0.0f, s_entdecken);
+	/* "Entdecken" oben links auf Wiegen (seite_wiegen.c: 176 x 76 um Z_KOPF_MITTE). */
+	tipp_szenario("Tipp auf Entdecken",
+	              (lv_area_t){Z_RAND, Z_KOPF_MITTE - Z_FUSS_H / 2, Z_RAND + 175, Z_KOPF_MITTE + Z_FUSS_H / 2 - 1}, 0.0f,
+	              s_entdecken);
 	/* Die Zahl: Einfachtipp ist Tara, nach der Frist für den Doppeltipp. */
 	tipp_szenario("Tipp auf die Zahl (Tara)", (lv_area_t){300, 150, 500, 290}, 248.0f, s_tara);
 	drehen_szenario("Drehen in Werkzeuge");

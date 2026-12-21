@@ -275,3 +275,24 @@ Neugestaltung.
 - Wie lange die Bildschirmaufgabe auf `geraet_sperren()` wartet und wie
   lange I2C beim Touch braucht.
 - Ob Flash-Schreiben die Anzeige stört (Bildspeicher im PSRAM).
+
+## Nach der Neugestaltung, Teil 1 (2026-12-21)
+
+Wiegen, Kochen, Vorrat, Einstellungen und Ton in der Gestaltung
+"Füllstand", gleiche Methode (`simulator --messen`, PC, Release).
+
+| Seite | Pixel je neue Zahl vorher | nachher | Gerät ms nachher (Schätzung) |
+|---|---:|---:|---|
+| Wiegen | 92708 | 83529 | 4,1 bis 6,9 |
+| Kochen Ziel | 63438 | 106247 | 5,2 bis 8,7 |
+| Vorrat | 127803 | 80834 | 4,0 bis 6,7 |
+
+Die Ziffern sind 252 statt 200 px hoch. Neu gezeichnet werden nur die
+Ziffernzellen, die sich ändern (`bausteine.c`), und beim Füllstand nur der
+Streifen zwischen altem und neuem Stand über die volle Breite; deshalb
+zeichnet Kochen Ziel mehr als vorher (Zahl und Füllstand ändern sich mit
+jeder Messung). In Ruhe zeichnet keine Seite neu.
+
+Ein Tipp auf die Zahl zeigt jetzt nach 8 ms im Mittel (höchstens 15 ms)
+das Druckbild: Die Zahl dunkelt ab, bis Tara nach der Frist für den
+Doppeltipp ausgelöst wird (weiter 314 ms bis zur Null).
