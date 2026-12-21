@@ -296,3 +296,130 @@ jeder Messung). In Ruhe zeichnet keine Seite neu.
 Ein Tipp auf die Zahl zeigt jetzt nach 8 ms im Mittel (höchstens 15 ms)
 das Druckbild: Die Zahl dunkelt ab, bis Tara nach der Frist für den
 Doppeltipp ausgelöst wird (weiter 314 ms bis zur Null).
+
+## Nachher (2026-12-21, alle Seiten umgestellt)
+
+Gleiche Methode wie oben (`simulator --messen`, PC, Release-Bau, gespielte
+Uhr mit den Takten des Geräts; Web-Demo mit demselben Ablauf in Chromium
+ohne Fenster). Ein Testboard war wieder nicht angeschlossen (keine
+serielle Schnittstelle im Geräte-Listing), Zahlen vom Gerät fehlen
+weiter. Was sich geändert hat:
+
+- Kein Überblenden mehr: Eine neue Seite ist ein einziges volles Bild.
+- Die Bildschirmaufgabe wartet auf einen Anstoß statt fest 5 bis 15 ms:
+  Drehen, Knopf, Touch und ein neues Gewicht wecken sie, und LVGL zeichnet
+  sofort (`bildschirm_anstossen()`).
+- Die Bedienung fragt den Drehgeber alle 5 statt 10 ms ab und nimmt Tipps
+  aus der Oberfläche sofort.
+- Touch liest eine eigene Aufgabe alle 10 ms über I2C; LVGL nimmt nur den
+  letzten Stand und wartet nie auf den Bus.
+- Die Sperre des Ablaufs nimmt die Bildschirmaufgabe mit 5 ms Frist; ohne
+  sie bleibt die Seite für ein Bild, wie sie ist.
+- Die Streifen kopiert DMA2D in den Bildspeicher im PSRAM
+  (`esp_lcd_rgb_panel_enable_dma2d()`), LVGL zeichnet derweil den
+  nächsten Streifen.
+- Fotos werden nach dem Dekodieren einmal auf 320 × 240 gebracht
+  (`foto.c`, gefüllt und mittig beschnitten), in der Netzaufgabe; LVGL
+  zeichnet sie ohne Skalieren. Die Web-Demo dekodiert ihre Fotos beim Start.
+- Doppeltipp-Frist 200 statt 280 ms, gemessen vom Loslassen bis zum zweiten
+  Aufsetzen statt bis zum zweiten Loslassen.
+
+### Verzug (Takte des Geräts)
+
+Mittel / Maximum in ms, 24 Versuche je Zeile.
+
+| Szenario | vorher | nachher |
+|---|---|---|
+| Last 0 auf 500 g, Sprung, bis zum Bild | 45 / 57 | 38 / 50 |
+| davon Oberfläche | 7 / 13 | 0 / 0 |
+| Last 0 auf 500 g, Platte schwingt, erste Reaktion | 46 / 65 | 40 / 52 |
+| Einschütten 0 bis 500 g in 1 s, Nachlauf der Zahl | 32 / 40 | 25 / 27 |
+| Tipp auf Entdecken bis zur neuen Seite | 47 / 55 | 4 / 7 |
+| Tipp: Bild mit gedrücktem Element | 7 / 15 | 3 / 6 |
+| Tipp auf die Zahl bis Tara | 314 / 330 | 216 / 231 |
+| Drehen in Werkzeuge bis zum Bild | 13 / 23 | 3 / 5 |
+| Knopf kurz bis Tara | 56 / 71 | 46 / 58 |
+
+Die Zahl folgt der Last nach höchstens 50 ms; dazu tragen nur noch das
+Warten auf die nächste Messung (bis 25 ms) und der Filter (25 ms) bei.
+Drehen und Touch erscheinen im nächsten Bild. Die Tara nach einem Tipp auf
+die Zahl wartet die Doppeltipp-Frist ab (200 ms) und dann die nächste
+Messung; abgedunkelt ist die Zahl nach 3 ms. Ob 200 ms einen Doppeltipp
+noch sicher erkennen, ist nur am Gerät mit Händen zu prüfen.
+
+### Bildzeit (PC) und Schätzung für das Gerät
+
+Pixel je Bild, wenn sich mit jeder Messung die Zahl ändert. Gerät ms ist
+eine Schätzung wie oben (15 bis 30 Mpx/s, Kopie 6 ms je volles Bild).
+
+| Seite | Pixel je Bild vorher | nachher | Gerät ms nachher (Schätzung) |
+|---|---:|---:|---|
+| Wiegen | 92708 | 82323 | 4,0 bis 6,8 |
+| Kochen Ziel | 63438 | 102476 | 5,0 bis 8,4 |
+| Vorrat | 127803 | 80834 | 4,0 bis 6,7 |
+| Zuwiegen | 40787 | 74181 | 3,6 bis 6,1 |
+| Stück | 85443 | 45140 | 2,2 bis 3,7 |
+| Abgleich leer | 40378 | 73562 | 3,6 bis 6,1 |
+| Entdecken Liste (Gewicht im Kopf) | 19211 | 8320 | 0,4 bis 0,7 |
+| Entdecken Rezept | 54041 | 8334 | 0,4 bis 0,7 |
+| Entdecken Schritt | 82139 | 8347 | 0,4 bis 0,7 |
+
+Seitenwechsel: vorher 140 ms Überblenden mit jedem Bild über den ganzen
+Schirm (384000 Pixel, geschätzt 19 bis 32 ms je Bild, mehr als der
+Bildtakt), nachher ein Bild mit 384000 Pixeln, PC 0,4 bis 1,1 ms, Gerät
+geschätzt 19 bis 32 ms einmal. Mit der Kopie per DMA2D fällt davon
+geschätzt die Kopie (bis 6 ms) weg, wenn DMA2D schneller kopiert als LVGL
+zeichnet; das ist am Gerät zu messen. In 300 ms Ruhe zeichnet keine Seite
+neu.
+
+### Animationen
+
+Es gibt zwei, beide an einen Zustandswechsel gebunden:
+
+| Animation | Wann | Bilder | Pixel je Bild (Mittel / max) | PC ms je Bild (Mittel / max) | Gerät ms je Bild (Schätzung) |
+|---|---|---:|---:|---|---|
+| Linie des Füllstands wird dicker (3 auf 11 px und zurück, 240 ms) | Ziel erreicht, Wiegen und Kochschritt | 13 | 15921 / 178168 | 0,05 / 0,56 | 0,8 bis 1,3 (das größte Bild ist das mit der neuen Zahl, nicht der Puls) |
+| Timerring läuft weiter | jede Sekunde, Timer läuft | 5 in 5 s | 24912 / 24963 | 0,07 / 0,07 | 1,2 bis 2,1 |
+
+Beide bleiben weit unter den 15 ms eines Bilds. Das Überblenden beim
+Seitenwechsel (geschätzt 19 bis 32 ms je Bild) ist weggefallen, ebenso
+gibt es kein Einblenden des Werkzeugblatts.
+
+### Web-Demo (Chromium ohne Fenster, PC)
+
+Derselbe Ablauf wie vorher: acht Lastsprünge, sechsmal Drehen, zwölf
+Tipps auf Entdecken und Wiegen, viermal Werkzeuge mit Drehen.
+
+| Was | vorher Mittel / max ms | nachher Mittel / max ms |
+|---|---|---|
+| Bild auf Wiegen | 1,01 / 3,30 (420 Bilder) | 0,70 / 3,10 (336 Bilder) |
+| Bild auf Werkzeuge | 1,49 / 3,10 | 0,42 / 1,80 |
+| Touch bis zum nächsten Bild mit Änderung | 47,5 / 185,0 | 39,8 / 134,2 |
+| Drehen bis Bild | 8,1 / 15,7 | 9,2 / 17,0 |
+| Last bis Zahl ±1 g (Platte der Demo schwingt) | 384,7 / 397,4 | 385,2 / 398,3 |
+| Foto dekodieren (PNG) | 5,4 während der Bedienung | 4,2 / 5,4, dreimal beim Start, vor dem ersten Bild |
+| Antwort des gespielten Styr | 3,5 / 6,5 (mit Dekodieren) | 0,9 / 1,6 |
+
+Die Web-Demo läuft im Takt von `requestAnimationFrame` (60 Hz): Drehen und
+Touch warten dort auf das nächste Bild des Browsers, daran ändert der
+Anstoß nichts.
+
+### Prüfung der Anordnung
+
+`layout-erwartet.txt` ist leer: Jede Seite steht im ctest `layout` mit
+ihren Zustandsreihen, kein Befund. Der Test selbst hatte einen Fehler:
+Ein statisches Feld behielt, welche Elemente auf der vorigen Seite den
+Fokus zeigten, und verdeckte so Befunde späterer Seiten.
+
+### Was nur am Gerät zu prüfen ist
+
+- Bildzeiten auf dem ESP32-S31, mit und ohne DMA2D (`Oberfläche messen`
+  in menuconfig, Tabelle alle 10 s auf der seriellen Schnittstelle).
+- Ob DMA2D für die Kopie und der JPEG-Dekoder gleichzeitig laufen.
+- Wie oft die Bildschirmaufgabe die Sperre des Ablaufs nicht in 5 ms
+  bekommt ("Sperre des Ablaufs nicht bekommen").
+- Wie lange I2C für den Touch braucht ("Touch lesen", jetzt in der eigenen
+  Aufgabe).
+- Ob 200 ms für den Doppeltipp reichen.
+- Wie lange das Verkleinern eines Fotos (bis 800 × 480 auf 320 × 240) in
+  der Netzaufgabe dauert.
