@@ -10,7 +10,7 @@ einer Öffnung. Liegt dort innerhalb von FUGE_NAH ein zweites Außenteil oder
 eine Dichtung, ist es eine Fuge, und deren Lippe oder Dichtung prüft
 pruefen.py. Sonst ist es ein Loch in der Außenhaut und zählt als Leck.
 
-python regen.py [--platte petg|alu|stein|alle] [--selbsttest]
+python regen.py [--platte petg|alu|stein|alle] [--selbsttest] [--haube petg|metall]
 (--selbsttest: Front mit den alten, durchgehenden Kernlöchern, muss scheitern)
 """
 import argparse
@@ -27,9 +27,9 @@ from geometrie import kasten
 from masse import *  # noqa: F401,F403
 
 AUSSEN = {"gehaeuse", "front", "platte", "unterrahmen", "deckplatte", "kleber", "drehknopf", "achsbund", "display",
-          "kragen", "boden", "fuesse"}
+          "kragen", "boden", "fuesse", "stirnteil"}
 ABSICHT = {"usb_buchse"}     # gewollte Öffnung: die Buchse selbst
-DICHTUNG = {"dichtband", "knickdichtung"}   # Dichtungen dürfen tief liegen, sie schließen die Fuge
+DICHTUNG = {"dichtband", "knickdichtung", "kleber_stirn"}   # Dichtungen dürfen tief liegen, sie schließen die Fuge
 RASTER = 1.5
 TIEFE_LOCH = 1.0             # Treffer tiefer als das unter der Hülle: Loch oder Fuge
 FUGE_NAH = 0.7               # so nah liegt in einer Fuge das Gegenstück (Fugen 0,2 bis 0,6 mm)
@@ -120,17 +120,22 @@ if __name__ == "__main__":
     ap.add_argument("--variante", default=EMPFEHLUNG)
     ap.add_argument("--platte", default="alle", choices=list(PLATTE_ARTEN) + ["alle"])
     ap.add_argument("--selbsttest", action="store_true")
+    ap.add_argument("--haube", default="petg", choices=["petg", "metall"])
     a = ap.parse_args()
     arten = ["petg"] if a.selbsttest and a.platte == "alle" else (PLATTE_ARTEN if a.platte == "alle" else [a.platte])
     lecks = 0
     for art in arten:
-        druck, zukauf = Z.baue(a.variante, art)
+        if a.haube == "metall":
+            import metallhaube as MH
+            druck, zukauf = MH.baue(a.variante, art)
+        else:
+            druck, zukauf = Z.baue(a.variante, art)
         alle = {**druck, **zukauf}
         if a.selbsttest:
             import teile as T
             alle["front"] = (T.front(a.variante, alte_bohrung=True), alle["front"][1])
         erg = pruefen(alle)
-        zusatz = "" if art == "petg" else f"-{art}"
+        zusatz = ("" if art == "petg" else f"-{art}") + ("-metall" if a.haube == "metall" else "")
         ziel = pathlib.Path(__file__).resolve().parent / "ausgabe" / (
             f"regen-{a.variante}{zusatz}{'-selbsttest' if a.selbsttest else ''}.json")
         ziel.write_text(json.dumps(erg, indent=1, ensure_ascii=False), encoding="utf-8")
