@@ -293,8 +293,8 @@ static void zustand_frei(lv_event_t *ev)
 	lv_free(lv_event_get_user_data(ev));
 }
 
-/* Der Zustand gehört dem Objekt: Beim Überblenden zeichnet die alte Seite
- * noch, während ansicht schon die neue beschreibt. */
+/* Der Zustand gehört dem Objekt und wird mit ihm freigegeben, nicht mit
+ * ansicht, das beim Seitenwechsel geleert wird. */
 z_zahl_t *z_zahl_bauen_bei(lv_obj_t *s, int32_t basis, int32_t links, int32_t rechts, bool mit_einheit)
 {
 	z_zahl_t *z = lv_malloc_zeroed(sizeof(*z));
