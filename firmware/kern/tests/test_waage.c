@@ -262,9 +262,12 @@ static void ueberlast(void)
 	sim_t s;
 	sim_start(&s, &GESPEICHERT, 15);
 	halten(&s, 0.0, 1.0);
-	halten(&s, 5099.0, 1.0);
+	/* Die Grenze liegt bei 5100 g brutto. Genau dort entscheidet das
+	 * Rauschen (Standardabweichung 0,17 g), deshalb je 2 g daneben, gut
+	 * zehn Standardabweichungen. */
+	halten(&s, 5098.0, 1.0);
 	PRUEFE(!s.w.ueberlast);
-	halten(&s, 5100.0, 1.0);
+	halten(&s, 5102.0, 1.0);
 	PRUEFE(s.w.ueberlast);
 	/* Auch mit Tara: Überlast hängt am Bruttogewicht. */
 	halten(&s, 3000.0, 1.0);
