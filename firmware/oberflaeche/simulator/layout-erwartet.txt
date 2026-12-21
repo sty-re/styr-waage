@@ -1,0 +1,60 @@
+# Bekannte Befunde der Layout-Prüfung (simulator/layout.c), einer je Zeile.
+# Die Neugestaltung soll diese Liste leeren. Erzeugen mit
+#   layout --erwartet-schreiben layout-erwartet.txt
+Wiegen | Zonen | Fläche 56x5 bei 372,462 | liegt zwischen den Zonen
+Wiegen | Drehknopf | Fläche 76x76 bei 704,8 | nicht erreichbar
+Wiegen | Drehknopf | Fläche 640x260 bei 80,96 | nicht erreichbar
+Wiegen | Drehknopf | drittknopf | nicht erreichbar
+Wiegen | Drehknopf | Fläche 260x72 bei 270,408 | nicht erreichbar
+Wiegen | Ziffern | zahl | verschoben (rechts)
+Wiegen | Ziffern | einheit | verschoben (fest)
+Wiegen | Einheit | zahl | verschoben (rechts)
+Wiegen | Einheit | einheit | verschoben (links)
+Wiegen | Statussymbole | stumm_symbol | verschoben (fest)
+Wiegen | Timer | meldung | verschoben (links)
+Kochen Ziel | Drehknopf | Fläche 360x160 bei 32,108 | nicht erreichbar
+Kochen Ziel | Drehknopf | nebenknopf | nicht erreichbar
+Kochen Ziel | Drehknopf | drittknopf | nicht erreichbar
+Kochen Ziel | Drehknopf | viertknopf | nicht erreichbar
+Kochen Ziel | Drehknopf | knopf | nicht erreichbar
+Kochen Ziel | Ziffern | zahl | verschoben (rechts)
+Kochen Ziel | Ziffern | einheit | verschoben (fest)
+Kochen Ziel | Timer | kopf_rechts | verschoben (rechts)
+Kochen Text | Drehknopf | drittknopf | nicht erreichbar
+Kochen Text | Foto | text | verschoben (fest)
+Kochen Text | Timer | kopf_rechts | verschoben (rechts)
+Vorrat | Drehknopf | knopf | nicht erreichbar
+Vorrat | Ziffern | zahl | verschoben (rechts)
+Vorrat | Ziffern | einheit | verschoben (fest)
+Einstellungen | Drehknopf | Fläche 84x76 bei 32,384 | nicht erreichbar
+Einstellungen | Drehknopf | Fläche 84x76 bei 128,384 | nicht erreichbar
+Einstellungen | Drehknopf | knopf | nicht erreichbar
+Einstellungen | Wert | zahl | verschoben (rechts)
+Einstellungen | Wert | einheit | verschoben (fest)
+WLAN | Drehknopf | nebenknopf | nicht erreichbar
+WLAN | Drehknopf | knopf | nicht erreichbar
+Kennwort | Zonen | Fläche 736x49 bei 32,78 | liegt über Kopf und Inhalt
+Kennwort | Zonen | Fläche 784x292 bei 8,188 | liegt über Inhalt und Fuß
+Adresse | Zonen | "http://192.168.1.20:8080" | liegt über Kopf und Inhalt
+Adresse | Zonen | Fläche 784x292 bei 8,188 | liegt über Inhalt und Fuß
+Koppelcode | Zonen | Fläche 736x49 bei 32,78 | liegt über Kopf und Inhalt
+Koppelcode | Zonen | Fläche 784x292 bei 8,188 | liegt über Inhalt und Fuß
+Abgleich leer | Ziffern | zahl | verschoben (rechts)
+Abgleich leer | Ziffern | einheit | verschoben (fest)
+Abgleich Gewicht | Ziffern | zahl | verschoben (rechts)
+Abgleich Gewicht | Ziffern | einheit | verschoben (fest)
+Laden | Zonen | zusatz | liegt über Kopf und Inhalt
+Laden | Zonen | Fläche 480x12 bei 160,368 | ragt aus Inhalt
+Werkzeuge | Drehknopf | nebenknopf | nicht erreichbar
+Werkzeuge | Drehknopf | knopf | nicht erreichbar
+Zuwiegen | Ziffern | zahl | verschoben (rechts)
+Zuwiegen | Ziffern | einheit | verschoben (fest)
+Zuwiegen | Zonen | einheit | ragt seitlich aus dem Schirm
+Timer | Ziffern | zahl | verschoben (rechts)
+Entdecken Liste | Foto | text | verschoben (fest)
+Entdecken Liste | Langer Titel | text | verschoben (links)
+Entdecken Liste | Langer Titel | zusatz | verschoben (links)
+Entdecken Schritt | Foto | text | verschoben (fest)
+Ton | Wert | zahl | verschoben (rechts)
+Ton | Wert | einheit | verschoben (fest)
+Timeralarm | Zonen | kopf_timer | liegt über Kopf und Inhalt

@@ -26,3 +26,7 @@ target_compile_definitions(simulator PRIVATE
 	STYR_BILDER="${CMAKE_CURRENT_LIST_DIR}/../../bilder"
 	STYR_BEISPIELE="${CMAKE_CURRENT_LIST_DIR}/beispiele"
 )
+
+# Prüfung der Anordnung (ctest "layout", siehe layout.c).
+add_executable(layout layout.c)
+target_link_libraries(layout styr_oberflaeche)

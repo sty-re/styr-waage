@@ -73,6 +73,8 @@ Bildzeit, neu gezeichnete Pixel und Verzug von Last, Touch und Drehknopf messen 
 firmware/pc/build/simulator/Release/simulator --messen bericht.md
 ```
 
+Der ctest `layout` (`oberflaeche/simulator/layout.c`) prüft jede Seite in Reihen von Zuständen: Nichts verschiebt sich, wenn die Zahl eine Stelle bekommt, die Einheit wechselt, ein Foto spät kommt, ein Timer startet oder ein Titel lang ist; alles liegt in den Zonen aus `stil.h`; Ziffern sind gleich breit; jedes antippbare Element bekommt beim Drehen einen sichtbaren Fokus. Heutige Befunde stehen in `oberflaeche/simulator/layout-erwartet.txt`, die Neugestaltung soll die Liste leeren.
+
 Ohne LVGL nur die Tests: `cmake -S firmware/pc -B firmware/pc/build -DSTYR_SIMULATOR=OFF`.
 
 Schriften neu erzeugen (lädt Nunito, braucht Node.js): `python firmware/werkzeuge/schriften.py`.

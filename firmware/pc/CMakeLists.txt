@@ -30,6 +30,9 @@ endforeach()
 option(STYR_SIMULATOR "Simulator der Oberfläche bauen (braucht LVGL)" ON)
 if(STYR_SIMULATOR)
 	add_subdirectory(${STYR_FIRMWARE}/oberflaeche/simulator simulator)
+	# Nichts verschiebt sich, Zonen, Tabellenziffern, Drehknopf; bekannte
+	# Befunde in layout-erwartet.txt.
+	add_test(NAME layout COMMAND layout --erwartet ${STYR_FIRMWARE}/oberflaeche/simulator/layout-erwartet.txt)
 endif()
 
 # Der Download einer neuen Fassung gegen einen HTTP-Testserver, mit

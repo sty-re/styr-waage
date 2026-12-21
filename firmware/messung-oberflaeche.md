@@ -179,6 +179,72 @@ LVGL.
 | Web: `oberflaeche/web/styr.c:550` | PNG dekodieren auf dem Hauptfaden | 5,3 ms (PC, WebAssembly) |
 | Web: `oberflaeche/web/haupt.c:478` | localStorage schreiben auf dem Hauptfaden | nicht ausgelöst; synchron, Dauer hängt vom Browser ab |
 
+## Prüfung der Anordnung (ctest `layout`)
+
+`oberflaeche/simulator/layout.c` ist eine Tabelle aus Seiten, Reihen von
+Zuständen und benannten Elementen (Felder von `ansicht`). Jedes Element hat
+einen Anker: fest, links (linke Kante und Mitte in der Höhe), rechts oder
+mitte. Für Zahlen gilt rechts: Die Einerstelle steht fest, wie auf einer
+Waage üblich, die Einheit dahinter ebenso. Dazu prüft sie auf jeder Seite
+und in jedem Zustand die Zonen aus `stil.h`, die Ziffernbreiten aller
+Schriften und ob jedes antippbare Element beim Drehen einen sichtbaren
+Fokus bekommt (wie der Knopf eine Seite bewegt, steht in der Tabelle nach
+`kern/ablauf.c`).
+
+Die 57 heutigen Befunde stehen in
+`oberflaeche/simulator/layout-erwartet.txt`. Der ctest schlägt fehl, wenn
+ein neuer dazukommt oder ein bekannter verschwindet; dann die Zeile
+streichen. `layout --bericht datei.md` schreibt alle Befunde mit
+Koordinaten.
+
+Ziffern: In allen sechs Schriften sind 0 bis 9 gleich breit (200 px: 120,
+112 px: 67, 48: 29, 36: 22, 34: 20, 28: 17), das Minus in der 200-px-Zahl
+auch (120). Kein Befund.
+
+Verschoben:
+
+| Seite | Reihe | Was sich bewegt |
+|---|---|---|
+| Wiegen | Ziffern 9 bis −1000 g | Zahl und Einheit sind gemeinsam zentriert: Mit jeder Stelle springen beide um eine halbe Ziffer (60 px) |
+| Wiegen | Einheit g, kg, ml, oz | Zahl und Einheit springen mit der Breite der Einheit |
+| Wiegen | Statussymbole | Das Stumm-Symbol rückt 56 px nach links, wenn die Akkuwarnung kommt |
+| Wiegen | Timer startet | Die Meldung "Styr antwortet nicht" rückt hinter den Timer (135 px) |
+| Kochen Ziel | Ziffern | Zahl linksbündig: Die Einheit wandert mit jeder Stelle nach rechts |
+| Kochen Ziel, Kochen Text | Timer startet | "1 / 2" bzw. "4 / 9" rechts im Kopf rückt vor den Timer |
+| Kochen Text | Foto kommt | Der Text springt von voller Breite in die rechte Spalte und von 48 auf 36 px |
+| Vorrat, Abgleich leer, Abgleich Gewicht, Zuwiegen | Ziffern | wie Wiegen bzw. Kochen Ziel |
+| Einstellungen, Ton | Wert 0 bis 100 % | Zahl und "%" zentriert, springen mit jeder Stelle |
+| Timer | 0:09 bis 1:00:00 | Zeit zentriert, springt mit jeder Stelle |
+| Entdecken Liste | Foto kommt | Titel springt von voller Breite in die rechte Spalte |
+| Entdecken Liste | langer Titel | Titel und Dauer/Portionen rücken nach oben bzw. unten |
+| Entdecken Schritt | Foto kommt | Text springt in die rechte Spalte |
+
+Zonen:
+
+| Seite | Was |
+|---|---|
+| Wiegen | Griffstrich unten (y 462 bis 466) liegt unter der Fußzeile |
+| Kennwort, Adresse, Koppelcode | Eingabefeld (y 78 bis 126) über Kopf und Inhalt, Tastatur (y 188 bis 479) über Inhalt und Fuß |
+| Laden | Blitz-Symbol (y 58 bis 98) über Kopf und Inhalt, Ladebalken bis y 379 |
+| Zuwiegen | bei −1000 g ragt die Einheit rechts aus dem Schirm (x 791 bis 819) |
+| Timeralarm | Glocke (y 48 bis 88) über Kopf und Inhalt |
+
+Drehknopf ohne sichtbaren Fokus:
+
+| Seite | Nicht erreichbar |
+|---|---|
+| Wiegen | Zahnrad, Zahl (Tara), Entdecken, Griff; Drehen wechselt die Einheit |
+| Kochen Ziel | Zahl, Zurück, Tara, Beenden, Weiter; Drehen wählt die Zutat |
+| Kochen Text | Beenden |
+| Vorrat | Übernehmen |
+| Einstellungen | Hoch, Runter, Fertig |
+| WLAN | Abbrechen, Neu suchen |
+| Werkzeuge | Schließen, Tara bzw. Skalieren |
+
+Was der Knopf durch Drücken ersetzt (Tara auf Wiegen, Übernehmen im
+Vorrat), steht trotzdem in der Liste: Ob das reicht, entscheidet die
+Neugestaltung.
+
 ## Was ohne Gerät offen bleibt
 
 - Bildzeiten auf dem ESP32-S31: Die Schätzungen oben nehmen 15 bis 30
