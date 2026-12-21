@@ -13,14 +13,24 @@
     0.5
    ],
    [
-    "fangbolzen",
-    "boden",
+    "fangschraube",
+    "buegel",
     0.5
    ],
    [
     "zelle_last",
     "anschlagschraube",
     0.62
+   ],
+   [
+    "fangbolzen",
+    "boden",
+    0.8
+   ],
+   [
+    "zelle_last",
+    "buegel",
+    1.2
    ],
    [
     "traeger",
@@ -34,12 +44,7 @@
    ],
    [
     "traeger",
-    "zelle_fest",
-    1.5
-   ],
-   [
-    "traeger",
-    "zelle_mitte",
+    "buegel",
     1.5
    ],
    [
@@ -53,14 +58,29 @@
     1.5
    ],
    [
+    "alu_last",
+    "buegel",
+    1.5
+   ],
+   [
+    "fangschraube",
+    "boden",
+    1.5
+   ],
+   [
+    "fangbolzen",
+    "kappen",
+    1.8
+   ],
+   [
     "traeger",
     "akkudeckel",
     1.9
    ],
    [
-    "fangbolzen",
-    "kappen",
-    2.2
+    "fangschraube",
+    "anschlagschraube",
+    2.24
    ],
    [
     "platte",
@@ -68,9 +88,9 @@
     2.3
    ],
    [
-    "zelle_last",
-    "boden",
-    2.3
+    "traeger",
+    "zelle_mitte",
+    3.0
    ],
    [
     "traeger",
@@ -83,14 +103,19 @@
     4.0
    ],
    [
-    "fangbolzen",
-    "rueckplatine",
-    4.29
-   ],
-   [
     "traeger",
     "rueckplatine",
     4.3
+   ],
+   [
+    "fangbolzen",
+    "rueckplatine",
+    4.49
+   ],
+   [
+    "zelle_last",
+    "boden",
+    4.5
    ],
    [
     "traeger",
@@ -100,7 +125,12 @@
    [
     "traeger",
     "kappen",
-    5.2
+    4.8
+   ],
+   [
+    "m6_last",
+    "buegel",
+    4.95
    ],
    [
     "traeger",
@@ -110,51 +140,184 @@
    [
     "fangbolzen",
     "rp_bauraum",
-    5.61
+    5.87
    ]
   ],
-  "ueberlast_weg": 0.62,
-  "ueberlast": [
-   [
-    "zelle_last",
-    "anschlagschraube",
-    0.0
-   ],
-   [
-    "traeger",
-    "boden",
-    0.5
-   ],
-   [
-    "fangbolzen",
-    "boden",
-    0.8
-   ],
-   [
-    "platte",
-    "kragen",
-    0.88
-   ],
-   [
-    "traeger",
-    "rp_bauraum",
-    0.88
-   ],
-   [
-    "traeger",
-    "zelle_fest",
-    0.88
-   ],
-   [
-    "traeger",
-    "zelle_mitte",
-    0.88
-   ],
-   [
-    "platte",
-    "gehaeuse",
-    0.88
-   ]
+  "stellungen": {
+   "leer": {
+    "weg_mm": 0.027,
+    "naechste": [
+     [
+      "traeger",
+      "boden",
+      0.5
+     ],
+     [
+      "fangschraube",
+      "buegel",
+      0.53
+     ],
+     [
+      "zelle_last",
+      "anschlagschraube",
+      0.59
+     ],
+     [
+      "fangbolzen",
+      "boden",
+      0.8
+     ],
+     [
+      "zelle_last",
+      "buegel",
+      1.17
+     ],
+     [
+      "platte",
+      "kragen",
+      1.47
+     ]
+    ]
+   },
+   "5000_g": {
+    "weg_mm": 0.433,
+    "naechste": [
+     [
+      "zelle_last",
+      "anschlagschraube",
+      0.19
+     ],
+     [
+      "traeger",
+      "boden",
+      0.5
+     ],
+     [
+      "fangbolzen",
+      "boden",
+      0.8
+     ],
+     [
+      "zelle_last",
+      "buegel",
+      0.82
+     ],
+     [
+      "fangschraube",
+      "buegel",
+      0.93
+     ],
+     [
+      "platte",
+      "kragen",
+      1.07
+     ]
+    ]
+   },
+   "anschlag_unten": {
+    "weg_mm": 0.62,
+    "naechste": [
+     [
+      "zelle_last",
+      "anschlagschraube",
+      0.0
+     ],
+     [
+      "traeger",
+      "boden",
+      0.5
+     ],
+     [
+      "zelle_last",
+      "buegel",
+      0.66
+     ],
+     [
+      "fangbolzen",
+      "boden",
+      0.8
+     ],
+     [
+      "platte",
+      "kragen",
+      0.88
+     ],
+     [
+      "traeger",
+      "rp_bauraum",
+      0.88
+     ]
+    ]
+   },
+   "anschlag_oben": {
+    "weg_mm": -0.5,
+    "naechste": [
+     [
+      "fangschraube",
+      "buegel",
+      0.0
+     ],
+     [
+      "fangbolzen",
+      "boden",
+      0.4
+     ],
+     [
+      "traeger",
+      "boden",
+      0.5
+     ],
+     [
+      "zelle_last",
+      "anschlagschraube",
+      1.12
+     ],
+     [
+      "traeger",
+      "kragen",
+      1.5
+     ],
+     [
+      "traeger",
+      "buegel",
+      1.5
+     ]
+    ]
+   }
+  },
+  "zugang": [
+   {
+    "schraube": "anschlagschraube",
+    "x": -43.0,
+    "y": -46.5,
+    "inbus": 3.0,
+    "frei": true,
+    "hindernis": []
+   },
+   {
+    "schraube": "anschlagschraube",
+    "x": -43.0,
+    "y": -25.5,
+    "inbus": 3.0,
+    "frei": true,
+    "hindernis": []
+   },
+   {
+    "schraube": "fangschraube",
+    "x": -53.0,
+    "y": -43.5,
+    "inbus": 4.0,
+    "frei": true,
+    "hindernis": []
+   },
+   {
+    "schraube": "fangschraube",
+    "x": -53.0,
+    "y": -28.5,
+    "inbus": 4.0,
+    "frei": true,
+    "hindernis": []
+   }
   ],
   "displaykabel_ueber_boden": 1.02,
   "usb": {
@@ -303,14 +466,6 @@
     "lippe": "Überdeckung 2.5 mm"
    },
    {
-    "fuge": "Wiegezelle/Boden",
-    "messung": "Aluplatte zum Rand",
-    "gemessen": 0.2,
-    "soll_min": 0.15,
-    "soll_max": 0.25,
-    "lippe": "Rand 1,5 mm"
-   },
-   {
     "fuge": "Wiegezelle/Träger",
     "messung": "Aluplatte zum Rand des Fußes",
     "gemessen": 0.2,
@@ -390,9 +545,9 @@
    {
     "teil": "boden",
     "flaeche": "Unterseite",
-    "oeffnungen": 32,
-    "soll": 32,
-    "gewollt": "Füße, Bodenschrauben, Zellenplatte, Anschlag, Kappen, Schallschlitze",
+    "oeffnungen": 34,
+    "soll": 34,
+    "gewollt": "Füße, Bodenschrauben, Bügel, Zugang zu den Anschlägen, Kappen, Schallschlitze",
     "fremd": []
    }
   ],
@@ -414,7 +569,8 @@
    "reserve": 21.3,
    "luft_bewegt": {
     "alu_last": 96.57,
-    "fangbolzen": 7.01,
+    "fangbolzen": 7.0,
+    "fangschraube": 99.25,
     "m6_last": 103.49,
     "magnete": 45.16,
     "platte": 29.0,
@@ -483,14 +639,14 @@
    ]
   },
   "gewichte": {
-   "traeger": 218.81,
+   "traeger": 210.33,
    "platte": 121.38,
    "platte_gesamt": 121.0,
-   "auf_der_zelle": 340.0,
-   "zelle_bei_5100_g_prozent": 68.0
+   "auf_der_zelle": 331.0,
+   "zelle_bei_5100_g_prozent": 67.9
   },
   "reset_petg_zunge": {
-   "nadel_im_loch_mm3": 0.181,
+   "nadel_im_loch_mm3": 0.0,
    "zunge_zum_stoessel": 0.1,
    "hub": 0.2,
    "anschlag_nach": 0.3,
@@ -513,7 +669,7 @@
    "halter_zur_wand": 0.05
   },
   "antenne_metall": {
-   "gehaeuse": 17.5,
+   "gehaeuse": 17.4,
    "stirnteil_petg": 2.4
   },
   "fugen_metall": [
@@ -594,11 +750,11 @@
    "oese_zum_dom": 0.05,
    "rueckplatine_zum_metall": 0.2,
    "usb_buchse_zum_metall": 0.2,
-   "reset_taster_zum_metall": 1.4,
-   "platine_zum_metall": 20.23,
-   "bauteile_zum_metall": 21.01,
+   "reset_taster_zum_metall": 0.9,
+   "platine_zum_metall": 20.13,
+   "bauteile_zum_metall": 20.92,
    "akku_zum_metall": 7.35,
-   "kabel_akku_zum_metall": 10.41,
+   "kabel_akku_zum_metall": 10.03,
    "kabel_rueck_zum_metall": 17.1,
    "kabel_zelle_zum_metall": 8.65,
    "isolierband_noetig": [
@@ -615,7 +771,7 @@
     260.0,
     30.4
    ],
-   "volumen_cm3": 180.0,
+   "volumen_cm3": 176.5,
    "ueberhaenge": [],
    "bruecken": [
     {
@@ -750,6 +906,22 @@
      "z": 1.0,
      "spanne": 6.2,
      "mitte": [
+      80.5,
+      -24.0
+     ]
+    },
+    {
+     "z": 1.0,
+     "spanne": 6.2,
+     "mitte": [
+      80.5,
+      -48.0
+     ]
+    },
+    {
+     "z": 1.0,
+     "spanne": 6.2,
+     "mitte": [
       97.1,
       -62.0
      ]
@@ -782,40 +954,24 @@
      "z": 1.0,
      "spanne": 6.2,
      "mitte": [
-      46.0,
-      -15.0
-     ]
-    },
-    {
-     "z": 1.0,
-     "spanne": 6.2,
-     "mitte": [
-      46.0,
-      -57.0
-     ]
-    },
-    {
-     "z": 1.0,
-     "spanne": 6.2,
-     "mitte": [
-      80.5,
-      -15.0
-     ]
-    },
-    {
-     "z": 1.0,
-     "spanne": 6.2,
-     "mitte": [
-      80.5,
-      -57.0
-     ]
-    },
-    {
-     "z": 1.0,
-     "spanne": 6.2,
-     "mitte": [
       -97.1,
       -5.0
+     ]
+    },
+    {
+     "z": 1.0,
+     "spanne": 6.2,
+     "mitte": [
+      -69.0,
+      -24.0
+     ]
+    },
+    {
+     "z": 1.0,
+     "spanne": 6.2,
+     "mitte": [
+      -69.0,
+      -48.0
      ]
     },
     {
@@ -900,7 +1056,7 @@
     }
    ],
    "wand": {
-    "min": 0.23,
+    "min": 0.19,
     "p1": 1.4
    },
    "fehler": []
@@ -924,9 +1080,9 @@
    "groesse": [
     172.6,
     154.6,
-    46.0
+    46.4
    ],
-   "volumen_cm3": 184.5,
+   "volumen_cm3": 174.8,
    "ueberhaenge": [],
    "bruecken": [
     {
@@ -1191,7 +1347,7 @@
     29.1,
     46.0
    ],
-   "volumen_cm3": 19.4,
+   "volumen_cm3": 19.7,
    "ueberhaenge": [],
    "bruecken": [
     {
@@ -1220,10 +1376,10 @@
   "resethalter": {
    "groesse": [
     4.8,
-    1.6,
+    1.2,
     9.9
    ],
-   "volumen_cm3": 0.1,
+   "volumen_cm3": 0.0,
    "ueberhaenge": [],
    "bruecken": [],
    "wand": null,
@@ -1243,113 +1399,114 @@
    390.0,
    290.0
   ],
-  "volumen_cm3": 74.2,
-  "volumen_druck_cm3": 79.6,
-  "haut": 2.0,
+  "volumen_cm3": 85.4,
+  "volumen_druck_cm3": 90.8,
+  "haut": 2.5,
+  "haut_soll": 2.5,
   "wand": {
    "min": 1.6,
-   "p1": 1.68
+   "p1": 2.19
   },
   "mindestwand": 1.5,
   "schalen": 1,
   "koerper": 1,
   "stuetzen_sichtbar": [],
-  "stuetzen_innen_mm2": 4069,
+  "stuetzen_innen_mm2": 4016,
   "stuetzen_innen": [
    {
-    "flaeche_mm2": 1797.6,
-    "z": 43.6,
+    "flaeche_mm2": 3878.9,
+    "z": 43.5,
     "ort": [
-     -88.8,
-     -118.2,
-     49.6
+     -96.3,
+     -116.8,
+     49.5
     ]
    },
    {
-    "flaeche_mm2": 361.6,
-    "z": 44.0,
+    "flaeche_mm2": 39.2,
+    "z": 0.6,
     "ort": [
-     20.9,
-     -124.1,
-     50.0
+     -2.1,
+     -124.9,
+     6.6
     ]
    },
    {
-    "flaeche_mm2": 264.9,
-    "z": 44.0,
+    "flaeche_mm2": 8.8,
+    "z": 4.0,
     "ort": [
-     -96.4,
-     -117.1,
-     50.0
+     30.3,
+     -127.6,
+     10.0
     ]
    },
    {
-    "flaeche_mm2": 264.9,
-    "z": 44.0,
+    "flaeche_mm2": 7.0,
+    "z": 19.7,
     "ort": [
-     93.6,
-     -114.8,
-     50.0
+     56.2,
+     -124.6,
+     25.7
     ]
    },
    {
-    "flaeche_mm2": 262.9,
-    "z": 44.0,
+    "flaeche_mm2": 7.0,
+    "z": 19.7,
     "ort": [
-     94.8,
-     -42.2,
-     50.0
+     71.2,
+     -124.6,
+     25.7
     ]
    },
    {
-    "flaeche_mm2": 262.9,
-    "z": 44.0,
+    "flaeche_mm2": 5.2,
+    "z": 4.0,
     "ort": [
-     -99.0,
-     -25.0,
-     50.0
+     99.1,
+     -117.5,
+     10.0
     ]
    },
    {
-    "flaeche_mm2": 210.9,
-    "z": 44.0,
+    "flaeche_mm2": 5.2,
+    "z": 4.0,
     "ort": [
-     96.7,
-     10.9,
-     50.0
+     -99.1,
+     -117.5,
+     10.0
     ]
    },
    {
-    "flaeche_mm2": 210.9,
-    "z": 44.0,
+    "flaeche_mm2": 4.9,
+    "z": 8.0,
     "ort": [
-     -98.7,
-     11.7,
-     50.0
+     97.0,
+     -6.1,
+     14.0
     ]
    }
   ],
   "nacharbeit_bohrungen": [
    {
-    "flaeche_mm2": 2.6,
+    "flaeche_mm2": 3.4,
     "z": 7.8,
     "ort": [
      69.2,
-     -128.6,
+     -128.2,
      13.8
     ]
    },
    {
-    "flaeche_mm2": 2.6,
+    "flaeche_mm2": 3.4,
     "z": 7.8,
     "ort": [
      58.3,
-     -128.6,
+     -128.2,
      13.8
     ]
    },
    {
-    "flaeche_mm2": 15.8,
+    "flaeche_mm2": 20.5,
     "z": 11.1,
     "ort": [
      60.4,
@@ -1358,36 +1515,36 @@
     ]
    },
    {
-    "flaeche_mm2": 3.0,
+    "flaeche_mm2": 3.7,
     "z": 10.3,
     "ort": [
      46.0,
-     -128.7,
+     -128.3,
      16.3
     ]
    }
   ],
   "werkstoffe": {
    "316L": {
-    "gramm": 592,
-    "gramm_roh": 635,
+    "gramm": 681,
+    "gramm_roh": 725,
     "usd_je_g": 0.21,
-    "usd_druck": 133
+    "usd_druck": 152
    },
    "AlSi10Mg": {
-    "gramm": 198,
-    "gramm_roh": 213,
+    "gramm": 228,
+    "gramm_roh": 242,
     "usd_je_g": 0.49,
-    "usd_druck": 104
+    "usd_druck": 119
    },
    "Ti6Al4V": {
-    "gramm": 329,
-    "gramm_roh": 353,
+    "gramm": 378,
+    "gramm_roh": 402,
     "usd_je_g": 1.08,
-    "usd_druck": 381
+    "usd_druck": 434
    }
   },
-  "gewicht_g": 592,
+  "gewicht_g": 681,
   "fehler": []
  }
 }

@@ -2,6 +2,7 @@
  "zusammenbau": {
   "variante": "blende",
   "platte": "petg",
+  "haube": "petg",
   "selbsttest": "bohrung",
   "hoehe_geraet": 60.0,
   "kollisionen": [],

@@ -2,6 +2,7 @@
  "zusammenbau": {
   "variante": "blende",
   "platte": "alu",
+  "haube": "petg",
   "selbsttest": null,
   "hoehe_geraet": 63.9,
   "kollisionen": [],

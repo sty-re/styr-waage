@@ -13,38 +13,38 @@
  },
  {
   "teil": "boden",
-  "zeit": "21h 27m 43s",
-  "gramm": 198.73,
-  "meter": 65.06
+  "zeit": "21h 27m 28s",
+  "gramm": 198.69,
+  "meter": 65.04
  },
  {
   "teil": "drehknopf",
-  "zeit": "39m 25s",
+  "zeit": "39m 38s",
   "gramm": 5.33,
   "meter": 1.75
  },
  {
   "teil": "front-fenster",
-  "zeit": "4h 59m 24s",
-  "gramm": 44.83,
-  "meter": 14.68
+  "zeit": "4h 59m 8s",
+  "gramm": 44.76,
+  "meter": 14.65
  },
  {
   "teil": "front-tasche",
-  "zeit": "4h 37m 27s",
-  "gramm": 42.87,
-  "meter": 14.03
+  "zeit": "4h 35m 23s",
+  "gramm": 42.7,
+  "meter": 13.98
  },
  {
   "teil": "front",
-  "zeit": "4h 37m 5s",
-  "gramm": 42.89,
-  "meter": 14.04
+  "zeit": "4h 37m 12s",
+  "gramm": 42.86,
+  "meter": 14.03
  },
  {
   "teil": "gehaeuse",
-  "zeit": "12h 18m 24s",
-  "gramm": 135.17,
+  "zeit": "12h 18m 54s",
+  "gramm": 135.16,
   "meter": 44.25
  },
  {
@@ -79,15 +79,27 @@
  },
  {
   "teil": "platte",
-  "zeit": "13h 2m 3s",
+  "zeit": "13h 2m 0s",
   "gramm": 121.38,
   "meter": 39.73
  },
  {
+  "teil": "resethalter",
+  "zeit": "1m 8s",
+  "gramm": 0.05,
+  "meter": 0.02
+ },
+ {
+  "teil": "stirnteil",
+  "zeit": "2h 40m 25s",
+  "gramm": 24.06,
+  "meter": 7.88
+ },
+ {
   "teil": "traeger",
-  "zeit": "1d 0h 7m 19s",
+  "zeit": "1d 0h 6m 54s",
   "gramm": 210.33,
-  "meter": 68.86
+  "meter": 68.85
  },
  {
   "teil": "unterrahmen",
