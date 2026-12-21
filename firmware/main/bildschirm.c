@@ -1,5 +1,7 @@
 #include "bildschirm.h"
 
+#include <stdio.h>
+
 #include "ablauf.h"
 #include "aktualisieren.h"
 #include "beruehrung.h"
@@ -15,6 +17,7 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "geraet.h"
+#include "messung.h"
 #include "oberflaeche.h"
 #include "sdkconfig.h"
 
@@ -30,6 +33,18 @@ static lv_display_t *anzeige;
 static SemaphoreHandle_t lvgl_sperre;
 static i2c_master_bus_handle_t i2c;
 static int licht_prozent = 60;
+
+/* Messen der Oberfläche (CONFIG_STYR_MESSEN_OBERFLAECHE). */
+#if CONFIG_STYR_MESSEN_OBERFLAECHE
+#define MESSEN 1
+#else
+#define MESSEN 0
+#endif
+
+static uint64_t messen_us(void)
+{
+	return (uint64_t)esp_timer_get_time();
+}
 static bool an = true;
 
 bool bildschirm_sperren(uint32_t warte_ms)
@@ -139,7 +154,9 @@ void bildschirm_an(void)
 static void flush(lv_display_t *d, const lv_area_t *b, uint8_t *px)
 {
 	/* Ohne Panel (Versorgung aus) zeichnet bildschirm_an() beim Wecken alles neu. */
+	uint64_t ab = MESSEN ? messen_us() : 0;
 	if (panel) esp_lcd_panel_draw_bitmap(panel, b->x1, b->y1, b->x2 + 1, b->y2 + 1, px);
+	if (MESSEN) messung_dauer("Streifen in den Bildspeicher", messen_us() - ab);
 	lv_display_flush_ready(d);
 }
 
@@ -152,7 +169,10 @@ static void beruehrung_lesen_lvgl(lv_indev_t *i, lv_indev_data_t *d)
 {
 	(void)i;
 	uint16_t x, y;
-	if (beruehrung_lesen(&x, &y)) {
+	uint64_t ab = MESSEN ? messen_us() : 0;
+	bool da = beruehrung_lesen(&x, &y);
+	if (MESSEN) messung_dauer("Touch lesen (I2C)", messen_us() - ab);
+	if (da) {
 		d->point.x = x;
 		d->point.y = y;
 		d->state = LV_INDEV_STATE_PRESSED;
@@ -172,15 +192,31 @@ static void bildschirm_aufgabe(void *arg)
 	(void)arg;
 	sicht_t s;
 	bool gezeichnet = false;
+	uint64_t bericht_us = 0;
 	for (;;) {
 		aktualisieren_wachhund();
 		if (an) {
+			uint64_t ab = MESSEN ? messen_us() : 0;
 			geraet_sperren();
+			if (MESSEN) messung_dauer("Warten auf die Sperre des Ablaufs", messen_us() - ab);
 			ablauf_sicht(&ablauf, &s);
 			bildschirm_sperren(portMAX_DELAY);
+			if (MESSEN) {
+				messung_abschnitt(messung_seite_name(s.seite));
+				messung_zeigen_start();
+			}
 			oberflaeche_zeigen(&s);
+			if (MESSEN) messung_zeigen_ende();
 			bildschirm_freigeben();
 			geraet_freigeben();
+		}
+		if (MESSEN && messen_us() - bericht_us > 10000000u) {
+			static char bericht[6 * 1024];
+			bericht_us = messen_us();
+			bildschirm_sperren(portMAX_DELAY);
+			messung_bericht(bericht, sizeof(bericht));
+			bildschirm_freigeben();
+			printf("%s\n", bericht);
 		}
 		bildschirm_sperren(portMAX_DELAY);
 		uint32_t warte = lv_timer_handler();
@@ -302,6 +338,7 @@ esp_err_t bildschirm_start(int helligkeit)
 	if (!p1 || !p2) return ESP_ERR_NO_MEM;
 	lv_display_set_buffers(anzeige, p1, p2, groesse, LV_DISPLAY_RENDER_MODE_PARTIAL);
 	lv_display_set_flush_cb(anzeige, flush);
+	if (MESSEN) messung_start(anzeige, messen_us);
 
 	lv_indev_t *finger = lv_indev_create();
 	lv_indev_set_type(finger, LV_INDEV_TYPE_POINTER);

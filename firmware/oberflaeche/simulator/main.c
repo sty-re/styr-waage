@@ -5,6 +5,10 @@
  * aus erfundenen Ständen.
  *
  *   simulator [Zielordner] [--kuerzel Datei]
+ *   simulator --messen [Bericht.md]
+ *
+ * --messen zeichnet nichts als PNG, sondern misst Bildzeiten, Pixel und
+ * Verzug wie auf dem Gerät (messen.c).
  */
 #include <math.h>
 #include <stdio.h>
@@ -13,6 +17,8 @@
 
 #include "lvgl.h"
 #include "src/libs/lodepng/lodepng.h"
+#include "messen.h"
+#include "messung.h"
 #include "oberflaeche.h"
 
 static uint16_t bild_speicher[BREITE * HOEHE];
@@ -68,7 +74,7 @@ static void png_schreiben(const char *name)
 	lv_free(png);
 }
 
-static void zeigen(const char *name, const sicht_t *s)
+static void png_zeigen(const char *name, const sicht_t *s)
 {
 	oberflaeche_zeigen(s);
 	/* Ein zweiter Aufruf wie im Betrieb: darf nichts verschieben. */
@@ -77,6 +83,14 @@ static void zeigen(const char *name, const sicht_t *s)
 	lv_obj_invalidate(lv_screen_active());
 	lv_refr_now(NULL);
 	png_schreiben(name);
+}
+
+/* Wohin die Seiten gehen: PNG oder Messung. */
+static sim_seite_fn seite_ziel = png_zeigen;
+
+static void zeigen(const char *name, const sicht_t *s)
+{
+	seite_ziel(name, s);
 }
 
 /* --- Beispielfotos aus PNG laden (RGB565 wie vom JPEG-Dekoder) ----------- */
@@ -112,7 +126,9 @@ static bool foto_laden(const char *datei, sim_foto_t *ziel)
 	fclose(f);
 	unsigned char *buf_ptr = NULL;
 	unsigned w = 0, h = 0;
+	uint64_t ab = messen_uhr_us();
 	unsigned err = lodepng_decode24(&buf_ptr, &w, &h, roh, (size_t)groesse);
+	messung_dauer("Foto dekodieren (PNG 400 x 240)", messen_uhr_us() - ab);
 	free(roh);
 	if (err != 0 || !buf_ptr || w == 0 || h == 0) {
 		fprintf(stderr, "Beispielfoto %s ungültig (%u)\n", pfad, err);
@@ -307,43 +323,12 @@ static sicht_t grund(seite_t seite)
 	return s;
 }
 
-int main(int argc, char **argv)
+static void alle_seiten(sim_seite_fn ziel)
 {
-	setvbuf(stdout, NULL, _IONBF, 0);
-	kuerzel_standard(einst.kuerzel);
-	einst.kuerzel_gesetzt = 1;
-
-	const char *kuerzel_pfad = NULL;
-	for (int i = 1; i < argc; i++) {
-		if (strcmp(argv[i], "--kuerzel") == 0 && i + 1 < argc) {
-			kuerzel_pfad = argv[++i];
-		} else {
-			ordner = argv[i];
-		}
-	}
-	if (kuerzel_pfad) kuerzel_datei_laden(kuerzel_pfad);
-
-	lv_init();
-	lv_tick_set_cb(uhr);
-	lv_display_t *d = lv_display_create(BREITE, HOEHE);
-	lv_display_set_color_format(d, LV_COLOR_FORMAT_RGB565);
-	lv_display_set_buffers(d, bild_speicher, NULL, sizeof(bild_speicher), LV_DISPLAY_RENDER_MODE_DIRECT);
-	lv_display_set_flush_cb(d, flush);
-	oberflaeche_start(eingabe, NULL);
-	oberflaeche_ueberblenden(false);
-	foto_laden("pizzateig.png", &foto_pizza);
-	foto_laden("auberginen.png", &foto_auberginen);
-	foto_laden("teig_kneten.png", &foto_kneten);
-
-	/* Ton-Protokoll im Simulator kurz prüfen (ohne echte Audio-Hardware). */
-	ton_ausgabe_t sim_ton = {NULL, sim_ton_abspielen, sim_ton_stoppen, sim_ton_lautstaerke};
-	ton_steuerung_t sim_ton_st;
-	ton_init(&sim_ton_st, &sim_ton);
-	ton_abspielen(&sim_ton_st, KLANG_PROBE);
-	ton_alarm_stop(&sim_ton_st);
-
+	seite_ziel = ziel;
+	sicht_t s;
 	/* --- Wiegen (Ruhezustand + Live-Modi) --- */
-	sicht_t s = grund(SEITE_WIEGEN);
+	s = grund(SEITE_WIEGEN);
 	s.gramm = 248;
 	zeigen("wiegen", &s);
 
@@ -736,6 +721,57 @@ int main(int argc, char **argv)
 	s = grund(SEITE_AKKU_LEER);
 	s.akku = 0;
 	zeigen("akku-leer", &s);
+}
+
+int main(int argc, char **argv)
+{
+	setvbuf(stdout, NULL, _IONBF, 0);
+	kuerzel_standard(einst.kuerzel);
+	einst.kuerzel_gesetzt = 1;
+
+	const char *kuerzel_pfad = NULL;
+	const char *bericht = NULL;
+	bool messen = false;
+	for (int i = 1; i < argc; i++) {
+		if (strcmp(argv[i], "--kuerzel") == 0 && i + 1 < argc) {
+			kuerzel_pfad = argv[++i];
+		} else if (strcmp(argv[i], "--messen") == 0) {
+			messen = true;
+			if (i + 1 < argc && argv[i + 1][0] != '-') bericht = argv[++i];
+		} else {
+			ordner = argv[i];
+		}
+	}
+	if (kuerzel_pfad) kuerzel_datei_laden(kuerzel_pfad);
+
+	lv_init();
+	if (messen) {
+		messen_vorbereiten(&einst);
+		foto_laden("pizzateig.png", &foto_pizza);
+		foto_laden("auberginen.png", &foto_auberginen);
+		foto_laden("teig_kneten.png", &foto_kneten);
+		int r = messen_lauf(bericht, alle_seiten);
+		return r || fehler ? 1 : 0;
+	}
+	lv_tick_set_cb(uhr);
+	lv_display_t *d = lv_display_create(BREITE, HOEHE);
+	lv_display_set_color_format(d, LV_COLOR_FORMAT_RGB565);
+	lv_display_set_buffers(d, bild_speicher, NULL, sizeof(bild_speicher), LV_DISPLAY_RENDER_MODE_DIRECT);
+	lv_display_set_flush_cb(d, flush);
+	oberflaeche_start(eingabe, NULL);
+	oberflaeche_ueberblenden(false);
+	foto_laden("pizzateig.png", &foto_pizza);
+	foto_laden("auberginen.png", &foto_auberginen);
+	foto_laden("teig_kneten.png", &foto_kneten);
+
+	/* Ton-Protokoll im Simulator kurz prüfen (ohne echte Audio-Hardware). */
+	ton_ausgabe_t sim_ton = {NULL, sim_ton_abspielen, sim_ton_stoppen, sim_ton_lautstaerke};
+	ton_steuerung_t sim_ton_st;
+	ton_init(&sim_ton_st, &sim_ton);
+	ton_abspielen(&sim_ton_st, KLANG_PROBE);
+	ton_alarm_stop(&sim_ton_st);
+
+	alle_seiten(png_zeigen);
 
 	return fehler ? 1 : 0;
 }

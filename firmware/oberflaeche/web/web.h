@@ -18,6 +18,8 @@ extern postausgang_t postausgang;
 
 /* Millisekunden seit dem Laden der Seite. */
 uint32_t web_ms(void);
+/* Dasselbe in Mikrosekunden, für das Messen. */
+uint64_t web_us(void);
 
 /* Später ausführen, wie eine Antwort aus dem Netz. text wird kopiert. */
 typedef void (*spaeter_fn)(const char *text, int wert);

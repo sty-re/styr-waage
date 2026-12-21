@@ -15,6 +15,7 @@
 #include "lvgl.h"
 #include "oberflaeche.h"
 #include "src/libs/lodepng/lodepng.h"
+#include "messung.h"
 #include "web.h"
 
 #define PLATINE "demo"
@@ -545,7 +546,9 @@ static const lv_image_dsc_t *foto_holen(const char *datei)
 	}
 	unsigned char *buf = NULL;
 	unsigned w = 0, h = 0;
+	uint64_t ab = web_us();
 	unsigned err = lodepng_decode24(&buf, &w, &h, roh, (size_t)groesse);
+	messung_dauer("Foto dekodieren (PNG)", web_us() - ab);
 	free(roh);
 	if (err || !buf) return NULL;
 	/* LVGLs lodepng legt einen lv_draw_buf_t* in buf ab. */

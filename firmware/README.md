@@ -67,6 +67,12 @@ firmware/pc/build/simulator/Release/simulator      # unter Windows: simulator.ex
 firmware/pc/build/simulator/Release/simulator firmware/bilder --kuerzel kuerzel.conf
 ```
 
+Bildzeit, neu gezeichnete Pixel und Verzug von Last, Touch und Drehknopf messen (Methode und Ergebnisse in `messung-oberflaeche.md`):
+
+```sh
+firmware/pc/build/simulator/Release/simulator --messen bericht.md
+```
+
 Ohne LVGL nur die Tests: `cmake -S firmware/pc -B firmware/pc/build -DSTYR_SIMULATOR=OFF`.
 
 Schriften neu erzeugen (lädt Nunito, braucht Node.js): `python firmware/werkzeuge/schriften.py`.

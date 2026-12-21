@@ -30,6 +30,16 @@ menu "Styr-Waage"
 			Gibt jede Messung als CSV auf der seriellen Schnittstelle aus,
 			für firmware/werkzeuge/messen.py.
 
+	config STYR_MESSEN_OBERFLAECHE
+		bool "Oberfläche messen (Bildzeit, Sperren, Touch, Kopieren)"
+		default n
+		help
+			Misst in der Aufgabe "bildschirm" die Bildzeit je Seite, das
+			Warten auf die Sperre des Ablaufs, das Lesen des Touch über I2C
+			und das Kopieren in den Bildspeicher (oberflaeche/messung.h)
+			und schreibt alle 10 s eine Tabelle ins Protokoll. Methode in
+			firmware/messung-oberflaeche.md.
+
 	config STYR_MESS_HZ
 		int "Messungen je Sekunde im Messprogramm (10, 40 oder 640)"
 		default 40

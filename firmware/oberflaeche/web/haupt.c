@@ -12,6 +12,9 @@
  *   Platte mit etwas Rauschen, in Zählschritten.
  * - Ton: ton_synthese() mit 16 kHz, abgespielt über Web Audio.
  * - Speicher: Einstellungen und Kürzel als Text im localStorage.
+ * - Messen: Bildzeit je Seite und Verzug von Berührung, Drehen und Last
+ *   bis zum Bild (oberflaeche/messung.h), in der Konsole mit
+ *   console.log(styrMessung()).
  */
 #include <emscripten.h>
 #include <math.h>
@@ -21,6 +24,7 @@
 
 #include "knopf.h"
 #include "lvgl.h"
+#include "messung.h"
 #include "oberflaeche.h"
 #include "web.h"
 
@@ -64,6 +68,44 @@ static uint32_t uhr(void)
 	return web_ms();
 }
 
+uint64_t web_us(void)
+{
+	return (uint64_t)(emscripten_get_now() * 1000.0);
+}
+
+/* --- Messen --------------------------------------------------------------- */
+
+/* Eingaben, deren Bild noch aussteht (0: keine). */
+static uint64_t zeiger_ab_us, drehen_ab_us, last_ab_us;
+static bool drehen_verarbeitet;
+static int32_t last_ziel_gramm;
+
+static void verzug_nach_bild(const sicht_t *s, bool bild)
+{
+	uint64_t jetzt = web_us();
+	if (!bild) return;
+	if (zeiger_ab_us) {
+		messung_dauer("Touch bis Bild", jetzt - zeiger_ab_us);
+		zeiger_ab_us = 0;
+	}
+	if (drehen_ab_us && drehen_verarbeitet) {
+		messung_dauer("Drehen bis Bild", jetzt - drehen_ab_us);
+		drehen_ab_us = 0;
+	}
+	if (last_ab_us && s && s->seite == SEITE_WIEGEN && s->einheit == EINHEIT_G && s->bereit &&
+	    (s->gramm - last_ziel_gramm <= 1 && last_ziel_gramm - s->gramm <= 1)) {
+		messung_dauer("Last bis Zahl (mit Platte)", jetzt - last_ab_us);
+		last_ab_us = 0;
+	}
+}
+
+EMSCRIPTEN_KEEPALIVE const char *web_messung(void)
+{
+	static char text[16 * 1024];
+	messung_bericht(text, sizeof(text));
+	return text;
+}
+
 /* --- Später ------------------------------------------------------------- */
 
 typedef struct {
@@ -95,7 +137,9 @@ static void auftraege_takt(uint32_t jetzt)
 		if (!auftraege[i].belegt || (int32_t)(jetzt - auftraege[i].ab_ms) < 0) continue;
 		auftrag_t a = auftraege[i];
 		auftraege[i].belegt = false;
+		uint64_t ab = web_us();
 		a.fn(a.text, a.wert);
+		messung_dauer("Antwort des gespielten Styr", web_us() - ab);
 	}
 }
 
@@ -154,6 +198,7 @@ EMSCRIPTEN_KEEPALIVE void web_zeiger(int x, int y, int unten)
 		zeiger_kopf = (zeiger_kopf + 1) % 64;
 		zeiger_anzahl--;
 	}
+	if (unten && !zeiger_ab_us) zeiger_ab_us = web_us();
 	zeiger_t *z = &zeiger_schlange[(zeiger_kopf + zeiger_anzahl) % 64];
 	z->x = (int16_t)(x < 0 ? 0 : x >= BREITE ? BREITE - 1 : x);
 	z->y = (int16_t)(y < 0 ? 0 : y >= HOEHE ? HOEHE - 1 : y);
@@ -210,6 +255,10 @@ EMSCRIPTEN_KEEPALIVE void web_knopf(int unten)
 EMSCRIPTEN_KEEPALIVE void web_drehen(int r)
 {
 	rasten += r;
+	if (!drehen_ab_us) {
+		drehen_ab_us = web_us();
+		drehen_verarbeitet = false;
+	}
 }
 
 /* --- Wandler und Platte --------------------------------------------------- */
@@ -223,6 +272,11 @@ EMSCRIPTEN_KEEPALIVE void web_last(float gramm, int rampe_ms)
 {
 	if (gramm < 0) gramm = 0;
 	last_ziel_g = gramm;
+	/* Gemessen wird ein Sprung ohne Rampe auf ein anderes Gewicht. */
+	if (rampe_ms <= 0 && fabsf(gramm - last_g) >= 2.0f) {
+		last_ab_us = web_us();
+		last_ziel_gramm = (int32_t)lroundf(gramm - waage.tara_g);
+	}
 	if (rampe_ms <= 0) {
 		last_g = gramm;
 		rampe_g_je_ms = 0;
@@ -419,7 +473,12 @@ static void befehle(void)
 	befehl_t b;
 	while (ablauf_befehl(&ablauf, &b)) {
 		switch (b) {
-		case BEFEHL_SICHERN_EINSTELLUNGEN: einstellungen_sichern(); break;
+		case BEFEHL_SICHERN_EINSTELLUNGEN: {
+			uint64_t ab = web_us();
+			einstellungen_sichern();
+			messung_dauer("localStorage schreiben", web_us() - ab);
+			break;
+		}
 		case BEFEHL_SICHERN_ABGLEICH:
 		case BEFEHL_SICHERN_NULLPUNKT: break; /* gilt für diese Sitzung */
 		case BEFEHL_HELLIGKEIT: js_anzeige(1, ablauf.einst.helligkeit); break;
@@ -498,6 +557,7 @@ static void schritt(void)
 		if (rasten) {
 			ablauf_eingabe(&ablauf, EINGABE_DREHEN, rasten, NULL);
 			rasten = 0;
+			drehen_verarbeitet = true;
 		}
 		for (int i = 0; i < eingaben_anzahl; i++) {
 			ablauf.jetzt_ms = jetzt;
@@ -539,12 +599,18 @@ static void schritt(void)
 	befehle();
 	if (aus) return;
 
-	if (!ablauf.schlaeft) {
-		sicht_t s;
+	sicht_t s;
+	bool zeigt = !ablauf.schlaeft;
+	if (zeigt) {
 		ablauf_sicht(&ablauf, &s);
+		messung_abschnitt(messung_seite_name(s.seite));
+		messung_zeigen_start();
 		oberflaeche_zeigen(&s);
+		messung_zeigen_ende();
 	}
+	uint32_t bild_vorher = messung_letztes_bild()->nr;
 	lv_timer_handler();
+	verzug_nach_bild(zeigt ? &s : NULL, messung_letztes_bild()->nr != bild_vorher);
 	if (!erstes_bild) {
 		erstes_bild = true;
 		ablauf_anzeige_laeuft(&ablauf);
@@ -568,6 +634,7 @@ EMSCRIPTEN_KEEPALIVE void web_start(const char *einst_text, int gekoppelt, int e
 	lv_display_set_color_format(anzeige, LV_COLOR_FORMAT_RGB565);
 	lv_display_set_buffers(anzeige, bild, NULL, sizeof(bild), LV_DISPLAY_RENDER_MODE_DIRECT);
 	lv_display_set_flush_cb(anzeige, flush);
+	messung_start(anzeige, web_us);
 	lv_indev_t *finger = lv_indev_create();
 	lv_indev_set_type(finger, LV_INDEV_TYPE_POINTER);
 	lv_indev_set_read_cb(finger, zeiger_lesen);

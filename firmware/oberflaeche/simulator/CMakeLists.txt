@@ -20,7 +20,7 @@ endif()
 
 add_subdirectory(.. oberflaeche)
 
-add_executable(simulator main.c)
+add_executable(simulator main.c messen.c)
 target_link_libraries(simulator styr_oberflaeche)
 target_compile_definitions(simulator PRIVATE
 	STYR_BILDER="${CMAKE_CURRENT_LIST_DIR}/../../bilder"

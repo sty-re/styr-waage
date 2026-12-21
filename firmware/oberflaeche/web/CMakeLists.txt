@@ -42,7 +42,7 @@ set(STYR_WEB_LINK
 	-sINITIAL_MEMORY=64MB
 	-sALLOW_MEMORY_GROWTH=0
 	-sSTACK_SIZE=1MB
-	-sEXPORTED_FUNCTIONS=_main,_web_start,_web_rgba,_web_zeiger,_web_knopf,_web_drehen,_web_last,_web_styr,_web_vorrat,_web_zuruecksetzen,_web_lage
+	-sEXPORTED_FUNCTIONS=_main,_web_start,_web_rgba,_web_zeiger,_web_knopf,_web_drehen,_web_last,_web_styr,_web_vorrat,_web_zuruecksetzen,_web_lage,_web_messung
 	-sEXPORTED_RUNTIME_METHODS=ccall,HEAPU8,HEAP16
 	--embed-file ${STYR_FIRMWARE}/oberflaeche/simulator/beispiele@/beispiele
 )
