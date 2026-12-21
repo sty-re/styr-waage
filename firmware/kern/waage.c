@@ -6,7 +6,7 @@
 /* Nullnachführung: nur innerhalb von ±0,75 g brutto, höchstens 0,1 g je
  * Sekunde, erst nach 1 s Ruhe, insgesamt höchstens ±20 g je Sitzung.
  * Eine Prise Salz (ab 1 g) bleibt so liegen, die Drift über
- * Temperatur (2 g über 20 K, siehe anforderungen.md) wird ausgeglichen. */
+ * Temperatur (anforderungen.md) wird ausgeglichen. */
 #define NACHFUEHR_FENSTER_G 0.75f
 #define NACHFUEHR_RATE_G_S 0.1f
 #define NACHFUEHR_RUHE_S 1.0f
@@ -17,8 +17,10 @@
 #define TARA_LEER_G 0.5f
 #define ANZEIGE_HYSTERESE_G 0.25f
 
-/* Unabgeglichen gilt jede Änderung von 1000 Zählschritten als Gewicht. */
-#define ABGLEICH_MIN_ZAEHLER 1000.0f
+/* Abgleich: Das aufgelegte Gewicht muss zur Angabe passen, gemessen mit
+ * dem bisherigen Faktor (vor dem ersten Abgleich dem Nennwert der Zelle). */
+#define ABGLEICH_VERHAELTNIS_MIN 0.5f
+#define ABGLEICH_VERHAELTNIS_MAX 2.0f
 
 static int messungen_fuer(const waage_t *w, float s)
 {
@@ -31,7 +33,8 @@ void waage_start(waage_t *w, const abgleich_t *a, float takt_hz)
 	memset(w, 0, sizeof(*w));
 	w->takt_hz = takt_hz;
 	w->abgleich = *a;
-	if (!(w->abgleich.faktor > 0.0f || w->abgleich.faktor < 0.0f)) w->abgleich.faktor = 1.0f;
+	w->platte = -1;
+	if (!(w->abgleich.faktor > 0.0f || w->abgleich.faktor < 0.0f)) w->abgleich.faktor = WAAGE_FAKTOR_NENN;
 	filter_param_t p = filter_standard(takt_hz);
 	filter_start(&w->filter, &p);
 	anzeige_start(&w->anzeige, ANZEIGE_HYSTERESE_G);
@@ -49,6 +52,70 @@ float waage_roh_in_gramm(const waage_t *w, int32_t roh)
 	return (float)(roh - w->abgleich.null_roh) * w->abgleich.faktor - w->null_fein_g;
 }
 
+/* --- Platten ------------------------------------------------------------ */
+
+/* Nullpunkt einer Platte in Gramm über dem jetzigen null_roh. */
+static float platte_g(const waage_t *w, int i)
+{
+	return (float)(w->abgleich.platten[i].null_roh - w->abgleich.null_roh) * w->abgleich.faktor;
+}
+
+/* Der leichteste bekannte Nullpunkt in Gramm über null_roh (höchstens 0):
+ * dort beginnt die Last auf der Zelle. Leer sieht die Waage die Zelle nie,
+ * Träger und leichteste Platte liegen immer auf. */
+static float leichteste_g(const waage_t *w)
+{
+	float m = 0.0f;
+	for (int i = 0; i < PLATTEN_MAX; i++)
+		if (w->abgleich.platten[i].da && platte_g(w, i) < m) m = platte_g(w, i);
+	return m;
+}
+
+int waage_platten(const waage_t *w)
+{
+	int n = 0;
+	for (int i = 0; i < PLATTEN_MAX; i++) n += w->abgleich.platten[i].da;
+	return n;
+}
+
+/* Die Platte i wurde benutzt: sie wird jünger, die anderen älter. */
+static void platte_benutzt(waage_t *w, int i)
+{
+	for (int k = 0; k < PLATTEN_MAX; k++) {
+		platte_t *p = &w->abgleich.platten[k];
+		if (!p->da) continue;
+		if (k == i) p->alter = 0;
+		else if (p->alter < UINT8_MAX) p->alter++;
+	}
+}
+
+/* Trägt roh als leere Platte ein. */
+static platte_ergebnis_t platte_eintragen(waage_t *w, int32_t roh)
+{
+	float neu_g = (float)(roh - w->abgleich.null_roh) * w->abgleich.faktor;
+	if (waage_platten(w) > 0 && neu_g - leichteste_g(w) > PLATTE_MEHR_MAX_G) return PLATTE_ZU_SCHWER;
+	for (int i = 0; i < PLATTEN_MAX; i++) {
+		if (w->abgleich.platten[i].da && fabsf(neu_g - platte_g(w, i)) <= PLATTE_GLEICH_G) {
+			w->abgleich.platten[i].null_roh = roh;
+			platte_benutzt(w, i);
+			w->platte = i;
+			return PLATTE_ERNEUERT;
+		}
+	}
+	int frei = -1, aeltest = 0;
+	for (int i = 0; i < PLATTEN_MAX; i++) {
+		if (!w->abgleich.platten[i].da && frei < 0) frei = i;
+		if (w->abgleich.platten[i].alter > w->abgleich.platten[aeltest].alter) aeltest = i;
+	}
+	int i = frei >= 0 ? frei : aeltest;
+	w->abgleich.platten[i] = (platte_t){.null_roh = roh, .alter = 0, .da = true};
+	platte_benutzt(w, i);
+	w->platte = i;
+	return frei >= 0 ? PLATTE_NEU : PLATTE_ERSETZT;
+}
+
+/* --- Nullpunkt ----------------------------------------------------------- */
+
 /* Legt den Nullpunkt auf den jetzigen gefilterten Wert. Der ganze Teil
  * wandert nach null_roh, damit er gesichert werden kann. */
 static void null_auf_aktuell(waage_t *w)
@@ -62,12 +129,51 @@ static void null_auf_aktuell(waage_t *w)
 	anzeige_start(&w->anzeige, ANZEIGE_HYSTERESE_G);
 }
 
+/* Beim Einschalten in Ruhe: Liegt die Last nahe am gespeicherten
+ * Nullpunkt oder an einer gelernten Platte, gilt sie als null. Der nächste
+ * gewinnt. */
+static void einschaltnull_ruhig(waage_t *w)
+{
+	float brutto = filter_wert(&w->filter) - w->null_fein_g;
+	int naechste = -1;
+	float abstand = fabsf(brutto);
+	for (int i = 0; i < PLATTEN_MAX; i++) {
+		if (!w->abgleich.platten[i].da) continue;
+		float d = fabsf(brutto - platte_g(w, i));
+		if (d < abstand) {
+			abstand = d;
+			naechste = i;
+		}
+	}
+	float grenze = naechste >= 0 ? PLATTE_FENSTER_G : WAAGE_EINSCHALTNULL_G;
+	if (abstand >= grenze) return;
+	/* Gewinnt der gespeicherte Nullpunkt, liegt die Platte, zu der er
+	 * gehört (falls eine gelernte so nah liegt). */
+	if (naechste < 0) {
+		float a = PLATTE_GLEICH_G;
+		for (int i = 0; i < PLATTEN_MAX; i++) {
+			if (w->abgleich.platten[i].da && fabsf(platte_g(w, i)) <= a) {
+				a = fabsf(platte_g(w, i));
+				naechste = i;
+			}
+		}
+	}
+	/* Dicht an der Platte: Ihr Nullpunkt wandert mit. Was weiter weg liegt,
+	 * liegt auf und verschiebt die Platte nicht. */
+	bool wandert = naechste >= 0 && fabsf(brutto - platte_g(w, naechste)) <= PLATTE_WANDERN_G;
+	null_auf_aktuell(w);
+	if (naechste < 0) return;
+	if (wandert) w->abgleich.platten[naechste].null_roh = w->abgleich.null_roh;
+	platte_benutzt(w, naechste);
+	w->platte = naechste;
+}
+
 static void einschaltnull(waage_t *w)
 {
 	if (w->null_entschieden) return;
-	float brutto = filter_wert(&w->filter) - w->null_fein_g;
 	if (filter_stabil(&w->filter)) {
-		if (!w->abgleich.gueltig || fabsf(brutto) < WAAGE_EINSCHALTNULL_G) null_auf_aktuell(w);
+		if (!w->abgleich.gueltig) null_auf_aktuell(w);
+		else einschaltnull_ruhig(w);
 		w->null_entschieden = true;
 	} else if (w->messungen >= messungen_fuer(w, EINSCHALTNULL_FRIST_S)) {
 		/* Unruhig: der gespeicherte Nullpunkt gilt. Ohne Abgleich gibt es
@@ -121,7 +227,8 @@ void waage_messung(waage_t *w, int32_t roh, bool gesaettigt)
 		if (w->stabil || --w->tara_wartet == 0) tara_setzen(w);
 	}
 
-	w->ueberlast = gesaettigt || w->brutto_g >= WAAGE_UEBERLAST_G;
+	w->zelle_g = filter_wert(&w->filter) - leichteste_g(w);
+	w->ueberlast = gesaettigt || w->brutto_g >= WAAGE_UEBERLAST_G || w->zelle_g >= ZELLE_NENNLAST_G;
 	w->netto_g = w->brutto_g - w->tara_g;
 	w->gramm = anzeige_runden(&w->anzeige, w->netto_g, filter_ruhig(&w->filter));
 }
@@ -138,6 +245,18 @@ void waage_tara_loeschen(waage_t *w)
 	w->tara_aktiv = false;
 	w->tara_wartet = 0;
 	anzeige_start(&w->anzeige, ANZEIGE_HYSTERESE_G);
+}
+
+platte_ergebnis_t waage_platte_lernen(waage_t *w)
+{
+	if (!w->stabil) return PLATTE_UNRUHIG;
+	int32_t roh = w->abgleich.null_roh + (int32_t)lroundf(filter_wert(&w->filter) / w->abgleich.faktor);
+	platte_ergebnis_t r = platte_eintragen(w, roh);
+	if (r == PLATTE_ZU_SCHWER) return r;
+	null_auf_aktuell(w);
+	waage_tara_loeschen(w);
+	w->null_entschieden = true;
+	return r;
 }
 
 abgleich_ergebnis_t waage_abgleich_null(waage_t *w)
@@ -157,14 +276,10 @@ abgleich_ergebnis_t waage_abgleich_gewicht(waage_t *w, float gewicht_g, abgleich
 	float alt_faktor = w->abgleich.faktor;
 	float y = filter_wert(&w->filter);
 	float delta = y - w->abgleich_null_g;
-	if (w->abgleich.gueltig) {
-		float verhaeltnis = gewicht_g / delta;
-		if (!(verhaeltnis >= 0.5f && verhaeltnis <= 2.0f)) return ABGLEICH_ZU_LEICHT;
-	} else if (fabsf(delta / alt_faktor) < ABGLEICH_MIN_ZAEHLER) {
-		return ABGLEICH_ZU_LEICHT;
-	}
+	float verhaeltnis = gewicht_g / delta;
+	if (!(verhaeltnis >= ABGLEICH_VERHAELTNIS_MIN && verhaeltnis <= ABGLEICH_VERHAELTNIS_MAX)) return ABGLEICH_ZU_LEICHT;
 
-	abgleich_t n;
+	abgleich_t n = w->abgleich;
 	n.faktor = alt_faktor * gewicht_g / delta;
 	n.null_roh = w->abgleich.null_roh + (int32_t)lroundf(w->abgleich_null_g / alt_faktor);
 	n.gueltig = true;
@@ -181,7 +296,9 @@ abgleich_ergebnis_t waage_abgleich_gewicht(waage_t *w, float gewicht_g, abgleich
 	w->abgleich_null_da = false;
 	w->ruhig = 0;
 	w->null_entschieden = true;
+	/* Die leere Platte des ersten Schritts ist eine Platte. */
+	platte_eintragen(w, n.null_roh);
 	anzeige_start(&w->anzeige, ANZEIGE_HYSTERESE_G);
-	if (neu) *neu = n;
+	if (neu) *neu = w->abgleich;
 	return ABGLEICH_OK;
 }

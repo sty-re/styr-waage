@@ -56,8 +56,8 @@ static void befehle_vergessen(void)
 static void starten(bool gekoppelt)
 {
 	memset(&g, 0, sizeof(g));
-	abgleich_t a = {.null_roh = 100000, .faktor = 0.01f, .gueltig = true};
-	g.faktor_wahr = 0.01;
+	abgleich_t a = {.null_roh = 100000, .faktor = WAAGE_FAKTOR_NENN, .gueltig = true};
+	g.faktor_wahr = WAAGE_FAKTOR_NENN;
 	waage_start(&g.w, &a, (float)TAKT);
 	post_start(&g.p, zufall, &g.zufall);
 	zufall_start(&g.z, 42);
@@ -617,10 +617,15 @@ static void wacht_ab_20g_auf(void)
 	warten(181.0);
 	PRUEFE(g.a.schlaeft);
 	befehle_vergessen();
-	g.last = 19.0;
+	/* Unter der Schwelle schläft sie weiter; die Schwelle liegt um
+	 * Rauschen und Wanderung unter 20 g. */
+	PRUEFE(SCHLAF_WECKEN_G > 10.0f && SCHLAF_WECKEN_G < SCHLAF_WECKEN_AB_G - 2.0f);
+	g.last = SCHLAF_WECKEN_G - 3.0f;
 	warten(5.0);
 	PRUEFE(!befehl_kam(BEFEHL_WECKEN));
-	g.last = 20.5;
+	/* 20 g wecken auch, wenn der eine Wert der Prüfmessung nach unten
+	 * rauscht und der Nullpunkt gewandert ist. */
+	g.last = SCHLAF_WECKEN_AB_G - ZELLE_RAUSCHEN_SS_G_640HZ / 2.0f - SCHLAF_WANDERUNG_G;
 	warten(1.0);
 	PRUEFE(befehl_kam(BEFEHL_WECKEN));
 	PRUEFE(!g.a.schlaeft);
@@ -1135,7 +1140,7 @@ static void einstellungen_mit_knopf(void)
 static void abgleich_am_geraet(void)
 {
 	starten(false);
-	g.faktor_wahr = 0.01 * 0.97;
+	g.faktor_wahr = WAAGE_FAKTOR_NENN * 0.97;
 	warten(2.0);
 	ablauf_eingabe(&g.a, EINGABE_EINSTELLUNGEN, 0, NULL);
 	ablauf_eingabe(&g.a, EINGABE_ZEILE, 3, NULL);

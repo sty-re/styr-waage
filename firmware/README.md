@@ -23,6 +23,21 @@ ctest --test-dir firmware/pc/build -C Release --output-on-failure
 
 Der Download einer neuen Fassung läuft dabei als ctest `ota_http` gegen einen Testserver (`werkzeuge/ota-pruefen.py`, braucht Python 3).
 
+## Wägezelle und Auflageplatten
+
+Die Zelle steht als eine Zahl in `kern/waage.h`: `ZELLE_NENNLAST_G` (8 kg, 2 mV/V, 3,3 V, CS1237 mit PGA 128 und ratiometrischer Referenz). Daraus folgen der Faktor vor dem ersten Abgleich (0,00186 g je Zählschritt), das geschätzte Rauschen und die Weckschwelle im Schlaf (15,0 g, damit 20 g sicher wecken). Netto wiegt die Waage 0 bis 5000 g. "Zu schwer" kommt ab 5100 g brutto, wenn die Zelle ihre Nennlast trägt (gerechnet ab dem leichtesten bekannten Nullpunkt) oder wenn der Wandler anschlägt.
+
+Die Waage kennt bis zu drei Auflageplatten (Kunststoff, Aluminium, Stein) mit ihrem Nullpunkt in Zählschritten, gesichert mit dem Abgleich im NVS (Format `SWA2`; ein Abgleich im alten Format gilt nicht mehr, dann neu abgleichen).
+
+- Gelernt wird nur ausdrücklich: die leere Platte im Abgleich und über `EINGABE_PLATTE_LERNEN` auf der Seite Einstellungen. Den Eintrag dafür zeigt die Oberfläche erst nach der Neugestaltung.
+- Von selbst lernt die Waage keine Platte. Eine Platte, die beim Einschalten aufliegt, und eine Schüssel, die beim Einschalten auf der bekannten Platte steht, sehen gleich aus: ruhend, 50 bis 1500 g über dem leichtesten Nullpunkt, danach oft Tara. Jede Regel, die daraus lernt, lernt auch Schüsseln.
+- Beim Einschalten gilt die ruhende Last als null, wenn sie höchstens 100 g vom gespeicherten Nullpunkt oder von einer gelernten Platte entfernt ist; der nächste gewinnt. Sonst gilt der gespeicherte Nullpunkt wie bisher.
+- Liegt sie höchstens 6 g neben einer Platte, wandert deren Nullpunkt mit (Temperatur, Kriechen). Eine kleine Schüssel verschiebt die Platte nicht.
+- Eine vierte Platte ersetzt die, die am längsten nicht erkannt wurde. Eine Platte darf höchstens 1500 g schwerer sein als die leichteste.
+- Grenze der Regel: Eine Schüssel, die mit ihrer Platte innerhalb von 100 g so viel wiegt wie eine andere gelernte Platte, gilt beim Einschalten als diese Platte und wird null. Mit 120, 420 und 1000 g sind das Schüsseln um 300 g und um 880 g (±100 g) auf der Kunststoffplatte und um 580 g auf der Aluminiumplatte.
+
+Die ctests `waage` und `ablauf` prüfen das: Wechsel zwischen den drei Platten, eine Schüssel beim Einschalten mit jeder Platte, Wanderung einer Platte über zehn Einschaltungen, eine vierte Platte, Lernen nur in Ruhe, die Grenze der Zelle und die Weckschwelle.
+
 ## Pins der eigenen Platine
 
 Die Pins stehen nur in `main/board/eigene_platine.c`, jede Zeile mit ihrem Netz aus `platine/styr-waage.net` (`/* netz ENC_B */`). Der ctest `pins` (`werkzeuge/pins-pruefen.py`) vergleicht beides und schlägt fehl, wenn ein Netz auf einem anderen GPIO liegt, ein angeschlossenes Netz im Profil fehlt oder ein Pin in `.frei` belegt ist. Nach jeder Änderung an der Platine laufen lassen:

@@ -68,27 +68,41 @@ static bool text_lesen(nvs_handle_t h, const char *k, char *ziel, size_t groesse
 }
 
 /* Im NVS steht der Abgleich als feste Struktur mit Kennung, damit eine
- * spätere Fassung ein anderes Format erkennt. */
+ * spätere Fassung ein anderes Format erkennt. SWA2 hat die gelernten
+ * Auflageplatten dazu; ein Abgleich im alten Format SWA1 gilt nicht mehr,
+ * die Waage will dann neu abgeglichen werden. */
+typedef struct {
+	int32_t null_roh;
+	uint8_t alter;
+	uint8_t da;
+} platte_nvs_t;
+
 typedef struct {
 	uint32_t kennung;
 	int32_t null_roh;
 	float faktor;
+	platte_nvs_t platten[PLATTEN_MAX];
 } abgleich_nvs_t;
-#define ABGLEICH_KENNUNG 0x53574131u /* "SWA1" */
+#define ABGLEICH_KENNUNG 0x53574132u /* "SWA2" */
 
 bool speicher_abgleich_lesen(abgleich_t *a)
 {
 	abgleich_nvs_t n;
 	if (!blob_lesen("abgleich", &n, sizeof(n)) || n.kennung != ABGLEICH_KENNUNG) return false;
+	memset(a, 0, sizeof(*a));
 	a->null_roh = n.null_roh;
 	a->faktor = n.faktor;
 	a->gueltig = true;
+	for (int i = 0; i < PLATTEN_MAX; i++)
+		a->platten[i] = (platte_t){.null_roh = n.platten[i].null_roh, .alter = n.platten[i].alter, .da = n.platten[i].da != 0};
 	return true;
 }
 
 void speicher_abgleich_schreiben(const abgleich_t *a)
 {
 	abgleich_nvs_t n = {.kennung = ABGLEICH_KENNUNG, .null_roh = a->null_roh, .faktor = a->faktor};
+	for (int i = 0; i < PLATTEN_MAX; i++)
+		n.platten[i] = (platte_nvs_t){.null_roh = a->platten[i].null_roh, .alter = a->platten[i].alter, .da = a->platten[i].da};
 	blob_schreiben("abgleich", &n, sizeof(n));
 }
 

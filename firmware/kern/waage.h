@@ -7,11 +7,25 @@
  *
  * - null_roh und faktor kommen aus dem Abgleich und liegen im NVS.
  * - null_fein ist der Nullpunkt dieser Sitzung in Gramm: beim Einschalten
- *   gesetzt (unter 100 g und ruhig) und danach in Ruhe langsam
- *   nachgeführt, nur nahe null.
+ *   gesetzt (ruhig und unter 100 g über dem gespeicherten Nullpunkt oder
+ *   einer gelernten Platte) und danach in Ruhe langsam nachgeführt, nur
+ *   nahe null.
  * - Tara gilt für jedes Gewicht im Bereich. Ist die Platte gerade in
  *   Bewegung, wartet die Tara bis zu 1,5 s auf Ruhe.
- * - Ab 5100 g brutto oder wenn der Wandler anschlägt: Überlast.
+ * - Überlast ("Zu schwer"): ab 5100 g brutto, wenn die Zelle ihre Nennlast
+ *   trägt (gerechnet ab dem leichtesten bekannten Nullpunkt) oder wenn der
+ *   Wandler anschlägt.
+ *
+ * Auflageplatten: Die Waage kennt bis zu drei Platten (Kunststoff,
+ * Aluminium, Stein) mit ihrem Nullpunkt in Zählschritten. Gelernt wird
+ * eine Platte nur ausdrücklich: im Abgleich (leere Platte) und mit
+ * waage_platte_lernen() (Eintrag in den Einstellungen). Beim Einschalten
+ * gilt die ruhende Last als null, wenn sie höchstens 100 g von einer
+ * gelernten Platte oder vom gespeicherten Nullpunkt entfernt ist; der
+ * nächste gewinnt. Liegt sie dicht an einer Platte, wandert deren
+ * Nullpunkt mit (Temperatur). Eine Regel, die eine Platte von selbst lernt,
+ * gibt es nicht: Eine Schüssel beim Einschalten sähe genauso aus
+ * (firmware/README.md, Wägezelle und Auflageplatten).
  *
  * Alle Zeiten ergeben sich aus der Zahl der Messungen und dem Takt.
  */
@@ -23,16 +37,65 @@
 
 #include "filter.h"
 
-#define WAAGE_UEBERLAST_G 5100.0f
+/* --- Wägezelle und Wandler -------------------------------------------------
+ *
+ * Eine Zahl bestimmt die Zelle: ZELLE_NENNLAST_G. Kennwert 2 mV/V, Brücke
+ * mit 3,3 V gespeist, CS1237 mit PGA 128 und der Brückenspeisung als
+ * Referenz (ratiometrisch, docs/bauteile.md). Der Eingangsbereich ist
+ * ±0,5 × VREF / PGA für ±2^23 Zählschritte (Datenblatt S. 8). */
+#define ZELLE_NENNLAST_G 8000.0f
+#define ZELLE_KENNWERT_MV_V 2.0f
+#define ZELLE_SPEISUNG_V 3.3f
+#define WANDLER_PGA 128.0f
+#define WANDLER_ZAEHLER_VOLL 8388608.0f
+/* Mikrovolt je Gramm (0,825 bei 8 kg) und Zählschritte je Mikrovolt (651). */
+#define ZELLE_UV_JE_G (ZELLE_SPEISUNG_V * ZELLE_KENNWERT_MV_V * 1000.0f / ZELLE_NENNLAST_G)
+#define WANDLER_ZAEHLER_JE_UV (WANDLER_ZAEHLER_VOLL * WANDLER_PGA / (0.5f * ZELLE_SPEISUNG_V * 1.0e6f))
+/* Gramm je Zählschritt vor dem Abgleich (0,00186): Nennwert, die Zelle
+ * streut um einige Prozent. */
+#define WAAGE_FAKTOR_NENN (1.0f / (ZELLE_UV_JE_G * WANDLER_ZAEHLER_JE_UV))
+/* Rauschen des CS1237, eingangsbezogen Spitze-Spitze: 180 nV bei 10 Hz
+ * (S. 8). Bei 40 Hz und 640 Hz nennt das Datenblatt nichts; geschätzt mit
+ * der Wurzel der Datenrate (docs/bauteile.md, offen bis zur Messung). */
+#define WANDLER_RAUSCHEN_SS_UV_10HZ 0.18f
+#define ZELLE_RAUSCHEN_SS_G_40HZ (2.0f * WANDLER_RAUSCHEN_SS_UV_10HZ / ZELLE_UV_JE_G)  /* 0,44 g */
+#define ZELLE_RAUSCHEN_SS_G_640HZ (8.0f * WANDLER_RAUSCHEN_SS_UV_10HZ / ZELLE_UV_JE_G) /* 1,75 g */
+
+/* --- Bereich ------------------------------------------------------------- */
+
+#define WAAGE_BEREICH_G 5000.0f                      /* netto, unabhängig von der Zelle */
+#define WAAGE_UEBERLAST_G (WAAGE_BEREICH_G + 100.0f) /* "Zu schwer" ab 5100 g brutto */
 #define WAAGE_EINSCHALTNULL_G 100.0f
 #define WAAGE_ABGLEICH_MIN_G 500.0f
-#define WAAGE_ABGLEICH_MAX_G 5000.0f
+#define WAAGE_ABGLEICH_MAX_G WAAGE_BEREICH_G
+
+/* --- Auflageplatten ---------------------------------------------------- */
+
+#define PLATTEN_MAX 3
+/* Beim Einschalten: so weit darf die ruhende Last von einer Platte
+ * entfernt sein, damit sie als null gilt (wie beim gespeicherten Nullpunkt). */
+#define PLATTE_FENSTER_G WAAGE_EINSCHALTNULL_G
+/* So nah muss sie liegen, damit der Nullpunkt der Platte mitwandert: die
+ * Wanderung zwischen zwei Einschaltungen, 4 g über 15 bis 35 °C
+ * (anforderungen.md) und etwas Reserve. Mehr ist etwas, das aufliegt. */
+#define PLATTE_WANDERN_G 6.0f
+/* Beim Lernen gilt eine Platte als dieselbe, wenn sie so nah liegt. */
+#define PLATTE_GLEICH_G 20.0f
+/* Eine Platte wiegt höchstens so viel mehr als die leichteste. */
+#define PLATTE_MEHR_MAX_G 1500.0f
+
+typedef struct {
+	int32_t null_roh;  /* Zählschritte mit dieser Platte, leer */
+	uint8_t alter;     /* Einschaltungen, seit sie zuletzt erkannt wurde */
+	bool da;
+} platte_t;
 
 /* Was im NVS liegt. */
 typedef struct {
 	int32_t null_roh;  /* Zählschritte bei leerer Platte */
 	float faktor;      /* Gramm je Zählschritt */
 	bool gueltig;      /* false: nie abgeglichen */
+	platte_t platten[PLATTEN_MAX];
 } abgleich_t;
 
 typedef enum {
@@ -42,6 +105,14 @@ typedef enum {
 	ABGLEICH_ZU_LEICHT,    /* aufgelegtes Gewicht passt nicht zur Angabe */
 	ABGLEICH_OHNE_NULL,    /* erst die leere Platte messen */
 } abgleich_ergebnis_t;
+
+typedef enum {
+	PLATTE_NEU,        /* in einen freien Platz */
+	PLATTE_ERNEUERT,   /* dieselbe Platte, Nullpunkt aufgefrischt */
+	PLATTE_ERSETZT,    /* alle drei belegt: die am längsten unbenutzte ersetzt */
+	PLATTE_UNRUHIG,    /* nichts gelernt */
+	PLATTE_ZU_SCHWER,  /* mehr als 1500 g über der leichtesten: nichts gelernt */
+} platte_ergebnis_t;
 
 typedef struct {
 	filter_t filter;
@@ -56,11 +127,13 @@ typedef struct {
 	int tara_wartet;        /* Messungen, die eine Tara noch auf Ruhe wartet */
 
 	bool null_entschieden;  /* Einschaltnull gesetzt oder verworfen */
+	int platte;             /* beim Einschalten erkannte Platte, -1: keine */
 	int messungen;          /* seit Start oder Aufwachen */
 	int ruhig;              /* Messungen in Folge mit stabil */
 
 	float brutto_g;
 	float netto_g;
+	float zelle_g;          /* Last auf der Zelle ab dem leichtesten bekannten Nullpunkt */
 	int32_t gramm;          /* angezeigt, netto, ganze Gramm */
 	bool stabil;
 	bool ueberlast;
@@ -70,6 +143,7 @@ typedef struct {
 	float abgleich_null_g;  /* gefilterter Wert bei leerer Platte */
 } waage_t;
 
+/* faktor 0 oder ungültig: der Nennwert der Zelle (WAAGE_FAKTOR_NENN). */
 void waage_start(waage_t *w, const abgleich_t *a, float takt_hz);
 
 /* Eine Messung des Wandlers. gesaettigt: der Wandler meldet Anschlag. */
@@ -86,9 +160,17 @@ void waage_tara(waage_t *w);
 void waage_tara_loeschen(waage_t *w);
 
 /* Abgleich: erst die leere Platte, dann das bekannte Gewicht. Gibt beim
- * zweiten Schritt den neuen Abgleich zum Sichern zurück. */
+ * zweiten Schritt den neuen Abgleich zum Sichern zurück. Die leere Platte
+ * aus dem ersten Schritt lernt die Waage dabei als Platte. */
 abgleich_ergebnis_t waage_abgleich_null(waage_t *w);
 abgleich_ergebnis_t waage_abgleich_gewicht(waage_t *w, float gewicht_g, abgleich_t *neu);
+
+/* Die ruhende Last als leere Platte lernen und null setzen. Danach
+ * w->abgleich sichern. */
+platte_ergebnis_t waage_platte_lernen(waage_t *w);
+
+/* Gelernte Platten. */
+int waage_platten(const waage_t *w);
 
 /* Ist das Gewicht bereit zur ersten Anzeige (Einschaltnull entschieden)? */
 static inline bool waage_bereit(const waage_t *w) { return w->null_entschieden; }

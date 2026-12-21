@@ -35,9 +35,10 @@
 #define TAKT_HZ 40.0f
 #define TAKT_MS 25u
 #define NULL_ROH 152340
-#define FAKTOR 0.002f            /* Gramm je Zählschritt */
+#define FAKTOR WAAGE_FAKTOR_NENN /* Gramm je Zählschritt der Zelle (kern/waage.h) */
 #define ROH_MAX 8388607
-#define RAUSCHEN_G 0.12f
+/* Standardabweichung aus dem geschätzten Rauschen Spitze-Spitze bei 40 Hz. */
+#define RAUSCHEN_G (ZELLE_RAUSCHEN_SS_G_40HZ / 6.6f)
 
 ablauf_t ablauf;
 waage_t waage;

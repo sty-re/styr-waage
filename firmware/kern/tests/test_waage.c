@@ -1,7 +1,9 @@
 /*
  * Nullpunkt, Tara, Nachführung, Abgleich, Überlast und Rundung, mit
- * Rohwerten wie vom Wandler: 100 Zählschritte je Gramm, Rauschen wie in
- * test_filter.c.
+ * Rohwerten wie vom Wandler an der 8-kg-Zelle (WAAGE_FAKTOR_NENN, 537
+ * Zählschritte je Gramm). Rauschen wie in test_filter.c: 0,17 g
+ * Standardabweichung, mehr als die 0,07 g, die der CS1237 bei 40 Hz an
+ * dieser Zelle erwarten lässt (ZELLE_RAUSCHEN_SS_G_40HZ / 6,6).
  */
 #include "../waage.h"
 #include "pruefen.h"
@@ -13,22 +15,24 @@ typedef struct {
 	waage_t w;
 	zufall_t z;
 	double faktor_wahr;   /* g je Zählschritt der echten Zelle */
-	int32_t null_wahr;    /* Zählschritte der leeren Platte */
+	int32_t null_wahr;    /* Zählschritte der leeren Zelle mit Träger */
+	double auflage_g;     /* Auflageplatte */
 } sim_t;
 
-static const abgleich_t GESPEICHERT = {.null_roh = 100000, .faktor = 0.01f, .gueltig = true};
+static const abgleich_t GESPEICHERT = {.null_roh = 100000, .faktor = WAAGE_FAKTOR_NENN, .gueltig = true};
 
 static void sim_start(sim_t *s, const abgleich_t *a, uint64_t saat)
 {
 	waage_start(&s->w, a, (float)TAKT);
 	zufall_start(&s->z, saat);
-	s->faktor_wahr = 0.01;
+	s->faktor_wahr = WAAGE_FAKTOR_NENN;
 	s->null_wahr = 100000;
+	s->auflage_g = 0.0;
 }
 
 static void messen(sim_t *s, double gramm)
 {
-	double roh = s->null_wahr + (gramm + SIGMA * zufall_normal(&s->z)) / s->faktor_wahr;
+	double roh = s->null_wahr + (s->auflage_g + gramm + SIGMA * zufall_normal(&s->z)) / s->faktor_wahr;
 	waage_messung(&s->w, (int32_t)lround(roh), false);
 }
 
@@ -42,7 +46,7 @@ static void einschalten_leer(void)
 	/* Seit dem Abgleich ist der Nullpunkt um 3 g gewandert. */
 	sim_t s;
 	sim_start(&s, &GESPEICHERT, 1);
-	s.null_wahr += 300;
+	s.null_wahr += (int32_t)lround(3.0 / WAAGE_FAKTOR_NENN);
 	int bis_bereit = -1;
 	for (int i = 0; i < (int)(2 * TAKT); i++) {
 		messen(&s, 0.0);
@@ -53,7 +57,7 @@ static void einschalten_leer(void)
 	PRUEFE_HOECHSTENS(bis_bereit / TAKT, 1.0);
 	PRUEFE_GLEICH(s.w.gramm, 0);
 	/* Der neue Nullpunkt kann gesichert werden. */
-	PRUEFE_NAHE(s.w.abgleich.null_roh, 100300, 30);
+	PRUEFE_NAHE(s.w.abgleich.null_roh, 100000 + 3.0 / WAAGE_FAKTOR_NENN, 0.3 / WAAGE_FAKTOR_NENN);
 }
 
 static void einschalten_mit_schuessel(void)
@@ -91,7 +95,7 @@ static void einschalten_unruhig(void)
 
 static void einschalten_ohne_abgleich(void)
 {
-	abgleich_t leer = {.null_roh = 0, .faktor = 0.01f, .gueltig = false};
+	abgleich_t leer = {.null_roh = 0, .faktor = 0.0f, .gueltig = false};
 	sim_t s;
 	sim_start(&s, &leer, 5);
 	halten(&s, 300.0, 2.0);
@@ -214,7 +218,7 @@ static void abgleich_mit_bekanntem_gewicht(void)
 	/* Die Zelle hat 3 % weniger Kennwert als angenommen. */
 	sim_t s;
 	sim_start(&s, &GESPEICHERT, 13);
-	s.faktor_wahr = 0.01 * 1.03;
+	s.faktor_wahr = WAAGE_FAKTOR_NENN * 1.03;
 	halten(&s, 0.0, 2.0);
 	halten(&s, 1000.0, 2.0);
 	PRUEFE_NAHE(s.w.gramm, 1000 / 1.03, 1);
@@ -225,7 +229,7 @@ static void abgleich_mit_bekanntem_gewicht(void)
 	abgleich_t neu;
 	PRUEFE_GLEICH(waage_abgleich_gewicht(&s.w, 1000.0f, &neu), ABGLEICH_OK);
 	PRUEFE(neu.gueltig);
-	PRUEFE_NAHE(neu.faktor, 0.0103, 0.00001);
+	PRUEFE_NAHE(neu.faktor, WAAGE_FAKTOR_NENN * 1.03, WAAGE_FAKTOR_NENN * 0.001);
 	halten(&s, 1000.0, 1.0);
 	PRUEFE_GLEICH(s.w.gramm, 1000);
 	halten(&s, 2500.0, 1.5);
@@ -250,7 +254,7 @@ static void abgleich_fehler(void)
 	for (int i = 0; i < 6; i++) messen(&s, 500.0 + 30.0 * sin(i * 1.3));
 	PRUEFE_GLEICH(waage_abgleich_gewicht(&s.w, 500.0f, &neu), ABGLEICH_UNRUHIG);
 	/* Der alte Abgleich gilt weiter. */
-	PRUEFE_NAHE(s.w.abgleich.faktor, 0.01, 1e-9);
+	PRUEFE_NAHE(s.w.abgleich.faktor, WAAGE_FAKTOR_NENN, WAAGE_FAKTOR_NENN * 1e-6);
 }
 
 static void ueberlast(void)
@@ -294,6 +298,215 @@ static void rundung(void)
 	PRUEFE_GLEICH(s.w.gramm, 0); /* -0,3 zeigt 0, nicht -0 */
 }
 
+/* --- Auflageplatten ----------------------------------------------------------- */
+
+/* Die drei geplanten Platten, Gewicht über der leeren Zelle mit Träger.
+ * Gerechnet wird nur mit den Unterschieden. */
+#define PETG_G 120.0
+#define ALU_G 420.0
+#define STEIN_G 1000.0
+
+/* Aus und wieder an, mit dem Abgleich aus dem NVS: Die Platte liegt auf,
+ * dazu last. */
+static void einschalten(sim_t *s, double auflage_g, double last_g)
+{
+	abgleich_t gesichert = s->w.abgleich;
+	waage_start(&s->w, &gesichert, (float)TAKT);
+	s->auflage_g = auflage_g;
+	halten(s, last_g, 1.5);
+}
+
+/* Drei Platten lernen: die Kunststoffplatte im Abgleich, Aluminium und
+ * Stein über den Eintrag in den Einstellungen. */
+static void drei_platten(sim_t *s, uint64_t saat)
+{
+	abgleich_t a = GESPEICHERT;
+	a.null_roh = 100000 + (int32_t)lround(PETG_G / WAAGE_FAKTOR_NENN);
+	sim_start(s, &a, saat);
+	s->auflage_g = PETG_G;
+	halten(s, 0.0, 2.0);
+	PRUEFE_GLEICH(waage_abgleich_null(&s->w), ABGLEICH_OK);
+	halten(s, 1000.0, 2.0);
+	abgleich_t neu;
+	PRUEFE_GLEICH(waage_abgleich_gewicht(&s->w, 1000.0f, &neu), ABGLEICH_OK);
+	PRUEFE_GLEICH(waage_platten(&s->w), 1);
+	PRUEFE_GLEICH(neu.platten[0].da, true);
+	halten(s, 0.0, 1.0);
+
+	/* Aluminium: Ohne gelernte Platte gilt der gespeicherte Nullpunkt, die
+	 * Waage zeigt den Unterschied. */
+	einschalten(s, ALU_G, 0.0);
+	PRUEFE_GLEICH(s->w.gramm, (int32_t)(ALU_G - PETG_G));
+	PRUEFE_GLEICH(waage_platte_lernen(&s->w), PLATTE_NEU);
+	halten(s, 0.0, 0.5);
+	PRUEFE_GLEICH(s->w.gramm, 0);
+
+	einschalten(s, STEIN_G, 0.0);
+	PRUEFE_GLEICH(s->w.gramm, (int32_t)(STEIN_G - ALU_G));
+	PRUEFE_GLEICH(waage_platte_lernen(&s->w), PLATTE_NEU);
+	halten(s, 0.0, 0.5);
+	PRUEFE_GLEICH(s->w.gramm, 0);
+	PRUEFE_GLEICH(waage_platten(&s->w), 3);
+}
+
+static int platte_nr(double auflage_g)
+{
+	return auflage_g == PETG_G ? 0 : auflage_g == ALU_G ? 1 : 2;
+}
+
+static void platten_lernen_und_wechseln(void)
+{
+	sim_t s;
+	drei_platten(&s, 20);
+	static const double FOLGE[] = {PETG_G, STEIN_G, ALU_G, PETG_G, ALU_G, STEIN_G};
+	for (size_t i = 0; i < sizeof(FOLGE) / sizeof(FOLGE[0]); i++) {
+		einschalten(&s, FOLGE[i], 0.0);
+		PRUEFE(waage_bereit(&s.w));
+		PRUEFE_GLEICH(s.w.gramm, 0);
+		PRUEFE_GLEICH(s.w.platte, platte_nr(FOLGE[i]));
+		halten(&s, 500.0, 1.0);
+		PRUEFE_GLEICH(s.w.gramm, 500);
+		PRUEFE(!s.w.ueberlast);
+	}
+	/* Mit der Steinplatte bleibt der volle Bereich. */
+	einschalten(&s, STEIN_G, 0.0);
+	halten(&s, 5000.0, 1.0);
+	PRUEFE_GLEICH(s.w.gramm, 5000);
+	PRUEFE(!s.w.ueberlast);
+	halten(&s, 5102.0, 1.0);
+	PRUEFE(s.w.ueberlast);
+}
+
+static void schuessel_beim_einschalten(void)
+{
+	sim_t s;
+	drei_platten(&s, 21);
+	static const double PLATTEN[] = {PETG_G, ALU_G, STEIN_G};
+	for (int i = 0; i < 3; i++) {
+		/* Zuletzt lief die Waage mit dieser Platte. */
+		einschalten(&s, PLATTEN[i], 0.0);
+		PRUEFE_GLEICH(s.w.gramm, 0);
+		/* Eine große Schüssel liegt beim Einschalten: Man sieht sie. */
+		einschalten(&s, PLATTEN[i], 1200.0);
+		PRUEFE_GLEICH(s.w.gramm, 1200);
+		PRUEFE_GLEICH(s.w.platte, -1);
+		/* Tara mit der Schüssel lernt keine Platte. */
+		waage_tara(&s.w);
+		halten(&s, 1200.0, 0.5);
+		PRUEFE_GLEICH(s.w.gramm, 0);
+		PRUEFE_GLEICH(waage_platten(&s.w), 3);
+		einschalten(&s, PLATTEN[i], 1200.0);
+		PRUEFE_GLEICH(s.w.gramm, 1200);
+		/* Unter 100 g gilt wie bisher als null. */
+		einschalten(&s, PLATTEN[i], 40.0);
+		PRUEFE_GLEICH(s.w.gramm, 0);
+		halten(&s, 0.0, 1.0);
+		PRUEFE_GLEICH(s.w.gramm, -40);
+	}
+	/* Grenze der Regel: Eine Schüssel, die mit ihrer Platte so viel wiegt
+	 * wie eine andere Platte (Kunststoff mit 300 g wie Aluminium), gilt als
+	 * diese Platte und wird null. */
+	einschalten(&s, PETG_G, 0.0);
+	einschalten(&s, PETG_G, ALU_G - PETG_G);
+	PRUEFE_GLEICH(s.w.gramm, 0);
+	PRUEFE_GLEICH(s.w.platte, 1);
+}
+
+static void platte_wandert_mit(void)
+{
+	sim_t s;
+	drei_platten(&s, 22);
+	einschalten(&s, PETG_G, 0.0);
+	int32_t anfang = s.w.abgleich.platten[0].null_roh;
+	/* Zehnmal einschalten, jedes Mal ist der Nullpunkt 3 g weiter (warme
+	 * Küche, Kriechen). */
+	for (int i = 0; i < 10; i++) {
+		s.null_wahr += (int32_t)lround(3.0 / WAAGE_FAKTOR_NENN);
+		einschalten(&s, PETG_G, 0.0);
+		PRUEFE_GLEICH(s.w.gramm, 0);
+		PRUEFE_GLEICH(s.w.platte, 0);
+	}
+	PRUEFE_NAHE((s.w.abgleich.platten[0].null_roh - anfang) * WAAGE_FAKTOR_NENN, 30.0, 0.5);
+	/* Die anderen Platten werden weiter erkannt, obwohl sie selbst nicht
+	 * nachgeführt wurden: 30 g liegen im Fenster. */
+	einschalten(&s, STEIN_G, 0.0);
+	PRUEFE_GLEICH(s.w.gramm, 0);
+	PRUEFE_GLEICH(s.w.platte, 2);
+	/* Eine kleine Schüssel beim Einschalten verschiebt die Platte nicht. */
+	einschalten(&s, PETG_G, 0.0);
+	int32_t vorher = s.w.abgleich.platten[0].null_roh;
+	einschalten(&s, PETG_G, 50.0);
+	PRUEFE_GLEICH(s.w.gramm, 0);
+	PRUEFE_NAHE((s.w.abgleich.platten[0].null_roh - vorher) * WAAGE_FAKTOR_NENN, 0.0, 0.5);
+	einschalten(&s, PETG_G, 0.0);
+	PRUEFE_GLEICH(s.w.gramm, 0);
+}
+
+static void vierte_platte(void)
+{
+	sim_t s;
+	drei_platten(&s, 23);
+	/* Stein liegt am längsten nicht mehr auf. */
+	einschalten(&s, PETG_G, 0.0);
+	einschalten(&s, ALU_G, 0.0);
+	/* Eine Holzplatte mit 250 g ersetzt sie. */
+	einschalten(&s, 250.0, 0.0);
+	PRUEFE_GLEICH(s.w.gramm, (int32_t)(250.0 - ALU_G));
+	PRUEFE_GLEICH(waage_platte_lernen(&s.w), PLATTE_ERSETZT);
+	PRUEFE_GLEICH(waage_platten(&s.w), 3);
+	PRUEFE_GLEICH(s.w.platte, 2);
+	einschalten(&s, 250.0, 0.0);
+	PRUEFE_GLEICH(s.w.gramm, 0);
+	/* Kunststoff und Aluminium sind noch da, Stein nicht mehr. */
+	einschalten(&s, PETG_G, 0.0);
+	PRUEFE_GLEICH(s.w.gramm, 0);
+	einschalten(&s, ALU_G, 0.0);
+	PRUEFE_GLEICH(s.w.gramm, 0);
+	einschalten(&s, STEIN_G, 0.0);
+	PRUEFE_GLEICH(s.w.gramm, (int32_t)(STEIN_G - ALU_G));
+	/* Dieselbe Platte noch einmal gelernt: aufgefrischt, nicht doppelt. */
+	einschalten(&s, ALU_G, 0.0);
+	PRUEFE_GLEICH(waage_platte_lernen(&s.w), PLATTE_ERNEUERT);
+	PRUEFE_GLEICH(waage_platten(&s.w), 3);
+}
+
+static void platte_lernen_nur_in_ruhe(void)
+{
+	sim_t s;
+	drei_platten(&s, 24);
+	einschalten(&s, PETG_G, 0.0);
+	for (int i = 0; i < 4; i++) messen(&s, 300.0 + 80.0 * sin(i * 2.0));
+	PRUEFE_GLEICH(waage_platte_lernen(&s.w), PLATTE_UNRUHIG);
+	/* Mehr als 1500 g über der leichtesten Platte ist keine Platte. */
+	einschalten(&s, PETG_G, 1600.0);
+	PRUEFE_GLEICH(waage_platte_lernen(&s.w), PLATTE_ZU_SCHWER);
+	PRUEFE_GLEICH(waage_platten(&s.w), 3);
+	PRUEFE_GLEICH(s.w.gramm, 1600);
+}
+
+static void zelle_traegt_zu_viel(void)
+{
+	/* Der gespeicherte Nullpunkt liegt 3 kg über der leichtesten Platte,
+	 * etwa nach einem Abgleich mit einem Topf auf der Platte. Netto bleibt
+	 * die Waage unter 5100 g, die Zelle trägt dann aber ihre Nennlast. */
+	sim_t s;
+	abgleich_t a = GESPEICHERT;
+	a.null_roh = 100000 + (int32_t)lround(3000.0 / WAAGE_FAKTOR_NENN);
+	a.platten[0] = (platte_t){.null_roh = 100000, .alter = 0, .da = true};
+	sim_start(&s, &a, 25);
+	s.auflage_g = 3000.0;
+	halten(&s, 0.0, 1.5);
+	PRUEFE_GLEICH(s.w.gramm, 0);
+	halten(&s, 4900.0, 1.0);
+	PRUEFE(!s.w.ueberlast);
+	PRUEFE_NAHE(s.w.zelle_g, 7900.0, 1.0);
+	halten(&s, 5050.0, 1.0);
+	PRUEFE(s.w.ueberlast);
+	PRUEFE_HOECHSTENS(s.w.brutto_g, WAAGE_UEBERLAST_G);
+	halten(&s, 4000.0, 1.0);
+	PRUEFE(!s.w.ueberlast);
+}
+
 int main(void)
 {
 	LAUF(einschalten_leer);
@@ -312,5 +525,11 @@ int main(void)
 	LAUF(abgleich_fehler);
 	LAUF(ueberlast);
 	LAUF(rundung);
+	LAUF(platten_lernen_und_wechseln);
+	LAUF(schuessel_beim_einschalten);
+	LAUF(platte_wandert_mit);
+	LAUF(vierte_platte);
+	LAUF(platte_lernen_nur_in_ruhe);
+	LAUF(zelle_traegt_zu_viel);
 	return pruef_ende("test_waage");
 }

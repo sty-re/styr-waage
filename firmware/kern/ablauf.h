@@ -53,7 +53,14 @@
 #define ABLAUF_WLAN_MAX 12
 #define ABLAUF_EINGABE_MAX 96
 
-#define SCHLAF_WECKEN_G 20.0f
+/* Aufwachen durch Auflegen ab 20 g (anforderungen.md). Die Prüfmessung im
+ * Schlaf ist ein einzelner Wert mit 640 Hz, er rauscht an der Zelle um
+ * ZELLE_RAUSCHEN_SS_G_640HZ (geschätzt 1,75 g bei 8 kg), dazu wandert der
+ * Nullpunkt im Schlaf (geschätzt 1,5 g). Die Schwelle liegt so weit
+ * darunter, dass 20 g sicher wecken (etwa 15 g, docs/bauteile.md). */
+#define SCHLAF_WECKEN_AB_G 20.0f
+#define SCHLAF_WANDERUNG_G 1.5f
+#define SCHLAF_WECKEN_G (SCHLAF_WECKEN_AB_G - 2.0f * ZELLE_RAUSCHEN_SS_G_640HZ - SCHLAF_WANDERUNG_G)
 #define SCHLAF_AUS_MS (12u * 3600u * 1000u)
 #define LADEN_ZEIGEN_MS 4000u
 #define AKKU_LEER_ZEIGEN_MS 3000u
@@ -140,6 +147,7 @@ typedef enum {
 	EINGABE_KOCHEN_STARTEN, /* Kochen für gewähltes Rezept starten */
 	EINGABE_KOCHEN_BEENDEN, /* Rückfrage zum Beenden der Kochsitzung öffnen */
 	EINGABE_WIEGEN,         /* Sofort zurück zum Wiegen */
+	EINGABE_PLATTE_LERNEN,  /* Einstellungen: die leere Platte lernen (waage_platte_lernen) */
 } eingabe_t;
 
 typedef enum {

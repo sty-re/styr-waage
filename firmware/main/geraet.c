@@ -31,6 +31,7 @@ postausgang_t postausgang;
 static SemaphoreHandle_t sperre;
 static QueueHandle_t eingaben;
 static int32_t null_gesichert;
+static platte_t platten_gesichert[PLATTEN_MAX];
 
 typedef struct {
 	eingabe_t e;
@@ -99,6 +100,7 @@ void geraet_befehle(void)
 		case BEFEHL_SICHERN_NULLPUNKT:
 			speicher_abgleich_schreiben(&abgleich);
 			null_gesichert = abgleich.null_roh;
+			memcpy(platten_gesichert, abgleich.platten, sizeof(platten_gesichert));
 			break;
 		case BEFEHL_HELLIGKEIT: bildschirm_licht(einst.helligkeit); break;
 		case BEFEHL_WLAN_SUCHEN: netz_suchen(); break;
@@ -149,15 +151,19 @@ static void messen(void *arg)
 		bool schlaeft = ablauf.schlaeft;
 		bool bereit = waage_bereit(&waage);
 		/* Den Nullpunkt vom Einschalten sichern, damit ein Einschalten mit
-		 * Schüssel den richtigen hat. */
+		 * Schüssel den richtigen hat; ebenso die erkannte Platte, deren
+		 * Nullpunkt mitwandert. */
 		int32_t null_jetzt = waage.abgleich.null_roh;
-		bool null_neu = bereit && waage.abgleich.gueltig && null_jetzt != null_gesichert;
+		bool null_neu = bereit && waage.abgleich.gueltig &&
+		                (null_jetzt != null_gesichert ||
+		                 memcmp(waage.abgleich.platten, platten_gesichert, sizeof(platten_gesichert)) != 0);
 		abgleich_t a = waage.abgleich;
 		geraet_freigeben();
 
 		if (null_neu) {
 			speicher_abgleich_schreiben(&a);
 			null_gesichert = null_jetzt;
+			memcpy(platten_gesichert, a.platten, sizeof(platten_gesichert));
 		}
 		if (schlaeft) {
 			geraet_befehle();
@@ -214,6 +220,7 @@ esp_err_t geraet_start(void)
 	abgleich_t a = {.null_roh = 0, .faktor = 0.0f, .gueltig = false};
 	if (!speicher_abgleich_lesen(&a)) ESP_LOGW(TAG, "noch nicht abgeglichen");
 	null_gesichert = a.null_roh;
+	memcpy(platten_gesichert, a.platten, sizeof(platten_gesichert));
 	einstellungen_t e = {.helligkeit = 60, .schlaf_min = 3};
 	speicher_einstellungen_lesen(&e);
 	char adresse[ABLAUF_EINGABE_MAX] = "", schluessel[64] = "";

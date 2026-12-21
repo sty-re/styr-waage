@@ -28,7 +28,7 @@ Für den Verzug laufen Kern und Oberfläche auf einer gespielten Uhr mit dem
 Takt der Aufgaben aus `main/`: Messung alle 25 ms (CS1237, 40 Hz),
 Bedienung alle 10 ms, Bildschirmaufgabe alle 5 bis 15 ms, LVGL-Bild und
 Touch alle 15 ms. Rechenzeit zählt dort nicht mit, sie steht in den
-Bildzeiten. Zelle wie in der Web-Demo (0,002 g je Zählschritt),
+Bildzeiten. Zelle wie in `kern/waage.h` (8 kg, 0,00186 g je Zählschritt),
 Rauschen 0,17 g wie in den Tests des Kerns, 24 Versuche je Zeile mit
 versetzten Phasen.
 

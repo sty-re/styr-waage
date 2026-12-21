@@ -25,9 +25,10 @@
 #define UI_MAX_MS 15
 #define STREIFEN 48     /* Zeilen je Renderpuffer, main/bildschirm.c */
 
-/* Gespielte Zelle wie in der Web-Demo, Rauschen wie in den Tests des Kerns. */
+/* Gespielte Zelle: die 8-kg-Zelle aus kern/waage.h, Rauschen wie in den
+ * Tests des Kerns (0,17 g Standardabweichung, mehr als geschätzt). */
 #define NULL_ROH 100000
-#define FAKTOR 0.002f
+#define FAKTOR WAAGE_FAKTOR_NENN
 #define RAUSCHEN_G 0.17
 
 /* Schätzung für das Gerät, keine Messung: Rendern und Mischen in
