@@ -1,0 +1,611 @@
+{
+ "zusammenbau": {
+  "variante": "blende",
+  "platte": "petg",
+  "haube": "metall",
+  "selbsttest": "traeger",
+  "hoehe_geraet": 60.0,
+  "kollisionen": [
+   [
+    "traeger",
+    "platte",
+    47795.385
+   ],
+   [
+    "traeger",
+    "magnete",
+    534.008
+   ]
+  ],
+  "luft": [
+   [
+    "fangbolzen",
+    "boden",
+    0.5
+   ],
+   [
+    "zelle_last",
+    "anschlagschraube",
+    0.62
+   ],
+   [
+    "traeger",
+    "boden",
+    1.03
+   ],
+   [
+    "traeger",
+    "kragen",
+    1.5
+   ],
+   [
+    "platte",
+    "kragen",
+    1.5
+   ],
+   [
+    "traeger",
+    "zelle_fest",
+    1.5
+   ],
+   [
+    "traeger",
+    "zelle_mitte",
+    1.5
+   ],
+   [
+    "platte",
+    "gehaeuse",
+    1.5
+   ],
+   [
+    "traeger",
+    "rp_bauraum",
+    2.19
+   ],
+   [
+    "fangbolzen",
+    "kappen",
+    2.2
+   ],
+   [
+    "platte",
+    "kleber_stirn",
+    2.3
+   ],
+   [
+    "zelle_last",
+    "boden",
+    2.3
+   ],
+   [
+    "traeger",
+    "gehaeuse",
+    3.7
+   ],
+   [
+    "traeger",
+    "kleber_stirn",
+    4.0
+   ],
+   [
+    "fangbolzen",
+    "rueckplatine",
+    4.29
+   ],
+   [
+    "traeger",
+    "akkudeckel",
+    4.9
+   ],
+   [
+    "traeger",
+    "rueckplatine",
+    5.19
+   ],
+   [
+    "fangbolzen",
+    "rp_bauraum",
+    5.61
+   ]
+  ],
+  "ueberlast_weg": 0.62,
+  "ueberlast": [
+   [
+    "zelle_last",
+    "anschlagschraube",
+    0.0
+   ],
+   [
+    "traeger",
+    "boden",
+    0.57
+   ],
+   [
+    "fangbolzen",
+    "boden",
+    0.8
+   ],
+   [
+    "platte",
+    "kragen",
+    0.88
+   ],
+   [
+    "platte",
+    "gehaeuse",
+    0.88
+   ],
+   [
+    "traeger",
+    "kragen",
+    1.5
+   ],
+   [
+    "traeger",
+    "zelle_fest",
+    1.5
+   ],
+   [
+    "traeger",
+    "zelle_mitte",
+    1.5
+   ]
+  ],
+  "displaykabel_ueber_boden": 1.02,
+  "usb": {
+   "griff_zur_rueckwand": 0.001,
+   "huelse_im_gehaeuse_mm3": 0.0,
+   "einstecktiefe": 6.35,
+   "rastet_ab": 6.2,
+   "kragen_zur_wand": 0.2,
+   "schlitz_ueber_tisch": 13.38
+  },
+  "fugen": [
+   {
+    "fuge": "Gehäuse/Boden",
+    "messung": "Lippe zur Wand des Gehäuses",
+    "gemessen": 0.2,
+    "soll_min": 0.15,
+    "soll_max": 0.25,
+    "lippe": "1.6 x 2.8 mm, Einführschräge 0.5 mm"
+   },
+   {
+    "fuge": "Front/Boden",
+    "messung": "Lippe zur Schürze der Front",
+    "gemessen": 0.177,
+    "soll_min": 0.15,
+    "soll_max": 0.3,
+    "lippe": "1.6 x 2.8 mm, Einführschräge 0.5 mm"
+   },
+   {
+    "fuge": "Gehäuse/Boden",
+    "messung": "Boden bündig: Material im äußersten 0,05-mm-Ring (mm³)",
+    "gemessen": 62.865,
+    "soll_min": 1.0,
+    "soll_max": null,
+    "lippe": "bündig"
+   },
+   {
+    "fuge": "Gehäuse/Front",
+    "messung": "Fuge am Knick (sichtbar)",
+    "gemessen": 0.2,
+    "soll_min": 0.17,
+    "soll_max": 0.23,
+    "lippe": ""
+   },
+   {
+    "fuge": "Gehäuse/Front",
+    "messung": "Lippe unter der Leiste am Knick (Dichtband)",
+    "gemessen": 0.995,
+    "soll_min": 0.95,
+    "soll_max": 1.05,
+    "lippe": "1.6 mm, 45°, Dichtband 1,5 mm"
+   },
+   {
+    "fuge": "Gehäuse/Front",
+    "messung": "Zunge links in der Schürze",
+    "gemessen": 0.2,
+    "soll_min": 0.15,
+    "soll_max": 0.25,
+    "lippe": "1.6 mm, 4.0 mm lang"
+   },
+   {
+    "fuge": "Gehäuse/Front",
+    "messung": "Zunge rechts in der Schürze",
+    "gemessen": 0.2,
+    "soll_min": 0.15,
+    "soll_max": 0.25,
+    "lippe": "1.6 mm, 4.0 mm lang"
+   },
+   {
+    "fuge": "Gehäuse/Front",
+    "messung": "Fuge an der Seitenwand (senkrecht)",
+    "gemessen": 0.2,
+    "soll_min": 0.17,
+    "soll_max": 0.23,
+    "lippe": ""
+   },
+   {
+    "fuge": "Akkudeckel/Fach",
+    "messung": "Lippe zur Fachwand",
+    "gemessen": 0.2,
+    "soll_min": 0.15,
+    "soll_max": 0.25,
+    "lippe": "1.6 x 2.5 mm"
+   },
+   {
+    "fuge": "Kragen/Deck",
+    "messung": "Zapfen im Durchbruch",
+    "gemessen": 0.2,
+    "soll_min": 0.15,
+    "soll_max": 0.25,
+    "lippe": "2,0 x 2.4 mm, Einführschräge 0.5 mm"
+   },
+   {
+    "fuge": "Platte/Träger",
+    "messung": "Stift 1 im Kegel (Anlage)",
+    "gemessen": 0.0,
+    "soll_min": 0.0,
+    "soll_max": 0.05,
+    "lippe": "Kegel 45°"
+   },
+   {
+    "fuge": "Platte/Träger",
+    "messung": "Stift 1 zylindrisch zur Bohrung",
+    "gemessen": 0.0,
+    "soll_min": 0.15,
+    "soll_max": 0.25,
+    "lippe": ""
+   },
+   {
+    "fuge": "Platte/Träger",
+    "messung": "Stift 2 im Langloch (Anlage an der V-Flanke)",
+    "gemessen": 0.0,
+    "soll_min": 0.0,
+    "soll_max": 0.05,
+    "lippe": ""
+   },
+   {
+    "fuge": "Platte/Kragen",
+    "messung": "Schürze zum Kragen (seitlich und unten)",
+    "gemessen": 1.749,
+    "soll_min": 1.48,
+    "soll_max": 1.8,
+    "lippe": "Labyrinth"
+   },
+   {
+    "fuge": "Platte/Deck",
+    "messung": "Schürze zum Deck (senkrecht)",
+    "gemessen": 1.5,
+    "soll_min": 1.48,
+    "soll_max": 1.8,
+    "lippe": ""
+   },
+   {
+    "fuge": "Träger/Kragen",
+    "messung": "Spinne zum Kragen (seitlich)",
+    "gemessen": 1.5,
+    "soll_min": 1.48,
+    "soll_max": 1.8,
+    "lippe": ""
+   },
+   {
+    "fuge": "Knopf/Bund",
+    "messung": "Schirm des Knopfs zum Bund",
+    "gemessen": 0.6,
+    "soll_min": 0.4,
+    "soll_max": 0.8,
+    "lippe": "Überdeckung 2.5 mm"
+   },
+   {
+    "fuge": "Wiegezelle/Boden",
+    "messung": "Aluplatte zum Rand",
+    "gemessen": 0.2,
+    "soll_min": 0.15,
+    "soll_max": 0.25,
+    "lippe": "Rand 1,5 mm"
+   },
+   {
+    "fuge": "Wiegezelle/Träger",
+    "messung": "Aluplatte zum Rand des Fußes",
+    "gemessen": 0.2,
+    "soll_min": 0.15,
+    "soll_max": 0.25,
+    "lippe": "Rand 1,0 mm"
+   }
+  ],
+  "lage_front": {
+   "oben": 6.97,
+   "unten": 6.97,
+   "links": 15.37,
+   "glas_zu_knopf": 23.76,
+   "knopf_zu_rechter_kante": 15.37,
+   "gruppe_versatz_u": 0.0,
+   "knopf_versatz_v": 0.001,
+   "knopf_zu_glashoehe": 0.595,
+   "aktive_flaeche_ueber_mitte": 2.4
+  },
+  "aussenhaut": [
+   {
+    "teil": "front",
+    "flaeche": "Schräge",
+    "oeffnungen": 2,
+    "soll": 2,
+    "gewollt": "Displayausschnitt, Achsbund"
+   },
+   {
+    "teil": "gehaeuse",
+    "flaeche": "Deck",
+    "oeffnungen": 0,
+    "soll": 1,
+    "gewollt": "Durchbruch der Platte"
+   },
+   {
+    "teil": "gehaeuse",
+    "flaeche": "Rückwand",
+    "oeffnungen": 2,
+    "soll": 2,
+    "gewollt": "USB-C, Nadelloch für den Reset"
+   },
+   {
+    "teil": "gehaeuse",
+    "flaeche": "Seitenwand rechts",
+    "oeffnungen": 0,
+    "soll": 0,
+    "gewollt": ""
+   },
+   {
+    "teil": "gehaeuse",
+    "flaeche": "Seitenwand links",
+    "oeffnungen": 0,
+    "soll": 0,
+    "gewollt": ""
+   },
+   {
+    "teil": "front",
+    "flaeche": "Schürze rechts",
+    "oeffnungen": 0,
+    "soll": 0,
+    "gewollt": ""
+   },
+   {
+    "teil": "front",
+    "flaeche": "Schürze links",
+    "oeffnungen": 0,
+    "soll": 0,
+    "gewollt": ""
+   },
+   {
+    "teil": "platte",
+    "flaeche": "Oberseite",
+    "oeffnungen": 0,
+    "soll": 0,
+    "gewollt": ""
+   },
+   {
+    "teil": "boden",
+    "flaeche": "Unterseite",
+    "oeffnungen": 32,
+    "soll": 32,
+    "gewollt": "Füße, Bodenschrauben, Zellenplatte, Anschlag, Kappen, Schallschlitze",
+    "fremd": []
+   }
+  ],
+  "band": {
+   "laenge_weg": 297.8,
+   "laenge_weg_ohne_schlaufe": 276.5,
+   "laenge_nutzbar": 297.8,
+   "schlaufe_hub": 10.7,
+   "schlaufe_oben_z": 25.0,
+   "radien": [
+    4.0,
+    4.3,
+    4.58
+   ],
+   "falten_ab_j1": [
+    47.0,
+    83.0
+   ],
+   "reserve": 21.3,
+   "luft_bewegt": {
+    "alu_last": 96.57,
+    "fangbolzen": 7.01,
+    "m6_last": 103.49,
+    "magnete": 45.16,
+    "platte": 29.0,
+    "traeger": 8.48,
+    "zelle_last": 91.68
+   },
+   "luft_zelle": {
+    "zelle_mitte": 12.86,
+    "zelle_last": 91.68,
+    "zelle_fest": 5.75
+   }
+  },
+  "knopf": {
+   "taster_hub": 0.5,
+   "weg_bis_anschlag": 0.7,
+   "gedrueckt_zum_bund": 0.0,
+   "gedrueckt_zur_front": 0.3,
+   "ruhe_zur_front": 1.0
+  },
+  "stegreste": {
+   "gehaeuse": 1.8,
+   "boden": 3.58,
+   "front": 3.6,
+   "platte": 17.19,
+   "traeger": 16.9,
+   "drehknopf": 12.01,
+   "kragen": 17.69,
+   "klemmrahmen": 1.0,
+   "akkudeckel": 116.66,
+   "achsbund": 10.2,
+   "kappen": 49.85,
+   "displaykabel": 3.41,
+   "kabel_rueck": 1.29,
+   "kabel_zelle": 16.01,
+   "litze": 5.15
+  },
+  "lautsprecher": {
+   "ort_mitte": [
+    71.8,
+    114.2
+   ],
+   "litze_weg": 150.0,
+   "litze_teil": 150.0,
+   "litze_zum_zellkabel": 11.5,
+   "lautsprecher_zum_zellkabel": 15.3,
+   "schlitze_ueber_tisch": 3.6,
+   "schlitzflaeche_mm2": 93.3,
+   "ntc_zum_akku": 7.5
+  },
+  "antenne": {
+   "zur_platte": 10.9,
+   "platte_metall": false,
+   "antenne_xyz": [
+    [
+     70.0,
+     92.0
+    ],
+    [
+     54.3,
+     61.0
+    ],
+    [
+     38.5,
+     44.2
+    ]
+   ]
+  },
+  "gewichte": {
+   "traeger": 218.81,
+   "platte": 121.38,
+   "platte_gesamt": 121.0,
+   "auf_der_zelle": 340.0,
+   "zelle_bei_5100_g_prozent": 68.0
+  },
+  "reset_petg_zunge": {
+   "nadel_im_loch_mm3": 0.181,
+   "zunge_zum_stoessel": 0.1,
+   "hub": 0.2,
+   "anschlag_nach": 0.3,
+   "gedrueckt_zum_tastergehaeuse": 0.3,
+   "nadeltiefe_ab_aussen": 2.6,
+   "abstand_zur_usb_oeffnung": 12.3,
+   "achse_x_z": [
+    46.0,
+    15.3
+   ]
+  },
+  "reset": {
+   "nadel_im_metall_mm3": 0.0,
+   "nadel_im_halter_mm3": 0.0,
+   "zunge_zum_stoessel": 0.4,
+   "stege_zum_stoessel_seitlich": 0.1,
+   "anschlag_nach": 0.6,
+   "gedrueckt_zum_tastergehaeuse": 0.0,
+   "nadeltiefe_ab_aussen": 2.6,
+   "halter_zur_wand": 0.05
+  },
+  "antenne_metall": {
+   "gehaeuse": 17.5,
+   "stirnteil_petg": 2.4
+  },
+  "fugen_metall": [
+   {
+    "fuge": "Metall/Stirnteil",
+    "messung": "Trennfuge (sichtbar, Stirnfläche gefräst)",
+    "gemessen": 0.4,
+    "soll_min": 0.35000000000000003,
+    "soll_max": 0.45
+   },
+   {
+    "fuge": "Metall/Stirnteil",
+    "messung": "Falz innen an der Seitenwand",
+    "gemessen": 0.2,
+    "soll_min": 0.15,
+    "soll_max": 0.25
+   },
+   {
+    "fuge": "Metall/Boden",
+    "messung": "Lippe des Bodens zur Passleiste (gefräst)",
+    "gemessen": 0.2,
+    "soll_min": 0.15,
+    "soll_max": 0.25
+   },
+   {
+    "fuge": "Kragen/Metall",
+    "messung": "Zapfen im Durchbruch, Kleber füllt",
+    "gemessen": 0.5,
+    "soll_min": 0.45,
+    "soll_max": 0.55
+   },
+   {
+    "fuge": "Platte/Metall",
+    "messung": "Schürze zum Deck",
+    "gemessen": 1.5,
+    "soll_min": 1.48,
+    "soll_max": 3.0
+   },
+   {
+    "fuge": "Träger/Metall",
+    "messung": "Spinne zur Metallhaube",
+    "gemessen": 4.0,
+    "soll_min": 1.48,
+    "soll_max": 30.0
+   }
+  ],
+  "aussenhaut_metall": [
+   {
+    "teil": "gehaeuse (Metall)",
+    "flaeche": "Deck",
+    "oeffnungen": 0,
+    "soll": 0,
+    "gewollt": "Durchbruch reicht bis zur Trennfuge"
+   },
+   {
+    "teil": "gehaeuse (Metall)",
+    "flaeche": "Rückwand",
+    "oeffnungen": 2,
+    "soll": 2,
+    "gewollt": "USB-C, Nadelloch für den Reset"
+   },
+   {
+    "teil": "gehaeuse (Metall)",
+    "flaeche": "Seitenwand rechts",
+    "oeffnungen": 0,
+    "soll": 0,
+    "gewollt": ""
+   },
+   {
+    "teil": "gehaeuse (Metall)",
+    "flaeche": "Seitenwand links",
+    "oeffnungen": 0,
+    "soll": 0,
+    "gewollt": ""
+   }
+  ],
+  "erdung": {
+   "oese_zum_dom": 0.05,
+   "rueckplatine_zum_metall": 0.2,
+   "usb_buchse_zum_metall": 0.2,
+   "reset_taster_zum_metall": 1.4,
+   "platine_zum_metall": 20.23,
+   "bauteile_zum_metall": 21.01,
+   "akku_zum_metall": 7.35,
+   "kabel_akku_zum_metall": 10.41,
+   "kabel_rueck_zum_metall": 17.1,
+   "kabel_zelle_zum_metall": 8.65,
+   "isolierband_noetig": [
+    "rueckplatine",
+    "usb_buchse"
+   ]
+  },
+  "fehler": [
+   "Kollision traeger/platte: 47795.385 mm³",
+   "Kollision traeger/magnete: 534.008 mm³",
+   "Platte/Träger: Stift 1 zylindrisch zur Bohrung 0.0 mm, soll 0.15 bis 0.25"
+  ]
+ }
+}
