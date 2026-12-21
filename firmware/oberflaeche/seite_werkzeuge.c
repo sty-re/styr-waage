@@ -168,7 +168,7 @@ static void stueck_zeigen(const sicht_t *s)
 {
 	int idx = s->stueck_ref_idx >= 0 && s->stueck_ref_idx < 4 ? s->stueck_ref_idx : 1;
 	int ref = STUECK_REFERENZEN[idx];
-	char z[8];
+	char z[16];
 	snprintf(z, sizeof(z), "%d", ref);
 	z_zahl_setzen(ansicht.gross, z, "Stk");
 

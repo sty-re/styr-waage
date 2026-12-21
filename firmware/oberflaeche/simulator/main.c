@@ -17,6 +17,7 @@
 
 #include "lvgl.h"
 #include "src/libs/lodepng/lodepng.h"
+#include "foto.h"
 #include "messen.h"
 #include "messung.h"
 #include "oberflaeche.h"
@@ -138,8 +139,10 @@ static bool foto_laden(const char *datei, sim_foto_t *ziel)
 	/* LVGLs angepasstes lodepng legt einen lv_draw_buf_t* in buf_ptr ab. */
 	lv_draw_buf_t *dec = (lv_draw_buf_t *)buf_ptr;
 	const unsigned char *rgb = dec->data;
-	ziel->px = malloc((size_t)w * (size_t)h * sizeof(uint16_t));
-	if (!ziel->px) {
+	uint16_t *voll = malloc((size_t)w * (size_t)h * sizeof(uint16_t));
+	ziel->px = malloc((size_t)Z_FOTO_B * Z_FOTO_H * sizeof(uint16_t));
+	if (!voll || !ziel->px) {
+		free(voll);
 		lv_draw_buf_destroy(dec);
 		fehler++;
 		return false;
@@ -148,9 +151,14 @@ static bool foto_laden(const char *datei, sim_foto_t *ziel)
 		unsigned r = rgb[i * 3 + 0];
 		unsigned g = rgb[i * 3 + 1];
 		unsigned b = rgb[i * 3 + 2];
-		ziel->px[i] = (uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
+		voll[i] = (uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
 	}
 	lv_draw_buf_destroy(dec);
+	/* Wie auf dem Gerät: einmal auf die Größe auf dem Schirm. */
+	foto_fuellend(voll, (int)w, (int)h, (int)w, ziel->px, Z_FOTO_B, Z_FOTO_H);
+	free(voll);
+	w = Z_FOTO_B;
+	h = Z_FOTO_H;
 	memset(&ziel->dsc, 0, sizeof(ziel->dsc));
 	ziel->dsc.header.magic = LV_IMAGE_HEADER_MAGIC;
 	ziel->dsc.header.cf = LV_COLOR_FORMAT_RGB565;

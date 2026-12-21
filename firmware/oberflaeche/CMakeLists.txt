@@ -1,10 +1,17 @@
 # Oberfläche der Waage: LVGL 9 und der Kern, sonst nichts. Als Komponente
 # von ESP-IDF oder als Bibliothek für den Simulator (simulator/).
-file(GLOB STYR_SCHRIFTEN CONFIGURE_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/schriften/*.c)
+# Auf dem PC sieht der Bau neue und gelöschte Schriften von selbst. ESP-IDF
+# liest diese Datei auch im Skriptmodus, dort geht CONFIGURE_DEPENDS nicht;
+# es liest sie neu, sobald sich eine CMakeLists.txt ändert.
+if(ESP_PLATFORM)
+	file(GLOB STYR_SCHRIFTEN ${CMAKE_CURRENT_LIST_DIR}/schriften/*.c)
+else()
+	file(GLOB STYR_SCHRIFTEN CONFIGURE_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/schriften/*.c)
+endif()
 set(STYR_OBERFLAECHE_QUELLEN
 	oberflaeche.c seite_teile.c seite_wiegen.c seite_kochen.c seite_zustand.c seite_werkzeuge.c
 	seite_einstellungen.c seite_einrichten.c seite_entdecken.c
-	stil.c bausteine.c tastatur.c messung.c ${STYR_SCHRIFTEN})
+	stil.c bausteine.c tastatur.c messung.c foto.c ${STYR_SCHRIFTEN})
 
 if(ESP_PLATFORM)
 	idf_component_register(SRCS ${STYR_OBERFLAECHE_QUELLEN} INCLUDE_DIRS "." REQUIRES kern lvgl)

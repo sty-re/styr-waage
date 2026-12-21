@@ -7,6 +7,7 @@
 #include "aktualisieren.h"
 #include "bildschirm.h"
 #include "driver/jpeg_decode.h"
+#include "foto.h"
 #include "esp_app_desc.h"
 #include "esp_crt_bundle.h"
 #include "mbedtls/ssl.h"
@@ -510,28 +511,41 @@ static bool bild_dekodieren(const uint8_t *daten, size_t n)
 	/* Der Dekoder rundet auf Vielfache von 16 auf. */
 	uint32_t b = (info.width + 15) & ~15u, h = (info.height + 15) & ~15u;
 	int frei = bild_jetzt == 0 ? 1 : 0;
-	if (bild_speicher[frei]) free(bild_speicher[frei]);
 	jpeg_decode_memory_alloc_cfg_t mc = {.buffer_direction = JPEG_DEC_ALLOC_OUTPUT_BUFFER};
 	size_t bekommen = 0;
-	bild_speicher[frei] = jpeg_alloc_decoder_mem(b * h * 2, &mc, &bekommen);
-	if (!bild_speicher[frei]) return false;
+	uint8_t *voll = jpeg_alloc_decoder_mem(b * h * 2, &mc, &bekommen);
+	if (!voll) return false;
 	jpeg_decode_cfg_t dc = {
 		.output_format = JPEG_DECODE_OUT_FORMAT_RGB565,
 		.rgb_order = JPEG_DEC_RGB_ELEMENT_ORDER_BGR,
 		.conv_std = JPEG_YUV_RGB_CONV_STD_BT601,
 	};
 	uint32_t raus = 0;
-	if (jpeg_decoder_process(jpeg, &dc, daten, (uint32_t)n, bild_speicher[frei], (uint32_t)bekommen, &raus) != ESP_OK)
+	if (jpeg_decoder_process(jpeg, &dc, daten, (uint32_t)n, voll, (uint32_t)bekommen, &raus) != ESP_OK) {
+		free(voll);
 		return false;
+	}
+	/* Einmal hier auf die Größe auf dem Schirm (320 x 240, gefüllt und
+	 * mittig beschnitten): Die Bildschirmaufgabe zeichnet es dann ohne
+	 * Skalieren. */
+	if (bild_speicher[frei]) free(bild_speicher[frei]);
+	bild_speicher[frei] = heap_caps_malloc(Z_FOTO_B * Z_FOTO_H * 2, MALLOC_CAP_SPIRAM);
+	if (!bild_speicher[frei]) {
+		free(voll);
+		return false;
+	}
+	foto_fuellend((const uint16_t *)voll, (int)info.width, (int)info.height, (int)b, (uint16_t *)bild_speicher[frei],
+	              Z_FOTO_B, Z_FOTO_H);
+	free(voll);
 	lv_image_dsc_t *d = &bilder[frei];
 	memset(d, 0, sizeof(*d));
 	d->header.magic = LV_IMAGE_HEADER_MAGIC;
 	d->header.cf = LV_COLOR_FORMAT_RGB565;
-	d->header.w = info.width;
-	d->header.h = info.height;
-	d->header.stride = b * 2;
+	d->header.w = Z_FOTO_B;
+	d->header.h = Z_FOTO_H;
+	d->header.stride = Z_FOTO_B * 2;
 	d->data = bild_speicher[frei];
-	d->data_size = b * info.height * 2;
+	d->data_size = Z_FOTO_B * Z_FOTO_H * 2;
 	if (bildschirm_sperren(500)) {
 		oberflaeche_bild(d);
 		bildschirm_freigeben();

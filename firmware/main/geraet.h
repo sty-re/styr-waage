@@ -5,8 +5,8 @@
  * Aufgaben:
  * - "messen": wartet auf den Wandler (40 Hz), füttert Waage und Ablauf,
  *   führt im Schlaf die Prüfmessung je Sekunde.
- * - "bedienung": alle 10 ms Drehgeber und Tipps aus der Oberfläche,
- *   führt die Befehle des Ablaufs aus.
+ * - "bedienung": alle 5 ms der Drehgeber, Tipps aus der Oberfläche sofort,
+ *   führt die Befehle des Ablaufs aus und stößt danach die Anzeige an.
  * - Anzeige und Netz haben ihre eigenen (anzeige.c, netz.c).
  *
  * Reihenfolge der Sperren: erst geraet_sperren(), dann die von LVGL.
@@ -25,6 +25,8 @@ extern ablauf_t ablauf;
 extern postausgang_t postausgang;
 
 void geraet_sperren(void);
+/* Wie geraet_sperren(), gibt nach ms auf: false. */
+bool geraet_sperren_bis(uint32_t ms);
 void geraet_freigeben(void);
 
 esp_err_t geraet_start(void);

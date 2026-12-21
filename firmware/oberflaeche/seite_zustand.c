@@ -44,7 +44,7 @@ static void laden_zeigen(const sicht_t *s)
 	/* Statt "lädt" oder "voll", wenn der Lader wegen der Temperatur anhält. */
 	text_setzen(ansicht.status_links, s->ladepause ? "Zu warm oder zu kalt zum Laden" : "");
 	int prozent = s->voll ? 100 : s->akku;
-	char z[8] = "";
+	char z[16] = "";
 	if (prozent >= 0) snprintf(z, sizeof(z), "%d", prozent);
 	z_zahl_setzen(ansicht.gross, z, prozent >= 0 ? "%" : "");
 	z_fuellung_setzen(ansicht.fuellung, prozent > 0 ? (float)prozent / 100.0f : 0.0f, false);
@@ -74,7 +74,7 @@ static void ota_bauen(lv_obj_t *s, const sicht_t *si)
 
 static void ota_zeigen(const sicht_t *s)
 {
-	char z[8];
+	char z[16];
 	snprintf(z, sizeof(z), "%d", s->ota_prozent);
 	z_zahl_setzen(ansicht.gross, z, "%");
 	z_fuellung_setzen(ansicht.fuellung, (float)s->ota_prozent / 100.0f, false);

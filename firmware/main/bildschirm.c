@@ -20,6 +20,7 @@
 #include "messung.h"
 #include "oberflaeche.h"
 #include "sdkconfig.h"
+#include "soc/soc_caps.h"
 
 static const char *TAG = "anzeige";
 
@@ -30,6 +31,11 @@ static const char *TAG = "anzeige";
 static esp_lcd_panel_handle_t panel;
 static esp_err_t panel_start(void);
 static lv_display_t *anzeige;
+static lv_indev_t *finger;
+static TaskHandle_t aufgabe;
+/* Eine Eingabe ist da (Drehen, Knopf, Touch): sofort zeichnen statt auf
+ * den nächsten Takt von LVGL zu warten. */
+static volatile bool anstoss;
 static SemaphoreHandle_t lvgl_sperre;
 static i2c_master_bus_handle_t i2c;
 static int licht_prozent = 60;
@@ -151,13 +157,28 @@ void bildschirm_an(void)
 	licht_setzen(licht_prozent);
 }
 
+/* Der Streifen ist im Bildspeicher: LVGL darf den Puffer wieder nehmen.
+ * Mit DMA2D kommt das aus der Unterbrechung, sonst sofort aus
+ * esp_lcd_panel_draw_bitmap(). */
+static bool kopie_fertig(esp_lcd_panel_handle_t p, const esp_lcd_rgb_panel_event_data_t *e, void *ctx)
+{
+	(void)p;
+	(void)e;
+	(void)ctx;
+	if (anzeige) lv_display_flush_ready(anzeige);
+	return false;
+}
+
 static void flush(lv_display_t *d, const lv_area_t *b, uint8_t *px)
 {
-	/* Ohne Panel (Versorgung aus) zeichnet bildschirm_an() beim Wecken alles neu. */
+	/* Ohne Panel (Versorgung aus) zeichnet bildschirm_an() beim Wecken alles neu.
+	 * Die Kopie in den Bildspeicher im PSRAM macht DMA2D, während LVGL
+	 * schon den nächsten Streifen in den zweiten Puffer zeichnet. Gemessen
+	 * wird nur, wie lange das Anstoßen dauert. */
 	uint64_t ab = MESSEN ? messen_us() : 0;
-	if (panel) esp_lcd_panel_draw_bitmap(panel, b->x1, b->y1, b->x2 + 1, b->y2 + 1, px);
+	esp_err_t e = panel ? esp_lcd_panel_draw_bitmap(panel, b->x1, b->y1, b->x2 + 1, b->y2 + 1, px) : ESP_FAIL;
 	if (MESSEN) messung_dauer("Streifen in den Bildspeicher", messen_us() - ab);
-	lv_display_flush_ready(d);
+	if (e != ESP_OK) lv_display_flush_ready(d);
 }
 
 static uint32_t uhr(void)
@@ -165,20 +186,56 @@ static uint32_t uhr(void)
 	return (uint32_t)(esp_timer_get_time() / 1000);
 }
 
+/* Touch über I2C liest eine eigene Aufgabe alle 10 ms; LVGL nimmt nur den
+ * letzten Stand, die Bildschirmaufgabe wartet nie auf den Bus (bei einem
+ * hängenden Bus bis 40 ms). Ändert sich etwas, stößt sie das nächste Bild
+ * an. */
+#define TOUCH_TAKT_MS 10
+static portMUX_TYPE touch_mux = portMUX_INITIALIZER_UNLOCKED;
+static struct {
+	bool da;
+	uint16_t x, y;
+} touch;
+
+static void beruehrung_aufgabe(void *arg)
+{
+	(void)arg;
+	for (;;) {
+		if (!an) {
+			vTaskDelay(pdMS_TO_TICKS(100));
+			continue;
+		}
+		uint16_t x = 0, y = 0;
+		uint64_t ab = MESSEN ? messen_us() : 0;
+		bool da = beruehrung_lesen(&x, &y);
+		if (MESSEN) messung_dauer("Touch lesen (I2C, eigene Aufgabe)", messen_us() - ab);
+		portENTER_CRITICAL(&touch_mux);
+		bool neu = da != touch.da || (da && (x != touch.x || y != touch.y));
+		touch.da = da;
+		if (da) {
+			touch.x = x;
+			touch.y = y;
+		}
+		portEXIT_CRITICAL(&touch_mux);
+		if (neu) bildschirm_anstossen();
+		vTaskDelay(pdMS_TO_TICKS(TOUCH_TAKT_MS));
+	}
+}
+
 static void beruehrung_lesen_lvgl(lv_indev_t *i, lv_indev_data_t *d)
 {
 	(void)i;
-	uint16_t x, y;
-	uint64_t ab = MESSEN ? messen_us() : 0;
-	bool da = beruehrung_lesen(&x, &y);
-	if (MESSEN) messung_dauer("Touch lesen (I2C)", messen_us() - ab);
-	if (da) {
-		d->point.x = x;
-		d->point.y = y;
-		d->state = LV_INDEV_STATE_PRESSED;
-	} else {
-		d->state = LV_INDEV_STATE_RELEASED;
-	}
+	portENTER_CRITICAL(&touch_mux);
+	d->point.x = touch.x;
+	d->point.y = touch.y;
+	d->state = touch.da ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+	portEXIT_CRITICAL(&touch_mux);
+}
+
+void bildschirm_anstossen(void)
+{
+	anstoss = true;
+	if (aufgabe) xTaskNotifyGive(aufgabe);
 }
 
 static void tipp(void *ctx, eingabe_t e, int wert, const char *text)
@@ -186,6 +243,8 @@ static void tipp(void *ctx, eingabe_t e, int wert, const char *text)
 	(void)ctx;
 	geraet_eingabe(e, wert, text);
 }
+
+#define SPERRE_MS 5
 
 static void bildschirm_aufgabe(void *arg)
 {
@@ -195,9 +254,10 @@ static void bildschirm_aufgabe(void *arg)
 	uint64_t bericht_us = 0;
 	for (;;) {
 		aktualisieren_wachhund();
-		if (an) {
-			uint64_t ab = MESSEN ? messen_us() : 0;
-			geraet_sperren();
+		/* Hält eine andere Aufgabe den Ablauf länger als SPERRE_MS, bleibt
+		 * die Seite diesmal, wie sie ist; LVGL zeichnet trotzdem. */
+		uint64_t ab = MESSEN ? messen_us() : 0;
+		if (an && geraet_sperren_bis(SPERRE_MS)) {
 			if (MESSEN) messung_dauer("Warten auf die Sperre des Ablaufs", messen_us() - ab);
 			ablauf_sicht(&ablauf, &s);
 			bildschirm_sperren(portMAX_DELAY);
@@ -209,6 +269,8 @@ static void bildschirm_aufgabe(void *arg)
 			if (MESSEN) messung_zeigen_ende();
 			bildschirm_freigeben();
 			geraet_freigeben();
+		} else if (an && MESSEN) {
+			messung_dauer("Sperre des Ablaufs nicht bekommen", messen_us() - ab);
 		}
 		if (MESSEN && messen_us() - bericht_us > 10000000u) {
 			static char bericht[6 * 1024];
@@ -219,6 +281,13 @@ static void bildschirm_aufgabe(void *arg)
 			printf("%s\n", bericht);
 		}
 		bildschirm_sperren(portMAX_DELAY);
+		if (anstoss) {
+			/* Touch gleich lesen und das Bild jetzt zeichnen, nicht erst im
+			 * nächsten Takt von LVGL. */
+			anstoss = false;
+			lv_timer_ready(lv_indev_get_read_timer(finger));
+			lv_timer_ready(lv_display_get_refr_timer(anzeige));
+		}
 		uint32_t warte = lv_timer_handler();
 		bildschirm_freigeben();
 		if (an && !gezeichnet) {
@@ -231,7 +300,9 @@ static void bildschirm_aufgabe(void *arg)
 		}
 		if (warte < 5) warte = 5;
 		if (warte > 15) warte = 15;
-		vTaskDelay(pdMS_TO_TICKS(warte));
+		/* Warten bis zum nächsten Takt, oder kürzer, wenn eine Eingabe
+		 * anstößt. */
+		ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(warte));
 	}
 }
 
@@ -270,6 +341,13 @@ static esp_err_t panel_start(void)
 	if (e != ESP_OK) return e;
 	ESP_ERROR_CHECK(esp_lcd_panel_reset(p));
 	ESP_ERROR_CHECK(esp_lcd_panel_init(p));
+#if SOC_DMA2D_SUPPORTED
+	/* Die Streifen kopiert DMA2D in den Bildspeicher, nicht die CPU. */
+	e = esp_lcd_rgb_panel_enable_dma2d(p);
+	if (e != ESP_OK) ESP_LOGW(TAG, "ohne DMA2D, die CPU kopiert: %s", esp_err_to_name(e));
+#endif
+	esp_lcd_rgb_panel_event_callbacks_t cb = {.on_color_trans_done = kopie_fertig};
+	ESP_ERROR_CHECK(esp_lcd_rgb_panel_register_event_callbacks(p, &cb, NULL));
 	if (board.lcd_disp >= 0) esp_lcd_panel_disp_on_off(p, true);
 	panel = p;
 	return ESP_OK;
@@ -340,12 +418,13 @@ esp_err_t bildschirm_start(int helligkeit)
 	lv_display_set_flush_cb(anzeige, flush);
 	if (MESSEN) messung_start(anzeige, messen_us);
 
-	lv_indev_t *finger = lv_indev_create();
+	finger = lv_indev_create();
 	lv_indev_set_type(finger, LV_INDEV_TYPE_POINTER);
 	lv_indev_set_read_cb(finger, beruehrung_lesen_lvgl);
 
 	oberflaeche_start(tipp, NULL);
-	xTaskCreate(bildschirm_aufgabe, "bildschirm", 8192, NULL, 5, NULL);
+	xTaskCreate(bildschirm_aufgabe, "bildschirm", 8192, NULL, 5, &aufgabe);
+	if (i2c) xTaskCreate(beruehrung_aufgabe, "beruehrung", 3072, NULL, 6, NULL);
 	/* Erst zeichnen, dann Licht. */
 	vTaskDelay(pdMS_TO_TICKS(50));
 	licht_setzen(licht_prozent);

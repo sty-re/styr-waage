@@ -30,6 +30,7 @@ postausgang_t postausgang;
 
 static SemaphoreHandle_t sperre;
 static QueueHandle_t eingaben;
+static TaskHandle_t bedienung_aufgabe;
 static int32_t null_gesichert;
 static platte_t platten_gesichert[PLATTEN_MAX];
 
@@ -57,6 +58,11 @@ void geraet_sperren(void)
 	xSemaphoreTakeRecursive(sperre, portMAX_DELAY);
 }
 
+bool geraet_sperren_bis(uint32_t ms)
+{
+	return xSemaphoreTakeRecursive(sperre, pdMS_TO_TICKS(ms)) == pdTRUE;
+}
+
 void geraet_freigeben(void)
 {
 	xSemaphoreGiveRecursive(sperre);
@@ -67,6 +73,7 @@ void geraet_eingabe(eingabe_t e, int wert, const char *text)
 	eingabe_eintrag_t x = {.e = e, .wert = wert};
 	if (text) strlcpy(x.text, text, sizeof(x.text));
 	xQueueSend(eingaben, &x, 0);
+	if (bedienung_aufgabe) xTaskNotifyGive(bedienung_aufgabe);
 }
 
 static uint32_t zufall(void *ctx)
@@ -154,8 +161,10 @@ static void messen(void *arg)
 			continue;
 		}
 		geraet_sperren();
+		int32_t gramm_vorher = waage.gramm;
 		waage_messung(&waage, roh, voll);
 		ablauf_takt(&ablauf, geraet_ms());
+		bool gramm_neu = waage.gramm != gramm_vorher;
 		bool schlaeft = ablauf.schlaeft;
 		bool bereit = waage_bereit(&waage);
 		/* Den Nullpunkt vom Einschalten sichern, damit ein Einschalten mit
@@ -167,6 +176,9 @@ static void messen(void *arg)
 		                 !platten_gleich(waage.abgleich.platten, platten_gesichert));
 		abgleich_t a = waage.abgleich;
 		geraet_freigeben();
+		/* Ein neues Gewicht zeigt die Anzeige gleich, nicht erst im nächsten
+		 * Takt. */
+		if (gramm_neu && !schlaeft) bildschirm_anstossen();
 
 		if (null_neu) {
 			speicher_abgleich_schreiben(&a);
@@ -180,6 +192,8 @@ static void messen(void *arg)
 	}
 }
 
+#define BEDIENUNG_MS 5
+
 static void bedienung(void *arg)
 {
 	(void)arg;
@@ -188,6 +202,7 @@ static void bedienung(void *arg)
 		aktualisieren_wachhund();
 		int wert;
 		dreh_ereignis_t d = drehgeber_abfragen(&wert);
+		bool eingabe = false;
 		if (d != DREH_NICHTS) {
 			geraet_sperren();
 			ablauf.jetzt_ms = geraet_ms();
@@ -195,6 +210,7 @@ static void bedienung(void *arg)
 			else if (d == DREH_AUS) ablauf_eingabe(&ablauf, EINGABE_KNOPF_AUS, 0, NULL);
 			else ablauf_eingabe(&ablauf, d == DREH_LANG ? EINGABE_KNOPF_LANG : EINGABE_KNOPF, 0, NULL);
 			geraet_freigeben();
+			eingabe = true;
 		}
 		eingabe_eintrag_t x;
 		while (xQueueReceive(eingaben, &x, 0) == pdTRUE) {
@@ -202,7 +218,10 @@ static void bedienung(void *arg)
 			ablauf.jetzt_ms = geraet_ms();
 			ablauf_eingabe(&ablauf, x.e, x.wert, x.text);
 			geraet_freigeben();
+			eingabe = true;
 		}
+		/* Die Folge gleich zeigen, nicht erst im nächsten Takt der Anzeige. */
+		if (eingabe) bildschirm_anstossen();
 		uint32_t jetzt = geraet_ms();
 		if (jetzt - akku_ms >= 2000) {
 			akku_ms = jetzt;
@@ -216,7 +235,8 @@ static void bedienung(void *arg)
 			geraet_freigeben();
 		}
 		geraet_befehle();
-		vTaskDelay(pdMS_TO_TICKS(10));
+		/* Drehgeber alle BEDIENUNG_MS, Tipps aus der Oberfläche sofort. */
+		ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(BEDIENUNG_MS));
 	}
 }
 
@@ -250,6 +270,6 @@ esp_err_t geraet_start(void)
 	drehgeber_start(board.dreh_a, board.dreh_b, board.taster, board.zaehler_je_raste, board.dreh_pull_intern);
 
 	if (w == ESP_OK) xTaskCreate(messen, "messen", 6144, NULL, 10, NULL);
-	xTaskCreate(bedienung, "bedienung", 6144, NULL, 8, NULL);
+	xTaskCreate(bedienung, "bedienung", 6144, NULL, 8, &bedienung_aufgabe);
 	return w;
 }

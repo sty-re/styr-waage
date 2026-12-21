@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "foto.h"
 #include "json.h"
 #include "lvgl.h"
 #include "oberflaeche.h"
@@ -412,12 +413,16 @@ void styr_takt(uint32_t jetzt)
 	post_takt(jetzt);
 }
 
+static const lv_image_dsc_t *foto_holen(const char *datei);
+
 void styr_start(void)
 {
 	bool erreichbar = st.erreichbar;
 	memset(&st, 0, sizeof(st));
 	st.erreichbar = erreichbar;
 	st.nr = 400;
+	static const char *const FOTOS[] = {"f-101", "f-103", "f-201"};
+	for (size_t i = 0; i < sizeof(FOTOS) / sizeof(FOTOS[0]); i++) foto_holen(bsp_foto_datei(FOTOS[i]));
 }
 
 void styr_erreichbar(bool ja)
@@ -523,7 +528,9 @@ typedef struct {
 static foto_t fotos[4];
 
 /* PNG wie im Simulator in RGB565, so wie der JPEG-Dekoder auf dem Gerät
- * es liefert. */
+ * es liefert, verkleinert auf die Größe auf dem Schirm. styr_start()
+ * dekodiert alle Fotos vor dem ersten Bild, damit das nie zwischen zwei
+ * Bildern geschieht. */
 static const lv_image_dsc_t *foto_holen(const char *datei)
 {
 	foto_t *frei = NULL;
@@ -554,14 +561,21 @@ static const lv_image_dsc_t *foto_holen(const char *datei)
 	/* LVGLs lodepng legt einen lv_draw_buf_t* in buf ab. */
 	lv_draw_buf_t *dec = (lv_draw_buf_t *)buf;
 	const unsigned char *rgb = dec->data;
-	frei->px = malloc((size_t)w * h * 2);
-	if (!frei->px) {
+	uint16_t *voll = malloc((size_t)w * h * 2);
+	frei->px = malloc((size_t)Z_FOTO_B * Z_FOTO_H * 2);
+	if (!voll || !frei->px) {
+		free(voll);
 		lv_draw_buf_destroy(dec);
 		return NULL;
 	}
 	for (size_t i = 0; i < (size_t)w * h; i++)
-		frei->px[i] = (uint16_t)(((rgb[i * 3] >> 3) << 11) | ((rgb[i * 3 + 1] >> 2) << 5) | (rgb[i * 3 + 2] >> 3));
+		voll[i] = (uint16_t)(((rgb[i * 3] >> 3) << 11) | ((rgb[i * 3 + 1] >> 2) << 5) | (rgb[i * 3 + 2] >> 3));
 	lv_draw_buf_destroy(dec);
+	/* Wie auf dem Gerät: einmal auf die Größe auf dem Schirm. */
+	foto_fuellend(voll, (int)w, (int)h, (int)w, frei->px, Z_FOTO_B, Z_FOTO_H);
+	free(voll);
+	w = Z_FOTO_B;
+	h = Z_FOTO_H;
 	memset(&frei->dsc, 0, sizeof(frei->dsc));
 	frei->dsc.header.magic = LV_IMAGE_HEADER_MAGIC;
 	frei->dsc.header.cf = LV_COLOR_FORMAT_RGB565;

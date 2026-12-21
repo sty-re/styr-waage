@@ -18,9 +18,10 @@
 
 /* Takte wie auf dem Gerät (main/geraet.c, main/bildschirm.c,
  * sdkconfig.defaults). */
-#define BILD_MS 15      /* CONFIG_LV_DEF_REFR_PERIOD, auch das Lesen des Touch */
+#define BILD_MS 15      /* CONFIG_LV_DEF_REFR_PERIOD */
 #define MESS_MS 25      /* CS1237 mit 40 Messungen je Sekunde */
-#define BEDIENUNG_MS 10 /* vTaskDelay in bedienung() */
+#define BEDIENUNG_MS 5  /* Drehgeber in bedienung(), Tipps sofort */
+#define TOUCH_MS 10     /* Aufgabe "beruehrung" liest den Touch */
 #define UI_MIN_MS 5     /* bildschirm_aufgabe(): Wartezeit 5 bis 15 ms */
 #define UI_MAX_MS 15
 #define STREIFEN 48     /* Zeilen je Renderpuffer, main/bildschirm.c */
@@ -76,6 +77,11 @@ static lv_display_t *anzeige;
 static lv_indev_t *zeiger;
 static bool zeiger_unten;
 static lv_point_t zeiger_punkt;
+/* Was die Aufgabe "beruehrung" zuletzt gelesen hat; LVGL liest nur das. */
+static bool touch_unten;
+static lv_point_t touch_punkt;
+/* bildschirm_anstossen(): die Anzeige wacht auf und zeichnet sofort. */
+static bool anstoss;
 static const einstellungen_t *einst_vorlage;
 
 static void flush(lv_display_t *d, const lv_area_t *a, uint8_t *px)
@@ -91,8 +97,19 @@ static void flush(lv_display_t *d, const lv_area_t *a, uint8_t *px)
 static void zeiger_lesen(lv_indev_t *i, lv_indev_data_t *d)
 {
 	(void)i;
-	d->point = zeiger_punkt;
-	d->state = zeiger_unten ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+	d->point = touch_punkt;
+	d->state = touch_unten ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+}
+
+/* Die Aufgabe "beruehrung" (main/bildschirm.c): liest den Finger und stößt
+ * die Anzeige an, wenn er sich geändert hat. */
+static bool touch_lesen(void)
+{
+	bool neu = touch_unten != zeiger_unten ||
+	           (zeiger_unten && (touch_punkt.x != zeiger_punkt.x || touch_punkt.y != zeiger_punkt.y));
+	touch_unten = zeiger_unten;
+	touch_punkt = zeiger_punkt;
+	return neu;
 }
 
 void messen_vorbereiten(const einstellungen_t *einst)
@@ -117,6 +134,11 @@ static uint32_t ui_durchlauf(const sicht_t *s)
 	messung_zeigen_start();
 	oberflaeche_zeigen(s);
 	messung_zeigen_ende();
+	if (anstoss) {
+		anstoss = false;
+		lv_timer_ready(lv_indev_get_read_timer(zeiger));
+		lv_timer_ready(lv_display_get_refr_timer(anzeige));
+	}
 	uint32_t w = lv_timer_handler();
 	if (w < UI_MIN_MS) w = UI_MIN_MS;
 	if (w > UI_MAX_MS) w = UI_MAX_MS;
@@ -167,7 +189,7 @@ static void seite_messen(const char *name, const sicht_t *vorlage)
 	int seite = (int)s.seite;
 	gesehen[seite] = true;
 
-	/* Neu aufbauen und überblenden wie beim Seitenwechsel auf dem Gerät. */
+	/* Neu aufbauen wie beim Seitenwechsel auf dem Gerät. */
 	oberflaeche_start(tipp_leer, NULL);
 	messung_abschnitt(abschnitt(seite, ART_WECHSEL));
 	laufen(&s, 250);
@@ -215,7 +237,7 @@ typedef struct {
 	postausgang_t post;
 	einstellungen_t einst;
 	knopf_t knopf;
-	uint32_t mess_naechst, bed_naechst, ui_naechst;
+	uint32_t mess_naechst, bed_naechst, ui_naechst, touch_naechst;
 	float last_ziel_g, last_g, rampe_g_je_ms;
 	bool schwingt;
 	float platte_g, platte_v;
@@ -281,6 +303,8 @@ static void modell_tipp(void *ctx, eingabe_t e, int wert, const char *text)
 	(void)ctx;
 	(void)text;
 	if (m.tipps_n < 16) m.tipps[m.tipps_n++] = (tipp_t){e, wert};
+	/* geraet_eingabe() weckt die Bedienung sofort. */
+	m.bed_naechst = sim_ms;
 }
 
 static bool schnitt(const lv_area_t *a, const lv_area_t *c)
@@ -346,15 +370,22 @@ static void modell_ms(void)
 		m.mess_naechst += MESS_MS;
 		double g = m.platte_g + RAUSCHEN_G * normal();
 		int32_t roh = NULL_ROH + (int32_t)lround(g / FAKTOR);
+		int32_t vorher = m.waage.gramm;
 		waage_messung(&m.waage, roh, false);
 		ablauf_takt(&m.ablauf, sim_ms);
 		beob_messung();
+		/* main/geraet.c: ein neues Gewicht stößt die Anzeige an. */
+		if (m.waage.gramm != vorher) {
+			anstoss = true;
+			m.ui_naechst = sim_ms;
+		}
 	}
 	if (vorbei(sim_ms, m.bed_naechst)) {
 		m.ablauf.jetzt_ms = sim_ms;
 		knopf_ereignis_t k = knopf_takt(&m.knopf, m.knopf_unten, sim_ms);
 		if (k == KNOPF_KURZ) ablauf_eingabe(&m.ablauf, EINGABE_KNOPF, 0, NULL);
 		else if (k == KNOPF_LANG) ablauf_eingabe(&m.ablauf, EINGABE_KNOPF_LANG, 0, NULL);
+		bool eingabe = k == KNOPF_KURZ || k == KNOPF_LANG || m.rasten || m.tipps_n;
 		if (m.rasten) {
 			ablauf_eingabe(&m.ablauf, EINGABE_DREHEN, m.rasten, NULL);
 			m.rasten = 0;
@@ -365,6 +396,18 @@ static void modell_ms(void)
 		while (ablauf_befehl(&m.ablauf, &x)) {
 		}
 		m.bed_naechst = sim_ms + BEDIENUNG_MS;
+		if (eingabe) {
+			/* bildschirm_anstossen() */
+			anstoss = true;
+			m.ui_naechst = sim_ms;
+		}
+	}
+	if (vorbei(sim_ms, m.touch_naechst)) {
+		m.touch_naechst = sim_ms + TOUCH_MS;
+		if (touch_lesen()) {
+			anstoss = true;
+			m.ui_naechst = sim_ms;
+		}
 	}
 	if (vorbei(sim_ms, m.ui_naechst)) {
 		ablauf_sicht(&m.ablauf, &m.s);
@@ -396,9 +439,12 @@ static void modell_start(uint32_t versatz_ms)
 	knopf_start(&m.knopf);
 	oberflaeche_start(modell_tipp, NULL);
 	zeiger_unten = false;
-	/* Die drei Aufgaben laufen gegeneinander versetzt an. */
+	touch_unten = false;
+	anstoss = false;
+	/* Die Aufgaben laufen gegeneinander versetzt an. */
 	m.mess_naechst = sim_ms + 1 + versatz_ms % MESS_MS;
 	m.bed_naechst = sim_ms + 1 + (versatz_ms * 3) % BEDIENUNG_MS;
+	m.touch_naechst = sim_ms + 1 + (versatz_ms * 7) % TOUCH_MS;
 	m.ui_naechst = sim_ms + 1;
 	modell_laufen(1500);
 }
@@ -609,6 +655,47 @@ static void sperren_messen(void)
 	}
 }
 
+/* --- Animationen -------------------------------------------------------------- */
+
+/* Puls der Linie, wenn das Ziel erreicht ist, und der Timerring, der jede
+ * Sekunde ein Stück weiterläuft. Jedes Bild zählt mit Pixeln und Zeit. */
+static void animationen_messen(void)
+{
+	sicht_t s;
+	memset(&s, 0, sizeof(s));
+	static einstellungen_t e;
+	e = *einst_vorlage;
+	s.einst = &e;
+	s.bereit = true;
+	s.fassung = "1.0.0";
+	s.fehler = "";
+	s.koch_skalierung = 100;
+
+	s.seite = SEITE_KOCHEN_ZIEL;
+	s.zutat = "Mehl";
+	s.ziel_g = 500.0f;
+	s.gramm = 470;
+	oberflaeche_start(tipp_leer, NULL);
+	laufen(&s, 300);
+	messung_abschnitt("Animation: Ziel erreicht (Puls)");
+	s.gramm = 500;
+	laufen(&s, 400);
+
+	s.seite = SEITE_TIMER;
+	s.timer = s.timer_lokal = s.timer_laeuft = true;
+	s.timer_dauer_ms = 60000;
+	s.timer_rest_ms = 45000;
+	oberflaeche_start(tipp_leer, NULL);
+	messung_abschnitt(NULL);
+	laufen(&s, 300);
+	messung_abschnitt("Animation: Timerring (1 min, je Sekunde)");
+	for (int i = 0; i < 5; i++) {
+		s.timer_rest_ms -= 1000;
+		laufen(&s, 1000);
+	}
+	messung_abschnitt(NULL);
+}
+
 static void verzug_messen(void)
 {
 	sperren_messen();
@@ -639,7 +726,7 @@ static void schaetzung(double pixel, double *lang, double *schnell)
 static void bericht_schreiben(FILE *f)
 {
 	fprintf(f, "## Seiten (PC, Release-Bau)\n\n");
-	fprintf(f, "Wechsel: Aufbau und 250 ms Überblenden. Ruhe: 300 ms ohne Änderung. Gewicht: 2 s mit neuem Gewicht je "
+	fprintf(f, "Wechsel: Aufbau und das erste Bild (250 ms). Ruhe: 300 ms ohne Änderung. Gewicht: 2 s mit neuem Gewicht je "
 	           "Messung (40/s). Bildzeit in ms auf dem PC; Gerät geschätzt aus den Pixeln je Bild "
 	           "(%.0f bis %.0f Mpx/s, %.0f ms je volles Bild in den PSRAM).\n\n",
 	        GERAET_MPX_S_LANGSAM, GERAET_MPX_S_SCHNELL, GERAET_KOPIE_MS_VOLL);
@@ -706,6 +793,7 @@ static void bericht_schreiben(FILE *f)
 int messen_lauf(const char *pfad, void (*alle_seiten)(sim_seite_fn ziel))
 {
 	alle_seiten(seite_messen);
+	animationen_messen();
 	verzug_messen();
 	FILE *f = pfad ? fopen(pfad, "w") : stdout;
 	if (!f) {
