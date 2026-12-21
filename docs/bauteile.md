@@ -68,9 +68,9 @@ Nullpunkt (zukaufteile.md).
 Einschlafen. Das Rauschen bei 640 Hz nennt das Datenblatt nicht. Wächst es wie üblich mit der Wurzel der Datenrate,
 sind es 8 × 180 nV = 1,4 µV Spitze-Spitze (Schätzung, **offen**), an der 8-kg-Zelle 1,75 g. 20 g liegen elfmal
 darüber: ein Wert reicht, wie bisher. Die Brücke zieht mit 405 bis 415 Ω so viel wie vorher; der mittlere
-Schlafstrom bleibt bei 160 bis 230 µA ohne Panel (platine/README.md), unter 0,9 mA. Die Schwelle steht in der
-Firmware bei genau 20 g: Ein Gegenstand von 20 g weckt deshalb nur etwa jedes zweite Mal. Für "ab 20 g" muss sie
-um Rauschen und Wanderung darunter liegen, etwa 15 g.
+Schlafstrom bleibt bei 160 bis 230 µA ohne Panel (platine/README.md), unter 0,9 mA. Die Firmware weckt ab
+15 g: 20 g minus zweimal das Rauschen bei 640 Hz (1,75 g) und 1,5 g Wanderung des Nullpunkts im Schlaf
+(`SCHLAF_WECKEN_G` in `firmware/kern/ablauf.h`). So weckt ein Gegenstand von 20 g sicher.
 
 Verworfen: NAU7802 (0,45 g bei 1 mV/V, enger Gleichtaktbereich mit dem internen LDO), CS1238 (besser als nötig,
 teurer; erste Wahl für eine 1-mV/V-Zelle), HX711 (2 µA Power-down, PNP-Regler), HX712 (Daten nur bei 5 V, 100 ms
