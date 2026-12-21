@@ -372,3 +372,37 @@ reset_z = 15.3                 # Stößelachse: Oberseite der Platine (13,6) + 1
 reset_stoessel_d = 2.0         # Durchmesser des Stößels
 reset_spitze_y = -126.6        # Stößelspitze, 1,0 mm vor der Innenseite der Rückwand (-127,6)
 reset_hub = 0.2                # Betätigungsweg; die Nadel muss bis y = -126,4 reichen
+
+[metallhaube]
+# Variante der Haube (Teil "gehaeuse") aus Metall, im Laserschmelzen gedruckt
+# (gehaeuse/metallhaube.py, docs/metallhaube.md). Die PETG-Haube bleibt der
+# Standard. Die Metallhaube endet bei trennung_y; davor sitzt ein gedrucktes
+# Stirnteil aus PETG mit Zungen, Leiste und Dichtband wie bisher. So bleibt um
+# die Antenne des Moduls 15 mm kein Metall.
+verfahren = "SLM"
+werkstoff = "316L"
+dichte = 7.98                  # g/cm³
+oberflaeche = "glasperlgestrahlt, passiviert"
+haut = 2.0                     # Wand und Deck: Empfehlung von JLC3DP für 316L, Minimum 1,5 mm
+passleiste_hoehe = 4.0         # unten 2,4 mm wie die PETG-Haube, gefräst: Lippe des Bodens mit 0,2 mm Luft
+rand_durchbruch = 4.0          # Deck um den Durchbruch 2,4 mm dick: Sitz des Kragens
+kragen_spiel = 0.5             # Luft zum Zapfen des Kragens je Seite, ungefräst, der Kleber füllt
+trennung_y = 39.0              # Mitte der Fuge zwischen Metallhaube und Stirnteil
+fuge = 0.4                     # Trennfuge Metall/Stirnteil, Stirnfläche des Metalls gefräst
+fase = 0.5                     # 45° an jeder Fugenkante der Metallhaube (PETG: 0,25)
+falz_laenge = 6.0              # Zunge des Stirnteils innen an der Seitenwand des Metalls
+aufmass = 0.3                  # auf gefrästen Flächen im Druckmodell
+dom_r = 3.5                    # Dome für M3, Gewinde geschnitten
+kernloch_druck = 2.0           # gedruckt, auf 2,5 gebohrt, M3 geschnitten, 6,6 mm tragend
+reset_loch_druck = 1.5         # gedruckt, auf 2,0 gebohrt
+reset_ruhe = 0.4               # Luft Zunge/Stößel; die Rückwand steht im Druck auf ±0,3 mm
+erdung_dom = [0.0, -123.1]     # Ringöse unter diesem Dom, Litze zu TP4 (GND) der Rückplatine
+erdung_tp = [40.0, -100.4]
+oese_dicke = 0.5
+# Regeln des Verfahrens (JLC3DP, SLM 316L, abgefragt 2026-12-21)
+mindestwand = 1.5
+bauraum = [390.0, 390.0, 290.0]
+entpulverung_min = 2.5         # kleinste Öffnung für Restpulver
+antenne_frei = 15.0            # Espressif: Freiraum um die Antenne im Gehäuse
+# Werkstoffe zum Vergleich: Dichte g/cm³, Preis USD/g (Quellen in docs/metallhaube.md)
+werkstoffe = { "316L" = [7.98, 0.21], "AlSi10Mg" = [2.67, 0.49], "Ti6Al4V" = [4.43, 1.08] }
