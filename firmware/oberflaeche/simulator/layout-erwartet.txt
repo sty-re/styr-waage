@@ -1,26 +1,3 @@
 # Bekannte Befunde der Layout-Prüfung (simulator/layout.c), einer je Zeile.
-# Die Neugestaltung soll diese Liste leeren. Erzeugen mit
+# Die Liste ist leer und soll es bleiben. Erzeugen mit
 #   layout --erwartet-schreiben layout-erwartet.txt
-Kennwort | Zonen | Fläche 736x49 bei 32,78 | liegt über Kopf und Inhalt
-Kennwort | Zonen | Fläche 784x292 bei 8,188 | liegt über Inhalt und Fuß
-Adresse | Zonen | "http://192.168.1.20:8080" | liegt über Kopf und Inhalt
-Adresse | Zonen | Fläche 784x292 bei 8,188 | liegt über Inhalt und Fuß
-Koppelcode | Zonen | Fläche 736x49 bei 32,78 | liegt über Kopf und Inhalt
-Koppelcode | Zonen | Fläche 784x292 bei 8,188 | liegt über Inhalt und Fuß
-Abgleich leer | Ziffern | zahl | verschoben (rechts)
-Abgleich leer | Ziffern | einheit | verschoben (fest)
-Abgleich Gewicht | Ziffern | zahl | verschoben (rechts)
-Abgleich Gewicht | Ziffern | einheit | verschoben (fest)
-Laden | Zonen | zusatz | liegt über Kopf und Inhalt
-Laden | Zonen | Fläche 480x12 bei 160,368 | ragt aus Inhalt
-Werkzeuge | Drehknopf | nebenknopf | nicht erreichbar
-Werkzeuge | Drehknopf | knopf | nicht erreichbar
-Zuwiegen | Ziffern | zahl | verschoben (rechts)
-Zuwiegen | Ziffern | einheit | verschoben (fest)
-Zuwiegen | Zonen | einheit | ragt seitlich aus dem Schirm
-Timer | Ziffern | zahl | verschoben (rechts)
-Entdecken Liste | Foto | text | verschoben (fest)
-Entdecken Liste | Langer Titel | text | verschoben (links)
-Entdecken Liste | Langer Titel | zusatz | verschoben (links)
-Entdecken Schritt | Foto | text | verschoben (fest)
-Timeralarm | Zonen | kopf_timer | liegt über Kopf und Inhalt

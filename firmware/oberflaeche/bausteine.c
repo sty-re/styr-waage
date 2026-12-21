@@ -106,7 +106,9 @@ lv_obj_t *z_aktion(lv_obj_t *eltern, const char *text, int32_t x, int32_t breite
 	lv_obj_add_event_cb(o, aktion_druck, LV_EVENT_RELEASED, NULL);
 	lv_obj_add_event_cb(o, aktion_druck, LV_EVENT_PRESS_LOST, NULL);
 	lv_obj_set_user_data(o, (void *)(intptr_t)(rechts ? 1 : 0));
-	antippbar(o, e, wert);
+	/* EINGABE_BERUEHRT: antippbar, die Seite hängt ihre Meldung selbst an. */
+	if (e == EINGABE_BERUEHRT) lv_obj_set_clickable(o, true);
+	else antippbar(o, e, wert);
 	return o;
 }
 
@@ -162,6 +164,14 @@ void z_aktion_zeigen(lv_obj_t *aktion, const char *text, uint32_t farbe, bool fo
 	sichtbar_setzen(lv_obj_get_child(aktion, 1), fokus);
 }
 
+void z_aktion_zustand(lv_obj_t *aktion, uint32_t farbe, bool fokus)
+{
+	if (!aktion) return;
+	farbe_setzen(lv_obj_get_child(aktion, 0), fokus ? FARBE_AKZENT : farbe);
+	if (fokus) strich_anpassen(aktion);
+	sichtbar_setzen(lv_obj_get_child(aktion, 1), fokus);
+}
+
 void z_aktion_fokus(lv_obj_t *aktion, bool fokus)
 {
 	if (!aktion) return;
@@ -180,10 +190,6 @@ lv_obj_t *z_knopf(lv_obj_t *s, const char *text, const char *laengster, eingabe_
 	lv_obj_t *k = knopf_primaer(s, text, b, e, wert);
 	lv_obj_set_width(k, b);
 	lv_obj_set_pos(k, Z_RECHTS - b, Z_FUSS_Y);
-	/* Der Fokusstrich des alten Knopfs wird hier nicht gebraucht: Fokus ist
-	 * die volle Akzentfarbe. */
-	lv_obj_t *strich = lv_obj_get_child(k, 1);
-	if (strich) lv_obj_delete(strich);
 	return k;
 }
 
@@ -289,7 +295,7 @@ static void zustand_frei(lv_event_t *ev)
 
 /* Der Zustand gehört dem Objekt: Beim Überblenden zeichnet die alte Seite
  * noch, während ansicht schon die neue beschreibt. */
-z_zahl_t *z_zahl_bauen(lv_obj_t *s, int32_t basis)
+z_zahl_t *z_zahl_bauen_bei(lv_obj_t *s, int32_t basis, int32_t links, int32_t rechts, bool mit_einheit)
 {
 	z_zahl_t *z = lv_malloc_zeroed(sizeof(*z));
 	LV_ASSERT_MALLOC(z);
@@ -299,39 +305,57 @@ z_zahl_t *z_zahl_bauen(lv_obj_t *s, int32_t basis)
 	const lv_font_t *f = &styr_zahl_252;
 	z->obj = lv_obj_create(s);
 	lv_obj_remove_style_all(z->obj);
-	lv_obj_set_pos(z->obj, Z_RAND, oben(f, basis));
-	lv_obj_set_size(z->obj, Z_ZAHL_RECHTS - Z_RAND, f->line_height);
+	lv_obj_set_pos(z->obj, links, oben(f, basis));
+	lv_obj_set_size(z->obj, rechts - links, f->line_height);
 	lv_obj_set_scrollable(z->obj, false);
 	lv_obj_add_event_cb(z->obj, zahl_zeichnen, LV_EVENT_DRAW_MAIN, z);
 	lv_obj_add_event_cb(z->obj, zustand_frei, LV_EVENT_DELETE, z);
 
-	const lv_font_t *fe = &styr_einheit_60;
-	z->einheit = z_text(s, fe, FARBE_ZWEIT, Z_EINHEIT_X, Z_RECHTS - Z_EINHEIT_X, basis, LV_TEXT_ALIGN_LEFT);
+	if (mit_einheit) {
+		const lv_font_t *fe = &styr_einheit_60;
+		z->einheit = z_text(s, fe, FARBE_ZWEIT, Z_EINHEIT_X, Z_RECHTS - Z_EINHEIT_X, basis, LV_TEXT_ALIGN_LEFT);
+	}
 
-	/* Fokus: Strich unter der Zahl, so breit wie vier Ziffern. */
-	int32_t b = 4 * lv_font_get_glyph_width(f, '0', '0');
-	z->strich = flaeche_neu(s, Z_ZAHL_RECHTS - b, basis + 16, b, Z_STRICH, FARBE_AKZENT, 2);
+	/* Fokus: Strich unter der Zahl, so breit wie sie (zahl_strich). */
+	z->strich = flaeche_neu(s, rechts, basis + 16, 0, Z_STRICH, FARBE_AKZENT, 2);
 	lv_obj_set_clickable(z->strich, false);
 	lv_obj_set_hidden(z->strich, true);
 	return z;
+}
+
+z_zahl_t *z_zahl_bauen(lv_obj_t *s, int32_t basis)
+{
+	return z_zahl_bauen_bei(s, basis, Z_RAND, Z_ZAHL_RECHTS, true);
+}
+
+/* Der Fokusstrich unter der Zahl, mit ihrer rechten Kante. */
+static void zahl_strich(z_zahl_t *z)
+{
+	if (lv_obj_is_hidden(z->strich)) return;
+	int32_t b = textbreite(z->text, z->schrift);
+	int32_t x = lv_obj_get_style_x(z->obj, 0) + lv_obj_get_style_width(z->obj, 0) - b;
+	if (lv_obj_get_style_x(z->strich, 0) != x) lv_obj_set_x(z->strich, x);
+	breite_setzen(z->strich, b);
 }
 
 void z_zahl_setzen(z_zahl_t *z, const char *text, const char *einheit)
 {
 	if (!z || !z->obj) return;
 	if (!text) text = "";
-	text_setzen(z->einheit, einheit ? einheit : "");
+	if (z->einheit) text_setzen(z->einheit, einheit ? einheit : "");
 	if (strcmp(z->text, text) == 0) return;
-	const lv_font_t *f = textbreite(text, &styr_zahl_252) <= Z_ZAHL_RECHTS - Z_RAND ? &styr_zahl_252 : &styr_zahl_184;
+	int32_t platz = lv_obj_get_style_width(z->obj, 0);
+	const lv_font_t *f = textbreite(text, &styr_zahl_252) <= platz ? &styr_zahl_252 : &styr_zahl_184;
 	char alt[sizeof(z->text)];
 	memcpy(alt, z->text, sizeof(alt));
 	snprintf(z->text, sizeof(z->text), "%s", text);
 	if (f != z->schrift) {
 		z->schrift = f;
 		lv_obj_invalidate(z->obj);
-		return;
+	} else {
+		zellen_auffrischen(z, alt, z->text);
 	}
-	zellen_auffrischen(z, alt, z->text);
+	zahl_strich(z);
 }
 
 void z_zahl_farbe(z_zahl_t *z, uint32_t farbe)
@@ -343,7 +367,9 @@ void z_zahl_farbe(z_zahl_t *z, uint32_t farbe)
 
 void z_zahl_fokus(z_zahl_t *z, bool fokus)
 {
-	if (z) sichtbar_setzen(z->strich, fokus);
+	if (!z) return;
+	sichtbar_setzen(z->strich, fokus);
+	zahl_strich(z);
 }
 
 void z_zahl_druck(z_zahl_t *z, bool gedrueckt)
@@ -369,7 +395,7 @@ static void fuellung_zeichnen(lv_event_t *ev)
 	lv_area_t a = {0, f->y + LINIE_H, BREITE - 1, HOEHE - 1};
 	if (a.y1 <= a.y2) lv_draw_rect(layer, &d, &a);
 	d.bg_color = lv_color_hex(f->warnung ? FARBE_WARNUNG : FARBE_AKZENT);
-	lv_area_t l = {0, f->y, BREITE - 1, f->y + LINIE_H - 1};
+	lv_area_t l = {0, f->y - (f->linie - LINIE_H), BREITE - 1, f->y + LINIE_H - 1};
 	lv_draw_rect(layer, &d, &l);
 }
 
@@ -378,7 +404,9 @@ z_fuellung_t *z_fuellung_bauen(lv_obj_t *s)
 	z_fuellung_t *f = lv_malloc_zeroed(sizeof(*f));
 	LV_ASSERT_MALLOC(f);
 	f->y = HOEHE;
+	f->linie = LINIE_H;
 	f->obj = lv_obj_create(s);
+	lv_obj_set_user_data(f->obj, f);
 	lv_obj_remove_style_all(f->obj);
 	lv_obj_set_pos(f->obj, 0, Z_FUELL_Y);
 	lv_obj_set_size(f->obj, BREITE, Z_FUELL_H);
@@ -398,10 +426,10 @@ void z_fuellung_setzen(z_fuellung_t *f, float anteil, bool warnung)
 	if (y > HOEHE - LINIE_H && anteil > 0.0f) y = HOEHE - LINIE_H;
 	if (y == f->y && warnung == f->warnung) return;
 	/* Nur der Streifen zwischen altem und neuem Stand samt Linie. */
-	int32_t y1 = y < f->y ? y : f->y;
+	int32_t y1 = (y < f->y ? y : f->y) - (f->linie - LINIE_H);
 	int32_t y2 = (y > f->y ? y : f->y) + LINIE_H - 1;
 	if (y == f->y) {
-		y1 = y;
+		y1 = y - (f->linie - LINIE_H);
 		y2 = y + LINIE_H - 1;
 	}
 	if (y2 > HOEHE - 1) y2 = HOEHE - 1;
@@ -411,25 +439,70 @@ void z_fuellung_setzen(z_fuellung_t *f, float anteil, bool warnung)
 	lv_obj_invalidate_area(f->obj, &a);
 }
 
+/* Die Linie wird kurz dicker, wenn das Ziel erreicht ist: 3 px, in
+ * PULS_MS auf PULS_H und zurück. Neu gezeichnet wird nur der Streifen der
+ * Linie über die volle Breite. */
+#define PULS_H 11
+#define PULS_MS 120
+
+static void puls_schritt(void *var, int32_t v)
+{
+	z_fuellung_t *f = lv_obj_get_user_data(var);
+	if (!f || f->y >= HOEHE) return;
+	int32_t hoch = (v > f->linie ? v : f->linie) - LINIE_H;
+	f->linie = v;
+	lv_area_t a = {0, f->y - hoch, BREITE - 1, f->y + LINIE_H - 1};
+	lv_obj_invalidate_area(f->obj, &a);
+}
+
+void z_fuellung_puls(z_fuellung_t *f)
+{
+	if (!f || !f->obj || f->y >= HOEHE) return;
+	lv_anim_t a;
+	lv_anim_init(&a);
+	lv_anim_set_var(&a, f->obj);
+	lv_anim_set_exec_cb(&a, puls_schritt);
+	lv_anim_set_values(&a, LINIE_H, PULS_H);
+	lv_anim_set_duration(&a, PULS_MS);
+	lv_anim_set_reverse_duration(&a, PULS_MS);
+	lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
+	lv_anim_start(&a);
+}
+
 /* --- Listenzeile ---------------------------------------------------------------- */
 
-void z_zeile_bauen(lv_obj_t *s, z_zeile_t *z, int32_t y, eingabe_t e, int wert)
+void z_zeile_bauen_bei(lv_obj_t *s, z_zeile_t *z, int32_t x, int32_t y, int32_t b, int32_t h, eingabe_t e,
+                       int wert)
 {
 	memset(z, 0, sizeof(*z));
-	z->zeile = flaeche_neu(s, 0, y, BREITE, Z_ZEILE_H, FARBE_BAND, 0);
+	z->breite = b;
+	z->zeile = flaeche_neu(s, x, y, b, h, FARBE_BAND, 0);
 	lv_obj_set_style_bg_opa(z->zeile, LV_OPA_TRANSP, 0);
-	z->fuellung = flaeche_neu(z->zeile, 0, 0, 0, Z_ZEILE_H, FARBE_BAND_FUELLUNG, 0);
+	z->fuellung = flaeche_neu(z->zeile, 0, 0, 0, h, FARBE_BAND_FUELLUNG, 0);
 	lv_obj_set_clickable(z->fuellung, false);
 	lv_obj_set_hidden(z->fuellung, true);
 
 	const lv_font_t *f = &styr_zeile_44;
-	int32_t basis = z_grundlinie_mittig(f, Z_ZEILE_H / 2);
-	z->name = z_text(z->zeile, f, FARBE_TEXT, Z_RAND, 440, basis, LV_TEXT_ALIGN_LEFT);
-	z->wert = z_text(z->zeile, f, FARBE_ZWEIT, Z_RAND + 448, Z_INHALT_B - 448, basis, LV_TEXT_ALIGN_RIGHT);
-	z->strich = flaeche_neu(z->zeile, Z_RECHTS, basis + Z_STRICH_ABSTAND, 0, Z_STRICH, FARBE_AKZENT, 2);
+	int32_t basis = z_grundlinie_mittig(f, h / 2);
+	int32_t innen = b - 2 * Z_RAND;
+	if (b == BREITE) {
+		/* Volle Breite: Name 440, Wert rechts daneben. */
+		z->name = z_text(z->zeile, f, FARBE_TEXT, Z_RAND, 440, basis, LV_TEXT_ALIGN_LEFT);
+		z->wert = z_text(z->zeile, f, FARBE_ZWEIT, Z_RAND + 448, innen - 448, basis, LV_TEXT_ALIGN_RIGHT);
+	} else {
+		/* Zelle: Name und Wert teilen sich die Breite, der Wert rechts. */
+		z->name = z_text(z->zeile, f, FARBE_TEXT, Z_RAND, innen, basis, LV_TEXT_ALIGN_LEFT);
+		z->wert = z_text(z->zeile, f, FARBE_ZWEIT, Z_RAND, innen, basis, LV_TEXT_ALIGN_RIGHT);
+	}
+	z->strich = flaeche_neu(z->zeile, b - Z_RAND, basis + Z_STRICH_ABSTAND, 0, Z_STRICH, FARBE_AKZENT, 2);
 	lv_obj_set_clickable(z->strich, false);
 	lv_obj_set_hidden(z->strich, true);
 	if (e != EINGABE_BERUEHRT) antippbar(z->zeile, e, wert);
+}
+
+void z_zeile_bauen(lv_obj_t *s, z_zeile_t *z, int32_t y, eingabe_t e, int wert)
+{
+	z_zeile_bauen_bei(s, z, 0, y, BREITE, Z_ZEILE_H, e, wert);
 }
 
 void z_zeile_setzen(z_zeile_t *z, const char *name, const char *wert, bool gewaehlt, float anteil, bool bearbeiten,
@@ -444,16 +517,76 @@ void z_zeile_setzen(z_zeile_t *z, const char *name, const char *wert, bool gewae
 	text_setzen(z->wert, wert);
 	farbe_setzen(z->name, FARBE_TEXT);
 	farbe_setzen(z->wert, wertfarbe);
+	if (z->breite == BREITE) {
+		/* Der Wert bekommt, was er braucht, solange der Name ganz bleibt;
+		 * sonst wird der Wert gekürzt, nie unter 160 px. Beide Kanten
+		 * bleiben, wo sie sind. */
+		int32_t innen = Z_INHALT_B - 32;
+		int32_t wb = textbreite(wert ? wert : "", f), nb = textbreite(name ? name : "", f);
+		if (wb > innen - nb) wb = innen - nb;
+		if (wb < 160) wb = 160;
+		breite_setzen(z->name, innen - wb);
+		if (lv_obj_get_style_x(z->wert, 0) != Z_RECHTS - wb) lv_obj_set_x(z->wert, Z_RECHTS - wb);
+		breite_setzen(z->wert, wb);
+	}
 	bool mit = gewaehlt && anteil >= 0.0f;
 	if (mit) {
 		if (anteil > 1.0f) anteil = 1.0f;
-		breite_setzen(z->fuellung, (int32_t)(anteil * (float)BREITE + 0.5f));
+		breite_setzen(z->fuellung, (int32_t)(anteil * (float)z->breite + 0.5f));
 	}
 	sichtbar_setzen(z->fuellung, mit);
 	if (bearbeiten) {
 		int32_t b = textbreite(wert ? wert : "", f);
-		if (lv_obj_get_style_x(z->strich, 0) != Z_RECHTS - b) lv_obj_set_x(z->strich, Z_RECHTS - b);
+		int32_t x = z->breite - Z_RAND - b;
+		if (lv_obj_get_style_x(z->strich, 0) != x) lv_obj_set_x(z->strich, x);
 		breite_setzen(z->strich, b);
 	}
 	sichtbar_setzen(z->strich, bearbeiten);
+}
+
+void z_zeile_hinweis(z_zeile_t *z, const char *text)
+{
+	if (!z || !z->zeile) return;
+	opa_setzen(z->zeile, LV_OPA_TRANSP);
+	schrift_setzen(z->name, &styr_zeile_44);
+	text_setzen(z->name, text);
+	text_setzen(z->wert, "");
+	farbe_setzen(z->name, FARBE_DRITT);
+	sichtbar_setzen(z->fuellung, false);
+	sichtbar_setzen(z->strich, false);
+}
+
+/* --- Ring ------------------------------------------------------------------------- */
+
+lv_obj_t *z_ring_bauen(lv_obj_t *s, int32_t x, int32_t y, int32_t durchmesser, int32_t staerke)
+{
+	lv_obj_t *r = lv_arc_create(s);
+	lv_obj_remove_style_all(r);
+	lv_obj_set_pos(r, x, y);
+	lv_obj_set_size(r, durchmesser, durchmesser);
+	lv_arc_set_bg_angles(r, 0, 360);
+	lv_arc_set_rotation(r, 270);
+	lv_arc_set_range(r, 0, 3600);
+	lv_arc_set_value(r, 0);
+	lv_obj_set_style_arc_width(r, staerke, LV_PART_MAIN);
+	lv_obj_set_style_arc_color(r, lv_color_hex(FARBE_SPUR), LV_PART_MAIN);
+	lv_obj_set_style_arc_opa(r, LV_OPA_COVER, LV_PART_MAIN);
+	lv_obj_set_style_arc_width(r, staerke, LV_PART_INDICATOR);
+	lv_obj_set_style_arc_color(r, lv_color_hex(FARBE_AKZENT), LV_PART_INDICATOR);
+	lv_obj_set_style_arc_opa(r, LV_OPA_COVER, LV_PART_INDICATOR);
+	lv_obj_set_style_arc_rounded(r, false, LV_PART_INDICATOR);
+	lv_obj_set_clickable(r, false);
+	return r;
+}
+
+void z_ring_setzen(lv_obj_t *ring, float anteil, uint32_t farbe)
+{
+	if (!ring) return;
+	if (!(anteil > 0.0f)) anteil = 0.0f;
+	if (anteil > 1.0f) anteil = 1.0f;
+	int32_t v = (int32_t)(anteil * 3600.0f + 0.5f);
+	if (lv_arc_get_value(ring) != v) lv_arc_set_value(ring, v);
+	lv_color_t c = lv_color_hex(farbe);
+	if (!lv_color_eq(lv_obj_get_style_arc_color(ring, LV_PART_INDICATOR), c))
+		lv_obj_set_style_arc_color(ring, c, LV_PART_INDICATOR);
 }

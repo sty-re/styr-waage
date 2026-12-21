@@ -98,6 +98,22 @@ enum { FOKUS_KOCHEN_WEITER, FOKUS_KOCHEN_ZURUECK, FOKUS_KOCHEN_BEENDEN, FOKUS_KO
 enum { FOKUS_VORRAT_UEBERNEHMEN, FOKUS_VORRAT_ZAHL };
 /* Platten lernen: der gefüllte Knopf oder "Fertig". */
 enum { FOKUS_PLATTEN_LERNEN, FOKUS_PLATTEN_FERTIG };
+/* Seiten mit einem Wert (Ziel, Bäckerprozente, Stückzählen, Timer,
+ * Abgleich): Sie öffnen mit Fokus auf dem Wert, Drehen ändert ihn, Drücken
+ * bestätigt ihn und geht auf den Knopf. Von dort geht Drehen zurück über
+ * Abbrechen und "Aus" (oben rechts, nur wenn es etwas abzuschalten gibt)
+ * auf den Wert. */
+enum { FOKUS_WERT_ZAHL, FOKUS_WERT_AUS, FOKUS_WERT_ABBRECHEN, FOKUS_WERT_KNOPF };
+/* Entdecken: Drehen blättert durch die Rezepte bzw. Schritte (Fokus
+ * Blättern); hinter dem letzten geht es auf die Aktionen im Fuß. */
+enum { FOKUS_ENTDECKEN_BLAETTERN, FOKUS_ENTDECKEN_WIEGEN };
+enum { FOKUS_SCHRITT_BLAETTERN, FOKUS_SCHRITT_KOCHEN, FOKUS_SCHRITT_REZEPT };
+/* Rezept: Kochen, Schritte, zurück zur Liste, und die Zutaten, wenn sie
+ * nicht auf eine Seite passen (Drehen blättert sie dann, Drücken geht
+ * zurück auf Kochen). */
+enum { FOKUS_REZEPT_KOCHEN, FOKUS_REZEPT_SCHRITTE, FOKUS_REZEPT_LISTE, FOKUS_REZEPT_ZUTATEN };
+/* So viele Zutaten zeigt das Rezept auf einmal. */
+#define REZEPT_ZUTATEN 5
 /* Ergebnis des letzten Lernens auf der Seite Platten lernen. */
 enum { PLATTEN_ERGEBNIS_KEINS = -1 };
 

@@ -91,7 +91,7 @@ static void wiegen_bauen(lv_obj_t *s, const sicht_t *si)
 	lv_obj_set_pos(ansicht.griff, (BREITE - G_B) / 2, Z_GRIFF_Y);
 	lv_obj_set_size(ansicht.griff, G_B, HOEHE - Z_GRIFF_Y);
 	lv_obj_set_ext_click_area(ansicht.griff, 12);
-	lv_obj_t *strich = flaeche_neu(ansicht.griff, (G_B - 56) / 2, 12, 56, 5, 0x48484a, 3);
+	lv_obj_t *strich = flaeche_neu(ansicht.griff, (G_B - 56) / 2, 12, 56, 5, FARBE_GRIFF, 3);
 	lv_obj_set_clickable(strich, false);
 	antippbar(ansicht.griff, EINGABE_WERKZEUGE, 0);
 }
@@ -173,6 +173,7 @@ static void wiegen_zeigen(const sicht_t *s)
 		snprintf(links, sizeof(links), "%s", einheit_zusatz(s->einheit));
 	}
 	z_fuellung_setzen(ansicht.fuellung, anteil, warnung);
+	ziel_lage_zeigen(s->ziel_frei_g > 0 && s->bereit ? lage : -1);
 	z_aktion_zeigen(ansicht.fuss_links, links, links_tippbar ? FARBE_ZWEIT : FARBE_DRITT, f == FOKUS_WIEGEN_LINKS);
 	if (lv_obj_is_clickable(ansicht.fuss_links) != links_tippbar)
 		lv_obj_set_clickable(ansicht.fuss_links, links_tippbar);
@@ -184,7 +185,7 @@ static void wiegen_zeigen(const sicht_t *s)
 		z_aktion_zeigen(ansicht.fuss_rechts, s->angeboten ? LV_SYMBOL_OK " Gesendet" : "An Styr",
 		                s->angeboten ? FARBE_DRITT : FARBE_ZWEIT, f == FOKUS_WIEGEN_STYR);
 	sichtbar_setzen(ansicht.fuss_rechts, styr);
-	bg_setzen(lv_obj_get_child(ansicht.griff, 0), f == FOKUS_WIEGEN_WERKZEUGE ? FARBE_AKZENT : 0x48484a);
+	bg_setzen(lv_obj_get_child(ansicht.griff, 0), f == FOKUS_WIEGEN_WERKZEUGE ? FARBE_AKZENT : FARBE_GRIFF);
 }
 
 const seitenart_t seite_wiegen = {wiegen_bauen, wiegen_zeigen, NULL, false};

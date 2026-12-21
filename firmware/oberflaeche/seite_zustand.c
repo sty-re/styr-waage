@@ -8,128 +8,104 @@
 
 #include "oberflaeche_intern.h"
 
-/* --- 5. Überlast, Laden, Akku leer --------------------------------------- */
+/* Zwei Zeilen mittig im Inhalt: groß und was zu tun ist. */
+static void mitte_bauen(lv_obj_t *s, const char *gross, uint32_t farbe, const char *klein)
+{
+	lv_obj_t *a = z_text(s, &styr_titel_56, farbe, Z_RAND, Z_INHALT_B, 232, LV_TEXT_ALIGN_CENTER);
+	text_setzen(a, gross);
+	lv_obj_t *b = z_text(s, &styr_zeile_44, FARBE_ZWEIT, Z_RAND, Z_INHALT_B, 304, LV_TEXT_ALIGN_CENTER);
+	text_setzen(b, klein);
+}
+
+/* --- Überlast, Laden, Akku leer --------------------------------------------- */
 
 static void schwer_bauen(lv_obj_t *s, const sicht_t *si)
 {
 	(void)si;
 	/* Gilt für beide Grenzen: 5 kg netto und die Zelle mit Platte und
 	 * Schüssel (7,2 kg ab dem leeren Träger). */
-	lv_obj_t *a = z_text(s, &styr_titel_56, FARBE_WARNUNG, Z_RAND, Z_INHALT_B, 232, LV_TEXT_ALIGN_CENTER);
-	text_setzen(a, "Zu schwer");
-	lv_obj_t *b = z_text(s, &styr_zeile_44, FARBE_ZWEIT, Z_RAND, Z_INHALT_B, 304, LV_TEXT_ALIGN_CENTER);
-	text_setzen(b, "Etwas abnehmen");
+	mitte_bauen(s, "Zu schwer", FARBE_WARNUNG, "Etwas abnehmen");
 }
 
+/* Laden: der Akkustand als Zahl und als Füllstand. */
 static void laden_bauen(lv_obj_t *s, const sicht_t *si)
 {
 	(void)si;
-	ansicht.zusatz = text_neu(s, &styr_aktion_34, FARBE_AKZENT, LV_SYMBOL_CHARGE);
-	text_mittig(ansicht.zusatz, BREITE / 2, 92);
-	ansicht.zahl = text_neu(s, &styr_zahl_200, FARBE_TEXT, "");
-	ansicht.einheit = text_neu(s, &styr_titel_48, FARBE_ZWEIT, "%");
-	ansicht.kopf_titel = text_neu(s, &styr_zahl_200, FARBE_TEXT, "voll");
-	text_mittig(ansicht.kopf_titel, BREITE / 2, 308);
-	balken_bauen(s, &ansicht.balken, 160, 368, BREITE - 320, 12, false);
-	/* Statt "lädt" oder "voll", wenn der Lader wegen der Temperatur anhält. */
-	ansicht.zusatz2 = text_neu(s, &styr_text_36, FARBE_WARNUNG, "Zu warm oder zu kalt zum Laden");
-	text_mittig(ansicht.zusatz2, BREITE / 2, 440);
+	ansicht.fuellung = z_fuellung_bauen(s);
+	ansicht.kopf_titel = z_titel(s, Z_INHALT_B);
+	ansicht.status_links =
+		z_text(s, &styr_aktion_34, FARBE_WARNUNG, Z_RAND, Z_INHALT_B, Z_STATUS_GRUNDLINIE, LV_TEXT_ALIGN_LEFT);
+	ansicht.gross = z_zahl_bauen(s, Z_ZAHL_GRUNDLINIE);
 }
 
 static void laden_zeigen(const sicht_t *s)
 {
-	bool zahl = !s->voll && s->akku >= 0;
-	char z[16] = "";
-	if (zahl) snprintf(z, sizeof(z), "%d", s->akku);
-	sichtbar_setzen(ansicht.zahl, zahl);
-	sichtbar_setzen(ansicht.einheit, zahl);
-	sichtbar_setzen(ansicht.kopf_titel, s->voll);
-	sichtbar_setzen(ansicht.zusatz, !s->ladepause);
-	sichtbar_setzen(ansicht.zusatz2, s->ladepause);
-	if (zahl) zahl_einheit_mittig(ansicht.zahl, ansicht.einheit, z, "%", BREITE / 2, 308);
-	balken_setzen(&ansicht.balken, s->voll ? 1.0f : (float)(s->akku > 0 ? s->akku : 0) / 100.0f, false);
+	z_titel_setzen(ansicht.kopf_titel, s->ladepause ? "Ladepause" : s->voll ? "Voll" : "L\xC3\xA4" "dt");
+	/* Statt "lädt" oder "voll", wenn der Lader wegen der Temperatur anhält. */
+	text_setzen(ansicht.status_links, s->ladepause ? "Zu warm oder zu kalt zum Laden" : "");
+	int prozent = s->voll ? 100 : s->akku;
+	char z[8] = "";
+	if (prozent >= 0) snprintf(z, sizeof(z), "%d", prozent);
+	z_zahl_setzen(ansicht.gross, z, prozent >= 0 ? "%" : "");
+	z_fuellung_setzen(ansicht.fuellung, prozent > 0 ? (float)prozent / 100.0f : 0.0f, false);
 }
 
 static void akku_leer_bauen(lv_obj_t *s, const sicht_t *si)
 {
 	(void)si;
-	lv_obj_t *ic = text_neu(s, &styr_aktion_34, FARBE_WARNUNG, LV_SYMBOL_BATTERY_EMPTY);
-	text_mittig(ic, BREITE / 2, 184);
-	lv_obj_t *a = text_neu(s, &styr_titel_48, FARBE_WARNUNG, "Akku leer");
-	text_mittig(a, BREITE / 2, 250);
-	lv_obj_t *b = text_neu(s, &styr_text_36, FARBE_ZWEIT, "Bitte \xC3\xBC" "ber USB-C laden");
-	text_mittig(b, BREITE / 2, 308);
+	mitte_bauen(s, "Akku leer", FARBE_WARNUNG, "\xC3\x9C" "ber USB-C laden");
 }
 
-/* --- 16. Aktualisieren (OTA) --------------------------------------------- */
+/* --- Aktualisieren (OTA) ------------------------------------------------------- */
 
 static void ota_bauen(lv_obj_t *s, const sicht_t *si)
 {
-	ansicht.kopf_titel = kopf_titel(s, "Aktualisieren", 480, true);
-	char f[40];
-	snprintf(f, sizeof(f), "Fassung %s", si->ota_fassung ? si->ota_fassung : "");
-	ansicht.kopf_rechts = text_neu(s, &styr_aktion_34, FARBE_ZWEIT, f);
-	lv_obj_set_pos(ansicht.kopf_rechts, BREITE - RAND - textbreite(f, &styr_aktion_34),
-	               (KOPF_H - styr_aktion_34.line_height) / 2);
-
-	ansicht.zahl = text_neu(s, &styr_zahl_112, FARBE_TEXT, "");
-	ansicht.einheit = text_neu(s, &styr_titel_48, FARBE_ZWEIT, "%");
-	balken_bauen(s, &ansicht.balken, RAND, 286, INHALT_B, 18, false);
-
-	lv_obj_t *h = text_neu(s, &styr_klein_28, FARBE_DRITT, "Nicht ausschalten  " MITTELPUNKT "  Tippen bricht ab");
-	text_mittig(h, BREITE / 2, 368);
+	ansicht.fuellung = z_fuellung_bauen(s);
+	ansicht.kopf_titel = z_titel(s, Z_TITEL_B);
+	z_titel_setzen(ansicht.kopf_titel, "Aktualisieren");
+	ansicht.kopf_rechts = z_text(s, &styr_text_36, FARBE_DRITT, Z_KOPF_RECHTS_X, Z_RECHTS - Z_KOPF_RECHTS_X,
+	                             Z_KOPF_GRUNDLINIE, LV_TEXT_ALIGN_RIGHT);
+	text_setzen(ansicht.kopf_rechts, si->ota_fassung ? si->ota_fassung : "");
+	ansicht.status_links =
+		z_text(s, &styr_aktion_34, FARBE_WARNUNG, Z_RAND, Z_INHALT_B, Z_STATUS_GRUNDLINIE, LV_TEXT_ALIGN_LEFT);
+	text_setzen(ansicht.status_links, "Nicht ausschalten");
+	ansicht.gross = z_zahl_bauen(s, Z_ZAHL_GRUNDLINIE);
 }
 
 static void ota_zeigen(const sicht_t *s)
 {
-	char z[12];
+	char z[8];
 	snprintf(z, sizeof(z), "%d", s->ota_prozent);
-	zahl_einheit_mittig(ansicht.zahl, ansicht.einheit, z, "%", BREITE / 2, 236);
-	balken_setzen(&ansicht.balken, (float)s->ota_prozent / 100.0f, false);
+	z_zahl_setzen(ansicht.gross, z, "%");
+	z_fuellung_setzen(ansicht.fuellung, (float)s->ota_prozent / 100.0f, false);
 }
 
-/* --- 20. Timeralarm (Vollbild, Tipp irgendwo oder Knopf stellt ab) ------- */
+/* --- Timeralarm (Tipp irgendwo oder Knopf stellt ab) --------------------------- */
 
 static void timer_alarm_bauen(lv_obj_t *s, const sicht_t *si)
 {
 	(void)si;
-	/* Tipp überall auf dem Bildschirm bestätigt den Alarm. */
-	lv_obj_t *zone = flaeche_neu(s, 0, 0, BREITE, HOEHE, FARBE_GRUND, 0);
-	lv_obj_set_style_bg_opa(zone, LV_OPA_TRANSP, 0);
-	antippbar(zone, EINGABE_WEITER, 0);
-
-	ansicht.kopf_timer = text_neu(s, &styr_aktion_34, FARBE_WARNUNG, LV_SYMBOL_BELL);
-	lv_obj_set_clickable(ansicht.kopf_timer, false);
-
-	ansicht.kopf_titel = text_neu(s, &styr_titel_48, FARBE_TEXT, "");
-	lv_label_set_long_mode(ansicht.kopf_titel, LV_LABEL_LONG_MODE_DOTS);
-	lv_obj_set_style_text_align(ansicht.kopf_titel, LV_TEXT_ALIGN_CENTER, 0);
-	lv_obj_set_size(ansicht.kopf_titel, INHALT_B, styr_titel_48.line_height);
-	lv_obj_set_pos(ansicht.kopf_titel, RAND, 106);
-	lv_obj_set_clickable(ansicht.kopf_titel, false);
-
-	ansicht.zahl = text_neu(s, &styr_zahl_112, FARBE_WARNUNG, "0:00");
-	text_mittig(ansicht.zahl, BREITE / 2, 278);
-	lv_obj_set_clickable(ansicht.zahl, false);
-
-	ansicht.zusatz = text_neu(s, &styr_text_36, FARBE_ZWEIT, "");
-	lv_obj_set_clickable(ansicht.zusatz, false);
-
-	ansicht.knopf = knopf_primaer(s, "Abstellen", 280, EINGABE_WEITER, 0);
-	lv_obj_set_pos(ansicht.knopf, (BREITE - lv_obj_get_style_width(ansicht.knopf, 0)) / 2, FUSS_Y);
+	ansicht.kopf_titel = z_titel(s, Z_TITEL_B);
+	const lv_font_t *f = &styr_aktion_34;
+	ansicht.stumm_symbol = z_text(s, f, FARBE_DRITT, Z_KOPF_RECHTS_X, Z_RECHTS - Z_KOPF_RECHTS_X,
+	                              z_grundlinie_mittig(f, Z_KOPF_MITTE), LV_TEXT_ALIGN_RIGHT);
+	text_setzen(ansicht.stumm_symbol, LV_SYMBOL_MUTE);
+	ansicht.gross = z_zahl_bauen(s, Z_ZAHL_GRUNDLINIE);
+	z_zahl_setzen(ansicht.gross, "0:00", "");
+	z_zahl_farbe(ansicht.gross, FARBE_WARNUNG);
+	/* Der Knopf zeigt, was Drücken tut; antippbar ist die ganze Seite. */
+	ansicht.knopf = z_knopf(s, "Abstellen", NULL, EINGABE_WEITER, 0);
+	lv_obj_set_clickable(ansicht.knopf, false);
+	lv_obj_remove_event_cb(ansicht.knopf, NULL);
+	knopf_fokus(ansicht.knopf, true);
+	antippbar(s, EINGABE_WEITER, 0);
 }
 
 static void timer_alarm_zeigen(const sicht_t *s)
 {
-	const char *name = (s->timer_alarm_name && s->timer_alarm_name[0]) ? s->timer_alarm_name : "K\xC3\xBC" "chentimer";
-	text_setzen(ansicht.kopf_titel, name);
-
-	bool leise = s->stumm || !s->einst->ton_timer;
-	text_setzen(ansicht.kopf_timer, leise ? LV_SYMBOL_MUTE "  " LV_SYMBOL_BELL : LV_SYMBOL_BELL);
-	text_mittig(ansicht.kopf_timer, BREITE / 2, 82);
-
-	text_setzen(ansicht.zusatz, leise ? "Zeit um  " MITTELPUNKT "  Stumm" : "Zeit um");
-	text_mittig(ansicht.zusatz, BREITE / 2, 344);
+	z_titel_setzen(ansicht.kopf_titel,
+	               s->timer_alarm_name && s->timer_alarm_name[0] ? s->timer_alarm_name : "K\xC3\xBC" "chentimer");
+	sichtbar_setzen(ansicht.stumm_symbol, s->stumm || !s->einst->ton_timer);
 }
 
 const seitenart_t seite_zu_schwer = {schwer_bauen, NULL, NULL, false};

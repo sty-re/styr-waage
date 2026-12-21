@@ -337,6 +337,76 @@ static void kuerzel_belegung_aendern_speichern_und_ausfuehren(void)
 	PRUEFE(st.a.aus_befohlen);
 }
 
+/* Seiten mit einem Wert: Drehen ändert ihn, Drücken bestätigt und geht auf
+ * den Knopf, von dort erreicht Drehen Abbrechen, "Aus" und wieder den Wert.
+ * Werkzeuge und Kürzel: hinter der letzten Zeile liegen die Knöpfe. */
+static void drehknopf_erreicht_jedes_element(void)
+{
+	starten();
+	warten(1.0);
+	ablauf_eingabe(&st.a, EINGABE_AKTION, AKTION_ZIEL, NULL);
+	PRUEFE_GLEICH(st.a.fokus_knopf, FOKUS_WERT_ZAHL);
+	ablauf_eingabe(&st.a, EINGABE_DREHEN, 5, NULL);
+	PRUEFE_GLEICH(st.a.ziel_entwurf_g, 375);
+	ablauf_eingabe(&st.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE_GLEICH(st.a.fokus_knopf, FOKUS_WERT_KNOPF);
+	PRUEFE_GLEICH(st.a.ziel_frei_g, 0);
+	/* Ohne Ziel gibt es kein "Aus": zurück über Abbrechen auf den Wert. */
+	ablauf_eingabe(&st.a, EINGABE_DREHEN, -1, NULL);
+	PRUEFE_GLEICH(st.a.fokus_knopf, FOKUS_WERT_ABBRECHEN);
+	ablauf_eingabe(&st.a, EINGABE_DREHEN, -1, NULL);
+	PRUEFE_GLEICH(st.a.fokus_knopf, FOKUS_WERT_ZAHL);
+	ablauf_eingabe(&st.a, EINGABE_DREHEN, 1, NULL);
+	PRUEFE_GLEICH(st.a.ziel_entwurf_g, 400);
+	ablauf_eingabe(&st.a, EINGABE_KNOPF, 0, NULL);
+	ablauf_eingabe(&st.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE_GLEICH(st.a.ziel_frei_g, 400);
+	PRUEFE_GLEICH(st.a.seite, SEITE_WIEGEN);
+
+	/* Mit Ziel: "Aus" liegt zwischen Abbrechen und dem Wert und löscht. */
+	ablauf_eingabe(&st.a, EINGABE_AKTION, AKTION_ZIEL, NULL);
+	ablauf_eingabe(&st.a, EINGABE_KNOPF, 0, NULL);
+	ablauf_eingabe(&st.a, EINGABE_DREHEN, -2, NULL);
+	PRUEFE_GLEICH(st.a.fokus_knopf, FOKUS_WERT_AUS);
+	ablauf_eingabe(&st.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE_GLEICH(st.a.ziel_frei_g, 0);
+	PRUEFE_GLEICH(st.a.seite, SEITE_WIEGEN);
+
+	/* Ein laufender Timer hat keinen Wert zum Drehen: Fokus auf Pause. */
+	ablauf_eingabe(&st.a, EINGABE_AKTION, AKTION_TIMER, NULL);
+	ablauf_eingabe(&st.a, EINGABE_KNOPF, 0, NULL);
+	ablauf_eingabe(&st.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE(st.a.timer.laeuft);
+	ablauf_eingabe(&st.a, EINGABE_DREHEN, -1, NULL);
+	PRUEFE_GLEICH(st.a.fokus_knopf, FOKUS_WERT_ABBRECHEN);
+	ablauf_eingabe(&st.a, EINGABE_DREHEN, -5, NULL);
+	PRUEFE_GLEICH(st.a.fokus_knopf, FOKUS_WERT_AUS);
+	ablauf_eingabe(&st.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE(!st.a.timer.aktiv);
+	PRUEFE_GLEICH(st.a.fokus_knopf, FOKUS_WERT_ZAHL);
+	ablauf_eingabe(&st.a, EINGABE_SCHLIESSEN, 0, NULL);
+
+	/* Werkzeuge: hinter dem achten Werkzeug "Fertig". */
+	ablauf_eingabe(&st.a, EINGABE_WERKZEUGE, 0, NULL);
+	ablauf_eingabe(&st.a, EINGABE_DREHEN, 20, NULL);
+	PRUEFE_GLEICH(st.a.auswahl, 8);
+	ablauf_eingabe(&st.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE_GLEICH(st.a.seite, SEITE_WIEGEN);
+
+	/* Kürzel: hinter den Auslösern "Standard", dann "Fertig". */
+	ablauf_eingabe(&st.a, EINGABE_AKTION, AKTION_EINSTELLUNGEN, NULL);
+	ablauf_eingabe(&st.a, EINGABE_ZEILE, 6, NULL);
+	PRUEFE_GLEICH(st.a.seite, SEITE_KUERZEL);
+	st.a.einst.kuerzel[AUSLOESER_KNOPF_KURZ] = AKTION_HALTEN;
+	ablauf_eingabe(&st.a, EINGABE_DREHEN, AUSLOESER_ANZAHL, NULL);
+	ablauf_eingabe(&st.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE_GLEICH(st.a.einst.kuerzel[AUSLOESER_KNOPF_KURZ], AKTION_TARA);
+	PRUEFE(!st.a.wert_aendern);
+	ablauf_eingabe(&st.a, EINGABE_DREHEN, 1, NULL);
+	ablauf_eingabe(&st.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE_GLEICH(st.a.seite, SEITE_EINSTELLUNGEN);
+}
+
 int main(void)
 {
 	LAUF(einheiten_umrechnen_und_formatieren);
@@ -346,5 +416,6 @@ int main(void)
 	LAUF(baeckerprozente_und_rezept_skalierung);
 	LAUF(wert_halten_und_freies_ziel);
 	LAUF(kuerzel_belegung_aendern_speichern_und_ausfuehren);
+	LAUF(drehknopf_erreicht_jedes_element);
 	return pruef_ende("test_funktionen");
 }

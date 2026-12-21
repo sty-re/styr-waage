@@ -1,20 +1,23 @@
 /*
  * Kern der Oberfläche: welche Seite gezeigt wird, wann sie neu gebaut
- * wird, Überblenden, der Zustand der gezeigten Seite (ansicht) und das
- * Foto. Die Seiten selbst stehen in seite_*.c, gemeinsame Bausteine in
+ * wird, der Zustand der gezeigten Seite (ansicht) und das Foto. Eine neue
+ * Seite steht im nächsten Bild, ohne Überblenden: Das zeichnete jedes Bild
+ * den ganzen Schirm und brauchte auf dem Gerät länger als ein Bild
+ * (messung-oberflaeche.md). Die Seiten selbst stehen in seite_*.c, gemeinsame Bausteine in
  * seite_teile.c, alles Gemeinsame in oberflaeche_intern.h.
  */
 #include "oberflaeche_intern.h"
 
 #include <string.h>
 
-#define UEBERBLENDEN_MS 140
-#define DOPPELDIPP_MS 280
+/* Frist für den Doppeltipp auf die Zahl: vom Loslassen des ersten Tipps
+ * bis zum Aufsetzen des zweiten. Erst danach tariert ein einfacher Tipp. */
+#define DOPPELDIPP_MS 200
 
 ansicht_t ansicht;
 const lv_image_dsc_t *aktuelles_foto;
-static bool ueberblenden = true;
 static lv_timer_t *doppel_timer;
+static bool zweiter_tipp;
 
 /* --- Allgemeine Helfer --------------------------------------------------- */
 
@@ -39,18 +42,31 @@ static void doppel_abgelaufen(lv_timer_t *t)
 	stil_ereignis(EINGABE_TARA, 0, NULL);
 }
 
+/* Setzt der Finger innerhalb der Frist wieder auf, ist es ein Doppeltipp:
+ * Tara entfällt, das Kürzel folgt beim Loslassen. */
+static void zahl_zweiter_druck(lv_event_t *ev)
+{
+	if (!doppel_timer) return;
+	(void)ev;
+	doppel_timer_weg();
+	zweiter_tipp = true;
+}
+
 static void seite_geloescht(lv_event_t *ev)
 {
 	(void)ev;
 	doppel_timer_weg();
 }
 
-void zahl_getippt_wiegen(lv_event_t *ev)
+static void zahl_getippt_wiegen(lv_event_t *ev)
 {
 	z_zahl_t *z = lv_event_get_user_data(ev);
-	if (gesten_war_wischen()) return;
-	if (doppel_timer) {
-		doppel_timer_weg();
+	if (gesten_war_wischen()) {
+		zweiter_tipp = false;
+		return;
+	}
+	if (zweiter_tipp) {
+		zweiter_tipp = false;
 		z_zahl_druck(z, false);
 		stil_ereignis(EINGABE_DOPPELDIPP, 0, NULL);
 	} else {
@@ -82,6 +98,7 @@ void zahl_tippbar(z_zahl_t *z, bool wiegen)
 	lv_obj_t *o = z->obj;
 	lv_obj_set_clickable(o, true);
 	lv_obj_set_ext_click_area(o, 24);
+	if (wiegen) lv_obj_add_event_cb(o, zahl_zweiter_druck, LV_EVENT_PRESSED, z);
 	lv_obj_add_event_cb(o, zahl_druck, LV_EVENT_PRESSED, z);
 	lv_obj_add_event_cb(o, zahl_druck, LV_EVENT_RELEASED, z);
 	lv_obj_add_event_cb(o, zahl_druck, LV_EVENT_PRESS_LOST, z);
@@ -139,11 +156,6 @@ void oberflaeche_bild(const lv_image_dsc_t *bild)
 	if (SEITEN[ansicht.seite] && SEITEN[ansicht.seite]->foto) ansicht.gebaut = false;
 }
 
-void oberflaeche_ueberblenden(bool an)
-{
-	ueberblenden = an;
-}
-
 static bool neu_bauen(const sicht_t *s)
 {
 	if (!ansicht.gebaut || s->seite != ansicht.seite) return true;
@@ -158,6 +170,7 @@ void oberflaeche_zeigen(const sicht_t *s)
 		lv_obj_t *alt = lv_screen_active();
 		int vorher_erste = (s->seite == ansicht.seite) ? ansicht.liste_erste : 0;
 		doppel_timer_weg();
+		zweiter_tipp = false;
 		memset(&ansicht, 0, sizeof(ansicht));
 		ansicht.liste_erste = vorher_erste;
 		lv_obj_t *scr = seite_neu();
@@ -168,12 +181,8 @@ void oberflaeche_zeigen(const sicht_t *s)
 		ansicht.seite = s->seite;
 		if (art->zeigen) art->zeigen(s);
 		ansicht.gebaut = true;
-		if (ueberblenden) {
-			lv_screen_load_anim(scr, LV_SCREEN_LOAD_ANIM_FADE_IN, UEBERBLENDEN_MS, 0, true);
-		} else {
-			lv_screen_load(scr);
-			if (alt && alt != scr) lv_obj_delete(alt);
-		}
+		lv_screen_load(scr);
+		if (alt && alt != scr) lv_obj_delete(alt);
 		return;
 	}
 	if (art->zeigen) art->zeigen(s);

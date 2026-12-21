@@ -563,6 +563,56 @@ static int32_t gramm_schritt(int32_t wert, int schritte, int32_t min_g, int32_t 
 	return wert;
 }
 
+/* Seiten mit einem Wert (FOKUS_WERT_*): was eine Eingabe dort heißt.
+ * zahl_da: der Wert lässt sich gerade ändern (nicht beim laufenden Timer).
+ * aus_da: "Aus" oben rechts ist zu sehen. Bei WERT_AENDERN steht in
+ * *schritte, um wie viele Rasten. */
+typedef enum { WERT_NICHTS, WERT_AENDERN, WERT_SCHRITT, WERT_SETZEN, WERT_AUS, WERT_ABBRECHEN } wert_tat_t;
+
+static wert_tat_t wert_eingabe(ablauf_t *a, eingabe_t e, int wert, bool zahl_da, bool aus_da, int *schritte)
+{
+	if (!zahl_da && a->fokus_knopf == FOKUS_WERT_ZAHL) a->fokus_knopf = FOKUS_WERT_KNOPF;
+	if (!aus_da && a->fokus_knopf == FOKUS_WERT_AUS) a->fokus_knopf = FOKUS_WERT_ABBRECHEN;
+	*schritte = 0;
+	switch (e) {
+	case EINGABE_DREHEN: {
+		if (a->fokus_knopf == FOKUS_WERT_ZAHL) {
+			*schritte = wert;
+			return WERT_AENDERN;
+		}
+		int dir = wert > 0 ? 1 : -1, n = wert > 0 ? wert : -wert;
+		int min = zahl_da ? FOKUS_WERT_ZAHL : aus_da ? FOKUS_WERT_AUS : FOKUS_WERT_ABBRECHEN;
+		int f = a->fokus_knopf;
+		for (int i = 0; i < n && f != FOKUS_WERT_ZAHL; i++) {
+			f += dir;
+			if (f == FOKUS_WERT_AUS && !aus_da) f += dir;
+			if (f < min) f = min;
+			if (f > FOKUS_WERT_KNOPF) f = FOKUS_WERT_KNOPF;
+		}
+		a->fokus_knopf = f;
+		return WERT_NICHTS;
+	}
+	case EINGABE_MINUS:
+	case EINGABE_PLUS:
+		if (!zahl_da) return WERT_NICHTS;
+		*schritte = e == EINGABE_PLUS ? 1 : -1;
+		return WERT_AENDERN;
+	case EINGABE_WERT_SCHRITT: return zahl_da ? WERT_SCHRITT : WERT_NICHTS;
+	case EINGABE_KNOPF:
+		switch (a->fokus_knopf) {
+		case FOKUS_WERT_ZAHL: a->fokus_knopf = FOKUS_WERT_KNOPF; return WERT_NICHTS;
+		case FOKUS_WERT_AUS: return WERT_AUS;
+		case FOKUS_WERT_ABBRECHEN: return WERT_ABBRECHEN;
+		default: return WERT_SETZEN;
+		}
+	case EINGABE_WEITER: return WERT_SETZEN;
+	case EINGABE_ZURUECKSETZEN:
+	case EINGABE_KNOPF_LANG: return aus_da ? WERT_AUS : WERT_ABBRECHEN;
+	case EINGABE_SCHLIESSEN: return WERT_ABBRECHEN;
+	default: return WERT_NICHTS;
+	}
+}
+
 /* Ist das Element mit Fokus f auf Wiegen gerade zu sehen? Wie die Sicht. */
 static bool wiegen_fokus_da(const ablauf_t *a, int f)
 {
@@ -904,10 +954,13 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		break;
 
 	case SEITE_WLAN:
-		if (e == EINGABE_DREHEN && a->anzahl_netze > 0) {
+		/* die Netze, dahinter "Abbrechen" und "Neu suchen" */
+		if (e == EINGABE_DREHEN) {
 			int z = a->auswahl + wert;
-			a->auswahl = z < 0 ? 0 : z >= a->anzahl_netze ? a->anzahl_netze - 1 : z;
-		} else if (e == EINGABE_KNOPF) netz_waehlen(a, a->auswahl);
+			a->auswahl = z < 0 ? 0 : z > a->anzahl_netze + 1 ? a->anzahl_netze + 1 : z;
+		} else if (e == EINGABE_KNOPF && a->auswahl == a->anzahl_netze) menue_schliessen(a);
+		else if (e == EINGABE_KNOPF && a->auswahl > a->anzahl_netze) menue_oeffnen(a, SEITE_WLAN);
+		else if (e == EINGABE_KNOPF) netz_waehlen(a, a->auswahl);
 		else if (e == EINGABE_ZEILE) netz_waehlen(a, wert);
 		else if (e == EINGABE_NEU_SUCHEN) menue_oeffnen(a, SEITE_WLAN);
 		else if (e == EINGABE_SCHLIESSEN) menue_schliessen(a);
@@ -928,7 +981,7 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		break;
 
 	case SEITE_VERBINDEN:
-		if (e == EINGABE_SCHLIESSEN) menue_schliessen(a);
+		if (e == EINGABE_SCHLIESSEN || e == EINGABE_KNOPF || e == EINGABE_KNOPF_LANG) menue_schliessen(a);
 		break;
 
 	case SEITE_ADRESSE:
@@ -994,32 +1047,44 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		break;
 
 	case SEITE_ABGLEICH_LEER:
-		if (e == EINGABE_KNOPF || e == EINGABE_WEITER) {
+		/* Weiter oder Abbrechen */
+		if (e == EINGABE_DREHEN) a->fokus_knopf = wert < 0 ? 1 : 0;
+		else if (e == EINGABE_SCHLIESSEN || e == EINGABE_KNOPF_LANG || (e == EINGABE_KNOPF && a->fokus_knopf == 1))
+			menue_schliessen(a);
+		else if (e == EINGABE_KNOPF || e == EINGABE_WEITER) {
 			abgleich_ergebnis_t r = waage_abgleich_null(a->waage);
 			if (r == ABGLEICH_OK) menue_oeffnen(a, SEITE_ABGLEICH_GEWICHT);
 			else abgleich_fehler(a, r);
-		} else if (e == EINGABE_SCHLIESSEN) menue_schliessen(a);
+		}
 		break;
 
-	case SEITE_ABGLEICH_GEWICHT:
-		if (e == EINGABE_DREHEN) abgleich_aendern(a, wert);
-		else if (e == EINGABE_MINUS) abgleich_aendern(a, -1);
-		else if (e == EINGABE_PLUS) abgleich_aendern(a, 1);
-		else if (e == EINGABE_KNOPF || e == EINGABE_WEITER) {
+	case SEITE_ABGLEICH_GEWICHT: {
+		int n;
+		switch (wert_eingabe(a, e, wert, true, false, &n)) {
+		case WERT_AENDERN: abgleich_aendern(a, n); break;
+		case WERT_SETZEN: {
 			abgleich_t neu;
 			abgleich_ergebnis_t r = waage_abgleich_gewicht(a->waage, (float)a->abgleich_g, &neu);
 			if (r == ABGLEICH_OK) {
 				befehl(a, BEFEHL_SICHERN_ABGLEICH);
 				menue_oeffnen(a, SEITE_ABGLEICH_FERTIG);
 			} else abgleich_fehler(a, r);
-		} else if (e == EINGABE_SCHLIESSEN) menue_schliessen(a);
+			break;
+		}
+		case WERT_ABBRECHEN: menue_schliessen(a); break;
+		default: break;
+		}
 		break;
+	}
 
 	case SEITE_WERKZEUGE: {
+		/* Acht Werkzeuge, beim Kochen die Skalierung, dahinter "Fertig". */
 		int anzahl = kochen_aktiv(a) ? 9 : 8;
 		if (e == EINGABE_DREHEN) {
 			int z = a->auswahl + wert;
-			a->auswahl = z < 0 ? 0 : z >= anzahl ? anzahl - 1 : z;
+			a->auswahl = z < 0 ? 0 : z > anzahl ? anzahl : z;
+		} else if (e == EINGABE_KNOPF && a->auswahl >= anzahl) {
+			a->menue = SEITE_WIEGEN;
 		} else if (e == EINGABE_KNOPF || e == EINGABE_ZEILE) {
 			int idx = e == EINGABE_ZEILE ? wert : a->auswahl;
 			a->auswahl = idx;
@@ -1047,30 +1112,36 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		break;
 	}
 
-	case SEITE_ZIEL_STELLEN:
-		if (e == EINGABE_DREHEN) {
-			a->ziel_entwurf_g = gramm_schritt(a->ziel_entwurf_g, wert, 10, 5000);
-		} else if (e == EINGABE_WERT_SCHRITT) {
+	case SEITE_ZIEL_STELLEN: {
+		int n;
+		switch (wert_eingabe(a, e, wert, true, a->ziel_frei_g > 0, &n)) {
+		case WERT_AENDERN: a->ziel_entwurf_g = gramm_schritt(a->ziel_entwurf_g, n, 10, 5000); break;
+		case WERT_SCHRITT: {
 			int32_t neu = a->ziel_entwurf_g + wert;
-			if (neu < 10) neu = 10;
-			if (neu > 5000) neu = 5000;
-			a->ziel_entwurf_g = neu;
-		} else if (e == EINGABE_KNOPF || e == EINGABE_WEITER) {
+			a->ziel_entwurf_g = neu < 10 ? 10 : neu > 5000 ? 5000 : neu;
+			break;
+		}
+		case WERT_SETZEN:
 			a->ziel_frei_g = a->ziel_entwurf_g;
 			a->ziel_war_erreicht = false;
 			a->stueck.aktiv = false;
 			a->menue = SEITE_WIEGEN;
-		} else if (e == EINGABE_ZURUECKSETZEN || e == EINGABE_KNOPF_LANG) {
+			break;
+		case WERT_AUS:
 			a->ziel_frei_g = 0;
 			a->menue = SEITE_WIEGEN;
-		} else if (e == EINGABE_SCHLIESSEN) {
-			a->menue = SEITE_WIEGEN;
+			break;
+		case WERT_ABBRECHEN: a->menue = SEITE_WIEGEN; break;
+		default: break;
 		}
 		break;
+	}
 
 	case SEITE_ZUWIEGEN:
 		if (e == EINGABE_DREHEN) {
+			/* Merken, Leeren (nur mit Posten), Wiegen */
 			int f = a->fokus_knopf + wert;
+			if (f == 1 && a->zuwiegen.anzahl == 0) f += wert > 0 ? 1 : -1;
 			a->fokus_knopf = f < 0 ? 0 : f > 2 ? 2 : f;
 		} else if (e == EINGABE_WEITER || (e == EINGABE_KNOPF && a->fokus_knopf == 0)) {
 			if (a->waage->gramm > 0 && zuwiegen_hinzufuegen(&a->zuwiegen, a->waage->gramm)) {
@@ -1093,69 +1164,91 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		}
 		break;
 
-	case SEITE_TIMER:
-		if (e == EINGABE_DREHEN) {
-			if (!a->timer.laeuft) timer_aendern(&a->timer, wert);
-		} else if (e == EINGABE_WERT_SCHRITT) {
-			if (wert > 0) timer_stellen(&a->timer, wert);
-		} else if (e == EINGABE_KNOPF || e == EINGABE_WEITER) {
-			timer_start_pause(&a->timer, a->jetzt_ms);
-		} else if (e == EINGABE_ZURUECKSETZEN || e == EINGABE_KNOPF_LANG) {
-			timer_loeschen(&a->timer);
-		} else if (e == EINGABE_SCHLIESSEN || e == EINGABE_WISCHEN_OBEN) {
+	case SEITE_TIMER: {
+		int n;
+		if (e == EINGABE_WISCHEN_OBEN) {
 			a->menue = SEITE_WIEGEN;
+			break;
+		}
+		switch (wert_eingabe(a, e, wert, !a->timer.laeuft, a->timer.aktiv, &n)) {
+		case WERT_AENDERN: timer_aendern(&a->timer, n); break;
+		case WERT_SCHRITT:
+			if (wert > 0) timer_stellen(&a->timer, wert);
+			break;
+		case WERT_SETZEN: timer_start_pause(&a->timer, a->jetzt_ms); break;
+		case WERT_AUS:
+			timer_loeschen(&a->timer);
+			a->fokus_knopf = FOKUS_WERT_ZAHL;
+			break;
+		case WERT_ABBRECHEN: a->menue = SEITE_WIEGEN; break;
+		default: break;
 		}
 		break;
+	}
 
-	case SEITE_STUECK:
-		if (e == EINGABE_DREHEN) {
-			int idx = a->stueck_ref_idx + wert;
-			a->stueck_ref_idx = idx < 0 ? 0 : idx > 3 ? 3 : idx;
-			a->fehler[0] = '\0';
-		} else if (e == EINGABE_ZEILE) {
+	case SEITE_STUECK: {
+		int n;
+		if (e == EINGABE_ZEILE) {
 			if (wert >= 0 && wert < 4) a->stueck_ref_idx = wert;
 			a->fehler[0] = '\0';
-		} else if (e == EINGABE_KNOPF || e == EINGABE_WEITER) {
+			break;
+		}
+		switch (wert_eingabe(a, e, wert, true, a->stueck.aktiv, &n)) {
+		case WERT_AENDERN: {
+			int idx = a->stueck_ref_idx + n;
+			a->stueck_ref_idx = idx < 0 ? 0 : idx > 3 ? 3 : idx;
+			a->fehler[0] = '\0';
+			break;
+		}
+		case WERT_SETZEN:
 			if (stueck_einmessen(&a->stueck, STUECK_REFERENZEN[a->stueck_ref_idx], a->waage->netto_g)) {
 				a->ziel_frei_g = 0;
 				baecker_beenden(&a->baecker);
 				a->halten = false;
 				a->menue = SEITE_WIEGEN;
 			} else {
-				kopieren(a->fehler, sizeof(a->fehler), "Referenz auflegen (mindestens 1 g)");
+				kopieren(a->fehler, sizeof(a->fehler), "Erst die St\xC3\xBC" "cke auflegen");
 			}
-		} else if (e == EINGABE_ZURUECKSETZEN || e == EINGABE_KNOPF_LANG) {
+			break;
+		case WERT_AUS:
 			stueck_beenden(&a->stueck);
 			a->menue = SEITE_WIEGEN;
-		} else if (e == EINGABE_SCHLIESSEN) {
-			a->menue = SEITE_WIEGEN;
+			break;
+		case WERT_ABBRECHEN: a->menue = SEITE_WIEGEN; break;
+		default: break;
 		}
 		break;
+	}
 
-	case SEITE_BAECKER:
-		if (e == EINGABE_DREHEN) {
-			a->baecker_entwurf_g = gramm_schritt(a->baecker_entwurf_g, wert, BAECKER_MIN_G, BAECKER_MAX_G);
-		} else if (e == EINGABE_WERT_SCHRITT) {
+	case SEITE_BAECKER: {
+		int n;
+		switch (wert_eingabe(a, e, wert, true, a->baecker.aktiv, &n)) {
+		case WERT_AENDERN:
+			a->baecker_entwurf_g = gramm_schritt(a->baecker_entwurf_g, n, BAECKER_MIN_G, BAECKER_MAX_G);
+			break;
+		case WERT_SCHRITT:
 			if (wert == 0 && a->waage->gramm >= BAECKER_MIN_G) {
 				a->baecker_entwurf_g = a->waage->gramm;
 			} else if (wert != 0) {
 				int32_t neu = a->baecker_entwurf_g + wert;
-				if (neu < BAECKER_MIN_G) neu = BAECKER_MIN_G;
-				if (neu > BAECKER_MAX_G) neu = BAECKER_MAX_G;
-				a->baecker_entwurf_g = neu;
+				a->baecker_entwurf_g = neu < BAECKER_MIN_G ? BAECKER_MIN_G : neu > BAECKER_MAX_G ? BAECKER_MAX_G : neu;
 			}
-		} else if (e == EINGABE_KNOPF || e == EINGABE_WEITER) {
+			break;
+		case WERT_SETZEN:
 			if (baecker_setzen(&a->baecker, a->baecker_entwurf_g)) {
 				stueck_beenden(&a->stueck);
 				a->menue = SEITE_WIEGEN;
 			}
-		} else if (e == EINGABE_ZURUECKSETZEN || e == EINGABE_KNOPF_LANG) {
+			break;
+		case WERT_AUS:
 			baecker_beenden(&a->baecker);
 			a->menue = SEITE_WIEGEN;
-		} else if (e == EINGABE_SCHLIESSEN) {
-			a->menue = SEITE_WIEGEN;
+			break;
+		case WERT_ABBRECHEN: a->menue = SEITE_WIEGEN; break;
+		default: break;
 		}
 		break;
+	}
 
 	case SEITE_KUERZEL:
 		if (e == EINGABE_DREHEN) {
@@ -1165,9 +1258,16 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 				a->einst.kuerzel_gesetzt = 1;
 				befehl(a, BEFEHL_SICHERN_EINSTELLUNGEN);
 			} else {
+				/* hinter den Auslösern: "Standard", dann "Fertig" */
 				int z = a->auswahl + wert;
-				a->auswahl = z < 0 ? 0 : z >= AUSLOESER_ANZAHL ? AUSLOESER_ANZAHL - 1 : z;
+				a->auswahl = z < 0 ? 0 : z > AUSLOESER_ANZAHL + 1 ? AUSLOESER_ANZAHL + 1 : z;
 			}
+		} else if (e == EINGABE_KNOPF && a->auswahl == AUSLOESER_ANZAHL) {
+			kuerzel_standard(a->einst.kuerzel);
+			a->einst.kuerzel_gesetzt = 1;
+			befehl(a, BEFEHL_SICHERN_EINSTELLUNGEN);
+		} else if (e == EINGABE_KNOPF && a->auswahl > AUSLOESER_ANZAHL) {
+			menue_schliessen(a);
 		} else if (e == EINGABE_KNOPF) {
 			a->wert_aendern = !a->wert_aendern;
 		} else if (e == EINGABE_ZEILE && wert >= 0 && wert < AUSLOESER_ANZAHL) {
@@ -1204,7 +1304,22 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		if (e == EINGABE_SCHLIESSEN || e == EINGABE_WIEGEN || e == EINGABE_KNOPF_LANG) {
 			a->menue = SEITE_WIEGEN;
 		} else if (e == EINGABE_DREHEN) {
-			entdecken_blaettern(a, wert);
+			/* Hinter dem letzten Rezept: "Wiegen". Ohne Rezepte nur das. */
+			bool ende = a->entdecken.anzahl == 0 || (a->entdecken_auswahl >= a->entdecken.anzahl - 1 &&
+			                                          a->entdecken.anzahl >= a->entdecken.gesamt);
+			if (a->fokus_knopf == FOKUS_ENTDECKEN_WIEGEN) {
+				if (wert < 0) a->fokus_knopf = FOKUS_ENTDECKEN_BLAETTERN;
+			} else if (wert > 0 && ende) {
+				a->fokus_knopf = FOKUS_ENTDECKEN_WIEGEN;
+			} else {
+				entdecken_blaettern(a, wert);
+			}
+		} else if (e == EINGABE_KNOPF && (a->fokus_knopf == FOKUS_ENTDECKEN_WIEGEN ||
+		                                  (a->entdecken.anzahl == 0 && a->gekoppelt && !a->post->nicht_gekoppelt &&
+		                                   (a->entdecken.laden_laeuft || a->entdecken.geladen)))) {
+			/* "Wiegen" hat den Fokus, oder es gibt nichts außer "Wiegen"
+			 * (Rezepte laden, keine Rezepte). */
+			a->menue = SEITE_WIEGEN;
 		} else if (e == EINGABE_WISCHEN_LINKS || e == EINGABE_PLUS) {
 			entdecken_blaettern(a, 1);
 		} else if (e == EINGABE_WISCHEN_RECHTS || e == EINGABE_MINUS) {
@@ -1225,20 +1340,31 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 	case SEITE_ENTDECKEN_REZEPT: {
 		bool hat_schritte = a->entdecken_rezept.geladen && a->entdecken_rezept.anzahl_schritte > 0;
 		bool kann_kochen = a->entdecken_rezept.geladen && verbunden_mit_styr(a);
-		int max_fokus = hat_schritte ? 2 : 1;
+		int seite_zutaten = REZEPT_ZUTATEN;
+		bool zutaten_blaettern = a->entdecken_rezept.geladen && a->entdecken_rezept.anzahl_zutaten > seite_zutaten;
 		if (e == EINGABE_WIEGEN || e == EINGABE_KNOPF_LANG) {
 			a->menue = SEITE_WIEGEN;
 		} else if (e == EINGABE_SCHLIESSEN || e == EINGABE_ZURUECK) {
 			menue_oeffnen(a, SEITE_ENTDECKEN_LISTE);
 			entdecken_bild_anfordern(a);
+		} else if (e == EINGABE_DREHEN && a->fokus_knopf == FOKUS_REZEPT_ZUTATEN) {
+			/* Die Zutaten blättern; vor der ersten Seite zurück auf "Liste". */
+			if (wert > 0 && a->entdecken_zutat_ab + seite_zutaten < a->entdecken_rezept.anzahl_zutaten)
+				a->entdecken_zutat_ab += seite_zutaten;
+			else if (wert < 0 && a->entdecken_zutat_ab > 0)
+				a->entdecken_zutat_ab = a->entdecken_zutat_ab >= seite_zutaten ? a->entdecken_zutat_ab - seite_zutaten : 0;
+			else if (wert < 0)
+				a->fokus_knopf = FOKUS_REZEPT_LISTE;
 		} else if (e == EINGABE_DREHEN) {
+			int max = zutaten_blaettern ? FOKUS_REZEPT_ZUTATEN : FOKUS_REZEPT_LISTE;
 			int f = a->fokus_knopf + wert;
-			a->fokus_knopf = f < 0 ? 0 : f > max_fokus ? max_fokus : f;
+			if (f == FOKUS_REZEPT_SCHRITTE && !hat_schritte) f += wert > 0 ? 1 : -1;
+			a->fokus_knopf = f < 0 ? 0 : f > max ? max : f;
 		} else if (e == EINGABE_WISCHEN_OBEN || e == EINGABE_PLUS) {
-			if (a->entdecken_rezept.geladen && a->entdecken_zutat_ab + 5 < a->entdecken_rezept.anzahl_zutaten)
-				a->entdecken_zutat_ab += 5;
+			if (a->entdecken_rezept.geladen && a->entdecken_zutat_ab + seite_zutaten < a->entdecken_rezept.anzahl_zutaten)
+				a->entdecken_zutat_ab += seite_zutaten;
 		} else if (e == EINGABE_WISCHEN_UNTEN || e == EINGABE_MINUS) {
-			a->entdecken_zutat_ab = a->entdecken_zutat_ab >= 5 ? a->entdecken_zutat_ab - 5 : 0;
+			a->entdecken_zutat_ab = a->entdecken_zutat_ab >= seite_zutaten ? a->entdecken_zutat_ab - seite_zutaten : 0;
 		} else if (e == EINGABE_KOCHEN_STARTEN) {
 			entdecken_kochen_starten(a);
 		} else if (e == EINGABE_WEITER) {
@@ -1260,9 +1386,12 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 				} else {
 					menue_oeffnen(a, SEITE_ENTDECKEN_LISTE);
 				}
-			} else if (a->fokus_knopf == 0 && kann_kochen) {
+			} else if (a->fokus_knopf == FOKUS_REZEPT_ZUTATEN) {
+				a->fokus_knopf = FOKUS_REZEPT_KOCHEN;
+			} else if (a->fokus_knopf == FOKUS_REZEPT_KOCHEN && kann_kochen) {
 				entdecken_kochen_starten(a);
-			} else if ((a->fokus_knopf == 1 || (a->fokus_knopf == 0 && !kann_kochen)) && hat_schritte) {
+			} else if ((a->fokus_knopf == FOKUS_REZEPT_SCHRITTE ||
+			            (a->fokus_knopf == FOKUS_REZEPT_KOCHEN && !kann_kochen)) && hat_schritte) {
 				menue_oeffnen(a, SEITE_ENTDECKEN_SCHRITT);
 				a->entdecken_schritt = 0;
 				entdecken_bild_anfordern(a);
@@ -1283,12 +1412,26 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 			entdecken_bild_anfordern(a);
 		} else if (e == EINGABE_KOCHEN_STARTEN) {
 			entdecken_kochen_starten(a);
+		} else if (e == EINGABE_DREHEN && a->fokus_knopf != FOKUS_SCHRITT_BLAETTERN) {
+			/* hinter dem letzten Schritt: Kochen, dann zurück zum Rezept */
+			int f = a->fokus_knopf + wert;
+			a->fokus_knopf = f < FOKUS_SCHRITT_BLAETTERN ? FOKUS_SCHRITT_BLAETTERN
+			                 : f > FOKUS_SCHRITT_REZEPT    ? FOKUS_SCHRITT_REZEPT
+			                                               : f;
 		} else if (e == EINGABE_DREHEN && anzahl > 0) {
 			int neu = a->entdecken_schritt + wert;
 			if (neu < 0) neu = 0;
-			if (neu >= anzahl) neu = anzahl - 1;
+			if (neu >= anzahl) {
+				neu = anzahl - 1;
+				a->fokus_knopf = FOKUS_SCHRITT_KOCHEN;
+			}
 			a->entdecken_schritt = neu;
 			entdecken_bild_anfordern(a);
+		} else if (e == EINGABE_KNOPF && a->fokus_knopf == FOKUS_SCHRITT_REZEPT) {
+			menue_oeffnen(a, SEITE_ENTDECKEN_REZEPT);
+			entdecken_bild_anfordern(a);
+		} else if (e == EINGABE_KNOPF && a->fokus_knopf == FOKUS_SCHRITT_KOCHEN) {
+			if (verbunden_mit_styr(a)) entdecken_kochen_starten(a);
 		} else if (e == EINGABE_WISCHEN_LINKS || e == EINGABE_WEITER || e == EINGABE_PLUS) {
 			if (a->entdecken_schritt + 1 < anzahl) {
 				a->entdecken_schritt++;
@@ -2091,8 +2234,8 @@ void ablauf_sicht(const ablauf_t *a, sicht_t *s)
 		if (a->entdecken.anzahl > 0 && a->entdecken_auswahl >= 0 && a->entdecken_auswahl < a->entdecken.anzahl) {
 			s->entdecken_eintrag = &a->entdecken.eintraege[a->entdecken_auswahl];
 			s->entdecken_index = a->entdecken_auswahl + 1;
-			s->bild = s->entdecken_eintrag->bild[0] &&
-			          strcmp(s->entdecken_eintrag->bild, a->bild_geladen) == 0;
+			s->bild_erwartet = s->entdecken_eintrag->bild[0] != '\0';
+			s->bild = s->bild_erwartet && strcmp(s->entdecken_eintrag->bild, a->bild_geladen) == 0;
 		}
 	} else if (a->seite == SEITE_ENTDECKEN_REZEPT) {
 		s->entdecken_laedt = a->entdecken_rezept_laedt;
@@ -2101,8 +2244,8 @@ void ablauf_sicht(const ablauf_t *a, sicht_t *s)
 			s->entdecken_rezept = &a->entdecken_rezept;
 			s->entdecken_zutat_ab = a->entdecken_zutat_ab;
 			s->entdecken_schritte = a->entdecken_rezept.anzahl_schritte;
-			s->bild = a->entdecken_rezept.bild[0] &&
-			          strcmp(a->entdecken_rezept.bild, a->bild_geladen) == 0;
+			s->bild_erwartet = a->entdecken_rezept.bild[0] != '\0';
+			s->bild = s->bild_erwartet && strcmp(a->entdecken_rezept.bild, a->bild_geladen) == 0;
 		}
 	} else if (a->seite == SEITE_ENTDECKEN_SCHRITT) {
 		if (a->entdecken_rezept.geladen) {
@@ -2111,7 +2254,8 @@ void ablauf_sicht(const ablauf_t *a, sicht_t *s)
 			s->entdecken_schritt = a->entdecken_schritt + 1;
 			if (a->entdecken_schritt >= 0 && a->entdecken_schritt < a->entdecken_rezept.anzahl_schritte) {
 				const char *bp = a->entdecken_rezept.schritte[a->entdecken_schritt].bild;
-				s->bild = bp[0] && strcmp(bp, a->bild_geladen) == 0;
+				s->bild_erwartet = bp[0] != '\0';
+				s->bild = s->bild_erwartet && strcmp(bp, a->bild_geladen) == 0;
 			}
 		}
 	}

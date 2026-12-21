@@ -46,7 +46,7 @@ static void koch_fuss_bauen(lv_obj_t *s)
 static void koch_fuss_zeigen(const sicht_t *s)
 {
 	int f = s->fokus_knopf;
-	knopf_fokus(ansicht.knopf, f == FOKUS_KOCHEN_WEITER, true);
+	knopf_fokus(ansicht.knopf, f == FOKUS_KOCHEN_WEITER);
 	z_aktion_zeigen(ansicht.nebenknopf, "Zur\xC3\xBC" "ck", FARBE_ZWEIT, f == FOKUS_KOCHEN_ZURUECK);
 	z_aktion_zeigen(ansicht.drittknopf, "Beenden", FARBE_ZWEIT, f == FOKUS_KOCHEN_BEENDEN);
 	if (s->timer) {
@@ -103,6 +103,7 @@ static void ziel_zeigen(const sicht_t *s)
 	float anteil = ablauf_anteil((float)s->gramm, s->ziel_g);
 	int lage = ablauf_ziel_lage((float)s->gramm, s->ziel_g);
 	z_fuellung_setzen(ansicht.fuellung, anteil, lage > 0);
+	ziel_lage_zeigen(lage);
 	z_zahl_farbe(ansicht.gross, lage > 0 ? FARBE_WARNUNG : lage == 0 ? FARBE_AKZENT : FARBE_TEXT);
 
 	char rest[40];
@@ -120,23 +121,23 @@ static void ziel_zeigen(const sicht_t *s)
 
 /* Text 120..360. Mit Foto (auch wenn es noch lädt) steht es links und der
  * Text rechts daneben; so springt nichts, wenn es spät oder nie kommt. */
-#define T_Y 120
+#define T_Y Z_FOTO_Y
 #define T_H 240
 #define T_BILD_X Z_RAND
-#define T_TEXT_MIT_BILD_X (Z_RAND + BILD_B + 32)
+#define T_TEXT_MIT_BILD_X (Z_RAND + Z_FOTO_B + Z_SPALTE)
 
 static void text_bauen(lv_obj_t *s, const sicht_t *si)
 {
-	ansicht.mit_bild_platz = si->bild_erwartet;
+	ansicht.mit_bild = si->bild_erwartet;
 	ansicht.kopf_titel = z_titel(s, Z_TITEL_B);
 	kopf_rechts_bauen(s, &styr_text_36, FARBE_DRITT);
 
 	int32_t tx = Z_RAND;
-	if (ansicht.mit_bild_platz) {
-		lv_obj_t *rahmen = flaeche_neu(s, T_BILD_X, T_Y, BILD_B, BILD_H, FARBE_GRUND, KNOPF_R);
+	if (ansicht.mit_bild) {
+		lv_obj_t *rahmen = flaeche_neu(s, T_BILD_X, T_Y, Z_FOTO_B, Z_FOTO_H, FARBE_GRUND, Z_RADIUS);
 		lv_obj_set_style_clip_corner(rahmen, true, 0);
 		ansicht.bild = lv_image_create(rahmen);
-		lv_obj_set_size(ansicht.bild, BILD_B, BILD_H);
+		lv_obj_set_size(ansicht.bild, Z_FOTO_B, Z_FOTO_H);
 		lv_image_set_inner_align(ansicht.bild, LV_IMAGE_ALIGN_COVER);
 		lv_obj_set_hidden(ansicht.bild, true);
 		tx = T_TEXT_MIT_BILD_X;
@@ -180,7 +181,7 @@ static void text_zeigen(const sicht_t *s)
 
 static bool text_neu_bauen(const sicht_t *s)
 {
-	return ansicht.mit_bild_platz != s->bild_erwartet;
+	return ansicht.mit_bild != s->bild_erwartet;
 }
 
 /* --- 4. Vorratsauftrag --------------------------------------------------- */
@@ -217,34 +218,29 @@ static void vorrat_zeigen(const sicht_t *s)
 	/* Gesendet: kein Knopf mehr, nur die Bestätigung an seiner Stelle. */
 	sichtbar_setzen(ansicht.knopf, !s->angebot_gesendet);
 	sichtbar_setzen(ansicht.fuss_rechts, s->angebot_gesendet);
-	knopf_fokus(ansicht.knopf, s->fokus_knopf == FOKUS_VORRAT_UEBERNEHMEN, true);
+	knopf_fokus(ansicht.knopf, s->fokus_knopf == FOKUS_VORRAT_UEBERNEHMEN);
 }
 
-/* --- 18. Kochen beenden (Rückfrage) -------------------------------------- */
+/* --- Kochen beenden (Rückfrage) ------------------------------------------ */
+
+#define B_WEITER_B 240
 
 static void kochen_beenden_bauen(lv_obj_t *s, const sicht_t *si)
 {
 	(void)si;
-	ansicht.kopf_titel = kopf_titel(s, "Kochen beenden?", 640, true);
-	ansicht.text = text_neu(s, &styr_titel_48, FARBE_TEXT, "");
-	lv_label_set_long_mode(ansicht.text, LV_LABEL_LONG_MODE_DOTS);
-	lv_obj_set_size(ansicht.text, INHALT_B, styr_titel_48.line_height);
-	lv_obj_set_pos(ansicht.text, RAND, 150);
-
-	lv_obj_t *hinw = text_neu(s, &styr_text_36, FARBE_ZWEIT, "Die Kochsitzung wird in Styr beendet.");
-	lv_obj_set_pos(hinw, RAND, 226);
-
-	ansicht.nebenknopf = knopf_primaer(s, "Weiterkochen", 268, EINGABE_SCHLIESSEN, 0);
-	lv_obj_set_pos(ansicht.nebenknopf, RAND, FUSS_Y);
-	ansicht.knopf = knopf_sekundaer(s, "Beenden", 220, FARBE_WARNUNG, EINGABE_WEITER, 0);
-	lv_obj_set_pos(ansicht.knopf, BREITE - RAND - lv_obj_get_style_width(ansicht.knopf, 0), FUSS_Y);
+	ansicht.kopf_titel = z_titel(s, Z_INHALT_B);
+	z_titel_setzen(ansicht.kopf_titel, "Kochen beenden?");
+	ansicht.text = z_text(s, &styr_titel_56, FARBE_ZWEIT, Z_RAND, Z_INHALT_B, 248, LV_TEXT_ALIGN_LEFT);
+	ansicht.nebenknopf =
+		z_aktion(s, "Weiterkochen", Z_RAND, B_WEITER_B, Z_FUSS_MITTE, false, EINGABE_SCHLIESSEN, 0);
+	ansicht.knopf = z_knopf(s, "Beenden", NULL, EINGABE_WEITER, 0);
 }
 
 static void kochen_beenden_zeigen(const sicht_t *s)
 {
-	text_setzen(ansicht.text, s->rezept_titel && s->rezept_titel[0] ? s->rezept_titel : "Aktives Rezept");
-	knopf_fokus(ansicht.nebenknopf, s->fokus_knopf == 0, true);
-	knopf_fokus(ansicht.knopf, s->fokus_knopf == 1, false);
+	text_setzen(ansicht.text, s->rezept_titel && s->rezept_titel[0] ? s->rezept_titel : "Rezept");
+	z_aktion_zustand(ansicht.nebenknopf, FARBE_ZWEIT, s->fokus_knopf == 0);
+	knopf_fokus(ansicht.knopf, s->fokus_knopf == 1);
 }
 
 const seitenart_t seite_kochen_ziel = {ziel_bauen, ziel_zeigen, NULL, false};

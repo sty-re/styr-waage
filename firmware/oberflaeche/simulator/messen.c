@@ -169,7 +169,6 @@ static void seite_messen(const char *name, const sicht_t *vorlage)
 
 	/* Neu aufbauen und überblenden wie beim Seitenwechsel auf dem Gerät. */
 	oberflaeche_start(tipp_leer, NULL);
-	oberflaeche_ueberblenden(true);
 	messung_abschnitt(abschnitt(seite, ART_WECHSEL));
 	laufen(&s, 250);
 
@@ -396,7 +395,6 @@ static void modell_start(uint32_t versatz_ms)
 	ablauf_anzeige_laeuft(&m.ablauf);
 	knopf_start(&m.knopf);
 	oberflaeche_start(modell_tipp, NULL);
-	oberflaeche_ueberblenden(true);
 	zeiger_unten = false;
 	/* Die drei Aufgaben laufen gegeneinander versetzt an. */
 	m.mess_naechst = sim_ms + 1 + versatz_ms % MESS_MS;

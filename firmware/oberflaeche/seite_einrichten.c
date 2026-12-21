@@ -10,95 +10,70 @@
 #include "oberflaeche_intern.h"
 #include "tastatur.h"
 
-/* --- 14. WLAN, Einrichten, Tastatur, Zertifikat -------------------------- */
+#define F_ABBRECHEN_B 176
 
-static void netz_getippt(lv_event_t *ev)
-{
-	if (gesten_war_wischen()) return;
-	int i = (int)(intptr_t)lv_event_get_user_data(ev);
-	if (ansicht.liste_erste + i < ansicht.anzahl_netze) stil_ereignis(EINGABE_ZEILE, ansicht.liste_erste + i, NULL);
-}
+/* --- WLAN: die Netze, dahinter Abbrechen und Neu suchen ---------------------- */
 
 static void wlan_bauen(lv_obj_t *s, const sicht_t *si)
 {
-	ansicht.kopf_titel = kopf_titel(s, "WLAN", 480, true);
-	ansicht.kopf_rechts = text_neu(s, &styr_klein_28, FARBE_DRITT, "2,4 GHz");
-	lv_obj_set_pos(ansicht.kopf_rechts, BREITE - RAND - textbreite("2,4 GHz", &styr_klein_28),
-	               (KOPF_H - styr_klein_28.line_height) / 2);
 	ansicht.anzahl_netze = si->anzahl_netze;
-	for (int i = 0; i < LISTEN_ZEILEN; i++) {
-		zeile_bauen(s, &ansicht.zeilen[i], RAND, INHALT_Y + 1 + i * ZEILE_H, INHALT_B - 12, true, EINGABE_BERUEHRT, 0);
-		lv_obj_set_clickable(ansicht.zeilen[i].zeile, true);
-		lv_obj_add_event_cb(ansicht.zeilen[i].zeile, netz_getippt, LV_EVENT_CLICKED, (void *)(intptr_t)i);
-	}
-	scroll_leiste_bauen(s);
-	fuss_sekundaer(s, LV_SYMBOL_LEFT "  Abbrechen", 204, FARBE_TEXT, EINGABE_SCHLIESSEN, 0);
-	fuss_primaer(s, LV_SYMBOL_REFRESH "  Neu suchen", 248, EINGABE_NEU_SUCHEN, 0);
+	liste_bauen(s, "WLAN");
+	ansicht.nebenknopf = z_aktion(s, "Abbrechen", Z_RAND, F_ABBRECHEN_B, Z_FUSS_MITTE, false, EINGABE_SCHLIESSEN, 0);
+	ansicht.fuss_rechts = z_aktion(s, "Neu suchen", Z_KOPF_RECHTS_X, Z_RECHTS - Z_KOPF_RECHTS_X, Z_FUSS_MITTE, true,
+	                               EINGABE_NEU_SUCHEN, 0);
 }
 
 static void wlan_zeigen(const sicht_t *s)
 {
 	int n = s->anzahl_netze;
-	int erste = ansicht.liste_erste;
-	if (s->auswahl < erste) erste = s->auswahl;
-	if (s->auswahl >= erste + LISTEN_ZEILEN) erste = s->auswahl - LISTEN_ZEILEN + 1;
-	if (erste > n - LISTEN_ZEILEN) erste = n - LISTEN_ZEILEN;
-	if (erste < 0) erste = 0;
-	ansicht.liste_erste = erste;
-
-	for (int i = 0; i < LISTEN_ZEILEN; i++) {
+	int erste = liste_fenster(s->auswahl, n);
+	for (int i = 0; i < Z_ZEILEN; i++) {
 		int k = erste + i;
+		z_zeile_t *z = &ansicht.z_zeilen[i];
 		if (k < n) {
-			text_setzen(ansicht.zeilen[i].name, s->netze[k].ssid);
-			text_setzen(ansicht.zeilen[i].wert, s->netze[k].offen ? "Offen" : LV_SYMBOL_WIFI);
-			schrift_setzen(ansicht.zeilen[i].wert, s->netze[k].offen ? &styr_klein_28 : &styr_aktion_34);
-			sichtbar_setzen(ansicht.zeilen[i].winkel, true);
-			zeile_fokus(&ansicht.zeilen[i], k == s->auswahl, k == s->auswahl ? FARBE_AKZENT : FARBE_DRITT);
-			sichtbar_setzen(ansicht.zeilen[i].zeile, true);
+			z_zeile_setzen(z, s->netze[k].ssid, s->netze[k].offen ? "Offen" : "", k == s->auswahl, -1.0f, false,
+			               FARBE_DRITT);
 		} else if (i == 0) {
-			text_setzen(ansicht.zeilen[0].name, s->suche_laeuft ? "Suche l\xC3\xA4uft" : "Kein WLAN gefunden");
-			text_setzen(ansicht.zeilen[0].wert, "");
-			sichtbar_setzen(ansicht.zeilen[0].winkel, false);
-			zeile_hinweis(&ansicht.zeilen[0]);
-			sichtbar_setzen(ansicht.zeilen[0].zeile, true);
-		} else {
-			sichtbar_setzen(ansicht.zeilen[i].zeile, false);
+			z_zeile_hinweis(z, s->suche_laeuft ? "Suche l\xC3\xA4uft" : "Kein WLAN gefunden");
 		}
+		sichtbar_setzen(z->zeile, k < n || i == 0);
 	}
-	scroll_leiste_setzen(erste, LISTEN_ZEILEN, n);
+	z_aktion_zustand(ansicht.nebenknopf, FARBE_ZWEIT, s->auswahl == n);
+	z_aktion_zustand(ansicht.fuss_rechts, FARBE_ZWEIT, s->auswahl == n + 1);
 }
 
+static bool wlan_neu(const sicht_t *s)
+{
+	return s->anzahl_netze != ansicht.anzahl_netze;
+}
+
+/* --- Kennwort, Adresse, Koppelcode -------------------------------------------- */
+
+/* Kopf: der Titel, oder an seiner Stelle, was gerade läuft oder schiefging. */
 static void eingabe_bauen(lv_obj_t *s, const char *titel, tastatur_art_t art, const char *vorbelegung)
 {
-	ansicht.kopf_titel = text_neu(s, &styr_titel_48, FARBE_TEXT, "");
-	lv_label_set_long_mode(ansicht.kopf_titel, LV_LABEL_LONG_MODE_DOTS);
-	const lv_font_t *f = textbreite(titel ? titel : "", &styr_titel_48) > 520 ? &styr_aktion_34 : &styr_titel_48;
-	lv_obj_set_style_text_font(ansicht.kopf_titel, f, 0);
-	lv_obj_set_size(ansicht.kopf_titel, 520, f->line_height);
-	lv_obj_set_pos(ansicht.kopf_titel, RAND, (72 - f->line_height) / 2);
-	text_setzen(ansicht.kopf_titel, titel);
-
-	lv_obj_t *abb = knopf_sekundaer(s, "Abbrechen", 204, FARBE_TEXT, EINGABE_SCHLIESSEN, 0);
-	lv_obj_set_size(abb, 204, 60);
-	lv_obj_set_pos(abb, BREITE - RAND - 204, 8);
-
-	ansicht.feld = tastatur_neu(s, art, vorbelegung, 78);
-	ansicht.fehler = text_neu(s, &styr_klein_28, FARBE_WARNUNG, "");
-	lv_obj_set_pos(ansicht.fehler, RAND, 140);
+	ansicht.kopf_titel = z_titel(s, Z_INHALT_B);
+	z_titel_setzen(ansicht.kopf_titel, titel);
+	ansicht.meldung = z_titel(s, Z_INHALT_B);
+	sichtbar_setzen(ansicht.meldung, false);
+	ansicht.feld = tastatur_neu(s, art, vorbelegung);
 	ansicht.tastatur_klicks = 0;
 }
 
 static void eingabe_zeigen(const sicht_t *s)
 {
+	const char *m = "";
+	uint32_t mf = FARBE_WARNUNG;
 	if (s->beschaeftigt) {
-		text_setzen(ansicht.fehler, s->seite == SEITE_KOPPELCODE ? "Koppelt..."
-		                      : s->seite == SEITE_ADRESSE  ? "Pr\xC3\xBC" "ft Zertifikat..."
-		                                                   : "");
-		farbe_setzen(ansicht.fehler, FARBE_AKZENT);
-	} else {
-		text_setzen(ansicht.fehler, s->fehler);
-		farbe_setzen(ansicht.fehler, FARBE_WARNUNG);
+		m = s->seite == SEITE_KOPPELCODE ? "Koppelt" : s->seite == SEITE_ADRESSE ? "Pr\xC3\xBC" "ft Zertifikat" : "";
+		mf = FARBE_AKZENT;
+	} else if (s->fehler) {
+		m = s->fehler;
 	}
+	z_titel_setzen(ansicht.meldung, m);
+	farbe_setzen(ansicht.meldung, mf);
+	sichtbar_setzen(ansicht.meldung, m[0] != '\0');
+	sichtbar_setzen(ansicht.kopf_titel, m[0] == '\0');
 	tastatur_bereit(ansicht.feld, !s->beschaeftigt);
 	if (s->auswahl != 0) tastatur_fokus(ansicht.feld, s->auswahl);
 	if (s->fokus_knopf != ansicht.tastatur_klicks) {
@@ -111,65 +86,76 @@ static void kennwort_bauen(lv_obj_t *s, const sicht_t *si) { eingabe_bauen(s, si
 static void adresse_bauen(lv_obj_t *s, const sicht_t *si) { eingabe_bauen(s, "Styr-Adresse", TASTATUR_ADRESSE, si->eingabe); }
 static void code_bauen(lv_obj_t *s, const sicht_t *si) { (void)si; eingabe_bauen(s, "Koppelcode", TASTATUR_CODE, ""); }
 
+/* --- Verbinden, Gekoppelt ------------------------------------------------------- */
+
+#define V_NAME_GRUNDLINIE 248
+
 static void verbinden_bauen(lv_obj_t *s, const sicht_t *si)
 {
-	lv_obj_t *ic = text_neu(s, &styr_aktion_34, FARBE_AKZENT, LV_SYMBOL_WIFI);
-	text_mittig(ic, BREITE / 2, 168);
-	lv_obj_t *a = text_neu(s, &styr_text_36, FARBE_ZWEIT, "Verbinde mit");
-	text_mittig(a, BREITE / 2, 224);
-	lv_obj_t *b = text_neu(s, &styr_titel_48, FARBE_TEXT, si->ssid);
-	text_mittig(b, BREITE / 2, 286);
-	fuss_sekundaer(s, "Abbrechen", 200, FARBE_TEXT, EINGABE_SCHLIESSEN, 0);
+	ansicht.kopf_titel = z_titel(s, Z_INHALT_B);
+	z_titel_setzen(ansicht.kopf_titel, "Verbinden");
+	ansicht.text = z_text(s, &styr_titel_56, FARBE_ZWEIT, Z_RAND, Z_INHALT_B, V_NAME_GRUNDLINIE, LV_TEXT_ALIGN_LEFT);
+	text_setzen(ansicht.text, si->ssid);
+	/* Das Einzige, was der Knopf hier tut: abbrechen. */
+	ansicht.nebenknopf = z_aktion(s, "Abbrechen", Z_RAND, F_ABBRECHEN_B, Z_FUSS_MITTE, false, EINGABE_SCHLIESSEN, 0);
+	z_aktion_zustand(ansicht.nebenknopf, FARBE_ZWEIT, true);
 }
 
+static void gekoppelt_bauen(lv_obj_t *s, const sicht_t *si)
+{
+	ansicht.kopf_titel = z_titel(s, Z_INHALT_B);
+	z_titel_setzen(ansicht.kopf_titel, "Gekoppelt");
+	ansicht.text = z_text(s, &styr_titel_56, FARBE_AKZENT, Z_RAND, Z_INHALT_B, V_NAME_GRUNDLINIE, LV_TEXT_ALIGN_LEFT);
+	text_setzen(ansicht.text, si->waage_name);
+	ansicht.knopf = z_knopf(s, "Fertig", NULL, EINGABE_WEITER, 0);
+	knopf_fokus(ansicht.knopf, true);
+}
 
+/* --- Fingerabdruck der eigenen CA ------------------------------------------------ */
 
-static void gekoppelt_bauen(lv_obj_t *s, const sicht_t *si) { fertig_bauen(s, "Gekoppelt", si->waage_name); }
+#define A_SPALTE 176
+#define A_ZEILE 56
+#define A_GRUNDLINIE 168
 
 static void zertifikat_bauen(lv_obj_t *s, const sicht_t *si)
 {
-	ansicht.kopf_titel = kopf_titel(s, "Fingerabdruck", 420, true);
-	ansicht.kopf_rechts = text_neu(s, &styr_klein_28, FARBE_DRITT, "Mit Styr vergleichen");
-	lv_obj_set_pos(ansicht.kopf_rechts, BREITE - RAND - textbreite("Mit Styr vergleichen", &styr_klein_28),
-	               (KOPF_H - styr_klein_28.line_height) / 2);
-
+	ansicht.kopf_titel = z_titel(s, Z_INHALT_B);
+	z_titel_setzen(ansicht.kopf_titel, "Fingerabdruck");
+	/* 16 Gruppen zu vier Zeichen, wie Styr sie zeigt. */
 	const char *t = si->abdruck ? si->abdruck : "";
-	int32_t spalte = 156, zeile = 56;
-	int32_t links_x = (BREITE - 3 * spalte - textbreite("DDDD", &styr_text_36)) / 2;
 	for (int z = 0; z < 4; z++) {
 		for (int g = 0; g < 4; g++) {
 			char gruppe[5] = "";
 			for (int k = 0; k < 4 && *t && *t != ' ' && *t != '\n'; k++) gruppe[k] = *t++;
 			if (*t == ' ' || *t == '\n') t++;
-			lv_obj_t *l = text_neu(s, &styr_text_36, FARBE_TEXT, gruppe);
-			text_links(l, links_x + g * spalte, 152 + z * zeile);
+			lv_obj_t *l = z_text(s, &styr_zeile_44, FARBE_TEXT, Z_RAND + g * A_SPALTE, A_SPALTE,
+			                     A_GRUNDLINIE + z * A_ZEILE, LV_TEXT_ALIGN_LEFT);
+			text_setzen(l, gruppe);
 		}
 	}
-	fuss_sekundaer(s, "Abbrechen", 196, FARBE_TEXT, EINGABE_SCHLIESSEN, 0);
-	fuss_primaer(s, "Best\xC3\xA4tigen", 240, EINGABE_WEITER, 0);
+	ansicht.nebenknopf = z_aktion(s, "Abbrechen", Z_RAND, F_ABBRECHEN_B, Z_FUSS_MITTE, false, EINGABE_SCHLIESSEN, 0);
+	ansicht.knopf = z_knopf(s, "Best\xC3\xA4tigen", NULL, EINGABE_WEITER, 0);
 }
 
 static void zertifikat_zeigen(const sicht_t *s)
 {
-	knopf_fokus(ansicht.knopf, s->fokus_knopf == 0, true);
-	knopf_fokus(ansicht.nebenknopf, s->fokus_knopf == 1, false);
+	knopf_fokus(ansicht.knopf, s->fokus_knopf == 0);
+	z_aktion_zustand(ansicht.nebenknopf, FARBE_ZWEIT, s->fokus_knopf == 1);
 }
 
 static void zertifikat_fehler_bauen(lv_obj_t *s, const sicht_t *si)
 {
-	lv_obj_t *ic = text_neu(s, &styr_aktion_34, FARBE_WARNUNG, LV_SYMBOL_WARNING);
-	text_mittig(ic, BREITE / 2, 156);
-	lv_obj_t *a = text_neu(s, &styr_titel_48, FARBE_WARNUNG, zertifikat_titel(si->zertifikat));
-	text_mittig(a, BREITE / 2, 224);
-	lv_obj_t *b = text_neu(s, &styr_text_36, FARBE_ZWEIT, zertifikat_grund(si->zertifikat));
-	text_mittig(b, BREITE / 2, 282);
-	fuss_sekundaer(s, "Wiegen", 184, FARBE_TEXT, EINGABE_SCHLIESSEN, 0);
-	fuss_primaer(s, "Neu koppeln", 248, EINGABE_WEITER, 0);
-}
-
-static bool wlan_neu(const sicht_t *s)
-{
-	return s->anzahl_netze != ansicht.anzahl_netze;
+	ansicht.kopf_titel = z_titel(s, Z_INHALT_B);
+	z_titel_setzen(ansicht.kopf_titel, zertifikat_titel(si->zertifikat));
+	farbe_setzen(ansicht.kopf_titel, FARBE_WARNUNG);
+	lv_obj_t *b = text_neu(s, &styr_zeile_44, FARBE_ZWEIT, zertifikat_grund(si->zertifikat));
+	lv_label_set_long_mode(b, LV_LABEL_LONG_MODE_DOTS);
+	lv_obj_set_style_text_line_space(b, 8, 0);
+	lv_obj_set_pos(b, Z_RAND, Z_ZEILE_Y + 24);
+	lv_obj_set_size(b, Z_INHALT_B, 3 * styr_zeile_44.line_height + 16);
+	lv_obj_set_clickable(b, false);
+	ansicht.nebenknopf = z_aktion(s, "Wiegen", Z_RAND, F_ABBRECHEN_B, Z_FUSS_MITTE, false, EINGABE_SCHLIESSEN, 0);
+	ansicht.knopf = z_knopf(s, "Neu koppeln", NULL, EINGABE_WEITER, 0);
 }
 
 const seitenart_t seite_wlan = {wlan_bauen, wlan_zeigen, wlan_neu, false};

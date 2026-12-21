@@ -7,6 +7,7 @@
 #define FERTIG LV_SYMBOL_OK
 #define ZEICHEN "#+="
 #define BUCHSTABEN "abc"
+#define ABBRECHEN LV_SYMBOL_CLOSE
 
 enum { KLEIN, GROSS, SONDER };
 
@@ -15,34 +16,34 @@ static const char *const KENNWORT[3][52] = {
 	 "q", "w", "e", "r", "t", "z", "u", "i", "o", "p", "\xC3\xBC", "\n",
 	 "a", "s", "d", "f", "g", "h", "j", "k", "l", "\xC3\xB6", "\xC3\xA4", "\n",
 	 UMSCHALT, "y", "x", "c", "v", "b", "n", "m", "\xC3\x9F", LOESCHEN, "\n",
-	 ZEICHEN, " ", FERTIG, ""},
+	 ABBRECHEN, ZEICHEN, " ", FERTIG, ""},
 	{"1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "\n",
 	 "Q", "W", "E", "R", "T", "Z", "U", "I", "O", "P", "\xC3\x9C", "\n",
 	 "A", "S", "D", "F", "G", "H", "J", "K", "L", "\xC3\x96", "\xC3\x84", "\n",
 	 UMSCHALT, "Y", "X", "C", "V", "B", "N", "M", "\xC3\x9F", LOESCHEN, "\n",
-	 ZEICHEN, " ", FERTIG, ""},
+	 ABBRECHEN, ZEICHEN, " ", FERTIG, ""},
 	{"!", "\"", "\xC2\xA7", "$", "%", "&", "/", "(", ")", "=", "\n",
 	 "?", "@", "#", "+", "*", "~", "'", "<", ">", "|", "\\", "\n",
 	 "-", "_", ".", ",", ";", ":", "{", "}", "[", "]", "^", "\n",
 	 "`", "\xC2\xB0", "\xE2\x82\xAC", "\xC2\xB4", LOESCHEN, "\n",
-	 BUCHSTABEN, " ", FERTIG, ""},
+	 ABBRECHEN, BUCHSTABEN, " ", FERTIG, ""},
 };
-static const lv_buttonmatrix_ctrl_t KENNWORT_BREITEN[3][46] = {
+static const lv_buttonmatrix_ctrl_t KENNWORT_BREITEN[3][47] = {
 	{1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 	 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 	 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 	 2, 1, 1, 1, 1, 1, 1, 1, 1, 2,
-	 3, 8, 3},
+	 2, 2, 7, 3},
 	{1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 	 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 	 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 	 2, 1, 1, 1, 1, 1, 1, 1, 1, 2,
-	 3, 8, 3},
+	 2, 2, 7, 3},
 	{1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 	 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 	 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 	 1, 1, 1, 1, 2,
-	 3, 8, 3},
+	 2, 2, 7, 3},
 };
 
 static const char *const ADRESSE[] = {
@@ -50,24 +51,24 @@ static const char *const ADRESSE[] = {
 	"q", "w", "e", "r", "t", "z", "u", "i", "o", "p", "\n",
 	"a", "s", "d", "f", "g", "h", "j", "k", "l", "\n",
 	"y", "x", "c", "v", "b", "n", "m", "-", LOESCHEN, "\n",
-	":", "/", ".", FERTIG, ""};
+	ABBRECHEN, ":", "/", ".", FERTIG, ""};
 static const lv_buttonmatrix_ctrl_t ADRESSE_BREITEN[] = {
 	1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 	1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 	1, 1, 1, 1, 1, 1, 1, 1, 1,
 	1, 1, 1, 1, 1, 1, 1, 1, 2,
-	2, 2, 2, 4};
+	2, 2, 2, 2, 3};
 
 static const char *const CODE[] = {
 	"2", "3", "4", "5", "6", "7", "8", "9", "\n",
 	"A", "B", "C", "D", "E", "F", "G", "H", "J", "K", "\n",
 	"L", "M", "N", "P", "Q", "R", "S", "T", "U", "V", "\n",
-	"W", "X", LOESCHEN, FERTIG, ""};
+	ABBRECHEN, "W", "X", LOESCHEN, FERTIG, ""};
 static const lv_buttonmatrix_ctrl_t CODE_BREITEN[] = {
 	1, 1, 1, 1, 1, 1, 1, 1,
 	1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 	1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-	1, 1, 2, 3};
+	2, 1, 1, 2, 3};
 
 typedef struct {
 	lv_obj_t *feld;
@@ -126,6 +127,10 @@ static void taste_verarbeiten(tastatur_t *t, uint32_t id)
 	if (!txt) return;
 	stil_ereignis(EINGABE_BERUEHRT, 0, NULL);
 
+	if (strcmp(txt, ABBRECHEN) == 0) {
+		stil_ereignis(EINGABE_SCHLIESSEN, 0, NULL);
+		return;
+	}
 	if (strcmp(txt, FERTIG) == 0) {
 		if (lv_buttonmatrix_has_button_ctrl(t->tasten, id, LV_BUTTONMATRIX_CTRL_DISABLED)) return;
 		stil_ereignis(EINGABE_TEXT, 0, lv_textarea_get_text(t->feld));
@@ -167,7 +172,7 @@ static void weg(lv_event_t *ev)
 	lv_free(lv_event_get_user_data(ev));
 }
 
-lv_obj_t *tastatur_neu(lv_obj_t *seite, tastatur_art_t art, const char *vorbelegung, int32_t y_feld)
+lv_obj_t *tastatur_neu(lv_obj_t *seite, tastatur_art_t art, const char *vorbelegung)
 {
 	tastatur_t *t = lv_malloc(sizeof(tastatur_t));
 	memset(t, 0, sizeof(*t));
@@ -177,10 +182,11 @@ lv_obj_t *tastatur_neu(lv_obj_t *seite, tastatur_art_t art, const char *vorbeleg
 
 	lv_obj_t *f = lv_textarea_create(seite);
 	lv_obj_remove_style_all(f);
-	lv_obj_set_pos(f, RAND, y_feld);
-	lv_obj_set_size(f, INHALT_B, 52);
+	lv_obj_set_pos(f, Z_RAND, Z_FELD_Y);
+	lv_obj_set_size(f, Z_INHALT_B, Z_FELD_H - 8);
 	lv_textarea_set_one_line(f, true);
-	lv_obj_set_style_text_font(f, &styr_text_36, 0);
+	lv_obj_set_style_text_font(f, &styr_zeile_44, 0);
+	lv_obj_set_style_pad_top(f, 4, 0);
 	lv_obj_set_style_text_color(f, lv_color_hex(FARBE_TEXT), 0);
 	lv_obj_set_style_border_side(f, LV_BORDER_SIDE_BOTTOM, 0);
 	lv_obj_set_style_border_width(f, 2, 0);
@@ -203,9 +209,10 @@ lv_obj_t *tastatur_neu(lv_obj_t *seite, tastatur_art_t art, const char *vorbeleg
 
 	lv_obj_t *k = lv_buttonmatrix_create(seite);
 	lv_obj_remove_style_all(k);
-	lv_obj_set_size(k, BREITE - 2 * 8, TASTATUR_HOEHE);
-	lv_obj_set_pos(k, 8, HOEHE - TASTATUR_HOEHE);
-	lv_obj_set_style_pad_all(k, 6, 0);
+	lv_obj_set_size(k, Z_INHALT_B, Z_TASTATUR_H);
+	lv_obj_set_pos(k, Z_RAND, Z_TASTATUR_Y);
+	lv_obj_set_style_pad_hor(k, 0, 0);
+	lv_obj_set_style_pad_ver(k, 8, 0);
 	lv_obj_set_style_pad_row(k, 6, 0);
 	lv_obj_set_style_pad_column(k, 6, 0);
 	lv_obj_set_style_bg_opa(k, LV_OPA_COVER, LV_PART_ITEMS);

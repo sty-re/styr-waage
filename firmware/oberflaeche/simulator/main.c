@@ -558,11 +558,13 @@ static void alle_seiten(sim_seite_fn ziel)
 	s.entdecken_gesamt = 8;
 	oberflaeche_bild(&foto_pizza.dsc);
 	s.bild = true;
+	s.bild_erwartet = true;
 	zeigen("entdecken-liste", &s);
 
 	s.entdecken_eintrag = &BEISPIEL_REZEPTE[1];
 	s.entdecken_index = 2;
 	s.bild = false;
+	s.bild_erwartet = false;
 	oberflaeche_bild(NULL);
 	zeigen("entdecken-liste-ohne-foto", &s);
 
@@ -570,6 +572,7 @@ static void alle_seiten(sim_seite_fn ziel)
 	s.entdecken_index = 3;
 	oberflaeche_bild(&foto_auberginen.dsc);
 	s.bild = true;
+	s.bild_erwartet = true;
 	zeigen("entdecken-liste-langer-titel", &s);
 
 	s.verbunden = false;
@@ -610,6 +613,7 @@ static void alle_seiten(sim_seite_fn ziel)
 	s.entdecken_schritte = BEISPIEL_PIZZA.anzahl_schritte;
 	oberflaeche_bild(&foto_kneten.dsc);
 	s.bild = true;
+	s.bild_erwartet = true;
 	zeigen("entdecken-schritt", &s);
 	oberflaeche_bild(NULL);
 
@@ -820,7 +824,6 @@ int main(int argc, char **argv)
 	lv_display_set_buffers(d, bild_speicher, NULL, sizeof(bild_speicher), LV_DISPLAY_RENDER_MODE_DIRECT);
 	lv_display_set_flush_cb(d, flush);
 	oberflaeche_start(eingabe, NULL);
-	oberflaeche_ueberblenden(false);
 	foto_laden("pizzateig.png", &foto_pizza);
 	foto_laden("auberginen.png", &foto_auberginen);
 	foto_laden("teig_kneten.png", &foto_kneten);

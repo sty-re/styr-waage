@@ -1,6 +1,11 @@
 /*
- * Entdecken: Rezepte aus Styr durchblättern, ein Rezept ansehen, seine
- * Schritte lesen. Mit Foto oder rein typografisch.
+ * Entdecken: Rezepte aus Styr durchblättern, die Zutaten eines Rezepts
+ * ansehen, seine Schritte lesen.
+ *
+ * Hat ein Eintrag der Liste oder ein Schritt ein Foto, steht es links
+ * (Z_FOTO_*) und der Text rechts daneben, auch solange es noch lädt; ohne
+ * Foto steht der Text über die volle Breite. Im Fuß: zurück, Blättern mit der Nummer dazwischen und der
+ * Knopf. Drehen blättert; hinter dem letzten Eintrag geht es auf den Fuß.
  */
 #include <math.h>
 #include <stdio.h>
@@ -8,28 +13,35 @@
 
 #include "oberflaeche_intern.h"
 
-/* --- 17. Entdecken (Übersicht, Rezept, Schritte) ------------------------- */
+#define E_ZURUECK_B 136
+#define E_LINKS_X 192
+#define E_PFEIL_B 64
+#define E_NR_X (E_LINKS_X + E_PFEIL_B)
+#define E_NR_B 112
+#define E_RECHTS_X (E_NR_X + E_NR_B)
+#define E_TEXT_X (Z_RAND + Z_FOTO_B + Z_SPALTE)
+#define E_META_GRUNDLINIE 352
 
-static int entdecken_liste_modus(const sicht_t *s)
+static int liste_modus(const sicht_t *s)
 {
 	if (!s->gekoppelt) return 0;
 	if (s->entdecken_laedt) return 2;
 	if (s->entdecken_offline) return 1;
 	if (s->entdecken_leer || !s->entdecken_eintrag) return 3;
-	return (s->bild && aktuelles_foto) ? 5 : 4;
+	return 4;
 }
 
-static int entdecken_rezept_modus(const sicht_t *s)
+static int rezept_modus(const sicht_t *s)
 {
 	if (s->entdecken_laedt) return 0;
 	if (s->entdecken_offline || !s->entdecken_rezept) return 1;
-	return (s->bild && aktuelles_foto) ? 3 : 2;
+	return 2;
 }
 
-static void rezept_meta_text(char *aus, size_t n, int16_t minuten, int16_t portionen, const char *trenner)
+static void meta_text(char *aus, size_t n, int16_t minuten, int16_t portionen)
 {
 	if (minuten > 0 && portionen > 0)
-		snprintf(aus, n, "%d Min.%s%d %s", minuten, trenner, portionen, portionen == 1 ? "Portion" : "Portionen");
+		snprintf(aus, n, "%d Min., %d %s", minuten, portionen, portionen == 1 ? "Portion" : "Portionen");
 	else if (minuten > 0)
 		snprintf(aus, n, "%d Min.", minuten);
 	else if (portionen > 0)
@@ -38,458 +50,292 @@ static void rezept_meta_text(char *aus, size_t n, int16_t minuten, int16_t porti
 		aus[0] = '\0';
 }
 
-static int32_t entdecken_kopf_gewicht(const sicht_t *s, int32_t rechts_x)
+/* Das Foto links, unsichtbar bis es da ist. */
+static void foto_bauen(lv_obj_t *s)
 {
-	if (!ansicht.kopf_gewicht) return rechts_x;
-	if (s->bereit && (s->gramm >= 2 || s->gramm <= -2)) {
-		char g[24], t[32];
-		gramm_text(g, sizeof(g), s->gramm);
-		snprintf(t, sizeof(t), "%s g", g);
-		text_setzen(ansicht.kopf_gewicht, t);
-		int32_t w = textbreite(t, &styr_aktion_34);
-		lv_obj_set_pos(ansicht.kopf_gewicht, rechts_x - w, (KOPF_H - styr_aktion_34.line_height) / 2);
-		sichtbar_setzen(ansicht.kopf_gewicht, true);
-		return rechts_x - w - 24;
-	}
-	sichtbar_setzen(ansicht.kopf_gewicht, false);
-	return rechts_x;
+	lv_obj_t *rahmen = flaeche_neu(s, Z_RAND, Z_FOTO_Y, Z_FOTO_B, Z_FOTO_H, FARBE_GRUND, Z_RADIUS);
+	lv_obj_set_style_clip_corner(rahmen, true, 0);
+	lv_obj_set_clickable(rahmen, false);
+	ansicht.bild = lv_image_create(rahmen);
+	lv_obj_set_size(ansicht.bild, Z_FOTO_B, Z_FOTO_H);
+	lv_image_set_inner_align(ansicht.bild, LV_IMAGE_ALIGN_COVER);
+	lv_obj_set_clickable(ansicht.bild, false);
+	lv_obj_set_hidden(ansicht.bild, true);
 }
 
-static void entdecken_liste_bauen(lv_obj_t *s, const sicht_t *si)
+static void foto_zeigen(const sicht_t *s)
 {
-	ansicht.entdecken_modus = entdecken_liste_modus(si);
-	ansicht.kopf_titel = kopf_titel(s, "Entdecken", 380, true);
-	ansicht.kopf_rechts = text_neu(s, &styr_aktion_34, FARBE_ZWEIT, "");
-	ansicht.kopf_gewicht = text_neu(s, &styr_aktion_34, FARBE_AKZENT, "");
-	lv_obj_set_ext_click_area(ansicht.kopf_gewicht, 18);
-	antippbar(ansicht.kopf_gewicht, EINGABE_WIEGEN, 0);
-	ansicht.meldung = text_neu(s, &styr_klein_28, FARBE_WARNUNG, "");
+	if (!ansicht.bild) return;
+	bool da = s->bild && aktuelles_foto;
+	if (da) foto_setzen(ansicht.bild, aktuelles_foto);
+	sichtbar_setzen(ansicht.bild, da);
+}
 
-	if (ansicht.entdecken_modus == 0) {
-		lv_obj_t *a = text_neu(s, &styr_titel_48, FARBE_TEXT, "Nicht gekoppelt");
-		lv_obj_set_pos(a, RAND, 152);
-		lv_obj_t *b = text_neu(s, &styr_text_36, FARBE_ZWEIT,
-		                       "Verbinde die Waage unter Einstellungen mit Styr.");
-		lv_label_set_long_mode(b, LV_LABEL_LONG_MODE_WRAP);
-		lv_obj_set_width(b, INHALT_B);
-		lv_obj_set_pos(b, RAND, 224);
-		fuss_sekundaer(s, LV_SYMBOL_LEFT "  Wiegen", 196, FARBE_TEXT, EINGABE_WIEGEN, 0);
-		fuss_primaer(s, "Einrichten", 240, EINGABE_WEITER, 0);
-	} else if (ansicht.entdecken_modus == 1) {
-		lv_obj_t *a = text_neu(s, &styr_titel_48, FARBE_TEXT, "Styr nicht erreichbar");
-		lv_obj_set_pos(a, RAND, 152);
-		lv_obj_t *b = text_neu(s, &styr_text_36, FARBE_ZWEIT,
-		                       "Rezepte erscheinen, sobald Styr verbunden ist.");
-		lv_label_set_long_mode(b, LV_LABEL_LONG_MODE_WRAP);
-		lv_obj_set_width(b, INHALT_B);
-		lv_obj_set_pos(b, RAND, 224);
-		fuss_sekundaer(s, LV_SYMBOL_LEFT "  Wiegen", 196, FARBE_TEXT, EINGABE_WIEGEN, 0);
-		ansicht.knopf = knopf_sekundaer(s, LV_SYMBOL_REFRESH "  Erneut", 220, FARBE_AKZENT, EINGABE_NEU_SUCHEN, 0);
-		lv_obj_set_pos(ansicht.knopf, BREITE - RAND - lv_obj_get_style_width(ansicht.knopf, 0), FUSS_Y);
-	} else if (ansicht.entdecken_modus == 2) {
-		lv_obj_t *a = text_neu(s, &styr_text_36, FARBE_ZWEIT, "Rezepte werden geladen");
-		text_mittig(a, BREITE / 2, 240);
-		fuss_sekundaer(s, LV_SYMBOL_LEFT "  Wiegen", 196, FARBE_TEXT, EINGABE_WIEGEN, 0);
-	} else if (ansicht.entdecken_modus == 3) {
-		lv_obj_t *a = text_neu(s, &styr_text_36, FARBE_ZWEIT, "Noch keine Rezepte in Styr.");
-		text_mittig(a, BREITE / 2, 240);
-		fuss_sekundaer(s, LV_SYMBOL_LEFT "  Wiegen", 196, FARBE_TEXT, EINGABE_WIEGEN, 0);
-	} else {
-		/* Rezept mit Foto (5) oder reine Typografie ohne Platzhalterbild (4). */
-		lv_obj_t *zone = flaeche_neu(s, RAND, 96, INHALT_B, 272, FARBE_GRUND, 0);
-		lv_obj_set_style_bg_opa(zone, LV_OPA_TRANSP, 0);
-		antippbar(zone, EINGABE_WEITER, 0);
+/* Zurück, Blättern mit der Nummer und der Knopf. */
+static void blaettern_bauen(lv_obj_t *s, const char *zurueck, eingabe_t zurueck_e, eingabe_t links_e,
+                            eingabe_t rechts_e, const char *knopf, eingabe_t knopf_e)
+{
+	ansicht.nebenknopf = z_aktion(s, zurueck, Z_RAND, E_ZURUECK_B, Z_FUSS_MITTE, false, zurueck_e, 0);
+	ansicht.drittknopf = z_aktion(s, LV_SYMBOL_LEFT, E_LINKS_X, E_PFEIL_B, Z_FUSS_MITTE, false, links_e, 0);
+	const lv_font_t *f = &styr_aktion_34;
+	ansicht.zusatz = z_text(s, f, FARBE_DRITT, E_NR_X, E_NR_B, z_grundlinie_mittig(f, Z_FUSS_MITTE),
+	                        LV_TEXT_ALIGN_CENTER);
+	ansicht.viertknopf = z_aktion(s, LV_SYMBOL_RIGHT, E_RECHTS_X, E_PFEIL_B, Z_FUSS_MITTE, true, rechts_e, 0);
+	ansicht.knopf = z_knopf(s, knopf, "Ansehen", knopf_e, 0);
+}
 
-		if (ansicht.entdecken_modus == 5) {
-			lv_obj_t *rahmen = flaeche_neu(s, RAND, 110, 400, 240, FARBE_GRUND, KNOPF_R);
-			lv_obj_set_style_clip_corner(rahmen, true, 0);
-			lv_obj_set_clickable(rahmen, false);
-			ansicht.bild = lv_image_create(rahmen);
-			lv_image_set_src(ansicht.bild, aktuelles_foto);
-			lv_obj_set_size(ansicht.bild, 400, 240);
-			lv_image_set_inner_align(ansicht.bild, LV_IMAGE_ALIGN_COVER);
-			lv_obj_set_clickable(ansicht.bild, false);
+/* Die Pfeile gehören zum Blättern: hell, solange Drehen blättert. */
+static void blaettern_zeigen(int nr, int anzahl, bool blaettern)
+{
+	char t[24];
+	snprintf(t, sizeof(t), "%d / %d", nr, anzahl);
+	text_setzen(ansicht.zusatz, t);
+	uint32_t an = blaettern ? FARBE_AKZENT : FARBE_ZWEIT;
+	/* Am Anfang und am Ende ist der Pfeil gedämpft und tut nichts. */
+	z_aktion_zustand(ansicht.drittknopf, nr > 1 ? an : FARBE_RUHEND, false);
+	z_aktion_zustand(ansicht.viertknopf, nr < anzahl ? an : FARBE_RUHEND, false);
+	if (lv_obj_is_clickable(ansicht.drittknopf) != (nr > 1)) lv_obj_set_clickable(ansicht.drittknopf, nr > 1);
+	if (lv_obj_is_clickable(ansicht.viertknopf) != (nr < anzahl)) lv_obj_set_clickable(ansicht.viertknopf, nr < anzahl);
+}
 
-			ansicht.text = text_neu(s, &styr_titel_48, FARBE_TEXT, "");
-			lv_label_set_long_mode(ansicht.text, LV_LABEL_LONG_MODE_DOTS);
-			lv_obj_set_style_text_line_space(ansicht.text, 6, 0);
-			lv_obj_set_pos(ansicht.text, 460, 112);
-			lv_obj_set_size(ansicht.text, 308, 176);
-			lv_obj_set_clickable(ansicht.text, false);
+/* --- Liste ----------------------------------------------------------------- */
 
-			ansicht.zusatz = text_neu(s, &styr_text_36, FARBE_ZWEIT, "");
-			lv_obj_set_style_text_line_space(ansicht.zusatz, 6, 0);
-			lv_obj_set_pos(ansicht.zusatz, 460, 270);
-			lv_obj_set_clickable(ansicht.zusatz, false);
-		} else {
-			/* Ohne Foto: klare, großzügige Typografie über volle Breite. */
-			ansicht.text = text_neu(s, &styr_titel_48, FARBE_TEXT, "");
-			lv_label_set_long_mode(ansicht.text, LV_LABEL_LONG_MODE_DOTS);
-			lv_obj_set_style_text_line_space(ansicht.text, 8, 0);
-			lv_obj_set_pos(ansicht.text, RAND, 134);
-			lv_obj_set_size(ansicht.text, INHALT_B, 148);
-			lv_obj_set_clickable(ansicht.text, false);
+static void liste_bauen_e(lv_obj_t *s, const sicht_t *si)
+{
+	ansicht.entdecken_modus = liste_modus(si);
+	ansicht.mit_bild = si->bild_erwartet;
+	ansicht.kopf_titel = z_titel(s, Z_TITEL_B);
+	z_titel_setzen(ansicht.kopf_titel, "Entdecken");
+	entdecken_kopf_bauen(s);
 
-			ansicht.zusatz = text_neu(s, &styr_text_36, FARBE_ZWEIT, "");
-			lv_obj_set_pos(ansicht.zusatz, RAND, 294);
-			lv_obj_set_clickable(ansicht.zusatz, false);
+	switch (ansicht.entdecken_modus) {
+	case 0:
+		hinweis_bauen(s, "Nicht gekoppelt", "In den Einstellungen mit Styr verbinden.");
+		ansicht.knopf = z_knopf(s, "Einrichten", NULL, EINGABE_WEITER, 0);
+		break;
+	case 1:
+		hinweis_bauen(s, "Styr nicht erreichbar", "Die Rezepte erscheinen, sobald Styr wieder da ist.");
+		ansicht.knopf = z_knopf(s, "Erneut", NULL, EINGABE_NEU_SUCHEN, 0);
+		break;
+	case 2: hinweis_bauen(s, "Rezepte werden geladen", NULL); break;
+	case 3: hinweis_bauen(s, "Noch keine Rezepte in Styr", NULL); break;
+	default: {
+		int32_t x = Z_RAND;
+		if (ansicht.mit_bild) {
+			foto_bauen(s);
+			x = E_TEXT_X;
 		}
-
-		fuss_sekundaer(s, LV_SYMBOL_LEFT "  Wiegen", 196, FARBE_TEXT, EINGABE_WIEGEN, 0);
-		ansicht.drittknopf = knopf_sekundaer(s, LV_SYMBOL_LEFT, 84, FARBE_TEXT, EINGABE_MINUS, 0);
-		lv_obj_set_width(ansicht.drittknopf, 84);
-		lv_obj_set_pos(ansicht.drittknopf, 320, FUSS_Y);
-		ansicht.viertknopf = knopf_sekundaer(s, LV_SYMBOL_RIGHT, 84, FARBE_TEXT, EINGABE_PLUS, 0);
-		lv_obj_set_width(ansicht.viertknopf, 84);
-		lv_obj_set_pos(ansicht.viertknopf, 420, FUSS_Y);
-		fuss_primaer(s, "Ansehen", 240, EINGABE_WEITER, 0);
+		ansicht.text = text_neu(s, &styr_titel_56, FARBE_TEXT, "");
+		lv_label_set_long_mode(ansicht.text, LV_LABEL_LONG_MODE_DOTS);
+		lv_obj_set_pos(ansicht.text, x, Z_FOTO_Y);
+		lv_obj_set_size(ansicht.text, Z_RECHTS - x, 200);
+		lv_obj_set_clickable(ansicht.text, false);
+		ansicht.status_links =
+			z_text(s, &styr_text_36, FARBE_ZWEIT, x, Z_RECHTS - x, E_META_GRUNDLINIE, LV_TEXT_ALIGN_LEFT);
+		blaettern_bauen(s, "Wiegen", EINGABE_WIEGEN, EINGABE_MINUS, EINGABE_PLUS, "Ansehen", EINGABE_WEITER);
+		return;
 	}
+	}
+	ansicht.nebenknopf = z_aktion(s, "Wiegen", Z_RAND, E_ZURUECK_B, Z_FUSS_MITTE, false, EINGABE_WIEGEN, 0);
 }
 
-static void entdecken_liste_zeigen(const sicht_t *s)
+static void liste_zeigen(const sicht_t *s)
 {
-	int32_t rx = BREITE - RAND;
-	if (s->entdecken_eintrag && s->entdecken_anzahl > 0) {
-		char idx[24];
-		int gesamt = s->entdecken_gesamt > s->entdecken_anzahl ? s->entdecken_gesamt : s->entdecken_anzahl;
-		snprintf(idx, sizeof(idx), "%d / %d", s->entdecken_index, gesamt);
-		text_setzen(ansicht.kopf_rechts, idx);
-		int32_t w = textbreite(idx, &styr_aktion_34);
-		lv_obj_set_pos(ansicht.kopf_rechts, rx - w, (KOPF_H - styr_aktion_34.line_height) / 2);
-		sichtbar_setzen(ansicht.kopf_rechts, true);
-		rx -= w + 24;
-	} else {
-		sichtbar_setzen(ansicht.kopf_rechts, false);
-	}
+	entdecken_kopf_zeigen(s, s->entdecken_cache ? "Offline" : NULL, FARBE_DRITT);
+	bool wiegen = s->fokus_knopf == FOKUS_ENTDECKEN_WIEGEN || !ansicht.knopf;
+	z_aktion_zustand(ansicht.nebenknopf, FARBE_ZWEIT, wiegen);
+	knopf_fokus(ansicht.knopf, !wiegen);
+	if (ansicht.entdecken_modus != 4 || !s->entdecken_eintrag) return;
 
-	rx = entdecken_kopf_gewicht(s, rx);
-
-	if (s->entdecken_cache) {
-		text_setzen(ansicht.meldung, "Offline");
-		int32_t w = textbreite("Offline", &styr_klein_28);
-		lv_obj_set_pos(ansicht.meldung, rx - w, (KOPF_H - styr_klein_28.line_height) / 2);
-		sichtbar_setzen(ansicht.meldung, true);
-	} else {
-		sichtbar_setzen(ansicht.meldung, false);
-	}
-
-	if (!s->entdecken_eintrag || !ansicht.text) return;
 	const entdecken_eintrag_t *e = s->entdecken_eintrag;
-	if (ansicht.entdecken_modus == 5) {
-		foto_setzen(ansicht.bild, aktuelles_foto);
-		bool lang = textbreite(e->titel, &styr_titel_48) > 308 * 2 - 40;
-		schrift_setzen(ansicht.text, lang ? &styr_text_36 : &styr_titel_48);
-		zeilenabstand_setzen(ansicht.text, lang ? 2 : 6);
-		lv_obj_set_pos(ansicht.text, 460, lang ? 104 : 122);
-		lv_obj_set_size(ansicht.text, 308, lang ? 204 : 140);
-		text_setzen(ansicht.text, e->titel);
+	foto_zeigen(s);
+	/* Groß, wenn der Titel in zwei Zeilen passt, sonst 44 fett. */
+	int32_t breite = lv_obj_get_style_width(ansicht.text, 0);
+	lv_point_t p;
+	lv_text_get_size(&p, e->titel, &styr_titel_56, 0, 0, breite, LV_TEXT_FLAG_NONE);
+	schrift_setzen(ansicht.text, p.y <= 2 * styr_titel_56.line_height ? &styr_titel_56 : &styr_zeile_44_fett);
+	text_setzen(ansicht.text, e->titel);
+	char meta[48];
+	meta_text(meta, sizeof(meta), e->minuten, e->portionen);
+	text_setzen(ansicht.status_links, meta);
 
-		char meta[48];
-		rezept_meta_text(meta, sizeof(meta), e->minuten, e->portionen, "\n");
-		if (lang) rezept_meta_text(meta, sizeof(meta), e->minuten, e->portionen, "  " MITTELPUNKT "  ");
-		schrift_setzen(ansicht.zusatz, lang ? &styr_klein_28 : &styr_text_36);
-		lv_obj_set_pos(ansicht.zusatz, 460, lang ? 316 : (textbreite(e->titel, &styr_titel_48) > 308 ? 256 : 206));
-		text_setzen(ansicht.zusatz, meta);
-		sichtbar_setzen(ansicht.zusatz, meta[0] != '\0');
-	} else {
-		text_setzen(ansicht.text, e->titel);
-		char meta[48];
-		rezept_meta_text(meta, sizeof(meta), e->minuten, e->portionen, "  " MITTELPUNKT "  ");
-		text_setzen(ansicht.zusatz, meta);
-		sichtbar_setzen(ansicht.zusatz, meta[0] != '\0');
-	}
-
-	if (ansicht.drittknopf) knopf_aktiv(ansicht.drittknopf, s->entdecken_index > 1);
-	if (ansicht.viertknopf) knopf_aktiv(ansicht.viertknopf, s->entdecken_index < s->entdecken_anzahl);
+	int gesamt = s->entdecken_gesamt > s->entdecken_anzahl ? s->entdecken_gesamt : s->entdecken_anzahl;
+	blaettern_zeigen(s->entdecken_index, gesamt, !wiegen);
 }
 
-static void entdecken_rezept_bauen(lv_obj_t *s, const sicht_t *si)
+static bool liste_neu(const sicht_t *s)
 {
-	ansicht.entdecken_modus = entdecken_rezept_modus(si);
+	return liste_modus(s) != ansicht.entdecken_modus || (ansicht.entdecken_modus == 4 && s->bild_erwartet != ansicht.mit_bild);
+}
+
+/* --- Rezept: die Zutaten, fünf je Seite --------------------------------------- */
+
+#define R_ZEILE_H 52
+#define R_MENGE_B 200
+#define R_SCHRITTE_X 208
+#define R_SCHRITTE_B 176
+
+static void rezept_bauen(lv_obj_t *s, const sicht_t *si)
+{
+	ansicht.entdecken_modus = rezept_modus(si);
 	ansicht.entdecken_hat_schritte = si->entdecken_schritte > 0;
-	const char *titel = si->entdecken_rezept ? si->entdecken_rezept->titel : "Rezept";
-	ansicht.kopf_titel = kopf_titel(s, titel, 480, true);
-	ansicht.kopf_rechts = text_neu(s, &styr_klein_28, FARBE_ZWEIT, "");
-	ansicht.kopf_gewicht = text_neu(s, &styr_aktion_34, FARBE_AKZENT, "");
-	lv_obj_set_ext_click_area(ansicht.kopf_gewicht, 18);
-	antippbar(ansicht.kopf_gewicht, EINGABE_WIEGEN, 0);
+	ansicht.kopf_titel = z_titel(s, Z_TITEL_B);
+	z_titel_setzen(ansicht.kopf_titel, si->entdecken_rezept ? si->entdecken_rezept->titel : "Rezept");
+	entdecken_kopf_bauen(s);
+	ansicht.nebenknopf = z_aktion(s, "Zur\xC3\xBC" "ck", Z_RAND, 152, Z_FUSS_MITTE, false, EINGABE_SCHLIESSEN, 0);
 
 	if (ansicht.entdecken_modus == 0) {
-		lv_obj_t *a = text_neu(s, &styr_text_36, FARBE_ZWEIT, "Rezept wird geladen");
-		text_mittig(a, BREITE / 2, 240);
-		fuss_sekundaer(s, LV_SYMBOL_LEFT "  Liste", 184, FARBE_TEXT, EINGABE_SCHLIESSEN, 0);
-	} else if (ansicht.entdecken_modus == 1) {
-		lv_obj_t *a = text_neu(s, &styr_titel_48, FARBE_TEXT, "Styr nicht erreichbar");
-		lv_obj_set_pos(a, RAND, 152);
-		lv_obj_t *b = text_neu(s, &styr_text_36, FARBE_ZWEIT, "Das Rezept konnte nicht geladen werden.");
-		lv_obj_set_pos(b, RAND, 224);
-		fuss_sekundaer(s, LV_SYMBOL_LEFT "  Liste", 184, FARBE_TEXT, EINGABE_SCHLIESSEN, 0);
-		ansicht.drittknopf = knopf_sekundaer(s, "Wiegen", 156, FARBE_ZWEIT, EINGABE_WIEGEN, 0);
-		lv_obj_set_pos(ansicht.drittknopf, RAND + 184 + KNOPF_ABSTAND, FUSS_Y);
-	} else {
-		bool mit_foto = (ansicht.entdecken_modus == 3);
-		if (mit_foto) {
-			lv_obj_t *rahmen = flaeche_neu(s, RAND, 102, 300, 224, FARBE_GRUND, KNOPF_R);
-			lv_obj_set_style_clip_corner(rahmen, true, 0);
-			ansicht.bild = lv_image_create(rahmen);
-			lv_image_set_src(ansicht.bild, aktuelles_foto);
-			lv_obj_set_size(ansicht.bild, 300, 224);
-			lv_image_set_inner_align(ansicht.bild, LV_IMAGE_ALIGN_COVER);
-
-			ansicht.zusatz = text_neu(s, &styr_klein_28, FARBE_ZWEIT, "");
-			lv_obj_set_pos(ansicht.zusatz, RAND, 338);
-
-			/* Rechts: 5 Zutatenzeilen à 52 px */
-			for (int i = 0; i < 5; i++) {
-				int32_t y = 100 + i * 52;
-				lv_obj_t *z = flaeche_neu(s, 356, y, 412, 52, FARBE_GRUND, 0);
-				lv_obj_set_style_bg_opa(z, LV_OPA_TRANSP, 0);
-				ansicht.zeilen[i].zeile = z;
-				ansicht.zeilen[i].name = text_neu(z, &styr_klein_28, FARBE_TEXT, "");
-				lv_label_set_long_mode(ansicht.zeilen[i].name, LV_LABEL_LONG_MODE_DOTS);
-				lv_obj_set_pos(ansicht.zeilen[i].name, 0, (52 - styr_klein_28.line_height) / 2);
-				lv_obj_set_size(ansicht.zeilen[i].name, 276, styr_klein_28.line_height);
-				ansicht.zeilen[i].wert = text_neu(z, &styr_klein_28, FARBE_AKZENT, "");
-				lv_obj_align(ansicht.zeilen[i].wert, LV_ALIGN_RIGHT_MID, 0, 0);
-				if (i < 4) linie_neu(z, 0, 51, 412, 1);
-				antippbar(z, EINGABE_PLUS, 0);
-			}
-			scroll_leiste_bauen(s);
-		} else {
-			/* Ohne Foto: 2 Spalten x 5 Zeilen = 10 Zutaten gleichzeitig sichtbar. */
-			linie_neu(s, BREITE / 2, 104, 1, 254);
-			for (int i = 0; i < 10; i++) {
-				int col = i / 5;
-				int row = i % 5;
-				int32_t x = col == 0 ? RAND : 420;
-				int32_t w = 348;
-				int32_t y = 100 + row * 52;
-				lv_obj_t *z = flaeche_neu(s, x, y, w, 52, FARBE_GRUND, 0);
-				lv_obj_set_style_bg_opa(z, LV_OPA_TRANSP, 0);
-				ansicht.zeilen[i].zeile = z;
-				ansicht.zeilen[i].name = text_neu(z, &styr_klein_28, FARBE_TEXT, "");
-				lv_label_set_long_mode(ansicht.zeilen[i].name, LV_LABEL_LONG_MODE_DOTS);
-				lv_obj_set_pos(ansicht.zeilen[i].name, 0, (52 - styr_klein_28.line_height) / 2);
-				lv_obj_set_size(ansicht.zeilen[i].name, 232, styr_klein_28.line_height);
-				ansicht.zeilen[i].wert = text_neu(z, &styr_klein_28, FARBE_AKZENT, "");
-				lv_obj_align(ansicht.zeilen[i].wert, LV_ALIGN_RIGHT_MID, 0, 0);
-				if (row < 4) linie_neu(z, 0, 51, w, 1);
-				antippbar(z, EINGABE_PLUS, 0);
-			}
-			scroll_leiste_bauen(s);
-		}
-
-		ansicht.fehler = text_neu(s, &styr_klein_28, FARBE_WARNUNG, "");
-
-		/* Fußzeile exakt 736 px: Liste (168) + Wiegen (148) + Schritte (180) + Kochen (192) */
-		ansicht.nebenknopf = knopf_sekundaer(s, LV_SYMBOL_LEFT "  Liste", 168, FARBE_TEXT, EINGABE_SCHLIESSEN, 0);
-		lv_obj_set_width(ansicht.nebenknopf, 168);
-		lv_obj_set_pos(ansicht.nebenknopf, RAND, FUSS_Y);
-
-		ansicht.viertknopf = knopf_sekundaer(s, "Wiegen", 148, FARBE_ZWEIT, EINGABE_WIEGEN, 0);
-		lv_obj_set_width(ansicht.viertknopf, 148);
-		lv_obj_set_pos(ansicht.viertknopf, RAND + 168 + KNOPF_ABSTAND, FUSS_Y);
-
-		if (ansicht.entdecken_hat_schritte) {
-			ansicht.drittknopf = knopf_sekundaer(s, "Schritte", 180, FARBE_TEXT, EINGABE_WEITER, 0);
-			lv_obj_set_width(ansicht.drittknopf, 180);
-			lv_obj_set_pos(ansicht.drittknopf, RAND + 168 + KNOPF_ABSTAND + 148 + KNOPF_ABSTAND, FUSS_Y);
-		}
-
-		ansicht.knopf = knopf_primaer(s, "Kochen", 192, EINGABE_KOCHEN_STARTEN, 0);
-		lv_obj_set_width(ansicht.knopf, 192);
-		lv_obj_set_pos(ansicht.knopf, BREITE - RAND - 192, FUSS_Y);
+		hinweis_bauen(s, "Rezept wird geladen", NULL);
+		return;
 	}
+	if (ansicht.entdecken_modus == 1) {
+		hinweis_bauen(s, "Styr nicht erreichbar", "Das Rezept lie\xC3\x9F sich nicht laden.");
+		return;
+	}
+
+	const lv_font_t *f = &styr_zeile_44;
+	for (int i = 0; i < REZEPT_ZUTATEN; i++) {
+		int32_t basis = z_grundlinie_mittig(f, Z_ZEILE_Y + i * R_ZEILE_H + R_ZEILE_H / 2);
+		ansicht.z_zeilen[i].name = z_text(s, f, FARBE_TEXT, Z_RAND, Z_INHALT_B, basis, LV_TEXT_ALIGN_LEFT);
+		ansicht.z_zeilen[i].wert =
+			z_text(s, f, FARBE_AKZENT, Z_RECHTS - R_MENGE_B, R_MENGE_B, basis, LV_TEXT_ALIGN_RIGHT);
+	}
+	ansicht.scroll_daumen = flaeche_neu(s, BREITE - 8, Z_ZEILE_Y, 4, 0, FARBE_GRIFF, 2);
+	lv_obj_set_clickable(ansicht.scroll_daumen, false);
+
+	if (ansicht.entdecken_hat_schritte)
+		ansicht.drittknopf = z_aktion(s, "Schritte", R_SCHRITTE_X, R_SCHRITTE_B, Z_FUSS_MITTE, false, EINGABE_WEITER, 0);
+	ansicht.knopf = z_knopf(s, "Kochen", "Ansehen", EINGABE_KOCHEN_STARTEN, 0);
 }
 
-static void entdecken_rezept_zeigen(const sicht_t *s)
+static void rezept_zeigen(const sicht_t *s)
 {
 	const entdecken_rezept_t *r = s->entdecken_rezept;
-	int32_t rx = BREITE - RAND;
-	if (r && ansicht.entdecken_modus == 2) {
-		char meta[48];
-		rezept_meta_text(meta, sizeof(meta), r->minuten, r->portionen, " " MITTELPUNKT " ");
-		text_setzen(ansicht.kopf_rechts, meta);
-		if (meta[0]) {
-			int32_t w = textbreite(meta, &styr_klein_28);
-			lv_obj_set_pos(ansicht.kopf_rechts, rx - w, (KOPF_H - styr_klein_28.line_height) / 2);
-			sichtbar_setzen(ansicht.kopf_rechts, true);
-			rx -= w + 24;
-		} else {
-			sichtbar_setzen(ansicht.kopf_rechts, false);
+	char min[16] = "";
+	if (r && r->minuten > 0) snprintf(min, sizeof(min), "%d Min.", r->minuten);
+	entdecken_kopf_zeigen(s, min, FARBE_DRITT);
+	if (r) z_titel_setzen(ansicht.kopf_titel, r->titel);
+	int f = s->fokus_knopf;
+	if (ansicht.entdecken_modus < 2 || !r) {
+		z_aktion_zustand(ansicht.nebenknopf, FARBE_ZWEIT, true);
+		return;
+	}
+
+	for (int i = 0; i < REZEPT_ZUTATEN; i++) {
+		int k = s->entdecken_zutat_ab + i;
+		z_zeile_t *z = &ansicht.z_zeilen[i];
+		bool da = k < r->anzahl_zutaten;
+		if (da) {
+			/* Der Name nimmt sich, was die Menge übrig lässt. */
+			const char *menge = r->zutaten[k].menge;
+			int32_t mb = menge[0] ? textbreite(menge, &styr_zeile_44) + 24 : 0;
+			breite_setzen(z->name, Z_INHALT_B - mb);
+			text_setzen(z->name, r->zutaten[k].name);
+			text_setzen(z->wert, menge);
 		}
-	} else {
-		sichtbar_setzen(ansicht.kopf_rechts, false);
+		sichtbar_setzen(z->name, da);
+		sichtbar_setzen(z->wert, da);
 	}
-	rx = entdecken_kopf_gewicht(s, rx);
-	if (r) {
-		int32_t tb = rx - RAND - 12;
-		if (tb < 240) tb = 240;
-		kopf_titel_setzen(ansicht.kopf_titel, r->titel, tb);
-	}
-
-	if (!r || ansicht.entdecken_modus < 2) return;
-
-	if (ansicht.entdecken_modus == 3) {
-		foto_setzen(ansicht.bild, aktuelles_foto);
-		char meta[48];
-		rezept_meta_text(meta, sizeof(meta), r->minuten, r->portionen, "  " MITTELPUNKT "  ");
-		text_setzen(ansicht.zusatz, meta);
-		sichtbar_setzen(ansicht.zusatz, meta[0] != '\0');
+	bool mehr = r->anzahl_zutaten > REZEPT_ZUTATEN;
+	sichtbar_setzen(ansicht.scroll_daumen, mehr);
+	if (mehr) {
+		int32_t leiste = REZEPT_ZUTATEN * R_ZEILE_H;
+		int32_t h = leiste * REZEPT_ZUTATEN / r->anzahl_zutaten;
+		int32_t y = Z_ZEILE_Y + (leiste - h) * s->entdecken_zutat_ab / (r->anzahl_zutaten - REZEPT_ZUTATEN);
+		if (y > Z_ZEILE_Y + leiste - h) y = Z_ZEILE_Y + leiste - h;
+		if (lv_obj_get_style_height(ansicht.scroll_daumen, 0) != h) lv_obj_set_height(ansicht.scroll_daumen, h);
+		if (lv_obj_get_style_y(ansicht.scroll_daumen, 0) != y) lv_obj_set_y(ansicht.scroll_daumen, y);
+		bg_setzen(ansicht.scroll_daumen, f == FOKUS_REZEPT_ZUTATEN ? FARBE_AKZENT : FARBE_GRIFF);
 	}
 
-	int sichtbar = ansicht.entdecken_modus == 3 ? 5 : 10;
-	int32_t zeile_b = ansicht.entdecken_modus == 3 ? 412 : 348;
-	for (int i = 0; i < sichtbar; i++) {
-		int idx = s->entdecken_zutat_ab + i;
-		if (idx < r->anzahl_zutaten) {
-			const char *menge = r->zutaten[idx].menge;
-			int32_t mw = menge[0] ? textbreite(menge, &styr_klein_28) + 16 : 0;
-			int32_t nw = zeile_b - mw;
-			if (nw < 120) nw = 120;
-			lv_obj_set_width(ansicht.zeilen[i].name, nw);
-			text_setzen(ansicht.zeilen[i].name, r->zutaten[idx].name);
-			text_setzen(ansicht.zeilen[i].wert, menge);
-			sichtbar_setzen(ansicht.zeilen[i].zeile, true);
-		} else {
-			sichtbar_setzen(ansicht.zeilen[i].zeile, false);
-		}
-	}
-	scroll_leiste_setzen(s->entdecken_zutat_ab, sichtbar, r->anzahl_zutaten);
-
-	if (ansicht.knopf) {
-		knopf_aktiv(ansicht.knopf, s->verbunden && !s->entdecken_kochen_gesendet);
-		knopf_text_setzen(ansicht.knopf, s->entdecken_kochen_gesendet ? "Startet..." : "Kochen");
-		knopf_fokus(ansicht.knopf, s->fokus_knopf == 0 && s->verbunden, true);
-	}
-	if (ansicht.drittknopf) knopf_fokus(ansicht.drittknopf, s->fokus_knopf == 1 || (s->fokus_knopf == 0 && !s->verbunden), false);
-	if (ansicht.nebenknopf) knopf_fokus(ansicht.nebenknopf, s->fokus_knopf == (ansicht.entdecken_hat_schritte ? 2 : 1), false);
+	bool kochen = s->verbunden && !s->entdecken_kochen_gesendet;
+	knopf_aktiv(ansicht.knopf, kochen);
+	knopf_text_setzen(ansicht.knopf, s->entdecken_kochen_gesendet ? "Startet" : "Kochen");
+	knopf_fokus(ansicht.knopf, f == FOKUS_REZEPT_KOCHEN && s->verbunden);
+	z_aktion_zustand(ansicht.drittknopf, FARBE_ZWEIT,
+	                 f == FOKUS_REZEPT_SCHRITTE || (f == FOKUS_REZEPT_KOCHEN && !s->verbunden));
+	z_aktion_zustand(ansicht.nebenknopf, FARBE_ZWEIT, f == FOKUS_REZEPT_LISTE);
 }
 
-static void entdecken_schritt_bauen(lv_obj_t *s, const sicht_t *si)
+static bool rezept_neu(const sicht_t *s)
 {
-	ansicht.mit_bild = si->bild && aktuelles_foto;
+	return rezept_modus(s) != ansicht.entdecken_modus || (s->entdecken_schritte > 0) != ansicht.entdecken_hat_schritte;
+}
+
+/* --- Schritte -------------------------------------------------------------- */
+
+static void schritt_bauen(lv_obj_t *s, const sicht_t *si)
+{
+	ansicht.mit_bild = si->bild_erwartet;
 	ansicht.entdecken_schritt_nr = -1;
-	const char *titel = si->entdecken_rezept ? si->entdecken_rezept->titel : "Schritte";
-	ansicht.kopf_titel = kopf_titel(s, titel, 400, true);
-	ansicht.kopf_rechts = text_neu(s, &styr_aktion_34, FARBE_ZWEIT, "");
-	ansicht.kopf_timer = text_neu(s, &styr_aktion_34, FARBE_AKZENT, "");
-	ansicht.kopf_gewicht = text_neu(s, &styr_aktion_34, FARBE_AKZENT, "");
-	lv_obj_set_ext_click_area(ansicht.kopf_gewicht, 18);
-	antippbar(ansicht.kopf_gewicht, EINGABE_WIEGEN, 0);
+	ansicht.kopf_titel = z_titel(s, Z_TITEL_B);
+	z_titel_setzen(ansicht.kopf_titel, si->entdecken_rezept ? si->entdecken_rezept->titel : "Schritte");
+	entdecken_kopf_bauen(s);
 
-	int32_t tx = RAND, tb = INHALT_B;
+	int32_t x = Z_RAND;
 	if (ansicht.mit_bild) {
-		lv_obj_t *rahmen = flaeche_neu(s, RAND, 108, BILD_B, BILD_H, FARBE_GRUND, KNOPF_R);
-		lv_obj_set_style_clip_corner(rahmen, true, 0);
-		ansicht.bild = lv_image_create(rahmen);
-		lv_image_set_src(ansicht.bild, aktuelles_foto);
-		lv_obj_set_size(ansicht.bild, BILD_B, BILD_H);
-		lv_image_set_inner_align(ansicht.bild, LV_IMAGE_ALIGN_COVER);
-		tx = RAND + BILD_B + 28;
-		tb = BREITE - RAND - tx;
+		foto_bauen(s);
+		x = E_TEXT_X;
 	}
-
-	/* Scrollbarer Textbereich für mehrzeilige Zubereitungsschritte. */
+	/* Langer Text lässt sich mit dem Finger scrollen. */
 	lv_obj_t *box = lv_obj_create(s);
 	lv_obj_remove_style_all(box);
-	lv_obj_set_pos(box, tx, 102);
-	lv_obj_set_size(box, tb, 262);
-	lv_obj_set_scrollable(box, true);
+	lv_obj_set_pos(box, x, Z_FOTO_Y);
+	lv_obj_set_size(box, Z_RECHTS - x, Z_FOTO_H);
 	lv_obj_set_scroll_dir(box, LV_DIR_VER);
-	lv_obj_set_scrollbar_mode(box, LV_SCROLLBAR_MODE_AUTO);
-	lv_obj_set_style_bg_color(box, lv_color_hex(FARBE_AKZENT), LV_PART_SCROLLBAR);
-	lv_obj_set_style_bg_opa(box, LV_OPA_70, LV_PART_SCROLLBAR);
-	lv_obj_set_style_width(box, 4, LV_PART_SCROLLBAR);
-	lv_obj_set_style_radius(box, 2, LV_PART_SCROLLBAR);
+	lv_obj_set_scrollbar_mode(box, LV_SCROLLBAR_MODE_OFF);
 	ansicht.text_box = box;
-
-	ansicht.text = text_neu(box, &styr_text_36, FARBE_TEXT, "");
+	ansicht.text = text_neu(box, &styr_zeile_44, FARBE_TEXT, "");
 	lv_label_set_long_mode(ansicht.text, LV_LABEL_LONG_MODE_WRAP);
 	lv_obj_set_style_text_line_space(ansicht.text, 8, 0);
-	lv_obj_set_width(ansicht.text, tb - 14);
-	lv_obj_set_pos(ansicht.text, 0, 2);
+	lv_obj_set_width(ansicht.text, Z_RECHTS - x);
+	lv_obj_set_clickable(ansicht.text, false);
 
-	/* Fußzeile exakt 736 px: Rezept (176) + < (84) + > (84) + Wiegen (148) + Kochen (180) */
-	ansicht.nebenknopf = knopf_sekundaer(s, LV_SYMBOL_LEFT "  Rezept", 176, FARBE_TEXT, EINGABE_SCHLIESSEN, 0);
-	lv_obj_set_width(ansicht.nebenknopf, 176);
-	lv_obj_set_pos(ansicht.nebenknopf, RAND, FUSS_Y);
-
-	ansicht.drittknopf = knopf_sekundaer(s, LV_SYMBOL_LEFT, 84, FARBE_TEXT, EINGABE_ZURUECK, 0);
-	lv_obj_set_width(ansicht.drittknopf, 84);
-	lv_obj_set_pos(ansicht.drittknopf, RAND + 176 + KNOPF_ABSTAND, FUSS_Y);
-
-	ansicht.viertknopf = knopf_sekundaer(s, LV_SYMBOL_RIGHT, 84, FARBE_TEXT, EINGABE_WEITER, 0);
-	lv_obj_set_width(ansicht.viertknopf, 84);
-	lv_obj_set_pos(ansicht.viertknopf, RAND + 176 + KNOPF_ABSTAND + 84 + KNOPF_ABSTAND, FUSS_Y);
-
-	ansicht.fuenftknopf = knopf_sekundaer(s, "Wiegen", 148, FARBE_ZWEIT, EINGABE_WIEGEN, 0);
-	lv_obj_set_width(ansicht.fuenftknopf, 148);
-	lv_obj_set_pos(ansicht.fuenftknopf, RAND + 176 + KNOPF_ABSTAND + 84 + KNOPF_ABSTAND + 84 + KNOPF_ABSTAND, FUSS_Y);
-
-	ansicht.knopf = knopf_primaer(s, "Kochen", 180, EINGABE_KOCHEN_STARTEN, 0);
-	lv_obj_set_width(ansicht.knopf, 180);
-	lv_obj_set_pos(ansicht.knopf, BREITE - RAND - 180, FUSS_Y);
+	blaettern_bauen(s, "Rezept", EINGABE_SCHLIESSEN, EINGABE_ZURUECK, EINGABE_WEITER, "Kochen",
+	                EINGABE_KOCHEN_STARTEN);
 }
 
-static void entdecken_schritt_zeigen(const sicht_t *s)
+static void schritt_zeigen(const sicht_t *s)
 {
 	const entdecken_rezept_t *r = s->entdecken_rezept;
 	if (!r || s->entdecken_schritt < 1 || s->entdecken_schritt > r->anzahl_schritte) return;
 	const entdecken_schritt_t *st = &r->schritte[s->entdecken_schritt - 1];
 
-	int32_t rx = BREITE - RAND;
-	char idx[20];
-	snprintf(idx, sizeof(idx), "%d / %d", s->entdecken_schritt, r->anzahl_schritte);
-	text_setzen(ansicht.kopf_rechts, idx);
-	int32_t wi = textbreite(idx, &styr_aktion_34);
-	lv_obj_set_pos(ansicht.kopf_rechts, rx - wi, (KOPF_H - styr_aktion_34.line_height) / 2);
-	rx -= wi + 24;
+	char min[24] = "";
+	if (st->minuten > 0) snprintf(min, sizeof(min), "%d Min.", st->minuten);
+	entdecken_kopf_zeigen(s, min, FARBE_AKZENT);
+	z_titel_setzen(ansicht.kopf_titel, r->titel);
+	foto_zeigen(s);
 
-	if (st->minuten > 0) {
-		char m[24];
-		snprintf(m, sizeof(m), LV_SYMBOL_BELL " %d Min.", st->minuten);
-		text_setzen(ansicht.kopf_timer, m);
-		int32_t wm = textbreite(m, &styr_aktion_34);
-		lv_obj_set_pos(ansicht.kopf_timer, rx - wm, (KOPF_H - styr_aktion_34.line_height) / 2);
-		sichtbar_setzen(ansicht.kopf_timer, true);
-		rx -= wm + 24;
-	} else {
-		sichtbar_setzen(ansicht.kopf_timer, false);
-	}
-
-	rx = entdecken_kopf_gewicht(s, rx);
-	int32_t tb = rx - RAND - 12;
-	if (tb < 200) tb = 200;
-	kopf_titel_setzen(ansicht.kopf_titel, r->titel, tb);
-
-	foto_setzen(ansicht.bild, aktuelles_foto);
 	if (ansicht.entdecken_schritt_nr != s->entdecken_schritt) {
 		ansicht.entdecken_schritt_nr = s->entdecken_schritt;
+		int32_t breite = lv_obj_get_style_width(ansicht.text_box, 0);
+		lv_point_t p;
+		lv_text_get_size(&p, st->text, &styr_zeile_44, 0, 8, breite, LV_TEXT_FLAG_NONE);
+		const lv_font_t *fs = p.y <= Z_FOTO_H ? &styr_zeile_44 : &styr_text_36;
+		schrift_setzen(ansicht.text, fs);
 		text_setzen(ansicht.text, st->text);
-		if (ansicht.text_box) lv_obj_scroll_to_y(ansicht.text_box, 0, LV_ANIM_OFF);
+		/* Der Kasten endet nach einer ganzen Zeile, nichts steht halb da. */
+		int32_t zeilen = (Z_FOTO_H + 8) / (fs->line_height + 8);
+		int32_t h = zeilen * (fs->line_height + 8) - 8;
+		if (lv_obj_get_style_height(ansicht.text_box, 0) != h) lv_obj_set_height(ansicht.text_box, h);
+		lv_obj_scroll_to_y(ansicht.text_box, 0, LV_ANIM_OFF);
 	}
-	knopf_aktiv(ansicht.viertknopf, s->entdecken_schritt < r->anzahl_schritte);
+
+	int f = s->fokus_knopf;
+	bool letzter = s->entdecken_schritt >= r->anzahl_schritte;
+	blaettern_zeigen(s->entdecken_schritt, r->anzahl_schritte, f == FOKUS_SCHRITT_BLAETTERN);
 	knopf_aktiv(ansicht.knopf, s->verbunden && !s->entdecken_kochen_gesendet);
-	knopf_text_setzen(ansicht.knopf, s->entdecken_kochen_gesendet ? "Startet..." : "Kochen");
-}
-
-static bool liste_neu(const sicht_t *s)
-{
-	return entdecken_liste_modus(s) != ansicht.entdecken_modus;
-}
-
-static bool rezept_neu(const sicht_t *s)
-{
-	return entdecken_rezept_modus(s) != ansicht.entdecken_modus ||
-	       (s->entdecken_schritte > 0) != ansicht.entdecken_hat_schritte;
+	knopf_text_setzen(ansicht.knopf, s->entdecken_kochen_gesendet ? "Startet" : "Kochen");
+	knopf_fokus(ansicht.knopf, f == FOKUS_SCHRITT_KOCHEN || (f == FOKUS_SCHRITT_BLAETTERN && letzter));
+	z_aktion_zustand(ansicht.nebenknopf, FARBE_ZWEIT, f == FOKUS_SCHRITT_REZEPT);
 }
 
 static bool schritt_neu(const sicht_t *s)
 {
-	return ansicht.mit_bild != (s->bild && aktuelles_foto);
+	return s->bild_erwartet != ansicht.mit_bild;
 }
 
-const seitenart_t seite_entdecken_liste = {entdecken_liste_bauen, entdecken_liste_zeigen, liste_neu, true};
-const seitenart_t seite_entdecken_rezept = {entdecken_rezept_bauen, entdecken_rezept_zeigen, rezept_neu, true};
-const seitenart_t seite_entdecken_schritt = {entdecken_schritt_bauen, entdecken_schritt_zeigen, schritt_neu, true};
+const seitenart_t seite_entdecken_liste = {liste_bauen_e, liste_zeigen, liste_neu, false};
+const seitenart_t seite_entdecken_rezept = {rezept_bauen, rezept_zeigen, rezept_neu, false};
+const seitenart_t seite_entdecken_schritt = {schritt_bauen, schritt_zeigen, schritt_neu, false};

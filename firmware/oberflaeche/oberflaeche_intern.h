@@ -13,29 +13,27 @@
 
 #include "oberflaeche.h"
 
-#define LISTEN_ZEILEN 4
-#define BILD_B 320 /* Foto im Kochschritt und in den Schritten von Entdecken */
-#define BILD_H 240
+#define ZELLEN_MAX 10
 
 typedef struct {
 	seite_t seite;
 	bool gebaut;
-	bool mit_bild;
+	bool mit_bild;            /* Platz für ein Foto */
 	bool mit_angebot;
 	bool wert_modus;
 	bool mit_ziel_frei;
-	bool mit_stueck;
-	bool mit_baecker;
-	bool mit_timer_laeuft;
 	bool mit_kochen_skala;
+	bool platten_modus;
 	int anzahl_netze;
+	int liste_n;              /* Zeilen der Liste, für Tipps */
 	int liste_erste;
+	int liste_auswahl;
 	int tastatur_klicks;
 	int entdecken_modus;
 	int entdecken_schritt_nr;
 	bool entdecken_hat_schritte;
-	char zahl_text[32];
-	char einheit_text[16];
+	uint32_t text_kennung;    /* Prüfsumme des gezeigten Textes */
+	int ziel_lage;            /* zuletzt gezeigte Lage zum Ziel, für den Puls */
 
 	lv_obj_t *kopf_titel;
 	lv_obj_t *kopf_rechts;
@@ -44,31 +42,22 @@ typedef struct {
 	lv_obj_t *meldung;
 	lv_obj_t *akku;
 	lv_obj_t *stumm_symbol;
-	lv_obj_t *zahl;
-	lv_obj_t *einheit;
 	lv_obj_t *zusatz;
-	lv_obj_t *zusatz2;
-	lv_obj_t *ziel_soll;
-	lv_obj_t *ziel_rest;
 	lv_obj_t *text;
 	lv_obj_t *text_box;
 	lv_obj_t *bild;
 	lv_obj_t *feld;
-	lv_obj_t *fehler;
-	lv_obj_t *knopf;
-	lv_obj_t *nebenknopf;
+	lv_obj_t *knopf;          /* der gefüllte Knopf */
+	lv_obj_t *nebenknopf;     /* Textaktionen */
 	lv_obj_t *drittknopf;
 	lv_obj_t *viertknopf;
 	lv_obj_t *fuenftknopf;
 	lv_obj_t *scroll_daumen;
-	balken_t balken;
-	listen_zeile_t zeilen[10];
-	lv_obj_t *wahl_knoepfe[5];
+	lv_obj_t *ring;
 
-	/* Gestaltung "Füllstand" */
 	z_zahl_t *gross;          /* die große Zahl mit Einheit */
 	z_fuellung_t *fuellung;
-	z_zeile_t z_zeilen[Z_ZEILEN];
+	z_zeile_t z_zeilen[ZELLEN_MAX];
 	lv_obj_t *entdecken;      /* Textaktion im Kopf von Wiegen */
 	lv_obj_t *zahnrad;
 	lv_obj_t *griff;          /* unten mittig auf Wiegen: Werkzeuge */
@@ -79,9 +68,6 @@ typedef struct {
 	lv_obj_t *fuss_rechts;
 	lv_obj_t *status_links;   /* Zweitangaben oben im Inhalt */
 	lv_obj_t *status_rechts;
-	bool mit_bild_platz;      /* Kochschritt: Platz für ein Foto */
-	uint32_t text_kennung;    /* Kochschritt: Prüfsumme des gezeigten Textes */
-	bool platten_modus;
 } ansicht_t;
 
 extern ansicht_t ansicht;
@@ -107,32 +93,42 @@ extern const seitenart_t seite_entdecken_liste, seite_entdecken_rezept, seite_en
 
 /* --- Eingaben (oberflaeche.c) ----------------------------------------------- */
 
-/* Tipp auf die Zahl im Wiegen: einfach Tara, doppelt das Kürzel. */
-void zahl_getippt_wiegen(lv_event_t *ev);
+/* Lage zum Ziel zeigen: Wird es gerade erreicht, pulst die Linie. */
+void ziel_lage_zeigen(int lage);
 /* Die große Zahl antippbar machen: dunkelt beim Druck sofort ab. wiegen:
  * Tara nach der Frist für den Doppeltipp, sonst Tara beim Loslassen. */
 void zahl_tippbar(z_zahl_t *z, bool wiegen);
 
-/* --- Bausteine (seite_teile.c) ---------------------------------------------- */
+/* --- Gemeinsame Teile (seite_teile.c) --------------------------------------- */
 
-/* Text an einer Grundlinie: mittig um x, links ab x, rechts bis x. */
-void text_mittig(lv_obj_t *l, int32_t mitte_x, int32_t basis);
-void text_links(lv_obj_t *l, int32_t x, int32_t basis);
-void text_rechts(lv_obj_t *l, int32_t rechts_x, int32_t basis);
-/* Zahl und Einheit auf einer Grundlinie; setzt nur, was sich geändert hat. */
-void zahl_einheit_mittig(lv_obj_t *zahl, lv_obj_t *einheit, const char *z, const char *e, int32_t mitte_x,
-                         int32_t basis);
-void zahl_einheit_links(lv_obj_t *zahl, lv_obj_t *einheit, const char *z, const char *e, int32_t x, int32_t basis);
 const char *meldung_text(const sicht_t *s);
-void scroll_leiste_bauen(lv_obj_t *s);
-void scroll_leiste_setzen(int erste, int sichtbar, int gesamt);
-/* Kopf rechts: laufender Timer, davor rechts_text. */
-void kopf_meta_zeigen(const sicht_t *s, const char *rechts_text);
-/* Fußzeile: gefüllter Knopf rechts (ansicht.knopf), zweiter links
- * (ansicht.nebenknopf). */
-void fuss_primaer(lv_obj_t *s, const char *text, int32_t min_b, eingabe_t e, int wert);
-void fuss_sekundaer(lv_obj_t *s, const char *text, int32_t min_b, uint32_t farbe, eingabe_t e, int wert);
-/* Häkchen, Titel und Name in der Mitte (Gekoppelt, Abgeglichen). */
-void fertig_bauen(lv_obj_t *s, const char *was, const char *name);
+/* "Glocke 4:32" oder "Glocke Fertig" und seine Farbe. */
+uint32_t timer_text(const sicht_t *s, char *aus, size_t n);
+
+/* Liste mit drei Zeilen zu 84 px unter dem Titel, Daumen am rechten Rand.
+ * Ein Tipp auf eine Zeile meldet EINGABE_ZEILE mit ihrer Nummer in der
+ * ganzen Liste, solange sie kleiner als ansicht.liste_n ist. */
+void liste_bauen(lv_obj_t *s, const char *titel);
+/* Erste sichtbare Zeile, damit auswahl zu sehen ist (auswahl >= n: die
+ * letzte Seite). Setzt ansicht.liste_n und den Daumen. */
+int liste_fenster(int auswahl, int n);
+
+/* Seite mit einem Wert (Ziel, Bäckerprozente, Stückzählen, Timer,
+ * Abgleich): Titel, "Aus" oben rechts (aus_text, NULL: keins), eine
+ * Zweitangabe links oben im Inhalt, die Zahl, im Fuß Abbrechen, Minus,
+ * Plus und der Knopf. Fokus nach FOKUS_WERT_* aus ablauf.h. Steht
+ * ansicht.gross schon, bleibt die Zahl, wo sie ist. */
+void wert_seite_bauen(lv_obj_t *s, const char *titel, const char *aus_text, const char *knopf,
+                      const char *knopf_laengster);
+void wert_seite_zeigen(const sicht_t *s, bool zahl_da, bool aus_da);
+
+/* Rechts im Kopf von Entdecken: das Gewicht (antippbar, führt zum Wiegen)
+ * ganz rechts, davor ein zweiter Platz (Offline, Minuten des Schritts). */
+void entdecken_kopf_bauen(lv_obj_t *s);
+void entdecken_kopf_zeigen(const sicht_t *s, const char *zweit, uint32_t zweit_farbe);
+
+/* Text in den Inhalt: eine Zeile fett, darunter bis zwei Zeilen Erklärung
+ * (Entdecken ohne Verbindung, Zertifikat abgelehnt). */
+void hinweis_bauen(lv_obj_t *s, const char *zeile, const char *erklaerung);
 
 #endif
