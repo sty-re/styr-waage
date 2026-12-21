@@ -3,6 +3,7 @@
 python stoss.py                 # Prüfung mit dem gebauten Bügel ([buegel] in masse.toml), alle Platten
 python stoss.py --vergleich     # dazu Bügelvarianten, Elastomer auf dem Anschlag, weichere Füße
 python stoss.py --selbsttest    # Anschlag wie früher im gedruckten Boden (250 N/mm): muss scheitern
+python stoss.py --haube metall  # Gehäuse mit der Metallhaube (Gewicht aus den Prüfberichten)
 
 Bestanden ist, wenn die Zelle in jedem Lastfall und mit jeder Platte unter ihrer sicheren
 Überlast bleibt (Standardzelle YZC-1B: 120 % der Nennlast), nach unten wie nach oben.
@@ -270,12 +271,21 @@ def tabelle(feder, faelle):
     return erg
 
 
-def feder_fuer(name, k_fuss=K_FUSS, elastomer=None):
+def metallhaube_mehr():
+    """So viel kg wiegt das Gehäuse mit Metallhaube, Stirnteil und Resethalter mehr als mit der PETG-Haube."""
+    verfahren = json.loads((AUSGABE / "pruefung-metallhaube-verfahren.json").read_text(encoding="utf-8"))
+    gramm = {e["teil"]: e.get("gramm") or 0.0
+             for e in json.loads((AUSGABE / "slicer.json").read_text(encoding="utf-8"))}
+    return (verfahren["gewicht_g"] + gramm.get("stirnteil", 0.0) + gramm.get("resethalter", 0.0)
+            - gramm["gehaeuse"]) / 1000
+
+
+def feder_fuer(name, k_fuss=K_FUSS, elastomer=None, mehr=0.0):
     a = anschlag(name)
     ku, ko = a["k_unten"], a["k_oben"]
     if elastomer:
         ku = 1 / (1 / ku + 1 / elastomer)
-    return Feder(ku, ko, k_fuss, M_GEHAEUSE_OHNE_BUEGEL + a["masse_kg"]), a
+    return Feder(ku, ko, k_fuss, M_GEHAEUSE_OHNE_BUEGEL + a["masse_kg"] + mehr), a
 
 
 def zeigen(titel, erg):
@@ -294,13 +304,15 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--vergleich", action="store_true", help="auch Bügelvarianten, Elastomer und weiche Füße")
     ap.add_argument("--selbsttest", action="store_true", help="Anschlag im gedruckten Boden: muss scheitern")
+    ap.add_argument("--haube", default="petg", choices=["petg", "metall"])
     a = ap.parse_args()
+    mehr = metallhaube_mehr() if a.haube == "metall" else 0.0
 
     if a.selbsttest:
-        feder = Feder(250.0, None, K_FUSS, M_GEHAEUSE_OHNE_BUEGEL)
+        feder = Feder(250.0, None, K_FUSS, M_GEHAEUSE_OHNE_BUEGEL + mehr)
         info = {"text": "Selbsttest: Madenschraube im gedruckten Boden, 250 N/mm, ohne Anschlag oben"}
     else:
-        feder, info = feder_fuer(GEBAUT)
+        feder, info = feder_fuer(GEBAUT, mehr=mehr)
     print(json.dumps({k: (round(v, 3) if isinstance(v, float) else v) for k, v in info.items() if k != "teile"},
                      ensure_ascii=False))
     if "teile" in info:
@@ -348,7 +360,7 @@ if __name__ == "__main__":
     bericht["bestanden"] = not zuviel
     bericht["ueber_der_grenze"] = zuviel
     AUSGABE.mkdir(exist_ok=True)
-    name = "stoss-selbsttest.json" if a.selbsttest else "stoss.json"
+    name = ("stoss-selbsttest" if a.selbsttest else "stoss") + ("-metall" if a.haube == "metall" else "") + ".json"
     (AUSGABE / name).write_text(json.dumps(bericht, indent=1, ensure_ascii=False), encoding="utf-8")
     if zuviel:
         print(f"\nFEHLER: Zelle bei {SICHER} % oder mehr:")
