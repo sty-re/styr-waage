@@ -1,6 +1,6 @@
 # Zukaufteile der Styr-Waage
 
-Stand 2026-12-18. Gilt für alles, was nicht von JLCPCB kommt. Grundlage ist
+Stand 2026-12-21. Gilt für alles, was nicht von JLCPCB kommt. Grundlage ist
 das Konzept in `konzept/konzept-druckbar.html`: Wiegeplatte 192 × 174 mm,
 Anzeige in 1-g-Schritten, Akku LiPo 103450 mit 2000 mAh.
 
@@ -13,7 +13,10 @@ im Repo. `docs/datenblaetter/LIESMICH.md` nennt jedes mit Quelle.
 
 | Teil | Wahl | Quelle 1 | Quelle 2 | Preis 1 / 5 / 100 Stück | Maße |
 |---|---|---|---|---|---|
-| Wiegezelle | CZL601 / YZC-1B 5 kg (Entscheidung unten); Ersatz in derselben Bauform: Sauter CP 5-3P1, OIML C3 | CZL601: siehe Bezugsquellen | Sauter CP 5-3P1: [kern-waagen.shop](https://kern-waagen.shop/guenstig-kaufen/messzelle-sauter-cp-5-3p1-68982/) 54,00 € netto; Zemic L6D-C3-5kg-0.4B: [Essmann](https://www.essmann-shop.com/en/single-point-load-cell-zemic-l6d-c3-5kg-0.4b/1125049) 56,50 € netto | CZL601 siehe unten; Sauter 54 € / 270 € / offen | 130 × 30 × 22 mm, 4 × M6, Platte bis 250 × 350 mm |
+| Wiegezelle | YZC-1B 8 kg (Entscheidung unten); Ersatz in derselben Bauform, OIML C3: Zemic L6D-C3-8kg oder Sauter CP 8-3P1 | Preise und Bezugsquellen: siehe bestellliste.md | | | 130 × 30 × 22 mm, 4 × M6, Platte bis 250 × 350 mm |
+| Aluplatte | AlMg3 (EN AW-5754) 4 mm, 192 × 174 mm, Eckradius 15 mm, eloxiert (Abschnitt 6) | Preise und Bezugsquellen: siehe bestellliste.md | | | 192 × 174 × 4 mm |
+| Steinplatte | Granit 10 mm, geschliffen, 192 × 174 mm, Eckradius 15 mm, Fase 2 mm (Abschnitt 6) | Preise und Bezugsquellen: siehe bestellliste.md | | | 192 × 174 × 10 mm |
+| Kleber für Alu und Stein | Soudal Fix ALL Flexi, dazu PE-Schaumband doppelseitig 1,5 mm (Abschnitt 6) | Preise und Bezugsquellen: siehe bestellliste.md | | | |
 | Akku | PKNERGY LP103450, 2000 mAh, **mit Schutzplatine, Pflicht**, JST-PHR-2 | [Eckstein ZB07009](https://eckstein-shop.de/LiPo-Akku-Lithium-Ion-Polymer-Batterie-37V-2000mAh-mit-JST-PHR-2-Stecker-LP103450-EN): ab 8,75 € brutto | [Amazon.de B0CSSBXFTD](https://www.amazon.de/dp/B0CSSBXFTD) (Uxney): 9,99 € | 8,75 € / 43,75 € / offen | max. 52,5 × 34,5 × 10,3 mm neu |
 | Gewindeeinsatz M3 | ruthex RX-M3x5.7 | [ruthex](https://www.ruthex.de/en/products/ruthex-gewindeeinsatz-m3-100-stuck-rx-m3x5-7-messing-gewindebuchsen): 100 Stück ab 8,99 € | [reichelt](https://www.reichelt.com/de/en/shop/product/3d_printing_threaded_inserts_m3x5_7_pack_of_100-332213): 100 Stück 8,99 € | 100 Stück 8,99 € | L 5,7 mm, außen 4,6 mm, Loch 4,0 mm |
 | Schraube Gehäuse | ISO 14583 M3 × 8, A2, Torx T10 | [schraubenking](https://www.schraubenking-shop.de/M3-x-8mm-Linsenkopfschrauben-TX-ISO14583-Edelstahl-A2-P004281): 100 Stück 1,89 € | [WEMAG](https://www.wemag.de/de/item/iso-14583-edelstahl-a2-9011313.0330): 100 Stück 3,86 € brutto | 100 Stück 1,89 € | M3 × 8 |
@@ -26,53 +29,128 @@ im Repo. `docs/datenblaetter/LIESMICH.md` nennt jedes mit Quelle.
 
 ### Kurz
 
-Ein billiger 80-mm-Balken (YZC-131, TAL220, Sauter CK 5-0P1) erreicht die
-Forderung nach seinen Datenblättern **nicht sicher**. Keines dieser
-Datenblätter nennt eine zulässige Plattformgröße oder einen
-Eckenlastfehler, und schon Kriechen plus Gesamtfehler liegen bei 20 °C über
-±2 g. Über die Temperatur kommen 4 bis 8 g dazu.
+Gebaut wird mit einer **8-kg-Zelle in der Bauform 130 × 30 × 22 mm**
+(4 × M6, 2 mV/V). Standard ist die **YZC-1B 8 kg** von Händlern, in der
+Klasse C3 passen ohne Änderung die **Zemic L6D-C3-8kg** und die **Sauter
+CP 8-3P1**. Grund ist das Gewicht der Platten: Mit der Steinplatte liegen
+1,35 kg auf der Zelle, bei 5100 g netto also 6,45 kg. Eine 5-kg-Zelle trüge
+129 % ihrer Nennlast, eine 6-kg-Zelle 108 %.
 
-Empfohlen ist die **Sauter CP 5-3P1** (130 × 30 × 22 mm, OIML C3, Platte bis
-250 × 350 mm) für 54 € netto. Sie hält ±2 g bei 20 °C knapp und ±5 g über
-15 bis 35 °C sicher. Zweite Quelle ist die **Zemic L6D-C3-5kg** in derselben
-Bauform. Die Sauter hat dieselben Widerstände (409/350 Ω), dieselbe Größe,
-dasselbe Lochbild und dieselbe Plattformgröße wie die L6D. Dass es dieselbe
-Zelle ist, steht aber nirgends; deshalb rechne ich mit den Werten aus dem
-jeweils eigenen Datenblatt und nehme den Eckenlastwert der L6D nur als
-Anhalt.
+Die 8-kg-Zelle hält das Rauschen (0,22 g gegen 0,3 g) und die Genauigkeit
+über 2,5 kg. Zwei Forderungen mussten weiter werden, beide stehen in
+[anforderungen.md](anforderungen.md): ±2,5 g bis 2,5 kg statt ±2 g bis
+2 kg, und 4 g statt 2 g Nullpunktwanderung über 15 bis 35 °C. Eine größere
+Bauform (150 × 40 mm) bringt nichts, was hier fehlt, und macht das Gerät
+18 mm höher.
+
+Eine YZC-1B in 8 kg führen nur Händler (Amazon, AliExpress, DIYmall
+FZ2042-8). Der Hersteller HLH nennt seine CZL601 in 3, 5, 6, 10, 15 kg und
+mehr, ohne 8 kg ([HLH](https://hlhsensor.en.made-in-china.com/product/wXOxPHNdwVWr/China-Single-Point-Weighing-Load-Cell-Czl601.html)).
+Für die YZC-1B gibt es kein Datenblatt; gerechnet ist mit den Werten der
+CZL601 in Klasse C2 aus dem Datenblatt von HLH, das dieselbe Bauform
+beschreibt. Das ist eine Annahme, deshalb wird die erste Zelle gemessen.
+
+### Bauform und Nennlast
+
+| Nennlast | Zelle bei 5100 g netto mit Steinplatte | Rauschen bei 10 Hz | Urteil |
+|---|---|---|---|
+| 5 kg | 6,45 kg, 129 % | 0,14 g | über der Nennlast, Genauigkeit gilt dort nicht |
+| 6 kg | 108 % | 0,16 g | über der Nennlast |
+| 7 kg (Tedea 1022) | 92 % | 0,19 g | Anschlag bei 95 % hätte nur 0,2 kg Reserve, weniger als eine Achteldrehung beim Einstellen (0,67 kg) |
+| **8 kg** | **81 %** | **0,22 g** | gewählt |
+| 10 kg | 65 % | 0,27 g | Rauschen knapp unter 0,3 g, Nullpunkt wandert 5,0 g |
+
+Das Rauschen ist das des CS1237 bei 10 Hz, 180 nV Spitze-Spitze
+(Datenblatt S. 8), geteilt durch das Signal je Gramm: 3,3 V × 2 mV/V durch
+die Nennlast, bei 8 kg 0,825 µV/g.
 
 ### Datenblattwerte
 
-| | Sauter CP 5-3P1 | Zemic L6D 5 kg C3 | Sauter CK 5-0P1 | TAL220 (HTC) | YZC-131A |
-|---|---|---|---|---|---|
-| Bauform | Single-Point | Single-Point | Miniatur-Biegebalken | Parallelbalken | Balken |
-| Maße mm | 130 × 30 × 22 | 130 × 30 × 22 | 80 × 12,7 × 12,7 | 80 × 12,7 × 12,7 | L × 12,7 × 12,7, L nicht genannt |
-| Gewinde | 4 × M6 | 4 × M6-6H durch | 2 × M4 Last, 2 × M5 fest | 2 × M4, 2 × M5 | M5 |
-| Kennwert mV/V | 2,0 ± 0,2 | 2,0 ± 0,2 | 1,2 ± 0,15 | 1,0 ± 0,15 | 1,0 ± 0,15 |
-| Gesamtfehler %FS | 0,023 | ≤ 0,020 | 0,03 | ± 0,05 | Präzision 0,05 |
-| Nichtlinearität %FS | offen | in Gesamtfehler | offen | ± 0,05 | 0,05 |
-| Hysterese %FS | offen | in Gesamtfehler | offen | ± 0,05 | 0,03 |
-| Kriechen | ≤ 0,0167 %FS in 30 min | ≤ 0,0245 %FS in 30 min | 0,03 %FS in 5 min | ± 0,05 %FS in 3 min | 0,1 %FS in 5 min |
-| TK Kennwert %FS/10 K | ≤ 0,0175 | ≤ 0,0175 | 0,05 | 0,05 | 0,05 |
-| TK Null %FS/10 K | ≤ 0,02 | ≤ 0,014 | 0,3 | 0,05 | 0,02 |
-| Eckenlastfehler | offen | ± 0,002 % der Last je cm | offen | offen | offen |
-| Platte max. | 250 × 350 mm | 250 × 350 mm | offen | offen | offen |
-| Sichere Überlast | 150 % | 120 % | 150 % | 120 % | 120 % |
-| Bruchlast | 300 % | 150 % | 300 % | 150 % | 150 % |
-| Durchbiegung bei Nennlast | offen | 0,6 bis 0,7 mm (5 bis 15 kg) | offen | offen | offen |
-| Brücke ein/aus Ω | 409 ± 6 / 350 ± 3 | 406 ± 6 / 350 ± 3 | 1055 ± 10 / 1000 ± 10 | 1000 ± 15 / 1000 ± 10 | 1000 ± 50 / 1000 ± 50 |
-| Speisung | 5 bis 12 V | 5 bis 12 V, max. 18 V | 5 bis 9 V | 5 bis 10 V | 5 V |
-| Kabel | 0,4 m | 0,40 m ± 0,035 m, Ø 3,8 mm, geschirmt | 0,25 m | 220 mm | 210 mm |
-| Adern | rot E+, schwarz E−, grün S+, weiß S− | rot E+, schwarz E−, grün S+, weiß S− | rot E+, schwarz E−, grün S+, weiß S− | rot E+, schwarz E−, grün S+, weiß S− | im Datenblatt nicht genannt |
-| Datenblatt | `Sauter-CP-5-3P1.pdf` | `Zemic-L6D.pdf` | `Sauter-CK-5-0P1.pdf` | `TAL220-M4M5-SparkFun.pdf` | `YZC-131A-Caldas.pdf` |
+Je eine Zelle in 8 kg oder der nächsten Nennlast darüber. Werte in %FS
+beziehen sich auf die Nennlast.
 
-Die Zemic L6D-R1 ist die Fassung mit 1000 Ω (Eingang 1065 ± 15 Ω). Ihr
-Datenblatt nennt weder Kriechen noch Temperaturgang, und die Adern sind
-anders belegt (rot E+, blau S+, weiß E−, grün S−). Sie spart Strom, ist aber
-schlechter belegt (`Zemic-L6D-R1.pdf`).
+| | YZC-1B 8 kg | Zemic L6D-C3-8kg | Sauter CP 8-3P1 | Tedea 1022, 7 kg, C3 | Tedea 1040, 7 kg, C3 | Zemic L6N-C3-8kg |
+|---|---|---|---|---|---|---|
+| Maße mm | 130 × 30 × 22 | 130 × 30 × 22 | 130 × 30 × 22 | 130 × 25,4 × 22 | 150 × 25,4 × 40 | 150 × 25,4 × 40 |
+| Nennlasten der Reihe | 3 bis 200 kg (Händler) | 2,5, 3, 5, 6, 8, 10 kg und mehr | 3, 5, 6, 8, 10, 15, 20 kg | 3, 5, 7, 10 kg und mehr | 5, 7, 10 kg und mehr | 3, 5, 8, 10 kg und mehr |
+| Kennwert mV/V | 2,0 ± 0,15 | 2,0 ± 0,2 | 2 | 2,0 ± 0,2 | 2,0 ± 0,2 | 2,0 ± 0,2 |
+| Gesamtfehler | 0,02 %FS (C2) | 0,023 %FS | 0,023 %FS | 0,02 %FS | 0,02 %FS | 0,023 %FS |
+| Kriechen 30 min | 0,02 %FS | 0,0245 %FS | 0,0167 %FS | 0,017 % der Last | 0,017 % der Last | offen |
+| TK Null je 10 K | 0,03 %FS | 0,014 %FS | 0,02 %FS | 0,023 %FS | 0,023 %FS | offen |
+| TK Kennwert je 10 K | 0,02 %FS | 0,0175 %FS | 0,0175 %FS | 0,010 % | 0,010 % | offen |
+| Eckenlastfehler | offen | 0,002 % der Last je cm | offen | 0,0057 % je cm | 0,0049 % je cm | offen |
+| Platte max. | 250 × 350 mm | 250 × 350 mm | 250 × 350 mm | 350 × 350 mm | 400 × 400 mm | 400 × 400 mm |
+| Sichere Überlast | 120 % (HLH), 150 % (Händler) | 150 % | 150 % | 150 % | 150 % | 150 % |
+| Bruchlast | 150 % (HLH), 200 % (Händler) | 300 % | 300 % | 300 % | 300 % | 300 % |
+| Durchbiegung bei Nennlast | offen | 0,6 bis 0,7 mm | offen | offen | offen | offen |
+| Brücke ein / aus Ω | 405 ± 10 / 350 ± 3 | 409 ± 6 / 350 ± 3 | 409 ± 6 / 350 ± 3 | 415 ± 15 / 350 ± 3 | 415 ± 15 / 350 ± 3 | 409 ± 6 / 350 ± 3 |
+| Beleg | Händlerangaben; Fehlerwerte aus dem Datenblatt der CZL601 C2 von HLH | Zemic Europe, Nr. 2015.04 L6D Rev8; Kriechen, TK und Eckenlast aus Rev12 | Kern, Reihe CP P1 (wie CP 5-3P1) | VPG Nr. 12007 | VPG Nr. 12009 | Zemic Europe, Händlerseiten |
 
-Der TAL220B von SparkFun ist nur 55 mm lang, ebenso die Phidgets CZL635.
-Beide passen nicht zum 80-mm-Maß im Konzept.
+Quellen: YZC-1B 8 kg bei
+[Amazon](https://www.amazon.com/ZXWXUE-YZC-1B-Resistance-Strain-Pressure/dp/B0HGG4SRDX)
+(C2, 150 % sicher, 200 % Bruch), CZL601 bei
+[HLH](https://hlhsensor.en.made-in-china.com/product/wXOxPHNdwVWr/China-Single-Point-Weighing-Load-Cell-Czl601.html),
+L6D bei [Zemic Europe](https://www.imajteknik.net/uploads/datasheet-l6d.pdf),
+CP 8-3P1 bei [Kern](https://www.kern-sohn.com/cosmoshop/default/pix/a/media/CP%2020-3P1/SL_CP+20-3P1_en.pdf)
+und [ProMesures](https://promesures-online.com/cellules-de-mesure/20051-cellules-de-mesure-sauter-cp-8-3p1.html),
+Tedea 1022 und 1040 bei [Intertechnology](https://intertechnology.com/Tedea_Huntleigh/pdfs/1022.pdf)
+([1040](https://intertechnology.com/Tedea_Huntleigh/pdfs/1040-41.pdf)), L6N bei
+[Zemic Europe](https://www.zemiceurope.com/en/l6n). Beim Tedea 1022 und
+1040 lese ich "% of rated load/cm" für die Eckenlast und "% of applied
+load" für Kriechen und Kennwert so, dass der Fehler mit der aufgelegten
+Last wächst; das Datenblatt erklärt die Einheit nicht. Die
+Händlerangaben zur YZC-1B widersprechen HLH bei der Überlast; gerechnet
+wird mit 120 %.
+
+### Rechnung
+
+Netto bis 5 kg, Platte und Träger sind tariert. Kriechen wächst mit der
+Last, bei 2 kg also ein Viertel des Werts bei 8 kg; der 30-min-Wert gilt
+als obere Grenze für 10 min. Temperatur: abgeglichen bei 20 °C, größte
+Abweichung 15 K bei 35 °C. Der Wandler bringt 20 nV/K Offset und 8 ppm/K
+Verstärkung dazu (CS1237, S. 8).
+
+| | YZC-1B 8 kg | YZC-1B 10 kg | L6D-C3-8kg | CP 8-3P1 | Tedea 1022 7 kg | Forderung |
+|---|---|---|---|---|---|---|
+| Signal je Gramm bei 3,3 V | 0,825 µV | 0,66 µV | 0,825 µV | 0,825 µV | 0,943 µV | |
+| Rauschen Sp-Sp, 10 Hz | 0,22 g | 0,27 g | 0,22 g | 0,22 g | 0,19 g | 0,3 g |
+| Fehler bei 2 kg, Summe (Wurzel aus Quadratsumme) | 2,0 g (1,7) | 2,4 g (2,0) | 2,3 g (1,9) | 2,2 g (1,9) | 1,7 g (1,4) | ±2,5 g |
+| Fehler bei 5 kg, Summe | 2,6 g | 3,0 g | 3,1 g | 2,7 g | 2,3 g | ±5 g |
+| Kriechen, 2 kg | 0,4 g | 0,4 g | 0,5 g | 0,3 g | 0,3 g | 2 g |
+| Nullpunkt 15 bis 35 °C, Zelle + Wandler | 3,6 + 0,4 = 4,0 g | 4,5 + 0,5 = 5,0 g | 1,7 + 0,4 = 2,0 g | 2,4 + 0,4 = 2,8 g | 2,4 + 0,3 = 2,7 g | 4 g |
+| Kennwert bei 5 kg, 15 bis 35 °C | 1,5 + 0,6 = 2,1 g | 2,1 g | 1,3 + 0,6 = 1,9 g | 1,9 g | 0,8 + 0,6 = 1,4 g | 5 g |
+| Eckenlast, 1 kg 60 mm neben der Mitte | offen | offen | 0,12 g | offen | 0,34 g | 2 g |
+
+Beispiel YZC-1B 8 kg: Gesamtfehler 0,02 % × 8000 g = 1,6 g, Kriechen bei
+2 kg 0,02 % × 8000 g × 2/8 = 0,4 g. Nullpunkt 0,03 % × 8000 g × 1,5 = 3,6 g,
+dazu 20 nV/K × 15 K / 0,825 µV/g = 0,36 g. Kennwert 0,02 % × 5000 g × 1,5 =
+1,5 g, dazu 8 ppm/K × 15 K × 5000 g = 0,6 g.
+
+Was daraus folgt:
+
+- **Genauigkeit:** ±2 g bis 2 kg hält nach der Summe der Höchstwerte nur
+  die YZC-1B (genau 2,0 g) und die Tedea mit 7 kg. Die Zellen in Klasse C3
+  liegen bei 2,2 und 2,3 g, weil ihre Datenblätter einen größeren
+  Gesamtfehler zulassen als das Händlerblatt der YZC-1B. Neue Forderung:
+  ±2,5 g bis 2,5 kg, darüber ±0,1 %. Das schließt an ±5 g bei 5 kg an.
+- **Nullpunkt über die Temperatur:** Die YZC-1B wandert bis 4,0 g, die L6D
+  2,0 g. Neue Forderung 4 g. Beim Wiegen zählt das kaum: Der Nullpunkt wird
+  bei jedem Einschalten und in Ruhe nachgeführt, und Tara nimmt ihn heraus.
+- **Alles andere** hält mit Reserve: Rauschen 0,22 g, Kennwert 2,1 g über
+  die Temperatur, Kriechen 0,4 g.
+
+Eine Mehrpunkt-Kalibrierung nimmt einen Teil der Nichtlinearität heraus,
+Hysterese und Kriechen nicht.
+
+### Größere Bauform
+
+Single-Point-Zellen mit 150 mm Länge sind für größere Platten freigegeben
+(Tedea 1040 und Zemic L6N bis 400 × 400 mm) und beginnen bei 3 bis 5 kg.
+Ihre Genauigkeitsklasse ist dieselbe (C3), Gesamtfehler und Temperaturgang
+in %FS sind gleich oder schlechter als bei der L6D. Die Platte von 192 ×
+174 mm liegt schon in der Freigabe der kleinen Zellen (250 × 350 mm). Die
+großen sind 40 mm hoch statt 22: Das Gerät würde 18 mm höher, 78 mm mit der
+PETG-Platte und 88 mm mit Stein. Sie bringen hier keinen Vorteil.
 
 ### Lochbild und Einbaurichtung
 
@@ -83,13 +161,10 @@ Die Befestigungsblöcke an den Enden sind je 25 mm lang, dazwischen liegt der
 Messteil. Das Kabel kommt am festen Ende heraus. Der Pfeil sitzt am anderen
 Ende und zeigt nach unten in Lastrichtung. Das feste Ende wird von unten mit
 dem Boden verschraubt, das Lastende von oben mit dem Träger der Platte.
-Die Sauter CP 5-3P1 hat laut Datenblatt ebenfalls je 2 × M6 für Kraftein-
-und -ausleitung; eine Zeichnung mit Abständen fehlt dort, also vor dem
-Konstruieren an der gelieferten Zelle nachmessen.
-
-**TAL220** (zum Vergleich): Löcher 5 mm und 20 mm vom Ende. Kraftseite 2 × M4,
-Kabelseite 2 × M5. Die Sauter CK 5-0P1 nennt es genauso: Krafteinleitung
-2 × M4, Kraftausleitung 2 × M5.
+Die Sauter CP P1 hat laut Datenblatt ebenfalls je 2 × M6 für Kraftein-
+und -ausleitung; eine Zeichnung mit Abständen fehlt dort. Die Tedea 1022
+hat dasselbe Lochbild (106, 12, 15 mm), ist in 3 bis 7 kg aber nur 25,4 mm
+breit. Vor dem Konstruieren an der gelieferten Zelle nachmessen.
 
 Interface beschreibt den Einbau so: festes Ende steif mit dem Unterbau
 verschrauben, die Plattform berührt nur das Lastende, um den Messteil herum
@@ -107,95 +182,43 @@ Rechnung; die Mindesteinschraubtiefe nennt das Datenblatt nicht. Gebaut wird
 mit ISO 10642 M6 × 16, 10.9 (Senkschraube, bündig in der Aluplatte), also
 fester als die verlangte 8.8.
 
-### Rechnung: Fehler bei 20 °C, 5 kg
-
-1 %FS bei 5 kg sind 50 g.
-
-| | Gesamtfehler | Kriechen | Summe | Wurzel aus Quadratsumme |
-|---|---|---|---|---|
-| Sauter CP 5-3P1 | 0,023 % → 1,2 g | 0,0167 % → 0,8 g | 2,0 g | 1,4 g |
-| Zemic L6D C3 | 0,020 % → 1,0 g | 0,0245 % → 1,2 g | 2,2 g | 1,6 g |
-| Sauter CK 5-0P1 | 0,03 % → 1,5 g | 0,03 % → 1,5 g (nach 5 min) | 3,0 g | 2,1 g |
-| TAL220 (HTC) | 0,05 % → 2,5 g | 0,05 % → 2,5 g (nach 3 min) | 5,0 g | 3,5 g |
-| YZC-131A | 0,05 % → 2,5 g | 0,1 % → 5,0 g (nach 5 min) | 7,5 g | 5,6 g |
-
-Kriechen zählt, wenn eine Last länger liegt, etwa beim Einwiegen in eine
-Schüssel. Eine Mehrpunkt-Kalibrierung nimmt einen Teil der Nichtlinearität
-heraus, Hysterese und Kriechen nicht.
-
-### Rechnung: Temperatur 15 bis 35 °C, 5 kg
-
-Angenommen wird Kalibrieren bei 20 °C. Dann ist die größte Abweichung 15 K
-bei 35 °C. Fehler = 5000 g × TK × 1,5.
-
-| | TK Kennwert | TK Null | Summe ohne Tara | nur Kennwert (mit Tara) |
-|---|---|---|---|---|
-| Sauter CP 5-3P1 | 1,3 g | 1,5 g | 2,8 g | 1,3 g |
-| Zemic L6D C3 | 1,3 g | 1,1 g | 2,4 g | 1,3 g |
-| Sauter CK 5-0P1 | 3,8 g | 22,5 g | 26,3 g | 3,8 g |
-| TAL220 (HTC) | 3,8 g | 3,8 g | 7,5 g | 3,8 g |
-| YZC-131A | 3,8 g | 1,5 g | 5,3 g | 3,8 g |
-
-Tara oder Nullnachführung beim Einschalten nimmt den Nullfehler heraus, den
-Kennwertfehler nicht. Wird bei 25 °C kalibriert, sind es nur 10 K und alle
-Werte zwei Drittel davon.
-
-**Gesamt über die Temperatur** (mit Tara, Kennwert-TK plus Summe bei 20 °C):
-CP 5-3P1 3,3 g, CK 5-0P1 6,8 g, TAL220 8,8 g. Die Grenze von ±5 g hält nur
-die Single-Point-Zelle sicher, auch ohne Tara (4,8 g).
-
-### Rechnung: Eckenlast, 1 kg, 60 mm neben der Mitte
-
-Zemic L6D: ± 0,002 % der Last je cm.
-1000 g × 0,00002 × 6 cm = **0,12 g**.
-
-Für die Sauter CP 5-3P1 und alle 80-mm-Balken nennt kein Datenblatt einen
-Eckenlastfehler. Das bleibt **offen** und ist am Muster zu messen. Zum
-Vergleich, ohne Übertrag auf die Balken: Die kleine Tedea 1004 (bis 3 kg,
-Platte bis 200 × 200 mm) gibt 0,0033 % je cm an, das wären 0,2 g
-([Datenblatt bei RS](https://docs.rs-online.com/1a3c/0900766b8010f46a.pdf)).
-
 ### Plattformgröße
 
 Die Platte ist 192 × 174 mm, ihre Ecke liegt 130 mm von der Mitte. Die
-L6D und die CP 5-3P1 sind für 250 × 350 mm ausgelegt, das reicht mit
-Reserve. Vergleichbare kleine Zellen anderer Hersteller sind kleiner
-freigegeben: Bosche H08A (1 bis 5 kg) 120 × 120 mm
-([Bosche](https://www.bosche.eu/en/p/miniature-load-cell-h08a/100-300-50-07)),
-Bosche H03A und Tedea 1004 (bis 3 kg) 200 × 200 mm. Interface schreibt, dass
-eine zu große Platte den Hebelarm über die Kompensation hinaus verlängert,
-mit Eckenlastfehlern und Gefahr bleibender Verformung.
+L6D, die CP P1 und laut Händler die CZL601 sind für 250 × 350 mm
+ausgelegt, die Tedea 1022 für 350 × 350 mm. Vergleichbare kleine Zellen
+anderer Hersteller sind kleiner freigegeben: Bosche H08A (1 bis 5 kg) 120 ×
+120 mm ([Bosche](https://www.bosche.eu/en/p/miniature-load-cell-h08a/100-300-50-07)).
+Interface schreibt, dass eine zu große Platte den Hebelarm über die
+Kompensation hinaus verlängert, mit Eckenlastfehlern und Gefahr bleibender
+Verformung.
 
-### Nennlast und Vorlast
+### Vergleich mit den 80-mm-Balken (5 kg)
 
-Platte und Träger wiegen laut Slicer zusammen etwa 340 g. Eine 5-kg-Zelle
-zeigt damit netto bis etwa 4,66 kg innerhalb ihrer Nennlast. Darüber ist sie bis 150 % sicher, aber die
-Genauigkeit gilt nur bis Nennlast. Soll die Waage volle 5,0 kg netto zeigen,
-passt die **Sauter CP 6-3P1** zum selben Preis (54 € netto, gleiche Datenblattwerte in %FS, `Sauter-CP-6-3P1.pdf`,
-[kern-waagen.shop](https://kern-waagen.shop/shop/waagen/zubehoer/messzellen/waegezellen)).
-Alle Fehler in Gramm steigen dann um den Faktor 1,2; die CP 6-3P1 hält
-±5 g über die Temperatur weiter (4,0 g mit Tara), bei 20 °C wird es mit
-2,4 g knapp über ±2 g. Das ist eine Produktentscheidung.
+Ein billiger 80-mm-Balken (YZC-131, TAL220, Sauter CK 5-0P1) erreicht die
+Forderung nach seinen Datenblättern schon in 5 kg nicht sicher. Keines
+dieser Datenblätter nennt eine Plattformgröße oder einen Eckenlastfehler,
+Kriechen plus Gesamtfehler liegen bei 20 °C über ±2 g, über die Temperatur
+kommen 4 bis 8 g dazu, und ihr Kennwert ist mit 1 mV/V halb so groß. Die
+Werte:
+
+| | Sauter CK 5-0P1 | TAL220 (HTC) | YZC-131A |
+|---|---|---|---|
+| Maße mm | 80 × 12,7 × 12,7 | 80 × 12,7 × 12,7 | L × 12,7 × 12,7 |
+| Kennwert mV/V | 1,2 ± 0,15 | 1,0 ± 0,15 | 1,0 ± 0,15 |
+| Gesamtfehler %FS | 0,03 | ± 0,05 | Präzision 0,05 |
+| Kriechen | 0,03 %FS in 5 min | ± 0,05 %FS in 3 min | 0,1 %FS in 5 min |
+| TK Kennwert / Null %FS je 10 K | 0,05 / 0,3 | 0,05 / 0,05 | 0,05 / 0,02 |
+| Sichere Überlast | 150 % | 120 % | 120 % |
+| Datenblatt | `Sauter-CK-5-0P1.pdf` | `TAL220-M4M5-SparkFun.pdf` | `YZC-131A-Caldas.pdf` |
 
 ### Für die Platine
 
-- Signal bei 3,3 V Speisung: CP 5-3P1 2 mV/V → 6,6 mV bei 5 kg, 1,32 µV je
-  Gramm. Bei den 1-mV/V-Balken wäre es die Hälfte.
-- Strom der Brücke bei 3,3 V: 409 Ω → 8,1 mA. Die Speisung der Brücke sollte
-  im Ruhezustand abschaltbar sein. Ob der LDO des NAU7802 diesen Strom
-  liefert, ist auf der Platinenseite zu prüfen.
-
-### Weitere Quellen und Preise
-
-| Teil | Händler | Preis |
-|---|---|---|
-| Sauter CK 5-0P1, 80 mm | [kern-waagen.shop](https://kern-waagen.shop/guenstig-kaufen/messzelle-sauter-ck-5-0p1-69044/) | 29,70 € netto |
-| BCM Sensor 100200, 80 mm | [voelkner](https://www.voelkner.de/products/751132/BCM-Sensor-100200-Waegezelle-1-St.-5kg-max-L-x-B-x-H-80-x-12.7-x-12.7mm.html) | 49,03 € (Suchergebnis), ab 10 Stück 47,06 € |
-| Uxcell 5 kg, 80 mm | [Harfington](https://www.harfington.com/products/p-1071794) | 9,15 $ |
-| TAL220 10 kg, 80 mm | [SparkFun SEN-13329](https://www.sparkfun.com/load-cell-10kg-straight-bar-tal220.html) | 12,95 $ / ab 25: 12,30 $ / ab 100: 11,66 $ |
-| TAL220B 5 kg, 55 mm | [SparkFun SEN-14729](https://www.sparkfun.com/load-cell-5kg-straight-bar-tal220b.html) | 15,50 $ / ab 25: 14,73 $ / ab 100: 13,95 $ |
-| Zemic L6D 5 kg, 10 Stück | [eBay](https://www.ebay.com/itm/185056751212) | 349 $ für 10 |
-| YZC-131 bei AliExpress und LCSC | | offen: AliExpress war nicht abrufbar, bei LCSC kein Treffer |
+- Signal bei 3,3 V Speisung: 2 mV/V → 6,6 mV bei 8 kg, 0,825 µV je Gramm.
+- Strom der Brücke bei 3,3 V: 405 bis 415 Ω → 8,0 bis 8,1 mA, wie bei der
+  5-kg-Zelle. Die Brücke ist im Schlaf abgeschaltet (bauteile.md).
+- Die Platinen ändern sich nicht. Die Rechnung dazu steht in
+  [bauteile.md](bauteile.md), Abschnitt 1.
 
 ## 2 Akku
 
@@ -396,16 +419,16 @@ und vorher einige Spülgänge testen. Das ist eine Produktentscheidung.
 
 ### Folgerung für die Styr-Waage
 
-- **Anschlag nach unten:** Die L6D biegt bei 5 kg 0,6 bis 0,7 mm durch. Bei
-  120 % (sichere Überlast der L6D) sind das 0,72 bis 0,84 mm. Für die Sauter
-  CP 5-3P1 ist die Durchbiegung nicht angegeben, ihre sichere Überlast ist
-  150 %. Ein gedruckter fester Spalt hält das nicht: FDM-Drucker schaffen in
-  XY etwa ± 0,2 mm
+- **Anschlag nach unten:** Die 8-kg-Zelle biegt sich bei Nennlast etwa
+  0,65 mm (L6D: 0,6 bis 0,7 mm), 0,081 mm je kg. Der Anschlag berührt bei
+  7,6 kg auf der Zelle, 0,62 mm. Ein gedruckter fester Spalt hält das nicht:
+  FDM-Drucker schaffen in XY etwa ± 0,2 mm
   ([get3dprints](https://www.get3dprints.com/guides/3d-printing-tolerances-and-accuracy)).
   Deshalb eine Madenschraube ISO 4026 M3 × 6 mit Polyamid-Klemmteil in einem
   Gewindeeinsatz im Boden, unter dem Lastende der Zelle; das Klemmteil hält
-  die Einstellung (gehaeuse/README.md). Einstellen mit Gewichten: Bei Nennlast plus
-  Platte muss Luft bleiben, bei etwa 120 % muss die Schraube tragen.
+  die Einstellung (gehaeuse/README.md). Der Anschlag wirkt auf die Last der
+  Zelle, nicht auf das Netto-Gewicht: Er ist für alle Platten derselbe.
+  Bei einem Stoß gibt er über den gedruckten Boden nach (Abschnitt 7).
 - **Anschläge an den Ecken:** Gegen einen Schlag auf die Plattenecke. Spalt
   erst am Muster festlegen, weil sich die gedruckte Platte selbst biegt.
   Sie dürfen beim Wiegen nie berühren.
@@ -448,39 +471,253 @@ Der Akku und der Lautsprecher haben beide einen JST-PH-Stecker 2-polig.
 Der Lautsprecher gehört an J6 der Hauptplatine, der Akku an J2 der
 Rückplatine; nie vertauschen.
 
-## Entscheidung zur Wiegezelle (2026-12-18)
+## 6 Wiegeplatten
 
-Gebaut wird für die Bauform 130 × 30 × 22 mm mit 4 × M6. In diese Bauform
-passen zwei Preisklassen, ohne dass sich am Gehäuse etwas ändert:
+Drei Platten mit demselben Umriss, 192 × 174 mm mit 15 mm Eckradius, auf
+demselben Träger. Alu und Stein lassen sich nicht bedrucken und haben keine
+Rastnasen. Sie sind deshalb auf einen gedruckten **Unterrahmen** aus PETG
+geklebt, der unten genau die Schnittstelle der PETG-Platte trägt:
+Kegelstift, Stift im Langloch, zwei Stahlscheiben für die Magnete, Schürze
+des Labyrinths. Jede Platte geht ohne Werkzeug ab und wird von Hand gespült.
 
-| | CZL601 / YZC-1B, 5 kg | Sauter CP 5-3P1 oder Zemic L6D-C3 |
+| | PETG | Aluminium | Stein |
+|---|---|---|---|
+| Deckplatte | gedruckt, 4 mm | AlMg3 (EN AW-5754) 4 mm, eloxiert | Granit 10 mm, geschliffen |
+| Unterrahmen | entfällt | PETG 2,4 mm, 87,6 g (Slicer) | wie Alu |
+| Kleber | entfällt | 1,5 mm, etwa 37 g | wie Alu |
+| Platte gesamt | 121 g | 477 g | 1130 g (Nero Assoluto), 1104 g (Nero Assoluto India) |
+| Auf der Zelle mit Träger (219 g) | 340 g | 696 g | 1349 g |
+| Oberkante über dem Tisch | 60,0 mm | 63,9 mm | 69,9 mm |
+| Kante oben | 0,6 mm Fase | Radius 1 mm | Fase 2 mm × 45° |
+| Kante unten | Schürze mit Tropfkante | Radius 0,5 mm, steht 0,5 mm über den Unterrahmen | Fase 0,5 mm, steht 0,5 mm über |
+
+Gewichte: Deckplatte aus dem Volumen im Modell (Alu 132,4 cm³, Stein
+330,7 cm³) mal Dichte, Unterrahmen aus dem Slicer, Kleber halbe Fläche
+der Fuge mal 1,6 g/cm³. Die Platten wiegen 356 und 653 g auseinander: Die
+Waage erkennt sie am Gewicht, Fenster von ±100 g überlappen nicht
+([anforderungen.md](anforderungen.md), Nullpunkt). Auch mit dem leichtesten
+gerechneten Granit (Nero Assoluto Belfast, 2,94 g/cm³) bleiben 620 g Abstand.
+
+Preise und Bezugsquellen: siehe bestellliste.md
+
+### Stein
+
+| | Dichte g/cm³ | 10 mm wiegen | Biegezugfestigkeit MPa | Wasseraufnahme | Quelle |
+|---|---|---|---|---|---|
+| Granit Nero Assoluto Zimbabwe (geologisch Gabbro) | 3,04 | 1005 g | 31 | 0,11 % | [Rossittis](https://rossittis.de/material/nero-assoluto-zimbawe), [Ceravolo](https://ceravolo.de/technische-daten-nero-assoluto/) |
+| Granit Nero Assoluto India | 2,96 | 979 g | 26 | 0,12 % | [Granit-Discount](https://www.granit-discount.com/stein/nero-assoluto-india) |
+| Schiefer | 2,7 bis 2,8 | 893 bis 926 g | 40 bis 80 (trocken) | 0,5 bis 0,6 % | [BauNetz Wissen](https://www.baunetzwissen.de/schiefer/fachwissen/werkstoff-schiefer/bauphysikalische-eigenschaften-164392) |
+| Sinterstein (Dekton) | 2,43 bis 2,53 | 804 bis 837 g | 50 bis 54 (12 mm) | 0,1 % | [Cosentino](https://assetstools.cosentino.com/api/v1/bynder/doc/221CDFBE-BDF0-4AD3-97C0F4C88210F87D/dekton-technical-datasheet-en.pdf) |
+
+**Gewählt: Granit, 10 mm, geschliffen (matt).** Granitfliesen in 10 mm
+sind Lagerware beim Steinmetz, er schneidet den Umriss mit dem
+Wasserstrahl und fast die Kante. Granit nimmt kaum Wasser und Fett auf
+und ist säurefest. Schiefer spaltet in Lagen, nimmt fünfmal mehr Wasser auf
+und gilt in der Küche nur als bedingt geeignet (Rossittis, Steinlexikon
+Schiefer). Sinterstein ist fester und leichter, das Datenblatt nennt aber
+nur 12 mm; ob es 10 mm gibt, ist offen. Mit 12 mm Sinterstein wöge die
+Platte etwa so viel wie mit Granit und stünde 2 mm höher; das Modell
+deckt das ab, wenn [platte_stein] in masse.toml angepasst wird.
+
+**Bruch:** Der Stein liegt über Kleber und Unterrahmen vollflächig auf der
+Haut der Spinne. Biegung entsteht nur, wenn er frei getragen wird, etwa
+beim Spülen auf zwei Kanten. Ungünstig: auf den langen Kanten aufgelegt,
+174 mm Spannweite, Eigengewicht und 50 N Druck in der Mitte. Moment
+50 N × 174 mm / 4 + 11 N × 174 mm / 8 = 2,4 N·m, Widerstandsmoment 192 ×
+10² / 6 = 3200 mm³, Spannung 0,75 MPa, ein Fünfunddreißigstel der
+Biegezugfestigkeit. Gefährdet sind Kanten und Ecken bei einem Schlag; die
+Fase von 2 mm und der Eckradius von 15 mm nehmen ihnen die Schärfe. Am
+Muster prüfen: ein Fall der Platte auf die Kante aus Tischhöhe.
+
+**Steifigkeit zusammen mit dem Träger:** Granit hat einen E-Modul von etwa
+50 bis 70 GPa (Annahme, keine Quelle zum gewählten Stein; Sinterstein
+84 GPa laut Cosentino). Eine 10-mm-Platte ist je mm Breite etwa dreimal so
+biegesteif wie das Rippengitter des Trägers (PETG, 2-mm-Rippen, 25 mm hoch,
+30 mm Teilung). Die Ecke biegt sich unter 5 kg deshalb weniger durch als
+mit der PETG-Platte (dort 0,6 mm). Gerechnet wird weiter mit 0,6 mm.
+
+### Aluminium
+
+AlMg3 (EN AW-5754) in 4 mm, gesägt oder gelasert, Kanten verrundet, dann
+eloxiert (E6/EV1, naturfarben). Dichte 2,66 g/cm³, 352 g. Die Radien an
+den Kanten braucht die Eloxalschicht, an scharfen Kanten wird sie dünn.
+Eloxiertes Aluminium verträgt keine Spülmaschine (alkalische Reiniger
+lösen die Schicht); von Hand spülen wie die anderen Platten.
+
+### Kleber
+
+**Gewählt: Soudal Fix ALL Flexi**, ein MS-Polymer. Es bleibt elastisch,
+haftet laut Soudal ohne Primer auf Stein, Metall und Kunststoff, verfärbt
+Naturstein nicht, ist wasserfest und frei von Lösemittel und Isocyanat.
+Soudal führt für das Produkt eine Erklärung zum Lebensmittelkontakt
+(Food contact compliance 59876 U 23,
+[Soudal](https://www.soudal.de/pro/produkte/klebstoffe/montage-und-konstruktionskleber/fix-all-flexi)).
+Der Kleber liegt verdeckt zwischen Stein und Rahmen, Lebensmittel
+berühren ihn nicht.
+
+Warum elastisch: PETG dehnt sich etwa 60 × 10⁻⁶/K (Annahme, Prusa nennt
+keinen Wert), Granit etwa 8 × 10⁻⁶/K, Aluminium 23 × 10⁻⁶/K, Sinterstein
+5,9 × 10⁻⁶/K (Cosentino). Zwischen Lagerung bei 15 °C und Spülwasser von
+45 °C verschiebt sich der PETG-Rahmen an der Ecke, 130 mm von der Mitte,
+gegen den Stein um (60 − 8) × 10⁻⁶ × 30 K × 130 mm = 0,20 mm, gegen
+Aluminium um 0,14 mm. In einer Fuge von 1,5 mm sind das 14 % und 10 %
+Schub. Ein starrer Kleber (Epoxid) hielte das an der Kante als Spannung
+fest und löste sich oder verzöge den dünnen Rahmen.
+
+Die Fugendicke setzen zwei Streifen doppelseitiges PE-Schaumband 1,5 ×
+9 mm quer über den Rahmen (bei y = −80 und +8), so wie Sika es beim
+elastischen Kleben vorsieht. Sie halten die Platte auch, bis der Kleber
+ausgehärtet ist (24 bis 48 h). Der Kleber kommt in Raupen zwischen die
+Streifen und endet 3 mm vor der Kante; nach dem Andrücken bedeckt er etwa
+die halbe Fläche.
+
+Alternative: 3M VHB 4910 (1,0 mm). 3M gibt an, dass VHB Verschiebungen bis
+zum Dreifachen seiner Dicke mitmacht und dauerhaft 93 °C verträgt
+([3M](https://multimedia.3m.com/mws/media/2523040O/3m-vhb-tape-specialty-tape-4910.pdf)),
+empfiehlt für starre Teile aber mindestens 1,1 mm. Eine Aussage zu
+Lebensmitteln und zu porösem Stein fehlt. Haftung von Fix ALL Flexi auf
+PETG ist nicht belegt: **offen**, am Muster mit einem Abziehversuch
+prüfen.
+
+### Magnete und Tragen
+
+Zwei Scheibenmagnete N42 10 × 3 mm im Träger ziehen zwei Stahlscheiben
+12 × 1 mm in Platte oder Unterrahmen. supermagnete nennt 17,7 N je Magnet
+auf dickem Stahl
+([supermagnete](https://supermagnete.de/eng/disc-magnets-neodymium/disc-magnet-diameter-10mm-height-3mm-neodymium-n42-nickel-plated_S-10-03-N));
+auf 1 mm dünner Scheibe ist es deutlich weniger, wie viel, ist **offen**.
+
+- **Geneigt bis 90°:** Die Platte kann nicht seitlich rutschen. Die beiden
+  Stifte stecken 4 mm tief im Träger und nehmen die Hangabtriebskraft;
+  herausheben müsste man sie senkrecht zur Platte, und dagegen drückt ihr
+  Gewicht, solange die Waage nicht über Kopf steht.
+- **Über Kopf:** Die Steinplatte zieht mit 11,1 N nach unten. Halten die
+  Magnete das nicht, fällt sie heraus. Die PETG-Platte (1,2 N) und die
+  Aluplatte (4,7 N) hängen sicher. Am Muster messen: Abzugskraft mit der
+  Federwaage, Ziel 17 N für den Stein (1,5 × Gewicht). Reicht es nicht, im
+  Unterrahmen 2 mm dicke Scheiben einsetzen.
+- **Abnehmen:** Plattengewicht und Magnete zusammen, beim Stein etwa 11 N
+  plus Magnetkraft, mit einer Hand am Rand.
+
+### Antenne unter der Aluplatte
+
+Die Antenne des ESP32-S31-WROOM-3 steht 5,95 mm über die Oberkante der
+Hauptplatine (platine/README.md), in der Front hinter dem Knick: im Gerät
+bei x 70 bis 92 mm, y 54 bis 61 mm, z 38 bis 44 mm. Die Platte reicht nach
+vorn bis y = 51 mm und liegt bei der Aluplatte ab z = 59,9 mm. Kleinster
+Abstand von der Antenne zur Aluplatte: **16,6 mm** (gemessen von
+`pruefen.py`), zur Unterkante ihrer Vorderkante schräg nach hinten oben.
+
+- Espressif empfiehlt im Gehäuse mindestens 15 mm Freiraum um die Antenne
+  in alle Richtungen ([ESP32-S3 Hardware Design Guidelines](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/pcb-layout-design.html)).
+  Das hält die Aluplatte ein, knapp.
+- 16,6 mm sind 0,14 Wellenlängen bei 2,44 GHz (123 mm). Die Platte liegt
+  nicht über der Antenne, sondern hinter und über ihr. Sie verstimmt die
+  Antenne in diesem Abstand wenig, schattet aber nach hinten und oben ab
+  und wirft zurück. Erwartet: einige dB weniger in Richtung der Rückseite,
+  nach vorn kaum Änderung. Das ist eine Abschätzung, keine Rechnung.
+- Nichts muss verschoben werden. Am Muster messen: RSSI am Router und an
+  der Waage mit PETG- und Aluplatte, je in vier Drehlagen der Waage und in
+  zwei Abständen (3 m und durch eine Wand), dazu der Durchsatz. Fehlen mehr
+  als 6 dB, die Platte vorn um 10 mm kürzen oder das Modul mit externer
+  Antenne nehmen.
+
+### Gewicht, Füße, Kippen
+
+| | PETG | Alu | Stein |
+|---|---|---|---|
+| Druckteile ohne Platte | 627 g | 627 g | 627 g |
+| Platte | 121 g | 477 g | 1130 g |
+| Zelle, Aluplatten, Platinen, Display, Akku, Schrauben (geschätzt) | 415 g | 415 g | 415 g |
+| Gerät gesamt, etwa | 1,16 kg | 1,52 kg | 2,17 kg |
+
+Die Füße (3M Bumpon SJ5744, Ø 19,1 mm) tragen mit Stein und 5 kg Last
+zusammen 70 N, je Fuß etwa 18 N, 0,06 MPa Flächenpressung. 3M nennt keine
+Tragkraft (**offen**), der Wert ist aber klein für Polyurethan mit 72 Shore
+M.
+
+Kippen: Die Platte steht hinten 17 mm und seitlich 12 mm über die Füße
+(Füße bei x = ±84 und y = −106 mm, Platte bis x = ±96 und y = −123 mm).
+Den Schwerpunkt schätze ich bei y = −10 mm (PETG) bis y = −20 mm (Stein).
+Wer hinten mittig auf die Plattenkante drückt, kippt die Waage mit PETG-
+Platte ab 64 N (6,5 kg), mit Stein ab 108 N (11 kg). Seitlich sind es 80
+und 149 N. Eine 5-kg-Schüssel auf der Hinterkante kippt keine der drei.
+Die schwere Platte macht die Waage standfester.
+
+## 7 Stöße und Anschläge
+
+`gehaeuse/stoss.py` rechnet, was die Zelle sieht, wenn ein Gegenstand auf
+die Platte fällt oder das Gerät hart abgesetzt wird. Platte, Träger und
+Lastende sind eine Masse, darunter liegen parallel die Zelle, ab 0,62 mm
+der Anschlag unter dem Lastende und ab 1,4 mm die vier Fangbolzen. Die
+Steifigkeiten von Anschlag (250 N/mm) und Fangbolzen (zusammen 375 N/mm)
+sind aus der Durchbiegung der Bodenrippen geschätzt
+(gehaeuse/README.md, Steifigkeit). Die Zelle hat 121 N/mm (8 kg bei
+0,65 mm).
+
+| Fall | PETG | Alu | Stein |
+|---|---|---|---|
+| 1 kg aus 10 cm, bleibt liegen | 342 % | 318 % | 289 % |
+| 1 kg aus 10 cm, prallt ab | 347 % | 375 % | 377 % |
+| Gerät aus 2 cm abgesetzt | 217 % | 253 % | 280 % |
+| Gerät aus 0,5 cm abgesetzt | 132 % | 154 % | 172 % |
+| Fallhöhe von 1 kg bis 120 % (bleibt liegen / prallt ab) | 0,4 / 0,5 cm | 0,5 / 0,4 cm | 0,6 / 0,3 cm |
+
+Werte: rechnerische Last der Zelle in % der Nennlast. Beim Absetzen aus
+2 cm mit Stein tragen Anschlag 301 N und Fangbolzen 158 N, die Zelle
+220 N. Bis der Anschlag berührt, nimmt die Zelle allein 0,022 J auf, das
+ist ein Zwölftel der Bewegungsenergie der Steinplatte beim Absetzen aus
+2 cm.
+
+**Das ist nicht gelöst.** Der Anschlag sitzt in einem gedruckten Boden und
+ist nur doppelt so steif wie die Zelle. Nach dem Anschlag geht noch ein
+Drittel jeder weiteren Kraft durch die Zelle. Mit der 5-kg-Zelle und dem
+Anschlag bei 120 % war es nicht besser: 1 kg aus 10 cm gab 372 %, Absetzen
+aus 2 cm mit Stein 310 %. Die schwere Platte macht es beim Absetzen
+schlechter, beim auffallenden Gegenstand besser, weil sie den Stoß mit
+ihrer Masse teilt.
+
+Wie steif der Weg vom Lastende über den Anschlag zum festen Ende sein
+müsste (Absetzen aus 2 cm mit Stein): 3000 N/mm für 169 %, 10 000 N/mm für
+136 %, 30 000 N/mm für 118 %. Das schafft nur Metall, etwa ein Bügel aus
+Aluminium, der mit dem festen Ende verschraubt ist und unter das Lastende
+greift. Das ist eine Änderung an Boden und Zelleneinbau und ein eigener
+Schritt. Bis dahin: Die L6D und die CP 8-3P1 vertragen 150 % sicher und
+300 % bis zum Bruch, die YZC-1B laut HLH nur 120 und 150 %.
+
+## Entscheidung zur Wiegezelle (2026-12-21)
+
+Gebaut wird für die Bauform 130 × 30 × 22 mm mit 4 × M6, in **8 kg**. In
+diese Bauform passen zwei Preisklassen, ohne dass sich am Gehäuse etwas
+ändert:
+
+| | YZC-1B 8 kg | Zemic L6D-C3-8kg oder Sauter CP 8-3P1 |
 |---|---|---|
-| Preis | etwa 6,60 $ einzeln (AliExpress), 3 bis 4,50 $ ab 100 (HLH bei Made-in-China) | 54 € netto |
-| Kennwert | 2,0 ± 0,1 mV/V | 2,0 mV/V |
-| Gesamtfehler | 0,02 % (C2) oder 0,017 % (C3), also 1,0 g bei 5 kg | C3, 2,0 g bei 5 kg in der Rechnung oben |
-| Kriechen in 30 min | unter 0,025 %, also 1,25 g | siehe oben |
-| Temperatur, Null und Kennwert | je unter 0,03 % je 10 °C, also 1,5 g je 10 °C | siehe oben |
-| Plattform | bis 250 × 350 mm | bis 250 × 350 mm |
-| Sichere Überlast | 120 % | 150 % |
-| Beleg | Händlerdatenblatt (`CZL601-standardloadcells.pdf`, `CZL-601-D.pdf`), kein Prüfschein | Herstellerdatenblatt, OIML-Klasse |
+| Klasse | C2 laut Händler | OIML R60 C3 |
+| Fehler bei 2 kg, Summe | 2,0 g | 2,3 g und 2,2 g |
+| Nullpunkt 15 bis 35 °C | 4,0 g | 2,0 g und 2,8 g |
+| Sichere Überlast | 120 % (HLH) | 150 % |
+| Beleg | Händlerangaben, Werte der CZL601 C2 von HLH | Herstellerdatenblatt |
 
-**Standard ist die CZL601 / YZC-1B.** Nach ihrem Datenblatt erreicht sie
-die Forderung (±2 g bei 20 °C, ±5 g über 15 bis 35 °C) bei einem Achtel
-des Preises. Die Zahlen stammen von Händlern und sind nicht geprüft.
-Deshalb wird die erste Zelle am Testaufbau gemessen (Eckenlast, Kriechen,
-Drift), bevor die Platinen bestellt werden. Fällt sie durch, passt die
-Sauter CP 5-3P1 in dasselbe Gehäuse.
+Preise und Bezugsquellen: siehe bestellliste.md
+
+**Standard ist die YZC-1B 8 kg.** Nach den Händlerwerten erreicht sie die
+Forderungen ([anforderungen.md](anforderungen.md)): ±2,5 g bis 2,5 kg,
+±5 g bei 5 kg, 4 g Nullpunkt und 5 g Kennwert über 15 bis 35 °C. Die
+Zahlen sind nicht geprüft. Deshalb wird die erste Zelle am Testaufbau
+gemessen (Eckenlast, Kriechen, Drift, Durchbiegung), bevor die Platinen
+bestellt werden. Fällt sie durch, passen die L6D-C3-8kg und die CP 8-3P1
+in dasselbe Gehäuse. Die L6D hat den kleinsten Temperaturgang am
+Nullpunkt und als einzige einen belegten Eckenlastfehler.
 
 Folgen für den Bau:
 
-- Der Überlastanschlag wird auf 120 % eingestellt, das ist die Grenze
-  der billigeren Zelle.
-- Platte und Träger wiegen laut Slicer etwa 340 g. Bei 5000 g netto trägt
-  die Zelle 5340 g, also 107 % der Nennlast. Das liegt unter der sicheren
-  Überlast von 120 %; die obersten 340 g des Bereichs liegen außerhalb der
-  Datenblattgenauigkeit. Die Nennlast bleibt bei 5 kg.
-- Der Kennwert ist 2,0 mV/V, doppelt so hoch wie bei den 80-mm-Balken.
-  Das halbiert das Rauschen in Gramm gegenüber der Rechnung mit 1 mV/V.
+- Der Anschlag nach unten wird auf 7,6 kg Last auf der Zelle eingestellt,
+  95 % der Nennlast (gehaeuse/README.md). Mit der Steinplatte liegen bei
+  5100 g netto 6,45 kg auf der Zelle, 1,15 kg darunter. Die sichere
+  Überlast der YZC-1B liegt mit 9,6 kg darüber.
+- Der Fangbolzen nach oben hat 0,5 statt 0,8 mm Weg: So biegt sich die
+  Zelle nach oben höchstens 77 % der Nennlast.
 - Das Lochbild wird an der gelieferten Zelle nachgemessen, bevor der
   Boden gedruckt wird. Die Zeichnung der Zemic L6D dient als Ausgang.
 
@@ -503,7 +740,7 @@ wenn nicht anders angegeben. Wo kein lieferbarer Artikel zu sehen war, steht
 | PE-Schaumband 1,5 mm, einseitig klebend | **offen**. [chem-tec](https://www.chem-tec.de/produkt-kategorie/klebeband-kaufen/klebeband/schaumstoff-einseitig-klebend/) führt einseitiges PE-Schaumband in 1,0 mm (CT-PE-1326) und 2,0 mm (CT-PE-2462.20), 1,5 mm nur auf Anfrage; Preise nicht angezeigt | | |
 | Kabelbinder 2,5 × 100 mm, schwarz | [reichelt](https://www.reichelt.com/de/en/shop/product/cable_tie_100_x_2_5_mm_packaging_unit_100_black-361852), IMT46402 (Schneider Electric) | 100 Stück 1,00 € | lieferbar in 3 bis 5 Werktagen |
 | Drehgeber Alps EC12D1524403 | [DigiKey](https://www.digikey.de/de/products/detail/alps-alpine/EC12D1524403/19529174), 4809-EC12D1524403-ND | 1,72 € netto (2,05 € brutto), ab 10 Stück 1,384 € netto | 1 255 auf Lager |
-| Wiegezelle CZL601, 5 kg | **offen**. Kein deutscher Shop mit eigener Artikelnummer für 5 kg gefunden. [Tinkerforge](https://shop.tinkerforge.com/de/load-cell-100kg-czl601.html) führt die CZL601 nur in 20 und 100 kg (100 kg: SKU 6195, 13,98 €, auf Lager), in 5 kg nur die kleinere CZL635. Hersteller [HLH bei Made-in-China](https://hlhsensor.en.made-in-china.com/product/CXJxgnulabkh/China-Single-Point-Load-Cell-CZL601-.html): CZL601, 3 bis 120 kg, 3,50 $ ab 100 Stück | | |
+| Wiegezelle YZC-1B 8 kg, L6D-C3-8kg, CP 8-3P1 | Preise und Bezugsquellen: siehe bestellliste.md | | |
 
 Zum Drehgeber: JLCPCB lötet ihn nicht (bedrahtet, von Hand gelötet), er kommt
 deshalb von DigiKey. DigiKey gibt "Integrierter Schalter: Nein" an; die
@@ -512,16 +749,21 @@ Platine zum Einschalten nutzt. Der Eintrag bei DigiKey ist falsch.
 
 ## Offen
 
-- Eckenlastfehler der CP 5-3P1 und der 80-mm-Balken: am Muster messen.
-- Durchbiegung der CP 5-3P1: am Muster messen.
-- Lochabstände der CP 5-3P1: am Muster messen, keine Zeichnung im Datenblatt.
-- Preise für 100 Wiegezellen: Anfrage bei Kern oder Zemic Europe.
+- Eine YZC-1B 8 kg am Testaufbau messen: Kennwert, Durchbiegung,
+  Eckenlast, Kriechen, Drift über die Temperatur. Erst danach die
+  Standardzelle festschreiben.
+- Eckenlastfehler der YZC-1B und der CP 8-3P1: am Muster messen.
+- Lochabstände der CP 8-3P1: am Muster messen, keine Zeichnung im Datenblatt.
+- Anschlag nach unten zu weich für Stöße (Abschnitt 7): Bügel aus Metall
+  vom festen Ende unter das Lastende, eigener Schritt.
+- Haltekraft der Magnete auf den 1-mm-Scheiben, Ziel 17 N für die
+  Steinplatte über Kopf.
+- Haftung von Fix ALL Flexi auf PETG: Abziehversuch am Muster.
+- Funk mit Aluplatte: RSSI und Durchsatz gegen die PETG-Platte messen.
+- Sinterstein in 10 mm: beim Steinmetz fragen.
 - Polung der Akkus von PKNERGY und Uxney: bei Lieferung messen.
-- Preis für 100 Akkus.
-- Preise AliExpress und LCSC für YZC-131.
 - Temperatur am Gehäuse neben dem Herd.
 - Lebensmittelrecht für das Filament der Platte.
 - Wie käufliche Waagen den Spalt innen abdichten, und ob sie einen
   Transportschutz haben.
-- Entscheidung 5 kg oder 6 kg Nennlast der Zelle.
 - Entscheidung Platte aus PETG mit Handwäsche oder ASA für die Spülmaschine.

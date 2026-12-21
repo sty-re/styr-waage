@@ -18,6 +18,12 @@ unter dem Dateinamen aus der Liste hier ab.
 | `YZC-131A-Caldas.pdf` | Wiegezelle YZC-131A | Händlerdatenblatt (Caldas) | |
 | `Sauter-CP-5-3P1.pdf` | Wiegezelle CP 5-3P1 | Sauter (Kern & Sohn) | [kern-sohn.com](https://www.kern-sohn.com/) |
 | `Sauter-CP-6-3P1.pdf` | Wiegezelle CP 6-3P1 | Sauter (Kern & Sohn) | [kern-sohn.com](https://www.kern-sohn.com/) |
+| `Zemic-L6D-Rev8.pdf` | Wiegezelle L6D, Nennlasten bis 8 kg, Nr. 2015.04 L6D Rev8 | Zemic Europe | [imajteknik.net](https://www.imajteknik.net/uploads/datasheet-l6d.pdf) |
+| `Tedea-1022.pdf` | Wiegezelle 1022, Nr. 12007 | VPG Tedea-Huntleigh | [intertechnology.com](https://intertechnology.com/Tedea_Huntleigh/pdfs/1022.pdf) |
+| `Tedea-1040-1041.pdf` | Wiegezelle 1040/1041, Nr. 12009 | VPG Tedea-Huntleigh | [intertechnology.com](https://intertechnology.com/Tedea_Huntleigh/pdfs/1040-41.pdf) |
+| `Sauter-CP-20-3P1.pdf` | Wiegezellen Reihe CP P1 (3 bis 20 kg, mit CP 8-3P1) | Sauter (Kern & Sohn) | [kern-sohn.com](https://www.kern-sohn.com/cosmoshop/default/pix/a/media/CP%2020-3P1/SL_CP+20-3P1_en.pdf) |
+| `3M-VHB-4910.pdf` | Klebeband VHB 4910 | 3M | [3m.com](https://multimedia.3m.com/mws/media/2523040O/3m-vhb-tape-specialty-tape-4910.pdf) |
+| `Dekton-TDS.pdf` | Sinterstein Dekton | Cosentino | [cosentino.com](https://assetstools.cosentino.com/api/v1/bynder/doc/221CDFBE-BDF0-4AD3-97C0F4C88210F87D/dekton-technical-datasheet-en.pdf) |
 | `Sauter-CK-5-0P1.pdf` | Wiegezelle CK 5-0P1 | Sauter (Kern & Sohn) | [kern-sohn.com](https://www.kern-sohn.com/) |
 | `TAL220-M4M5-SparkFun.pdf` | Wiegezelle TAL220 (10 kg) | HT Sensor, über SparkFun | [sparkfun.com](https://www.sparkfun.com/load-cell-10kg-straight-bar-tal220.html) |
 | `TAL220B-SparkFun.pdf` | Wiegezelle TAL220B (5 kg) | HT Sensor, über SparkFun | [sparkfun.com](https://www.sparkfun.com/load-cell-5kg-straight-bar-tal220b.html) |

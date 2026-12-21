@@ -15,14 +15,19 @@ Alles läuft mit der Python-Umgebung in `gehaeuse/.venv` (CadQuery 2.8,
 trimesh, vtk). Sie ist nicht eingecheckt.
 
 ```sh
-python zusammenbau.py            # STEP und 3MF nach ausgabe/
-python pruefen.py                # Zusammenbau und Druckteile prüfen
-python pruefen.py --selbsttest lippe     # Gegentests: müssen scheitern
-python pruefen.py --selbsttest traeger
-python pruefen.py --selbsttest bohrung
-python regen.py                  # Regentest von oben
+python zusammenbau.py            # STEP und 3MF nach ausgabe/, alle Fronten und Platten
+python slicen.py                 # Druckzeit und Filament mit PrusaSlicer (vor pruefen.py: Gewichte)
+python pruefen.py                # Zusammenbau und Druckteile prüfen, mit PETG-, Alu- und Steinplatte
+python pruefen.py --platte stein # nur eine Platte
+python pruefen.py --platte petg --selbsttest lippe   # Gegentests: müssen scheitern
+python pruefen.py --platte petg --selbsttest traeger
+python pruefen.py --platte petg --selbsttest bohrung
+python pruefen.py --platte petg --selbsttest band
+python pruefen.py --platte petg --selbsttest reset
+python pruefen.py --selbsttest deckplatte            # Steinplatte 0,5 mm tiefer
+python regen.py                  # Regentest von oben, alle drei Platten
 python regen.py --selbsttest     # mit den alten Kernlöchern: muss scheitern
-python slicen.py                 # Druckzeit und Filament mit PrusaSlicer
+python stoss.py                  # Stoß auf die Platte: Last der Zelle, Anschlag, Fangbolzen
 python bilder.py                 # Renderings nach bilder/
 python bilder.py --schnitte      # Schnittbilder durch jede Fuge
 ```
@@ -38,7 +43,8 @@ python bilder.py --schnitte      # Schnittbilder durch jede Fuge
 | `teile.py` | alle Druckteile |
 | `zusammenbau.py` | Zukaufteile, Zusammenbau, Drucklage, Export. `baue(variante)` und `farbe(...)` nutzt auch das Render-Skript in `renderings/` |
 | `fugen.py` | misst jede Fuge, die Lage von Glas und Knopf und die Außenhaut |
-| `pruefen.py` | Kollisionen, Luft, 120 % Last, USB-Stecker, Fugen, Druckbarkeit |
+| `pruefen.py` | Kollisionen, Luft, Last am Anschlag, USB-Stecker, Fugen, Druckbarkeit, Antenne, Gewichte; je Platte |
+| `stoss.py` | Stoß auf die Platte und hartes Absetzen: Last der Zelle, Kräfte an Anschlag und Fangbolzen |
 | `regen.py` | Strahlen von oben, gerade und bis 30° geneigt |
 | `slicen.py` | PrusaSlicer über die Kommandozeile |
 | `bilder.py` | Renderings und Schnittbilder |
@@ -48,22 +54,24 @@ python bilder.py --schnitte      # Schnittbilder durch jede Fuge
 
 Gerechnet mit PrusaSlicer 2.9.8: PETG, Düse 0,4, Schicht 0,2 mm, drei
 Perimeter, Gyroid 20 % (Platte 40 %, Träger 25 %, Knopf 30 %), ohne
-Stützen. Alle Teile passen auf ein Bett von 300 × 300 mm.
+Stützen. Alle Teile passen auf ein Bett von 300 × 300 mm. Für die Alu- oder
+Steinplatte wird statt der Platte der Unterrahmen gedruckt.
 
 | Teil | Drucklage | Druckzeit | Filament |
 |---|---|---|---|
-| `gehaeuse` | kopfüber, Deck auf dem Bett | 12 h 21 min | 135,8 g |
-| `boden` | Unterseite auf dem Bett | 21 h 46 min | 202,2 g |
+| `gehaeuse` | kopfüber, Deck auf dem Bett | 12 h 19 min | 135,3 g |
+| `boden` | Unterseite auf dem Bett | 21 h 46 min | 202,1 g |
 | `front` | Sichtfläche auf dem Bett | 4 h 37 min | 42,9 g |
 | `platte` | Oberseite auf dem Bett | 13 h 2 min | 121,4 g |
-| `traeger` | Haut auf dem Bett | 24 h 40 min | 218,8 g |
+| `unterrahmen` (statt `platte`, für Alu und Stein) | Oberseite auf dem Bett | 10 h 13 min | 87,6 g |
+| `traeger` | Haut auf dem Bett | 24 h 39 min | 218,8 g |
 | `kragen` | Flansch auf dem Bett | 1 h 2 min | 12,2 g |
 | `drehknopf` | Stirnseite auf dem Bett | 40 min | 5,3 g |
 | `achsbund` | Flansch auf dem Bett | 7 min | 0,7 g |
 | `klemmrahmen` | Displayseite auf dem Bett | 20 min | 3,0 g |
 | `akkudeckel` | Oberseite auf dem Bett | 44 min | 6,2 g |
 | `kappen` | flach | 6 min | 0,7 g |
-| zusammen | | 79 h 26 min | 749 g |
+| zusammen, mit PETG-Platte | | 79 h 22 min | 749 g |
 
 Die Frontvarianten `front-tasche` (4 h 37 min, 42,9 g) und
 `front-fenster` (4 h 59 min, 44,7 g) liegen mit ihrem Klemmrahmen
@@ -78,7 +86,7 @@ Für die weiße Fassung Signalweiß (RAL 9003).
 
 | Teil | Anzahl | Wo |
 |---|---|---|
-| Wiegezelle CZL601 5 kg (130 × 30 × 22, 4 × M6) | 1 | Boden |
+| Wiegezelle YZC-1B 8 kg (130 × 30 × 22, 4 × M6), Ersatz L6D-C3-8kg oder CP 8-3P1 | 1 | Boden |
 | Aluplatte AlMg3 4 mm, gesägt, gebohrt, M6 90° gesenkt, M3-Gewinde | 2 | unter dem festen Ende (43 × 50 mm), über dem Lastende (26 × 40 mm) |
 | ISO 10642 M6x16 10.9 (Senkschraube) | 4 | Zelle |
 | ISO 14583 M3x8 A2 | 33 | alle übrigen Schrauben |
@@ -87,7 +95,11 @@ Für die weiße Fassung Signalweiß (RAL 9003).
 | Gewindeeinsatz ruthex RX-M3x5.7 | 15 | Dome für den Boden, Akkufach, Anschlag |
 | Gewindeeinsatz ruthex RX-M3Sx4.0 | 2 | kurze Dome vorn in der Haube |
 | Scheibenmagnet NdFeB N42, 10 × 3 mm | 2 | Träger |
-| Scheibe 1.4016, 12 × 1 mm | 2 | Platte |
+| Scheibe 1.4016, 12 × 1 mm | 2 | Platte oder Unterrahmen |
+| Aluplatte AlMg3 4 mm, 192 × 174 mm, R 15, eloxiert | 1 | auf dem Unterrahmen (Variante Alu) |
+| Granit 10 mm, 192 × 174 mm, R 15, Fase 2 mm | 1 | auf dem Unterrahmen (Variante Stein) |
+| Soudal Fix ALL Flexi, etwa 25 ml | 1 | Kleber zwischen Unterrahmen und Deckplatte |
+| PE-Schaumband doppelseitig 1,5 × 9 mm | 2 × 160 mm | Fixierband, setzt die Kleberfuge |
 | 3M Bumpon, 19,1 × 4,1 mm | 4 | Füße |
 | Schaumband PE 1,5 mm, geschlossenzellig, einseitig klebend | ca. 0,5 m | ums Display, an der Lippe am Knick |
 | Schaumstoff PE 30 × 20 × 2 mm | 1 | auf dem Akku |
@@ -169,7 +181,8 @@ von 2,5 mm mit mindestens 6 mm tragender Länge, die Fangbolzen mit
     Achsende sitzt. Er schlägt dabei am Achsbund an; die Kraft geht in
     die Front.
 16. Platte auflegen. Kegelstift und Stift im Langloch lassen nur eine
-    Lage zu, die Magnete ziehen sie spürbar hinein.
+    Lage zu, die Magnete ziehen sie spürbar hinein. Alu- oder Steinplatte
+    vorher auf den Unterrahmen kleben (Abschnitt Platten).
 
 Fotos vom Zusammenbau gibt es nicht. Es ist noch kein Teil gedruckt.
 
@@ -191,7 +204,9 @@ sie braucht etwa 2 N zusätzlich zu den 1,6 N des Tasters.
 
 ### Endprüfung
 
-- [ ] Abgleich mit einem bekannten Gewicht, dann Überlastanschlag wie oben
+- [ ] Abgleich mit einem bekannten Gewicht, dann Überlastanschlag wie unten
+- [ ] Jede Platte, die zum Gerät gehört, einmal lernen lassen; danach mit
+      jeder Platte einschalten: Die Anzeige steht auf 0
 - [ ] Knopf: drehen in Rasten, Druck schaltet, Rand streift nicht
 - [ ] Touch: ganze Fläche bis in die Ecken
 - [ ] Ton aus dem Lautsprecher, ohne Schnarren
@@ -201,18 +216,24 @@ sie braucht etwa 2 N zusätzlich zu den 1,6 N des Tasters.
 ### Überlastanschlag einstellen
 
 Die Madenschraube unter dem Lastende sitzt im Boden und ist von unten
-erreichbar. Der Anschlag soll bei 120 % der Nennlast berühren, also bei
-6 kg. Im Modell ist das ein Weg von 0,78 mm (0,65 mm Durchbiegung bei
-Nennlast laut Datenblattwert in `masse.toml`, am gelieferten Teil
-nachmessen).
+erreichbar. Der Anschlag soll bei 7,6 kg Last auf der Zelle berühren, 95 %
+der Nennlast von 8 kg. Das Gewicht von Platte und Träger zählt mit, der
+Anschlag gilt deshalb für alle Platten gleich. Im Modell ist das ein Weg von
+0,62 mm (0,65 mm Durchbiegung bei Nennlast laut Datenblatt der L6D in
+`masse.toml`, am gelieferten Teil nachmessen).
 
-1. Waage ohne Last tarieren und 6,0 kg mitten auf die Platte stellen.
+1. PETG-Platte auflegen, tarieren und 6,5 kg mitten auf die Platte
+   stellen. Auf der Zelle liegen dann 6,84 kg. Mit der Steinplatte statt
+   der PETG-Platte 5,5 kg nehmen.
 2. Madenschraube von unten hineindrehen, bis die Anzeige um etwa 5 g
    fällt. Dann berührt sie.
-3. Eine Achteldrehung zurück (M3 hat 0,5 mm Steigung, das sind
-   0,06 mm). Die Anzeige muss wieder den alten Wert zeigen.
-4. Mit 5,0 kg gegenprüfen: Der Wert darf sich nicht ändern, wenn man
-   die Madenschraube eine weitere Achteldrehung zurückdreht.
+3. Eine Achteldrehung zurück (M3 hat 0,5 mm Steigung, das sind 0,06 mm
+   oder 0,77 kg an der 8-kg-Zelle). Der Anschlag berührt jetzt bei etwa
+   7,6 kg. Die Anzeige muss wieder den alten Wert zeigen.
+4. Gegenprüfen mit 6,1 kg auf der PETG-Platte oder 5,1 kg auf der
+   Steinplatte, beides 6,45 kg auf der Zelle: Der Wert darf sich nicht
+   ändern, wenn man die Madenschraube eine weitere Achteldrehung
+   zurückdreht.
 
 Das Polyamid-Klemmteil hält die Einstellung.
 
@@ -270,7 +291,7 @@ rechts (von oben gesehen, die Front vorn):
 
 Zwischen den beiden Falten liegt nur ein kurzes Stück von 18 mm, die
 beiden Lagen decken sich teilweise. `pruefen.py` prüft das Band auf
-Kollisionen, 1,5 mm Luft zu allen bewegten Teilen auch bei 120 % Last,
+Kollisionen, 1,5 mm Luft zu allen bewegten Teilen auch am Anschlagpunkt,
 die Reserve von mindestens 10 mm und den Radius. Der Gegentest
 (`--selbsttest band`) schiebt das Band 8 mm nach links und muss
 scheitern.
@@ -327,6 +348,12 @@ nach.
 | Träger/Kragen | | 1,50 | 1,48–1,8 |
 | Knopf/Achsbund | Schirm, 2,5 mm Überdeckung | 0,50 | 0,4–0,8 |
 | Aluplatten in ihren Rändern | Rand 1,5 und 1,0 mm | 0,20 | 0,15–0,25 |
+| Deckplatte/Unterrahmen, Kleberfuge | Fixierband und Kleber | 1,50 | 1,49–1,51 |
+| Deckplatte über Unterrahmen, ringsum | Tropfkante | 0,50 | 0,49–0,51 |
+
+Unterrahmen und PETG-Platte haben dieselbe Schnittstelle zum Träger; die
+Zeilen Platte/Träger, Platte/Kragen und Platte/Deck messen mit jeder der
+drei Platten dieselben Werte.
 
 Glas: Fuge 0,25 mm je Seite. Mit der Toleranz des Moduls aus dem
 Datenblatt (±0,2 mm auf Breite und Höhe) bleiben 0,15 bis 0,35 mm.
@@ -378,14 +405,19 @@ Scheibe gegen das Zapfenende.
 | Richtung | Weg bis zum Anschlag |
 |---|---|
 | nach unten (Dom auf Brücke) | 1,4 mm |
-| nach oben (Scheibe an Brücke) | 0,8 mm |
+| nach oben (Scheibe an Brücke) | 0,5 mm |
 | seitlich (Zapfen im Loch) | 0,5 mm |
 
-Nach unten sind es 1,4 mm, weil 5 kg ganz an der Ecke die Zelle um
-0,65 mm und den Träger um etwa 0,6 mm durchbiegen. Der Fangbolzen
-setzt damit erst über 5 kg auf und verfälscht das Wiegen nicht. Bei
-120 % Last in der Mitte berührt nur die Madenschraube, die Fangbolzen
-haben dann noch 0,62 mm.
+Die Wege gelten ab der unbelasteten Zelle. Nach unten sind es 1,4 mm:
+Die Steinplatte biegt die Zelle um 0,11 mm, 5 kg ganz an der Ecke um
+weitere 0,41 mm und den Träger um bis 0,6 mm, zusammen 1,12 mm. Der
+Fangbolzen setzt damit erst über 5 kg auf und verfälscht das Wiegen mit
+keiner Platte. Am Anschlagpunkt in der Mitte (0,62 mm) berührt nur die
+Madenschraube, die Fangbolzen haben dann noch 0,78 mm. Nach oben sind es
+0,5 mm: Die Zelle biegt sich nach oben höchstens 77 % ihrer Nennlast,
+unter ihrer sicheren Überlast. Bei einem Stoß tragen Anschlag und
+Fangbolzen mehrere hundert Newton und geben dabei nach (Abschnitt
+Steifigkeit).
 
 ## Steifigkeit
 
@@ -399,15 +431,65 @@ drei Füße tragend.
 | Platte auf dem Gitter des Trägers | vernachlässigbar |
 | Ecke des Trägers, 5 kg ganz außen | ca. 0,6 mm |
 
-Zelle und Ecke des Trägers zusammen geben bei 5 kg ganz außen etwa
-1,25 mm, der Fangbolzen hat 1,4 mm. Gegen Verdrehen ist der Boden mit
-drei tragenden Füßen schwach, weil sein Querschnitt offen ist. Beides
-muss am gedruckten Teil geprüft werden.
+Zelle und Ecke des Trägers zusammen geben bei 5 kg ganz außen mit
+Steinplatte etwa 1,12 mm, der Fangbolzen hat 1,4 mm. Die Steinplatte ist
+etwa dreimal so biegesteif wie das Rippengitter des Trägers und nimmt
+ihm einen Teil der Ecklast ab; gerechnet ist trotzdem mit 0,6 mm. Ihr
+Eigengewicht (11 N, über die Fläche verteilt) biegt die Ecke des Trägers
+um weniger als 0,05 mm. Gegen Verdrehen ist der Boden mit drei tragenden
+Füßen schwach, weil sein Querschnitt offen ist. Beides muss am gedruckten
+Teil geprüft werden.
 
-Träger und Platte wiegen zusammen etwa 350 g. Mit 5 kg Last kommt die
-Zelle damit auf 107 % ihrer Nennlast. Eine Zelle mit der nächsten
-Nennlast hätte Reserve, kostet aber Auflösung: Das ist eine
-Produktentscheidung.
+Auf der Zelle liegen mit Träger 340 g (PETG), 696 g (Alu) oder 1349 g
+(Stein). Bei 5100 g netto sind das 68, 72 und 81 % der Nennlast von 8 kg.
+
+**Stoß:** `stoss.py` rechnet, was die Zelle sieht, wenn 1 kg aus 10 cm
+auf die Platte fällt oder das Gerät aus 2 cm hart abgesetzt wird. Der
+Anschlag gibt über den gedruckten Boden nach (geschätzt 250 N/mm, die
+Zelle hat 121 N/mm). Die Zelle sieht dabei rechnerisch 217 bis 377 % ihrer
+Nennlast, mehr als die 120 bis 150 %, die sie sicher verträgt. Das galt mit
+der 5-kg-Zelle genauso (bis 372 %). Gelöst wird es mit einem Anschlag aus
+Metall zwischen festem Ende und Lastende, etwa 10 000 N/mm; das ist
+offen. Zahlen und Annahmen in docs/zukaufteile.md, Abschnitt 7.
+
+## Platten
+
+Drei Platten, alle 192 × 174 mm mit 15 mm Eckradius, auf demselben
+Träger. Die Wahl der Werkstoffe und des Klebers steht in
+docs/zukaufteile.md, Abschnitt 6.
+
+| | PETG | Alu | Stein |
+|---|---|---|---|
+| Aufbau | gedruckt, 4 mm | Unterrahmen 2,4 mm, Kleber 1,5 mm, AlMg3 4 mm | Unterrahmen 2,4 mm, Kleber 1,5 mm, Granit 10 mm |
+| Gewicht | 121 g | 477 g | 1130 g |
+| Höhe des Geräts | 60,0 mm | 63,9 mm | 69,9 mm |
+| Antenne bis zur Platte | 10,9 mm (PETG) | 16,6 mm (Metall) | 16,6 mm |
+| Regentest | dicht | dicht | dicht |
+
+Der Unterrahmen hat unten dieselbe Schnittstelle wie die PETG-Platte:
+Kegelstift, Stift im Langloch, zwei Taschen für die Stahlscheiben,
+Schürze des Labyrinths mit Tropfkante. Er ist 0,5 mm kleiner als die
+Deckplatte. Deren Unterkante steht so ringsum frei und wird zur
+Tropfkante; die Kleberfuge liegt im Schatten. 2,4 mm Dicke lassen über den
+Scheiben 1,4 mm Wand (pruefen.py fordert 1,2 mm).
+
+Kleben, einmal je Platte:
+
+1. Stahlscheiben in die Taschen des Unterrahmens drücken (wie bei der
+   PETG-Platte).
+2. Klebeflächen reinigen: Stein und Alu mit Isopropanol, den Unterrahmen
+   ebenso. Granit nicht ölen oder imprägnieren, bevor er geklebt ist.
+3. Zwei Streifen PE-Schaumband 1,5 × 9 mm quer auf den Unterrahmen kleben,
+   bei y = −80 und +8 mm (Plattenmitte bei y = −36), Schutzfolie noch drauf.
+4. Fix ALL Flexi in Raupen zwischen die Streifen legen, 3 mm Abstand zur
+   Kante.
+5. Folie abziehen. Deckplatte mit der Oberseite nach unten auf eine ebene
+   Unterlage legen, Unterrahmen darauf setzen und ringsum 0,5 mm Überstand
+   einmitten. Mit 2 kg beschweren, 24 h aushärten.
+
+Die Waage erkennt die Platte am Gewicht: Sie lernt jede Platte einmal und
+nimmt beim Einschalten die aufliegende Platte als null
+(docs/anforderungen.md, Nullpunkt). Ausgewählt wird nichts.
 
 ## Küche
 
@@ -419,6 +501,9 @@ innerhalb von 0,7 mm ein zweites Außenteil oder eine Dichtung, ist es
 eine Fuge mit Lippe oder Dichtung dahinter, sonst ein Loch und damit
 ein Leck. Der Gegentest mit den früheren Kernlöchern in der Front muss
 Lecks finden.
+
+Geprüft wird mit jeder der drei Platten. Mit Alu und Stein zählen
+Unterrahmen, Deckplatte und Kleberfuge zur Außenhaut.
 
 Geschützt sind Spritzer und übergelaufene Flüssigkeit auf der Platte:
 Sie läuft über den Kragen nach außen, die Schürze der Platte liegt
@@ -454,3 +539,8 @@ der Arbeitsplatte steht.
   Pressung der Schaumbänder, Durchbiegung an der Ecke, Verdrehen des
   Bodens, Steckkraft an der USB-Buchse, Halt der Gewindeeinsätze.
 - Lochbild und Durchbiegung der Zelle am gelieferten Teil nachmessen.
+- Anschlag nach unten zu weich für Stöße (Abschnitt Steifigkeit): Bügel
+  aus Metall vom festen Ende unter das Lastende.
+- Kleber auf PETG: Abziehversuch an einem gedruckten Probestück.
+- Magnete: Hält die Steinplatte über Kopf (Ziel 17 N Abzugskraft)?
+- Funk mit Aluplatte gegen PETG-Platte messen (RSSI, Durchsatz).

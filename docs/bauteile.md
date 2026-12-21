@@ -1,6 +1,6 @@
 # Bauteile der Platinen
 
-Stand 2026-12-18, nach der Prüfung vor der Bestellung (platine/PRUEFUNG.md). Gebaut sind zwei Platinen: die
+Stand 2026-12-21, nach der Prüfung vor der Bestellung (platine/PRUEFUNG.md). Gebaut sind zwei Platinen: die
 **Hauptplatine** hinter der Front (Modul, Regler, Wandler, Display, Drehgeber) und die **Rückplatine** am Boden an
 der Rückwand (USB-C, Lader, Akkuschutz, Lastteilung, Akkubuchse, Reset-Taster). Ein 24-poliges Flachkabel
 verbindet beide.
@@ -18,28 +18,36 @@ nicht im Repo; `platine/datasheets/LIESMICH.md` nennt jedes mit Quelle und sagt,
 Chipsea CS1237 im SOP-8. Die bisher übliche Nummer C77801 wird nicht mehr gefertigt; C7464028 ist derselbe Chip
 (bei LCSC von Hand umgegurtete Ware). Pinbelegung aus dem Datenblatt in `lcsc_C77801`.
 
-Mit der CZL601 (2 mV/V) liegt das Rauschen bei 0,14 g Spitze-Spitze, also bei der Hälfte der Forderung. Er hat 10
-und 40 Hz für Anzeige und Einschütten und 640 Hz für die kurze Prüfmessung beim Schlafen. Zwei GPIOs, 0,1 µA im
-Power-down. Mit einer 1-mV/V-Zelle wäre er mit 0,27 g an der Grenze; dann CS1238 oder ADS1232.
+Mit der 8-kg-Zelle (2 mV/V, docs/zukaufteile.md) liegt das Rauschen bei 0,22 g Spitze-Spitze, unter der Forderung
+von 0,3 g. Er hat 10 und 40 Hz für Anzeige und Einschütten und 640 Hz für die kurze Prüfmessung beim Schlafen. Zwei
+GPIOs, 0,1 µA im Power-down. Mit einer 10-kg-Zelle wären es 0,27 g, mit 1 mV/V 0,44 g; dann CS1238 oder ADS1232.
 
 Schaltung: eigener Regler RT9080-33 aus SYS (Abschnitt 4), die Brücke über einen P-FET AO3401A aus diesem Regler
 (GPIO7), REFIN an der Brückenspeisung (ratiometrisch), REFO_OFF = 1 (S. 17). Die Brücke nicht über REFOUT speisen:
-REFOUT ist VDD über einen internen Schalter (S. 9), und die CZL601 zieht mit dem Chip 10,4 mA, mehr als die 10 mA
-Dauerstrom der Versorgung (S. 7). Gleichtaktbereich bei PGA 128: AGND + 0,75 V bis AVDD − 0,75 V (S. 8); die
+REFOUT ist VDD über einen internen Schalter (S. 9), und die Zelle (405 bis 415 Ω, bei der 8-kg-Zelle wie bei der
+5-kg-Zelle) zieht mit dem Chip 10,1 bis 10,3 mA, mehr als die 10 mA Dauerstrom der Versorgung (S. 7). Gleichtaktbereich bei PGA 128: AGND + 0,75 V bis AVDD − 0,75 V (S. 8); die
 Brückenmitte bei 1,65 V liegt darin. Eingang über 100 Ω mit 100 nF differentiell und 10 nF je Leitung.
 
 ### Rechnung
 
-Empfindlichkeit S = Speisung × Kennwert / 5000 g:
+Empfindlichkeit S = Speisung × Kennwert / Nennlast:
 
-| Speisung | 1 mV/V | 2 mV/V (CZL601) |
-|---|---|---|
-| 3,3 V | 0,66 µV/g | 1,32 µV/g |
+| Speisung | 2 mV/V, 5 kg | 2 mV/V, 8 kg (gewählt) | 2 mV/V, 10 kg | 1 mV/V, 8 kg |
+|---|---|---|---|---|
+| 3,3 V | 1,32 µV/g | 0,825 µV/g | 0,66 µV/g | 0,41 µV/g |
 
-Forderung 0,3 g Spitze-Spitze: bei 2 mV/V höchstens 396 nV.
+Forderung 0,3 g Spitze-Spitze: bei 8 kg und 2 mV/V höchstens 248 nV.
+
+**Eingangsbereich** bei PGA 128: ±0,5 × VREF / 128 = ±12,9 mV bei 3,3 V (S. 8). Die 8-kg-Zelle gibt bei 150 % ihrer
+Nennlast 9,9 mV, dazu ihr Nullpunktfehler (YZC-1B ±1 %FS, 0,07 mV; Tedea ±0,2 mV/V, 0,66 mV). Auch eine Zelle am
+Anschlag (95 %) oder darüber übersteuert ihn nicht. **Gleichtakt** 1,65 V, **Eingangsfilter** (100 Ω, 100 nF, 10 nF)
+und **Brückenwiderstand** 350 Ω am Ausgang sind dieselben wie bei der 5-kg-Zelle. An den Platinen ändert sich
+nichts.
 
 Rauschen bei Gain 128, eingangsbezogen. Wo das Datenblatt nur Effektivwerte nennt, steht Spitze-Spitze als
 Schätzung mit Faktor 6,6 (≈).
+
+Die Spalten "g" gelten für 1 und 2 mV/V an einer 5-kg-Zelle; bei 8 kg sind sie mit 1,6 zu malnehmen.
 
 | Baustein | Speisung Brücke | langsam: Sp-Sp | g bei 1 / 2 mV/V | schnell: Sp-Sp | g bei 1 / 2 mV/V | Quelle |
 |---|---|---|---|---|---|---|
@@ -51,8 +59,18 @@ Schätzung mit Faktor 6,6 (≈).
 | ADS1232 | 3,3 V | 115 nV (10 SPS) | 0,17 / 0,09 | 254 nV (80 SPS) | 0,38 / 0,19 | S. 5 |
 | ADS1231 | 3,3 V | 199 nV (10 SPS) | 0,30 / 0,15 | 550 nV (80 SPS) | 0,83 / 0,42 | S. 6 |
 
-Temperaturdrift über 15 bis 35 °C (20 K): CS1237 20 nV/K Offset (0,30 g bei 2 mV/V, nimmt die Nullnachführung
-weg) und 8 ppm/K Gain (0,8 g bei 5 kg, S. 8). Die CZL601 selbst bringt bis 1,5 g je 10 K (zukaufteile.md).
+Temperaturdrift über 15 bis 35 °C (20 K): CS1237 20 nV/K Offset (0,48 g an der 8-kg-Zelle, nimmt die
+Nullnachführung weg) und 8 ppm/K Gain (0,8 g bei 5 kg, S. 8). Die YZC-1B 8 kg selbst bringt bis 2,4 g je 10 K am
+Nullpunkt (zukaufteile.md).
+
+**Aufwachen auf 20 g:** 20 g sind an der 8-kg-Zelle 16,5 µV (vorher 26,4 µV). Die Prüfmessung beim Schlafen läuft mit
+640 Hz; nach dem Wecken verwirft die Firmware vier Wandlungen (S. 13) und vergleicht einen Wert mit dem Gewicht beim
+Einschlafen. Das Rauschen bei 640 Hz nennt das Datenblatt nicht. Wächst es wie üblich mit der Wurzel der Datenrate,
+sind es 8 × 180 nV = 1,4 µV Spitze-Spitze (Schätzung, **offen**), an der 8-kg-Zelle 1,75 g. 20 g liegen elfmal
+darüber: ein Wert reicht, wie bisher. Die Brücke zieht mit 405 bis 415 Ω so viel wie vorher; der mittlere
+Schlafstrom bleibt bei 160 bis 230 µA ohne Panel (platine/README.md), unter 0,9 mA. Die Schwelle steht in der
+Firmware bei genau 20 g: Ein Gegenstand von 20 g weckt deshalb nur etwa jedes zweite Mal. Für "ab 20 g" muss sie
+um Rauschen und Wanderung darunter liegen, etwa 15 g.
 
 Verworfen: NAU7802 (0,45 g bei 1 mV/V, enger Gleichtaktbereich mit dem internen LDO), CS1238 (besser als nötig,
 teurer; erste Wahl für eine 1-mV/V-Zelle), HX711 (2 µA Power-down, PNP-Regler), HX712 (Daten nur bei 5 V, 100 ms
@@ -208,7 +226,7 @@ in `platine/README.md` und den Prüfdateien `platine/fab/checks*.txt`.
 
 ## Offen
 
-- Rauschen des CS1237 bei 40 Hz und 640 Hz und seine Netzunterdrückung: am Muster messen.
+- Rauschen des CS1237 bei 40 Hz und 640 Hz und seine Netzunterdrückung: am Muster messen, mit der 8-kg-Zelle.
 - Mindestschaltstrom des EC12D-Tasters (Seite 290 des Alps-Katalogs fehlt).
 - Wirkungsgrad des TPS61169 bei 24 V und 40 mA.
 - Standby-Strom des Panels und Ruheströme der Platine: an den Messbrücken messen.
