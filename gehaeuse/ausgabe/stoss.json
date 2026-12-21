@@ -1,0 +1,106 @@
+{
+ "annahmen": {
+  "k_zelle_N_mm": 120.7,
+  "anschlag_bei_mm": 0.618,
+  "k_anschlag_N_mm": 250.0,
+  "k_fangbolzen_N_mm": 375,
+  "fang_unten_mm": 1.4,
+  "k_fuesse_N_mm": 2800.0,
+  "m_gehaeuse_kg": 0.81,
+  "m_bewegt_kg": {
+   "petg": 0.371,
+   "alu": 0.725,
+   "stein": 1.379
+  },
+  "sichere_ueberlast_prozent": 120
+ },
+ "platten": {
+  "petg": {
+   "1_kg_aus_10_cm": {
+    "plastisch": {
+     "durchbiegung_mm": 2.221,
+     "zelle_N": 268,
+     "zelle_prozent": 342,
+     "anschlag_N": 401,
+     "fangbolzen_N": 308
+    },
+    "elastisch": {
+     "durchbiegung_mm": 2.258,
+     "zelle_N": 273,
+     "zelle_prozent": 347,
+     "anschlag_N": 410,
+     "fangbolzen_N": 322
+    }
+   },
+   "absetzen_aus_2_cm": {
+    "durchbiegung_mm": 1.413,
+    "zelle_N": 171,
+    "zelle_prozent": 217,
+    "anschlag_N": 199,
+    "fangbolzen_N": 5
+   },
+   "fallhoehe_1_kg_bis_sichere_ueberlast_cm": {
+    "plastisch": 0.4,
+    "elastisch": 0.5
+   }
+  },
+  "alu": {
+   "1_kg_aus_10_cm": {
+    "plastisch": {
+     "durchbiegung_mm": 2.066,
+     "zelle_N": 249,
+     "zelle_prozent": 318,
+     "anschlag_N": 362,
+     "fangbolzen_N": 250
+    },
+    "elastisch": {
+     "durchbiegung_mm": 2.436,
+     "zelle_N": 294,
+     "zelle_prozent": 375,
+     "anschlag_N": 455,
+     "fangbolzen_N": 389
+    }
+   },
+   "absetzen_aus_2_cm": {
+    "durchbiegung_mm": 1.647,
+    "zelle_N": 199,
+    "zelle_prozent": 253,
+    "anschlag_N": 257,
+    "fangbolzen_N": 92
+   },
+   "fallhoehe_1_kg_bis_sichere_ueberlast_cm": {
+    "plastisch": 0.5,
+    "elastisch": 0.4
+   }
+  },
+  "stein": {
+   "1_kg_aus_10_cm": {
+    "plastisch": {
+     "durchbiegung_mm": 1.878,
+     "zelle_N": 227,
+     "zelle_prozent": 289,
+     "anschlag_N": 315,
+     "fangbolzen_N": 179
+    },
+    "elastisch": {
+     "durchbiegung_mm": 2.45,
+     "zelle_N": 296,
+     "zelle_prozent": 377,
+     "anschlag_N": 458,
+     "fangbolzen_N": 394
+    }
+   },
+   "absetzen_aus_2_cm": {
+    "durchbiegung_mm": 1.822,
+    "zelle_N": 220,
+    "zelle_prozent": 280,
+    "anschlag_N": 301,
+    "fangbolzen_N": 158
+   },
+   "fallhoehe_1_kg_bis_sichere_ueberlast_cm": {
+    "plastisch": 0.6,
+    "elastisch": 0.3
+   }
+  }
+ }
+}

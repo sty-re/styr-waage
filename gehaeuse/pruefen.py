@@ -1,12 +1,14 @@
 """Prüfungen am Zusammenbau und an den Druckteilen.
 
-python pruefen.py [--variante blende] [--selbsttest] [--ohne-druck]
+python pruefen.py [--variante blende] [--platte petg|alu|stein|alle] [--selbsttest ...] [--ohne-druck]
 
 Kollisionen:  Schnittvolumen jedes Teilepaars ist 0.
 Luft:         bewegte Teile der Waage mindestens 1,5 mm von allem Festen,
               außer an den Anschlägen.
-Überlast:     bei 120 % (Weg UEBERLAST_WEG nach unten) berührt nur der
-              Anschlag.
+Überlast:     am Anschlagpunkt (Weg UEBERLAST_WEG nach unten, 95 % der
+              Nennlast) berührt nur der Anschlag.
+Platten:      PETG, Alu und Stein; Alu und Stein auf dem Unterrahmen mit
+              Kleberfuge, Abstand der Antenne zur Platte, Höhe, Gewichte.
 Druckteile:   Überhänge über 45° in Drucklage, Brücken unter 20 mm,
               Mindestwand, Größe auf dem 300 x 300 mm Bett.
 --selbsttest: verschiebt den Träger 3 mm nach oben; die Prüfung muss
@@ -262,8 +264,58 @@ def T_RP_SCHLITZ_UNTEN():
     return T.RP_BUCHSE_Z - RP["schlitz"][1] / 2
 
 
-def zusammenbau_pruefen(variante, selbsttest=False):
-    druck, zukauf = Z.baue(variante)
+# Antenne des Moduls: die oberen 6 mm über der Kante v_min (docs/modul.md, platine/README.md), volle
+# Breite 22 mm um modul_u. In n liegt das Modul auf der Bestückungsseite, 3,2 mm hoch angenommen.
+ANTENNE = (PL["modul_u"] - 11.0, PL["modul_u"] + 11.0, PL["v_min"] - 5.95, PL["v_min"], PL["n_vorderseite"] - 3.2,
+           PL["n_vorderseite"])
+ANTENNE_FREI = 15.0            # Espressif: mindestens 15 mm Freiraum in alle Richtungen im Gehäuse
+
+
+def antenne_pruefen(alle, platte):
+    a = kasten_f(*ANTENNE)
+    erg = {"zur_platte": round(abstand(a, alle["deckplatte" if platte != "petg" else "platte"][0]), 1),
+           "platte_metall": platte == "alu"}
+    if platte != "petg":
+        erg["zum_unterrahmen"] = round(abstand(a, alle["unterrahmen"][0]), 1)
+    bb = a.BoundingBox()
+    erg["antenne_xyz"] = [[round(bb.xmin, 1), round(bb.xmax, 1)], [round(bb.ymin, 1), round(bb.ymax, 1)],
+                          [round(bb.zmin, 1), round(bb.zmax, 1)]]
+    fehler = []
+    if platte == "alu" and erg["zur_platte"] < ANTENNE_FREI:
+        fehler.append(f"Antenne {erg['zur_platte']} mm von der Aluplatte, soll {ANTENNE_FREI}")
+    return erg, fehler
+
+
+def gewichte(alle, platte):
+    """Gewichte der bewegten Teile: Druckteile aus dem Slicer, Deckplatte aus Volumen und Dichte."""
+    slicer = AUSGABE_SLICER
+    gramm = {}
+    if slicer.exists():
+        gramm = {e["teil"]: e["gramm"] for e in json.loads(slicer.read_text(encoding="utf-8")) if e.get("gramm")}
+    erg = {"traeger": gramm.get("traeger")}
+    if platte == "petg":
+        erg["platte"] = gramm.get("platte")
+    else:
+        erg["unterrahmen"] = gramm.get("unterrahmen")
+        erg["deckplatte"] = round(alle["deckplatte"][0].Volume() / 1000 * PLATTEN[platte]["dichte"], 0)
+        # Kleber: halbe Fläche bedeckt (Raupen, gepresst), MS-Polymer etwa 1,6 g/cm³
+        erg["kleber"] = round(alle["kleber"][0].Volume() / 1000 * 0.5 * 1.6, 0)
+    if None in erg.values():
+        return erg | {"hinweis": "slicen.py zuerst laufen lassen"}, []
+    erg["platte_gesamt"] = round(sum(v for k, v in erg.items() if k != "traeger"), 0)
+    erg["auf_der_zelle"] = round(erg["platte_gesamt"] + erg["traeger"], 0)
+    erg["zelle_bei_5100_g_prozent"] = round((erg["auf_der_zelle"] + 5100) / (WZ["nennlast_kg"] * 10), 1)
+    fehler = []
+    if erg["zelle_bei_5100_g_prozent"] >= WZ["ueberlast_anschlag_prozent"]:
+        fehler.append("Anschlag berührt schon im Messbereich")
+    return erg, fehler
+
+
+AUSGABE_SLICER = pathlib.Path(__file__).resolve().parent / "ausgabe" / "slicer.json"
+
+
+def zusammenbau_pruefen(variante, selbsttest=False, platte="petg"):
+    druck, zukauf = Z.baue(variante, platte)
     alle = {**druck, **zukauf}
     if selbsttest == "traeger":
         f, r = alle["traeger"]
@@ -277,10 +329,14 @@ def zusammenbau_pruefen(variante, selbsttest=False):
     elif selbsttest == "reset":
         import teile as T
         alle["gehaeuse"] = (T.gehaeuse(reset_versatz=1.0), alle["gehaeuse"][1])
+    elif selbsttest == "deckplatte":
+        f, r = alle["deckplatte"]
+        alle["deckplatte"] = (f.translate(V(0, 0, -0.5)), r)
     elif selbsttest == "band":
         f, r = alle["kabel_rueck"]
         alle["kabel_rueck"] = (f.translate(V(-8.0, 0, 0)), r)
-    erg = {"variante": variante, "selbsttest": selbsttest}
+    erg = {"variante": variante, "platte": platte, "selbsttest": selbsttest,
+           "hoehe_geraet": round(platte_oben(platte), 2)}
     erg["kollisionen"] = [(a, b, round(v, 3)) for a, b, v in kollisionen(alle)]
     nah = luft(alle)
     erg["luft"] = [(a, b, round(d, 2)) for a, b, d in nah]
@@ -296,11 +352,11 @@ def zusammenbau_pruefen(variante, selbsttest=False):
     for a, b, d in unter_last:
         if frozenset((a, b)) == frozenset(("zelle_last", "anschlagschraube")):
             if d > 0.02:
-                fehler.append(f"Anschlag trägt bei 120 % nicht: {d:.2f} mm")
+                fehler.append(f"Anschlag trägt am Anschlagpunkt nicht: {d:.2f} mm")
         elif frozenset((a, b)) in ANSCHLAG:
             continue
         elif d < 0.3:
-            fehler.append(f"bei 120 % setzt {a} auf {b} auf ({d:.2f} mm)")
+            fehler.append(f"am Anschlagpunkt setzt {a} auf {b} auf ({d:.2f} mm)")
     # Raum unter dem Displaykabel, USB-Stecker
     erg["displaykabel_ueber_boden"] = round(abstand(alle["displaykabel"][0], alle["boden"][0]), 2)
     griff, huelse, tiefe = usb_stecker()
@@ -339,6 +395,10 @@ def zusammenbau_pruefen(variante, selbsttest=False):
     fehler += f7
     erg["lautsprecher"], f8 = lautsprecher_pruefen(alle)
     fehler += f8
+    erg["antenne"], f9 = antenne_pruefen(alle, platte)
+    fehler += f9
+    erg["gewichte"], f10 = gewichte(alle, platte)
+    fehler += f10
     erg["fehler"] = fehler
     return erg
 
@@ -402,10 +462,12 @@ def wandstaerke(form, proben=12000, ausnahmen=()):
     return {"min": round(float(d.min()), 2), "p1": round(float(np.percentile(d, 1)), 2)} if len(d) else None
 
 
-def druckteile_pruefen(variante):
-    druck, _ = Z.baue(variante)
+def druckteile_pruefen(variante, platte="petg"):
+    druck, _ = Z.baue(variante, platte)
     erg = {}
     for name, (form, _) in druck.items():
+        if platte != "petg" and name != "unterrahmen":
+            continue              # die übrigen Druckteile prüft der Lauf mit der PETG-Platte
         lage = Z.drucklage(name, form)
         bb = lage.BoundingBox()
         steil, bruecken = ueberhang(name, lage)
@@ -430,22 +492,30 @@ def druckteile_pruefen(variante):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--variante", default=EMPFEHLUNG)
-    ap.add_argument("--selbsttest", choices=["traeger", "lippe", "bohrung", "band", "reset"], default=None,
-                    help="verstellt absichtlich ein Teil; die Prüfung muss dann scheitern")
+    ap.add_argument("--platte", default="alle", choices=list(PLATTE_ARTEN) + ["alle"])
+    ap.add_argument("--selbsttest", choices=["traeger", "lippe", "bohrung", "band", "reset", "deckplatte"],
+                    default=None, help="verstellt absichtlich ein Teil; die Prüfung muss dann scheitern")
     ap.add_argument("--ohne-druck", action="store_true")
     a = ap.parse_args()
-    bericht = {"zusammenbau": zusammenbau_pruefen(a.variante, a.selbsttest)}
-    if not a.ohne_druck and not a.selbsttest:
-        bericht["druckteile"] = druckteile_pruefen(a.variante)
-    ziel = pathlib.Path(__file__).resolve().parent / "ausgabe" / (
-        f"pruefung-{a.variante}{'-selbsttest-' + a.selbsttest if a.selbsttest else ''}.json")
-    ziel.parent.mkdir(exist_ok=True)
-    ziel.write_text(json.dumps(bericht, indent=1, ensure_ascii=False), encoding="utf-8")
-    print(json.dumps(bericht, indent=1, ensure_ascii=False))
-    fehler = list(bericht["zusammenbau"]["fehler"])
-    for n, e in bericht.get("druckteile", {}).items():
-        fehler += [f"{n}: {f}" for f in e["fehler"]]
-    print("\nFEHLER:" if fehler else "\nAlle Prüfungen bestanden.")
-    for f in fehler:
+    arten = PLATTE_ARTEN if a.platte == "alle" else [a.platte]
+    if a.selbsttest == "deckplatte" and a.platte == "alle":
+        arten = ["stein"]
+    alle_fehler = []
+    for art in arten:
+        bericht = {"zusammenbau": zusammenbau_pruefen(a.variante, a.selbsttest, art)}
+        if not a.ohne_druck and not a.selbsttest:
+            bericht["druckteile"] = druckteile_pruefen(a.variante, art)
+        zusatz = "" if art == "petg" else f"-{art}"
+        ziel = pathlib.Path(__file__).resolve().parent / "ausgabe" / (
+            f"pruefung-{a.variante}{zusatz}{'-selbsttest-' + a.selbsttest if a.selbsttest else ''}.json")
+        ziel.parent.mkdir(exist_ok=True)
+        ziel.write_text(json.dumps(bericht, indent=1, ensure_ascii=False), encoding="utf-8")
+        print(json.dumps(bericht, indent=1, ensure_ascii=False))
+        fehler = list(bericht["zusammenbau"]["fehler"])
+        for n, e in bericht.get("druckteile", {}).items():
+            fehler += [f"{n}: {f}" for f in e["fehler"]]
+        alle_fehler += [f"{art}: {f}" for f in fehler]
+    print("\nFEHLER:" if alle_fehler else f"\nAlle Prüfungen bestanden ({', '.join(arten)}).")
+    for f in alle_fehler:
         print(" -", f)
-    sys.exit(1 if fehler else 0)
+    sys.exit(1 if alle_fehler else 0)

@@ -1,9 +1,10 @@
 """Zusammenbau der Styr-Waage: Druckteile, Zukaufteile und Platzhalter.
 
-python zusammenbau.py [--variante blende|fenster|tasche|alle]
+python zusammenbau.py [--variante blende|fenster|tasche|alle] [--platte petg|alu|stein|alle]
 
 Schreibt je Druckteil eine STEP-Datei in Einbaulage und eine 3MF-Datei
-in Drucklage nach ausgabe/, dazu ausgabe/zusammenbau-<variante>.step.
+in Drucklage nach ausgabe/, dazu ausgabe/zusammenbau-<variante>.step
+(PETG-Platte) und zusammenbau-<variante>-<platte>.step (Alu, Stein).
 """
 import argparse
 import math
@@ -23,7 +24,8 @@ FARBEN = {
     "boden": (0.14, 0.14, 0.15), "alu": (0.73, 0.74, 0.76), "platine": (0.05, 0.35, 0.29),
     "bauteile": (0.45, 0.50, 0.48), "glas": (0.04, 0.04, 0.05), "akku": (0.35, 0.38, 0.44),
     "kabel": (0.80, 0.55, 0.20), "gummi": (0.10, 0.10, 0.10), "stahl": (0.55, 0.56, 0.58),
-    "raum": (0.90, 0.30, 0.30),
+    "raum": (0.90, 0.30, 0.30), "eloxal": (0.60, 0.61, 0.63), "granit": (0.10, 0.10, 0.11),
+    "kleber": (0.25, 0.25, 0.26),
 }
 
 # Stecker J1 für das Flachkabel zur Rückplatine an der Unterkante der Hauptplatine
@@ -32,9 +34,12 @@ KABEL_RUECK_U = PL["kabel_rueck_u"]
 J1_BREITE, J1_TIEFE, J1_HOEHE = 31.0, 6.5, 2.0
 
 # Druckteile: Name, Gruppe (fest oder bewegt), Farbrolle
-DRUCKTEILE = ["gehaeuse", "boden", "front", "platte", "traeger", "drehknopf", "kragen", "klemmrahmen",
-              "akkudeckel", "achsbund", "kappen"]
-BEWEGT = {"platte", "traeger", "alu_last", "zelle_last", "m6_last", "fangbolzen", "magnete"}
+DRUCKTEILE = ["gehaeuse", "boden", "front", "platte", "unterrahmen", "traeger", "drehknopf", "kragen",
+              "klemmrahmen", "akkudeckel", "achsbund", "kappen"]
+BEWEGT = {"platte", "unterrahmen", "deckplatte", "kleber", "traeger", "alu_last", "zelle_last", "m6_last",
+          "fangbolzen", "magnete"}
+# Rolle der Deckplatte je Plattenart (Farbe in FARBEN)
+DECK_ROLLE = {"alu": "eloxal", "stein": "granit"}
 
 
 # Lagen auf der Rückplatine aus ihrer Leiterplatte (platine/styr-waage-rueck.kicad_pcb)
@@ -242,17 +247,27 @@ def zukaufteile(variante):
     return z
 
 
-def baue(variante):
-    """Alle Teile eines Zusammenbaus. Name -> (Form, Farbrolle)."""
+def baue(variante, platte="petg"):
+    """Alle Teile eines Zusammenbaus. Name -> (Form, Farbrolle).
+
+    platte: petg (gedruckte Platte) oder alu / stein (Deckplatte auf gedrucktem Unterrahmen).
+    """
     druck = {
         "gehaeuse": (T.gehaeuse(), "koerper"), "boden": (T.boden(), "boden"),
-        "front": (T.front(variante), "front"), "platte": (T.platte(), "platte"),
+        "front": (T.front(variante), "front"),
         "traeger": (T.traeger(), "boden"), "drehknopf": (T.drehknopf(), "knopf"),
         "kragen": (T.kragen(), "boden"), "klemmrahmen": (T.klemmrahmen(variante), "boden"),
         "akkudeckel": (T.akkudeckel(), "boden"), "achsbund": (T.achsbund(), "boden"),
         "kappen": (T.kappen(), "boden"),
     }
-    return druck, zukaufteile(variante)
+    zukauf = zukaufteile(variante)
+    if platte == "petg":
+        druck["platte"] = (T.platte(), "platte")
+    else:
+        druck["unterrahmen"] = (T.unterrahmen(), "platte")
+        zukauf["kleber"] = (T.kleber(), "kleber")
+        zukauf["deckplatte"] = (T.deckplatte(platte), DECK_ROLLE[platte])
+    return druck, zukauf
 
 
 def farbe(rolle, schema, variante):
@@ -281,7 +296,7 @@ def aus_front(form):
 
 def drucklage(name, form):
     """Dreht ein Teil in seine Drucklage und legt es mittig auf z = 0."""
-    if name in ("gehaeuse", "platte", "kragen", "traeger", "akkudeckel"):
+    if name in ("gehaeuse", "platte", "unterrahmen", "kragen", "traeger", "akkudeckel"):
         form = form.rotate(V(0, 0, 0), V(1, 0, 0), 180)       # Sichtseite nach unten
     elif name in ("front", "klemmrahmen", "drehknopf"):
         form = aus_front(form).rotate(V(0, 0, 0), V(1, 0, 0), 180)   # Außenseite nach unten
@@ -291,27 +306,37 @@ def drucklage(name, form):
     return form.translate(V(-(bb.xmin + bb.xmax) / 2, -(bb.ymin + bb.ymax) / 2, -bb.zmin))
 
 
-def exportiere(variante, druck, zukauf, mit_teilen=True):
+def exportiere(variante, druck, zukauf, mit_teilen=True, platte="petg"):
     AUSGABE.mkdir(exist_ok=True)
     zusatz = "" if variante == EMPFEHLUNG else f"-{variante}"
     if mit_teilen:
         for name, (form, _) in druck.items():
             if name not in ("front", "klemmrahmen") and variante != EMPFEHLUNG:
                 continue
+            if platte != "petg" and name != "unterrahmen":
+                continue          # die übrigen Druckteile schreibt der Lauf mit der PETG-Platte
             cq.exporters.export(spiegeln(form), str(AUSGABE / f"{name}{zusatz}.step"))
             cq.exporters.export(spiegeln(drucklage(name, form)), str(AUSGABE / f"{name}{zusatz}.3mf"),
                                 tolerance=0.02, angularTolerance=0.1)
     asm = cq.Assembly(name=f"styr-waage-{variante}")
+    if platte != "petg":
+        variante_datei = f"{variante}-{platte}"
+    else:
+        variante_datei = variante
     for name, (form, rolle) in list(druck.items()) + list(zukauf.items()):
         asm.add(spiegeln(form), name=name, color=cq.Color(*farbe(rolle, "graphit", variante)))
-    asm.export(str(AUSGABE / f"zusammenbau-{variante}.step"))
+    asm.export(str(AUSGABE / f"zusammenbau-{variante_datei}.step"))
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--variante", default="alle")
+    ap.add_argument("--platte", default="alle", choices=list(PLATTE_ARTEN) + ["alle"])
     a = ap.parse_args()
     for v in (VARIANTEN if a.variante == "alle" else [a.variante]):
-        d, z = baue(v)
-        exportiere(v, d, z)
-        print("geschrieben:", v)
+        for art in (PLATTE_ARTEN if a.platte == "alle" else [a.platte]):
+            if art != "petg" and v != EMPFEHLUNG:
+                continue          # Alu und Stein nur mit der empfohlenen Front
+            d, z = baue(v, art)
+            exportiere(v, d, z, platte=art)
+            print("geschrieben:", v, art)

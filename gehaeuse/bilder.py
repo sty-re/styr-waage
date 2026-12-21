@@ -1,6 +1,7 @@
 """Renderings der Styr-Waage ohne Effekte: flaches Licht, neutraler Grund.
 
 python bilder.py [--variante ...] [--schema graphit|weiss|alle] [--nur gesamt|nah|vorn|hinten|unten|innen|kabel]
+python bilder.py --platten       # Gesamtansicht und Schnitt am Plattenrand mit Alu- und Steinplatte
 Schreibt PNG nach bilder/.
 """
 import argparse
@@ -118,8 +119,8 @@ def kamera(ren, ziel, richtung, abstand, winkel=18.0):
     ren.ResetCameraClippingRange()
 
 
-SICHTBAR = {"gehaeuse", "front", "platte", "drehknopf", "display", "fuesse", "boden", "kragen", "kappen",
-            "usb_buchse", "achsbund"}
+SICHTBAR = {"gehaeuse", "front", "platte", "unterrahmen", "deckplatte", "kleber", "drehknopf", "display", "fuesse",
+            "boden", "kragen", "kappen", "usb_buchse", "achsbund"}
 
 
 def auswahl(druck, zukauf, variante, schema, namen):
@@ -297,6 +298,20 @@ def schnittbild(gebaut, name, punkt0, normale, mitte, halb, teile=None, variante
     return d
 
 
+def platten_bilder(schema="graphit"):
+    """Alu- und Steinplatte: Gesamtansicht und Schnitt durch Plattenrand, Kleberfuge und Labyrinth."""
+    dateien = []
+    for art in ("alu", "stein"):
+        druck, zukauf = Z.baue(EMPFEHLUNG, art)
+        ren, fe = szene(auswahl(druck, zukauf, EMPFEHLUNG, schema, SICHTBAR), (1600, 1100))
+        kamera(ren, (0, 12, 24), (0.62, 1.0, 0.78), 830)
+        d = BILDER / f"{EMPFEHLUNG}-{schema}-gesamt-{art}.png"
+        speichern(fe, d)
+        dateien.append(d)
+        dateien.append(schnittbild((druck, zukauf), f"schnitt-platte-{art}", (0, -36, 0), (0, 1, 0), (86, -36, 56), 10))
+    return dateien
+
+
 def alle_schnitte(variante=EMPFEHLUNG):
     import math as _m  # noqa: F401
     gebaut = Z.baue(variante)
@@ -309,7 +324,12 @@ if __name__ == "__main__":
     ap.add_argument("--schema", default="alle")
     ap.add_argument("--nur", default=None)
     ap.add_argument("--schnitte", action="store_true")
+    ap.add_argument("--platten", action="store_true")
     a = ap.parse_args()
+    if a.platten:
+        for d in platten_bilder():
+            print(d)
+        raise SystemExit
     if a.schnitte:
         for d in alle_schnitte():
             print(d)

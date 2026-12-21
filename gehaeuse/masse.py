@@ -14,9 +14,9 @@ import os  # noqa: E402
 with open(os.environ.get("STYR_MASSE", WURZEL / "masse.toml"), "rb") as f:
     M = tomllib.load(f)
 
-GE, FR, DI, DG, PL, WZ, PT, AK, KT, RP, LS = (M[k] for k in (
+GE, FR, DI, DG, PL, WZ, PT, AK, KT, RP, LS, UR = (M[k] for k in (
     "geraet", "front", "display", "drehgeber", "platine", "wiegezelle", "platte", "akku", "kleinteile",
-    "rueckplatine", "lautsprecher"))
+    "rueckplatine", "lautsprecher", "unterrahmen"))
 
 # Gerät
 BREITE, TIEFE, ECK, FASE, WAND = GE["breite"], GE["tiefe"], GE["eckradius"], GE["fase"], GE["wand"]
@@ -69,13 +69,29 @@ SPINNE_EINZUG = -KRAGEN_INNEN + LUFT # Spinne innerhalb des Kragens
 SPINNE_U = 23.5                      # Unterkante der Rippen, wo nichts darunter liegt
 SPINNE_HAUT = 1.5
 SPINNE_RIPPE = 2.0
-FANG_UNTEN, FANG_OBEN, FANG_SEITE = 1.4, 0.8, 0.5   # Fangbolzen: Wege bis zum Anschlag. Unten 1,4: 5 kg ganz an der Ecke (Zelle 0,65 + Träger 0,6) setzen noch nicht auf
+# Fangbolzen: Wege bis zum Anschlag, gemessen an der unbelasteten Zelle. Unten 1,4: Steinplatte und
+# 5 kg ganz an der Ecke (Zelle 0,11 + 0,41, Träger 0,6) setzen noch nicht auf. Oben 0,5: Die Zelle biegt
+# sich höchstens 0,5 mm nach oben, 77 % der Nennlast (8 kg bei 0,65 mm).
+FANG_UNTEN, FANG_OBEN, FANG_SEITE = 1.4, 0.5, 0.5
 LIPPE, LIPPE_H, LIPPE_LUFT, EINFUEHR = 1.6, 2.8, 0.2, 0.5
 SCHATTEN = 0.2                       # sichtbare Fuge außen, überall gleich
 KANTENBRUCH = 0.25                   # an beiden Teilen jeder Fuge
 # Fase des Decks: 4,0 mm waagrecht, 4,62 mm senkrecht. So trifft sie am Knick
 # genau auf die Fase der Haube (45° zur Schräge, 4,0 mm breit).
 FASE_HOCH = FASE / COS
+
+# Platten: PETG gedruckt, Alu und Stein auf einem gedruckten Unterrahmen. Der Unterrahmen liegt wie die
+# PETG-Platte bei PLATTE_U auf der Spinne, darüber Kleberfuge und Deckplatte.
+PLATTEN = {"petg": dict(dicke=PLATTE_D, dichte=None), "alu": M["platte_alu"], "stein": M["platte_stein"]}
+PLATTE_ARTEN = ("petg", "alu", "stein")
+UR_D, UR_EINZUG, KLEBERFUGE, KLEBER_EINZUG = UR["dicke"], UR["einzug"], UR["kleberfuge"], UR["kleber_einzug"]
+DECK_U = PLATTE_U + UR_D + KLEBERFUGE   # Unterseite von Alu- oder Steinplatte
+
+
+def platte_oben(art="petg"):
+    """Oberkante der Wiegeplatte über dem Tisch, also Höhe des Geräts."""
+    return H_PLATTE_OBEN if art == "petg" else DECK_U + PLATTEN[art]["dicke"]
+
 
 # Front: u nach rechts, v die Schräge hinab ab dem Knick, n ins Gerät
 FRONT_D = FR["dicke"]

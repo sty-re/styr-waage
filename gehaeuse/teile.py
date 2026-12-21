@@ -833,7 +833,24 @@ def traeger():
     return abziehen(form, frei)
 
 
+def _schuerze_stifte(einzug=0.0):
+    """Schürze des Labyrinths und die beiden Passstifte unter der Platte oder dem Unterrahmen.
+
+    einzug: die Außenfläche der Schürze liegt so weit innerhalb des Plattenumrisses.
+    """
+    aussen = OE_EINZUG - einzug
+    schuerze = oe(aussen, SCHUERZE_U, PLATTE_U + 0.01).cut(oe(SCHUERZE_INNEN, SCHUERZE_U - 1, PLATTE_U + 1))
+    schuerze = schuerze.cut(oe(aussen + 1, SCHUERZE_U - 0.01, SCHUERZE_U + 0.8).cut(
+        oe_schraeg(aussen - 0.8, SCHUERZE_U - 0.01, 0.81, nach_innen=False)))
+    return [schuerze, stift(STIFT_1), stift(STIFT_2)]
+
+
+def _scheiben_taschen():
+    return [walze(x, y, SCHEIBE_R + 0.1, PLATTE_U - 0.01, PLATTE_U + SCHEIBE_H) for x, y in MAGNETE]
+
+
 def platte():
+    """Gedruckte Platte aus PETG."""
     b, t, r = PT["breite"], PT["tiefe"], PT["eckradius"]
     f_o = 0.6
     mitte = cq.Workplane().workplane(offset=PLATTE_U).placeSketch(
@@ -841,9 +858,48 @@ def platte():
     oben = cq.Workplane().workplane(offset=H_PLATTE_OBEN - f_o).placeSketch(
         cq.Sketch().rect(b, t).vertices().fillet(r)).extrude(f_o, taper=45)
     form = mitte.union(oben).val().translate(V(PLATTE_X, PLATTE_Y, 0))
-    schuerze = oe(OE_EINZUG, SCHUERZE_U, PLATTE_U + 0.01).cut(oe(SCHUERZE_INNEN, SCHUERZE_U - 1, PLATTE_U + 1))
-    schuerze = schuerze.cut(oe(OE_EINZUG + 1, SCHUERZE_U - 0.01, SCHUERZE_U + 0.8).cut(
-        oe_schraeg(OE_EINZUG - 0.8, SCHUERZE_U - 0.01, 0.81, nach_innen=False)))
-    form = vereinige([form, schuerze, stift(STIFT_1), stift(STIFT_2)])
-    loecher = [walze(x, y, SCHEIBE_R + 0.1, PLATTE_U - 0.01, PLATTE_U + SCHEIBE_H) for x, y in MAGNETE]
-    return abziehen(form, loecher)
+    form = vereinige([form] + _schuerze_stifte())
+    return abziehen(form, _scheiben_taschen())
+
+
+# Unterrahmen mit Alu- oder Steinplatte -------------------------------------
+#
+# Der Unterrahmen hat unten dieselbe Schnittstelle wie die PETG-Platte. Er ist
+# 0,5 mm kleiner als die Deckplatte: Deren Unterkante wird so zur Tropfkante,
+# und die Kleberfuge liegt im Schatten. Zwei Streifen Fixierband setzen die
+# Fuge auf 1,5 mm, der elastische Kleber füllt den Rest.
+
+FIXIERBAND_Y = (-80.0, 8.0)         # zwei Streifen quer, 9 mm breit, Mitten in y
+FIXIERBAND_B = 9.0
+
+
+def unterrahmen():
+    b, t, r = PT["breite"] - 2 * UR_EINZUG, PT["tiefe"] - 2 * UR_EINZUG, PT["eckradius"] - UR_EINZUG
+    grund = platte_xy(b, t, r, PLATTE_U, PLATTE_U + UR_D, PLATTE_X, PLATTE_Y)
+    form = vereinige([grund] + _schuerze_stifte(UR_EINZUG))
+    return abziehen(form, _scheiben_taschen())
+
+
+def deckplatte(art):
+    """Alu- oder Steinplatte, 192 x 174 mm mit 15 mm Eckradius, Kanten nach masse.toml."""
+    d = PLATTEN[art]
+    b, t, r = PT["breite"], PT["tiefe"], PT["eckradius"]
+    z0, z1 = DECK_U, DECK_U + d["dicke"]
+    if art == "stein":
+        fo, fu = d["fase_oben"], d["fase_unten"]
+    else:                               # Radien als 45°-Fase gleicher Breite angenähert
+        fo, fu = d["kante_oben"], d["kante_unten"]
+
+    def schicht(z, h, taper):
+        sk = cq.Sketch().rect(b, t).vertices().fillet(r)
+        return cq.Workplane().workplane(offset=z).placeSketch(sk).extrude(h, taper=taper).val()
+    unten = cq.Workplane().workplane(offset=z0 + fu).placeSketch(cq.Sketch().rect(b, t).vertices().fillet(r))         .extrude(-fu, taper=45).val()
+    form = vereinige([unten, schicht(z0 + fu, d["dicke"] - fu - fo, 0), schicht(z1 - fo, fo, 45)])
+    return form.translate(V(PLATTE_X, PLATTE_Y, 0))
+
+
+def kleber():
+    """Kleberfuge zwischen Unterrahmen und Deckplatte (Fixierband und Kleber zusammen)."""
+    e = UR_EINZUG + KLEBER_EINZUG
+    b, t, r = PT["breite"] - 2 * e, PT["tiefe"] - 2 * e, PT["eckradius"] - e
+    return platte_xy(b, t, r, PLATTE_U + UR_D, DECK_U, PLATTE_X, PLATTE_Y)

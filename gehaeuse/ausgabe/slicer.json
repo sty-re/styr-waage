@@ -7,45 +7,45 @@
  },
  {
   "teil": "akkudeckel",
-  "zeit": "43m 58s",
-  "gramm": 6.22,
-  "meter": 2.04
+  "zeit": "43m 37s",
+  "gramm": 6.2,
+  "meter": 2.03
  },
  {
   "teil": "boden",
-  "zeit": "21h 45m 38s",
-  "gramm": 202.19,
-  "meter": 66.19
+  "zeit": "21h 46m 26s",
+  "gramm": 202.27,
+  "meter": 66.22
  },
  {
   "teil": "drehknopf",
-  "zeit": "39m 33s",
+  "zeit": "39m 14s",
   "gramm": 5.33,
   "meter": 1.75
  },
  {
   "teil": "front-fenster",
-  "zeit": "4h 58m 53s",
-  "gramm": 44.73,
-  "meter": 14.64
+  "zeit": "4h 58m 58s",
+  "gramm": 44.77,
+  "meter": 14.65
  },
  {
   "teil": "front-tasche",
-  "zeit": "4h 37m 12s",
-  "gramm": 42.87,
-  "meter": 14.03
+  "zeit": "4h 37m 54s",
+  "gramm": 42.98,
+  "meter": 14.07
  },
  {
   "teil": "front",
-  "zeit": "4h 37m 20s",
-  "gramm": 42.85,
-  "meter": 14.03
+  "zeit": "4h 38m 11s",
+  "gramm": 42.97,
+  "meter": 14.07
  },
  {
   "teil": "gehaeuse",
-  "zeit": "12h 21m 19s",
-  "gramm": 135.75,
-  "meter": 44.44
+  "zeit": "12h 19m 32s",
+  "gramm": 135.28,
+  "meter": 44.29
  },
  {
   "teil": "kappen",
@@ -85,8 +85,14 @@
  },
  {
   "teil": "traeger",
-  "zeit": "1d 0h 40m 25s",
-  "gramm": 218.84,
-  "meter": 71.64
+  "zeit": "1d 0h 35m 39s",
+  "gramm": 218.81,
+  "meter": 71.63
+ },
+ {
+  "teil": "unterrahmen",
+  "zeit": "10h 12m 41s",
+  "gramm": 87.55,
+  "meter": 28.66
  }
 ]

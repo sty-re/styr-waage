@@ -1,0 +1,24 @@
+{
+ "strahlen": 668850,
+ "raster_mm": 1.5,
+ "winkel": [
+  0.0,
+  15.0,
+  30.0
+ ],
+ "treffer_je_teil": {
+  "gehaeuse": 86341,
+  "deckplatte": 368524,
+  "display": 68766,
+  "front": 82063,
+  "drehknopf": 14257,
+  "boden": 1381,
+  "unterrahmen": 4872,
+  "usb_buchse": 10,
+  "dichtband": 216
+ },
+ "in_fugen_vor_lippe_oder_dichtung": 16,
+ "lecks": 0,
+ "lecks_beispiele": [],
+ "buchse_getroffen": 10
+}

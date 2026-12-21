@@ -10,7 +10,8 @@ einer Öffnung. Liegt dort innerhalb von FUGE_NAH ein zweites Außenteil oder
 eine Dichtung, ist es eine Fuge, und deren Lippe oder Dichtung prüft
 pruefen.py. Sonst ist es ein Loch in der Außenhaut und zählt als Leck.
 
-python regen.py [--selbsttest]   (--selbsttest: Front mit den alten, durchgehenden Kernlöchern, muss scheitern)
+python regen.py [--platte petg|alu|stein|alle] [--selbsttest]
+(--selbsttest: Front mit den alten, durchgehenden Kernlöchern, muss scheitern)
 """
 import argparse
 import json
@@ -25,7 +26,8 @@ import zusammenbau as Z
 from geometrie import kasten
 from masse import *  # noqa: F401,F403
 
-AUSSEN = {"gehaeuse", "front", "platte", "drehknopf", "achsbund", "display", "kragen", "boden", "fuesse"}
+AUSSEN = {"gehaeuse", "front", "platte", "unterrahmen", "deckplatte", "kleber", "drehknopf", "achsbund", "display",
+          "kragen", "boden", "fuesse"}
 ABSICHT = {"usb_buchse"}     # gewollte Öffnung: die Buchse selbst
 DICHTUNG = {"dichtband", "knickdichtung"}   # Dichtungen dürfen tief liegen, sie schließen die Fuge
 RASTER = 1.5
@@ -116,19 +118,25 @@ def pruefen(alle):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--variante", default=EMPFEHLUNG)
+    ap.add_argument("--platte", default="alle", choices=list(PLATTE_ARTEN) + ["alle"])
     ap.add_argument("--selbsttest", action="store_true")
     a = ap.parse_args()
-    druck, zukauf = Z.baue(a.variante)
-    alle = {**druck, **zukauf}
-    if a.selbsttest:
-        import teile as T
-        alle["front"] = (T.front(a.variante, alte_bohrung=True), alle["front"][1])
-    erg = pruefen(alle)
-    ziel = pathlib.Path(__file__).resolve().parent / "ausgabe" / (
-        f"regen-{a.variante}{'-selbsttest' if a.selbsttest else ''}.json")
-    ziel.write_text(json.dumps(erg, indent=1, ensure_ascii=False), encoding="utf-8")
-    print(json.dumps({k: v for k, v in erg.items() if k != "lecks_beispiele"}, indent=1, ensure_ascii=False))
-    for l in erg["lecks_beispiele"][:10]:
-        print(" Leck:", l)
-    print("\nKein Strahl erreicht das Innere." if erg["lecks"] == 0 else f"\nFEHLER: {erg['lecks']} Strahlen erreichen das Innere.")
-    sys.exit(1 if erg["lecks"] else 0)
+    arten = ["petg"] if a.selbsttest and a.platte == "alle" else (PLATTE_ARTEN if a.platte == "alle" else [a.platte])
+    lecks = 0
+    for art in arten:
+        druck, zukauf = Z.baue(a.variante, art)
+        alle = {**druck, **zukauf}
+        if a.selbsttest:
+            import teile as T
+            alle["front"] = (T.front(a.variante, alte_bohrung=True), alle["front"][1])
+        erg = pruefen(alle)
+        zusatz = "" if art == "petg" else f"-{art}"
+        ziel = pathlib.Path(__file__).resolve().parent / "ausgabe" / (
+            f"regen-{a.variante}{zusatz}{'-selbsttest' if a.selbsttest else ''}.json")
+        ziel.write_text(json.dumps(erg, indent=1, ensure_ascii=False), encoding="utf-8")
+        print(art, json.dumps({k: v for k, v in erg.items() if k != "lecks_beispiele"}, ensure_ascii=False))
+        for l in erg["lecks_beispiele"][:10]:
+            print(" Leck:", l)
+        lecks += erg["lecks"]
+    print("\nKein Strahl erreicht das Innere." if lecks == 0 else f"\nFEHLER: {lecks} Strahlen erreichen das Innere.")
+    sys.exit(1 if lecks else 0)

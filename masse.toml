@@ -182,9 +182,12 @@ hoehe = 4.7
 kabel_laenge = 150.0
 
 [wiegezelle]
-# CZL601 / YZC-1B 5 kg, baugleich im Umriss mit Sauter CP 5-3P1 und
-# Zemic L6D. Lochbild am gelieferten Teil nachmessen.
-teil = "CZL601-5kg"
+# YZC-1B 8 kg (Händlerware, Umriss und Lochbild wie CZL601), Ersatz in
+# Klasse C3: Zemic L6D-C3-8kg oder Sauter CP 8-3P1 (docs/zukaufteile.md,
+# Entscheidung 2026-12-21). Lochbild am gelieferten Teil nachmessen.
+teil = "YZC-1B-8kg"
+nennlast_kg = 8.0
+sichere_ueberlast_prozent = 120   # Händlerdatenblatt CZL601 (HLH); L6D und CP: 150
 laenge = 130.0
 breite = 30.0
 hoehe = 22.0
@@ -199,18 +202,51 @@ loch_vom_ende = 12.0
 block_laenge = 25.0             # Befestigungsblock je Ende, dazwischen der Messteil
 # Einbau: Zelle längs x, festes Ende mit Kabel rechts (+x) auf dem Boden,
 # Lastende links. Der Träger reicht über den Messteil bis zur Mitte.
+# Durchbiegung bei Nennlast: Zemic L6D 0,6 bis 0,7 mm (5 bis 15 kg). Für die
+# YZC-1B nennt kein Datenblatt einen Wert, am gelieferten Teil messen.
 durchbiegung_nennlast = 0.65
-ueberlast_anschlag_prozent = 120
+# Anschlag nach unten bei 95 % der Nennlast (7,6 kg auf der Zelle, Gewicht
+# der Platte eingerechnet): über dem Messbereich mit der schwersten Platte
+# (6,4 kg) und unter der sicheren Überlast (9,6 kg).
+ueberlast_anschlag_prozent = 95
 kabel_laenge = 420.0
 mitte_x = 0.0
 mitte_y = -36.0         # unter der Mitte der Wiegeplatte
 
 [platte]
+# Gedruckte Platte aus PETG. Alu- und Steinplatte haben denselben Umriss und
+# sitzen auf einem gedruckten Unterrahmen ([unterrahmen]), der dieselbe
+# Schnittstelle zum Träger hat: Kegelstift, Stift im Langloch, Stahlscheiben,
+# Schürze des Labyrinths.
 breite = 192.0
 tiefe = 174.0
 eckradius = 15.0
 dicke = 4.0             # liegt flächig auf dem Rippenträger (Spinne) unter dem Deck
 spalt_rundum = 1.5      # Luft zwischen Schürze der Platte und Deck
+
+[unterrahmen]
+# Gedruckt aus PETG, trägt Alu- oder Steinplatte. Unterseite wie die
+# PETG-Platte (liegt auf der Spinne bei z = hoehe - [platte] dicke).
+dicke = 2.4
+einzug = 0.5            # Umriss und Schürze 0,5 mm innerhalb der Deckplatte: Tropfkante am Stein
+kleberfuge = 1.5        # elastischer Kleber, Dicke gesetzt mit Fixierband
+kleber_einzug = 3.0     # Kleber endet 3 mm vor der Kante
+kleber = "Soudal Fix ALL Flexi (MS-Polymer)"
+fixierband = "PE-Schaumband doppelseitig klebend, 1,5 x 9 mm"
+
+[platte_alu]
+werkstoff = "AlMg3 (EN AW-5754), eloxiert"
+dicke = 4.0
+dichte = 2.66           # g/cm³
+kante_oben = 1.0        # Radius
+kante_unten = 0.5       # Radius
+
+[platte_stein]
+werkstoff = "Granit, geschliffen, Wasseraufnahme unter 0,2 %"
+dicke = 10.0
+dichte = 3.04           # g/cm³, schwerster gerechneter Stein (Nero Assoluto Zimbabwe)
+fase_oben = 2.0         # 45°
+fase_unten = 0.5        # 45°, die Unterkante bleibt Tropfkante
 
 [akku]
 # LiPo 103450 mit Schutzplatine und JST-PH-Stecker.
@@ -243,7 +279,7 @@ m6_kopf_durchmesser = 12.0
 m6_kopf_hoehe = 3.3
 anschlag_schraube = "ISO 4026 M3x6 mit Polyamid-Klemmteil"
 magnet = "Scheibenmagnet NdFeB N42, 10 x 3 mm"   # 2 Stück im Rippenträger
-stahlscheibe = "Scheibe 1.4016 (ferritisch), 12 x 1 mm"   # 2 Stück in der Platte
+stahlscheibe = "Scheibe 1.4016 (ferritisch), 12 x 1 mm"   # 2 Stück in der Platte oder im Unterrahmen
 akku_polster = "Schaumstoff PE 30 x 20 x 2 mm, einseitig klebend"
 schaumband_dicke = 1.5             # PE geschlossenzellig, einseitig klebend
 

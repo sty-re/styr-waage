@@ -70,7 +70,8 @@ def fugen(alle):
     mess("Kragen/Deck", "Zapfen im Durchbruch", _teil(f("kragen"), kasten(-200, 200, -200, 200, 0, H - 0.05)), geh,
          0.15, 0.25, f"2,0 x {WAND} mm, Einführschräge {EINFUEHR} mm")
     # Platte/Träger: Kegel liegt an, Bohrung und Langloch, Labyrinth
-    platte, spinne = f("platte"), f("traeger")
+    platte = f("platte") if "platte" in alle else f("unterrahmen")
+    spinne = f("traeger")
     x, y = T.STIFT_1
     mess("Platte/Träger", "Stift 1 im Kegel (Anlage)", _teil(platte, walze(x, y, 6, 40, PLATTE_U - 0.01)), spinne,
          0.0, 0.05, "Kegel 45°")
@@ -84,6 +85,14 @@ def fugen(alle):
          "Labyrinth")
     mess("Platte/Deck", "Schürze zum Deck (senkrecht)", schuerze, geh, LUFT - 0.02, LUFT + 0.3, "")
     mess("Träger/Kragen", "Spinne zum Kragen (seitlich)", spinne, f("kragen"), LUFT - 0.02, LUFT + 0.3, "")
+    if "deckplatte" in alle:
+        deck = f("deckplatte")
+        mess("Deckplatte/Unterrahmen", "Kleberfuge (Fixierband)", deck, platte, KLEBERFUGE - 0.01,
+             KLEBERFUGE + 0.01, "elastischer Kleber")
+        bd, bu = deck.BoundingBox(), platte.BoundingBox()
+        ueber = min(bd.xmax - bu.xmax, bu.xmin - bd.xmin, bd.ymax - bu.ymax, bu.ymin - bd.ymin)
+        erg.append(("Deckplatte/Unterrahmen", "Überstand der Deckplatte ringsum (Tropfkante)", round(ueber, 3),
+                    UR_EINZUG - 0.01, UR_EINZUG + 0.01, "Unterkante frei"))
     # Knopf/Bund: Schirm über Kragen
     mess("Knopf/Bund", "Schirm des Knopfs zum Bund", f("drehknopf"), f("achsbund"), 0.4, 0.8,
          f"Überdeckung {T.BUND_HOCH - T.KNOPF_LUFT:.1f} mm")
@@ -172,8 +181,12 @@ def aussenhaut(alle):
         ("gehaeuse", "Seitenwand links", ((-BREITE / 2, 0, 20), (-1, 0, 0)), 0, ""),
         ("front", "Schürze rechts", ((BREITE / 2, 100, 20), (1, 0, 0)), 0, ""),
         ("front", "Schürze links", ((-BREITE / 2, 100, 20), (-1, 0, 0)), 0, ""),
-        ("platte", "Oberseite", ((0, -36, H_PLATTE_OBEN), (0, 0, 1)), 0, ""),
     ]
+    if "platte" in alle:
+        pruef.append(("platte", "Oberseite", ((0, -36, H_PLATTE_OBEN), (0, 0, 1)), 0, ""))
+    else:
+        oben = alle["deckplatte"][0].BoundingBox().zmax
+        pruef.append(("deckplatte", "Oberseite", ((0, -36, oben), (0, 0, 1)), 0, ""))
     erg, fehler = [], []
     for teil, flaeche, ebene, soll, was in pruef:
         n = len(_loecher_in(alle[teil][0], ebene))
