@@ -176,10 +176,10 @@ static void entdecken_liste_zeigen(const sicht_t *s)
 	if (!s->entdecken_eintrag || !ansicht.text) return;
 	const entdecken_eintrag_t *e = s->entdecken_eintrag;
 	if (ansicht.entdecken_modus == 5) {
-		if (ansicht.bild && aktuelles_foto) lv_image_set_src(ansicht.bild, aktuelles_foto);
+		foto_setzen(ansicht.bild, aktuelles_foto);
 		bool lang = textbreite(e->titel, &styr_titel_48) > 308 * 2 - 40;
-		lv_obj_set_style_text_font(ansicht.text, lang ? &styr_text_36 : &styr_titel_48, 0);
-		lv_obj_set_style_text_line_space(ansicht.text, lang ? 2 : 6, 0);
+		schrift_setzen(ansicht.text, lang ? &styr_text_36 : &styr_titel_48);
+		zeilenabstand_setzen(ansicht.text, lang ? 2 : 6);
 		lv_obj_set_pos(ansicht.text, 460, lang ? 104 : 122);
 		lv_obj_set_size(ansicht.text, 308, lang ? 204 : 140);
 		text_setzen(ansicht.text, e->titel);
@@ -187,7 +187,7 @@ static void entdecken_liste_zeigen(const sicht_t *s)
 		char meta[48];
 		rezept_meta_text(meta, sizeof(meta), e->minuten, e->portionen, "\n");
 		if (lang) rezept_meta_text(meta, sizeof(meta), e->minuten, e->portionen, "  " MITTELPUNKT "  ");
-		lv_obj_set_style_text_font(ansicht.zusatz, lang ? &styr_klein_28 : &styr_text_36, 0);
+		schrift_setzen(ansicht.zusatz, lang ? &styr_klein_28 : &styr_text_36);
 		lv_obj_set_pos(ansicht.zusatz, 460, lang ? 316 : (textbreite(e->titel, &styr_titel_48) > 308 ? 256 : 206));
 		text_setzen(ansicht.zusatz, meta);
 		sichtbar_setzen(ansicht.zusatz, meta[0] != '\0');
@@ -331,7 +331,7 @@ static void entdecken_rezept_zeigen(const sicht_t *s)
 	if (!r || ansicht.entdecken_modus < 2) return;
 
 	if (ansicht.entdecken_modus == 3) {
-		if (ansicht.bild && aktuelles_foto) lv_image_set_src(ansicht.bild, aktuelles_foto);
+		foto_setzen(ansicht.bild, aktuelles_foto);
 		char meta[48];
 		rezept_meta_text(meta, sizeof(meta), r->minuten, r->portionen, "  " MITTELPUNKT "  ");
 		text_setzen(ansicht.zusatz, meta);
@@ -463,7 +463,7 @@ static void entdecken_schritt_zeigen(const sicht_t *s)
 	if (tb < 200) tb = 200;
 	kopf_titel_setzen(ansicht.kopf_titel, r->titel, tb);
 
-	if (ansicht.bild && aktuelles_foto) lv_image_set_src(ansicht.bild, aktuelles_foto);
+	foto_setzen(ansicht.bild, aktuelles_foto);
 	if (ansicht.entdecken_schritt_nr != s->entdecken_schritt) {
 		ansicht.entdecken_schritt_nr = s->entdecken_schritt;
 		text_setzen(ansicht.text, st->text);

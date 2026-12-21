@@ -197,7 +197,7 @@ static void wiegen_zeigen(const sicht_t *s)
 	sichtbar_setzen(ansicht.nebenknopf, zeig_anbieten);
 	if (zeig_anbieten) {
 		knopf_text_setzen(ansicht.nebenknopf, s->angeboten ? LV_SYMBOL_OK "  Gesendet" : LV_SYMBOL_UPLOAD "  An Styr");
-		lv_obj_set_style_text_color(ansicht.nebenknopf, lv_color_hex(s->angeboten ? FARBE_DRITT : FARBE_AKZENT), 0);
+		farbe_setzen(ansicht.nebenknopf, s->angeboten ? FARBE_DRITT : FARBE_AKZENT);
 	}
 }
 

@@ -51,7 +51,7 @@ static void wlan_zeigen(const sicht_t *s)
 		if (k < n) {
 			text_setzen(ansicht.zeilen[i].name, s->netze[k].ssid);
 			text_setzen(ansicht.zeilen[i].wert, s->netze[k].offen ? "Offen" : LV_SYMBOL_WIFI);
-			lv_obj_set_style_text_font(ansicht.zeilen[i].wert, s->netze[k].offen ? &styr_klein_28 : &styr_aktion_34, 0);
+			schrift_setzen(ansicht.zeilen[i].wert, s->netze[k].offen ? &styr_klein_28 : &styr_aktion_34);
 			sichtbar_setzen(ansicht.zeilen[i].winkel, true);
 			zeile_fokus(&ansicht.zeilen[i], k == s->auswahl, k == s->auswahl ? FARBE_AKZENT : FARBE_DRITT);
 			sichtbar_setzen(ansicht.zeilen[i].zeile, true);
@@ -59,8 +59,7 @@ static void wlan_zeigen(const sicht_t *s)
 			text_setzen(ansicht.zeilen[0].name, s->suche_laeuft ? "Suche l\xC3\xA4uft" : "Kein WLAN gefunden");
 			text_setzen(ansicht.zeilen[0].wert, "");
 			sichtbar_setzen(ansicht.zeilen[0].winkel, false);
-			zeile_fokus(&ansicht.zeilen[0], false, FARBE_DRITT);
-			farbe_setzen(ansicht.zeilen[0].name, FARBE_DRITT);
+			zeile_hinweis(&ansicht.zeilen[0]);
 			sichtbar_setzen(ansicht.zeilen[0].zeile, true);
 		} else {
 			sichtbar_setzen(ansicht.zeilen[i].zeile, false);

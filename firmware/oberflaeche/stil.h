@@ -80,6 +80,12 @@ void text_setzen(lv_obj_t *l, const char *text);
 void farbe_setzen(lv_obj_t *l, uint32_t farbe);
 void bg_setzen(lv_obj_t *o, uint32_t farbe);
 void sichtbar_setzen(lv_obj_t *o, bool ja);
+/* Wie die Setzer von LVGL, aber nur bei einer Änderung: LVGL zeichnet ein
+ * Objekt neu, sobald ein Stil gesetzt wird, auch mit demselben Wert. In
+ * zeigen() immer diese benutzen. */
+void schrift_setzen(lv_obj_t *l, const lv_font_t *schrift);
+void zeilenabstand_setzen(lv_obj_t *l, int32_t px);
+void foto_setzen(lv_obj_t *bild, const lv_image_dsc_t *foto);
 void antippbar(lv_obj_t *o, eingabe_t e, int wert);
 
 /* --- Gemeinsame Zonen-Bausteine ------------------------------------------ */
@@ -110,6 +116,9 @@ typedef struct {
 void zeile_bauen(lv_obj_t *eltern, listen_zeile_t *z, int32_t x, int32_t y, int32_t breite, bool mit_winkel,
                  eingabe_t e, int wert);
 void zeile_fokus(listen_zeile_t *z, bool fokus, uint32_t wertfarbe);
+/* Zeile als leiser Hinweis ("Noch leer", "Suche läuft"): ohne Fokus, alles
+ * in FARBE_DRITT. */
+void zeile_hinweis(listen_zeile_t *z);
 
 /* Präzisions-Fortschrittsbalken über volle Breite (mit optionalem Überlauf). */
 typedef struct {

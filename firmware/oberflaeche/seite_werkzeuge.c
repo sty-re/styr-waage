@@ -193,8 +193,7 @@ static void zuwiegen_zeigen(const sicht_t *s)
 		} else if (i == 0 && n == 0) {
 			text_setzen(ansicht.zeilen[0].name, "Noch leer");
 			text_setzen(ansicht.zeilen[0].wert, "");
-			zeile_fokus(&ansicht.zeilen[0], false, FARBE_DRITT);
-			farbe_setzen(ansicht.zeilen[0].name, FARBE_DRITT);
+			zeile_hinweis(&ansicht.zeilen[0]);
 			sichtbar_setzen(ansicht.zeilen[0].zeile, true);
 		} else {
 			sichtbar_setzen(ansicht.zeilen[i].zeile, false);
@@ -311,7 +310,7 @@ static void stueck_zeigen(const sicht_t *s)
 	for (int i = 0; i < 4; i++) {
 		bool gew = (i == s->stueck_ref_idx);
 		knopf_fokus(ansicht.wahl_knoepfe[i], gew, false);
-		lv_obj_set_style_text_color(ansicht.wahl_knoepfe[i], lv_color_hex(gew ? FARBE_AKZENT : FARBE_TEXT), 0);
+		farbe_setzen(ansicht.wahl_knoepfe[i], gew ? FARBE_AKZENT : FARBE_TEXT);
 	}
 
 	int ref = STUECK_REFERENZEN[s->stueck_ref_idx >= 0 && s->stueck_ref_idx < 4 ? s->stueck_ref_idx : 1];

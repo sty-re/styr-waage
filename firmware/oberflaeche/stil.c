@@ -53,12 +53,25 @@ lv_obj_t *linie_neu(lv_obj_t *eltern, int32_t x, int32_t y, int32_t b, int32_t h
 	return flaeche_neu(eltern, x, y, b, h, FARBE_LINIE, 0);
 }
 
+/* Prüfsumme des zuletzt gesetzten Textes, im user_data des Labels. Mit
+ * LV_LABEL_LONG_MODE_DOTS schreibt LVGL die Punkte in den Text selbst;
+ * ein Vergleich mit lv_label_get_text() fände dann nie Gleichheit, und das
+ * Label würde mit jedem Zeigen neu gezeichnet. */
+static uintptr_t text_summe(const char *text)
+{
+	uint32_t h = 2166136261u;
+	for (const unsigned char *p = (const unsigned char *)text; *p; p++) h = (h ^ *p) * 16777619u;
+	return (uintptr_t)h | 1u;
+}
+
 lv_obj_t *text_neu(lv_obj_t *eltern, const lv_font_t *schrift, uint32_t farbe, const char *text)
 {
 	lv_obj_t *l = lv_label_create(eltern);
 	lv_obj_set_style_text_font(l, schrift, 0);
 	lv_obj_set_style_text_color(l, lv_color_hex(farbe), 0);
-	lv_label_set_text(l, text ? text : "");
+	if (!text) text = "";
+	lv_label_set_text(l, text);
+	lv_obj_set_user_data(l, (void *)text_summe(text));
 	return l;
 }
 
@@ -66,7 +79,14 @@ void text_setzen(lv_obj_t *l, const char *text)
 {
 	if (!l) return;
 	if (!text) text = "";
-	if (strcmp(lv_label_get_text(l), text) != 0) lv_label_set_text(l, text);
+	uintptr_t summe = text_summe(text);
+	if ((uintptr_t)lv_obj_get_user_data(l) == summe && lv_label_get_long_mode(l) == LV_LABEL_LONG_MODE_DOTS) return;
+	if (strcmp(lv_label_get_text(l), text) == 0) {
+		lv_obj_set_user_data(l, (void *)summe);
+		return;
+	}
+	lv_label_set_text(l, text);
+	lv_obj_set_user_data(l, (void *)summe);
 }
 
 void farbe_setzen(lv_obj_t *l, uint32_t farbe)
@@ -87,6 +107,21 @@ void sichtbar_setzen(lv_obj_t *o, bool ja)
 {
 	if (!o) return;
 	if (lv_obj_is_hidden(o) == ja) lv_obj_set_hidden(o, !ja);
+}
+
+void schrift_setzen(lv_obj_t *l, const lv_font_t *schrift)
+{
+	if (l && lv_obj_get_style_text_font(l, 0) != schrift) lv_obj_set_style_text_font(l, schrift, 0);
+}
+
+void zeilenabstand_setzen(lv_obj_t *l, int32_t px)
+{
+	if (l && lv_obj_get_style_text_line_space(l, 0) != px) lv_obj_set_style_text_line_space(l, px, 0);
+}
+
+void foto_setzen(lv_obj_t *bild, const lv_image_dsc_t *foto)
+{
+	if (bild && foto && lv_image_get_src(bild) != foto) lv_image_set_src(bild, foto);
 }
 
 static void geklickt(lv_event_t *ev)
@@ -245,6 +280,16 @@ void zeile_fokus(listen_zeile_t *z, bool fokus, uint32_t wertfarbe)
 	farbe_setzen(z->name, fokus ? FARBE_AKZENT : FARBE_TEXT);
 	farbe_setzen(z->wert, wertfarbe);
 	if (z->winkel) farbe_setzen(z->winkel, fokus ? FARBE_AKZENT : FARBE_DRITT);
+}
+
+void zeile_hinweis(listen_zeile_t *z)
+{
+	if (!z || !z->zeile) return;
+	bg_setzen(z->zeile, FARBE_GRUND);
+	sichtbar_setzen(z->balken, false);
+	farbe_setzen(z->name, FARBE_DRITT);
+	farbe_setzen(z->wert, FARBE_DRITT);
+	if (z->winkel) farbe_setzen(z->winkel, FARBE_DRITT);
 }
 
 /* --- Präzisions-Fortschrittsbalken --------------------------------------- */

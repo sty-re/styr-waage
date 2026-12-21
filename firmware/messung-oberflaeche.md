@@ -93,8 +93,23 @@ mit jedem Bildtakt neu (20 Bilder in 300 ms):
 | einrichten-wlan-suche | 38,90 bis 601,152 | 35532 | Farbe von "Suche läuft" wechselt zweimal je Zeigen |
 
 LVGL zeichnet ein Objekt neu, sobald eine Stil-Eigenschaft gesetzt wird,
-auch mit demselben Wert. Das kostet auf dem Gerät Rechenzeit und Strom,
-ohne dass sich etwas ändert.
+auch mit demselben Wert. Bei abgeschnittenen Texten (`LV_LABEL_LONG_MODE_DOTS`)
+schreibt LVGL die Punkte in den Text, `text_setzen()` fand den Text dann nie
+gleich (langer Titel in Entdecken, Zutaten in Entdecken Rezept). Das kostet
+auf dem Gerät Rechenzeit und Strom, ohne dass sich etwas ändert.
+
+Behoben mit den Setzern `schrift_setzen()`, `zeilenabstand_setzen()`,
+`foto_setzen()` und `zeile_hinweis()` in `stil.c` und einer Prüfsumme des
+zuletzt gesetzten Textes in `text_setzen()`. Danach zeichnet kein Stand in
+Ruhe neu, alle 68 Bilder bleiben byte-gleich. Mit neuem Gewicht je Messung
+zeichnen die betroffenen Seiten danach deutlich weniger:
+
+| Seite | Pixel je Bild vorher | nachher | Gerät ms nachher (Schätzung) |
+|---|---:|---:|---|
+| Stück | 85443 | 46315 | 2,3 bis 3,8 |
+| Entdecken Liste | 19211 | 7344 | 0,4 bis 0,6 |
+| Entdecken Rezept | 54041 | 9119 | 0,4 bis 0,8 |
+| Entdecken Schritt | 82139 | 8944 | 0,4 bis 0,7 |
 
 ## Verzug (Takte des Geräts)
 
