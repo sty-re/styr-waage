@@ -224,9 +224,9 @@ Werte:
 ### Für die Platine
 
 - Signal bei 3,3 V Speisung: 2 mV/V → 6,6 mV bei 8 kg, 0,825 µV je Gramm.
-- Strom der Brücke bei 3,3 V: 405 bis 415 Ω → 8,0 bis 8,1 mA, wie bei der
-  5-kg-Zelle. Die Brücke ist im Schlaf abgeschaltet (bauteile.md).
-- Die Platinen ändern sich nicht. Die Rechnung dazu steht in
+- Strom der Brücke bei 3,3 V: 405 bis 415 Ω → 8,0 bis 8,1 mA. Die Brücke
+  ist im Schlaf abgeschaltet (bauteile.md).
+- Die Platinen passen ohne Änderung. Die Rechnung dazu steht in
   [bauteile.md](bauteile.md), Abschnitt 1.
 
 ## 2 Akku
@@ -657,6 +657,7 @@ Abstand von der Antenne zur Aluplatte: **16,6 mm** (gemessen von
 | Bügel aus Stahl (Modell) | 344 g | 344 g | 344 g |
 | Zelle, Aluplatte, Platinen, Display, Akku, Schrauben (geschätzt) | 395 g | 395 g | 395 g |
 | Gerät gesamt, etwa | 1,48 kg | 1,83 kg | 2,48 kg |
+| mit Metallhaube ([metallhaube.md](metallhaube.md)), etwa | 2,05 kg | 2,40 kg | 3,05 kg |
 
 Die Füße (3M Bumpon SJ5744, Ø 19,1 mm) tragen mit Stein und 5 kg Last
 zusammen 73 N, je Fuß etwa 18 N, 0,06 MPa Flächenpressung. 3M nennt keine
@@ -786,6 +787,9 @@ Last der Zelle in % der Nennlast, nach unten / nach oben:
 Mit dem früheren Anschlag im gedruckten Boden (250 N/mm, ohne Anschlag
 oben) gibt dasselbe Modell bis 280 % nach unten und bis 228 % nach oben;
 schon die aufgestützte Hand bringt die Zelle dort auf 190 %.
+
+Mit der Metallhaube wiegt das Gehäuse 1,72 statt 1,15 kg
+(`stoss.py --haube metall`); der Höchstwert bleibt 114 %.
 
 Wo die Einspannung des Bügels genau liegt, ist eine Annahme. Gerechnet
 ab der Kante des festen Blocks hätte er 51 000 N/mm (höchstens 112 %), ab

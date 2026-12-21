@@ -24,8 +24,7 @@ GPIOs, 0,1 µA im Power-down. Mit einer 10-kg-Zelle wären es 0,27 g, mit 1 mV/V
 
 Schaltung: eigener Regler RT9080-33 aus SYS (Abschnitt 4), die Brücke über einen P-FET AO3401A aus diesem Regler
 (GPIO7), REFIN an der Brückenspeisung (ratiometrisch), REFO_OFF = 1 (S. 17). Die Brücke nicht über REFOUT speisen:
-REFOUT ist VDD über einen internen Schalter (S. 9), und die Zelle (405 bis 415 Ω, bei der 8-kg-Zelle wie bei der
-5-kg-Zelle) zieht mit dem Chip 10,1 bis 10,3 mA, mehr als die 10 mA Dauerstrom der Versorgung (S. 7). Gleichtaktbereich bei PGA 128: AGND + 0,75 V bis AVDD − 0,75 V (S. 8); die
+REFOUT ist VDD über einen internen Schalter (S. 9), und die Zelle (405 bis 415 Ω) zieht mit dem Chip 10,1 bis 10,3 mA, mehr als die 10 mA Dauerstrom der Versorgung (S. 7). Gleichtaktbereich bei PGA 128: AGND + 0,75 V bis AVDD − 0,75 V (S. 8); die
 Brückenmitte bei 1,65 V liegt darin. Eingang über 100 Ω mit 100 nF differentiell und 10 nF je Leitung.
 
 ### Rechnung
@@ -41,41 +40,40 @@ Forderung 0,3 g Spitze-Spitze: bei 8 kg und 2 mV/V höchstens 248 nV.
 **Eingangsbereich** bei PGA 128: ±0,5 × VREF / 128 = ±12,9 mV bei 3,3 V (S. 8). Die 8-kg-Zelle gibt bei 150 % ihrer
 Nennlast 9,9 mV, dazu ihr Nullpunktfehler (YZC-1B ±1 %FS, 0,07 mV; Tedea ±0,2 mV/V, 0,66 mV). Auch eine Zelle am
 Anschlag (95 %) oder darüber übersteuert ihn nicht. **Gleichtakt** 1,65 V, **Eingangsfilter** (100 Ω, 100 nF, 10 nF)
-und **Brückenwiderstand** 350 Ω am Ausgang sind dieselben wie bei der 5-kg-Zelle. An den Platinen ändert sich
-nichts.
+und **Brückenwiderstand** 350 Ω am Ausgang passen zur Zelle.
 
 Rauschen bei Gain 128, eingangsbezogen. Wo das Datenblatt nur Effektivwerte nennt, steht Spitze-Spitze als
 Schätzung mit Faktor 6,6 (≈).
 
-Die Spalten "g" gelten für 1 und 2 mV/V an einer 5-kg-Zelle; bei 8 kg sind sie mit 1,6 zu malnehmen.
+Die Spalten "g" gelten für 1 und 2 mV/V an der 8-kg-Zelle.
 
 | Baustein | Speisung Brücke | langsam: Sp-Sp | g bei 1 / 2 mV/V | schnell: Sp-Sp | g bei 1 / 2 mV/V | Quelle |
 |---|---|---|---|---|---|---|
-| NAU7802 | 3,0 V (interner LDO) | 271 nV (10 SPS) | 0,45 / 0,23 | ≈ 990 nV (80 SPS) | 1,65 / 0,83 | S. 11, S. 5 |
-| CS1237 | 3,3 V | 180 nV (10 Hz) | 0,27 / 0,14 | 40 Hz: offen | | S. 8 |
-| CS1238 | 3,3 V | 150 nV (10 Hz) | 0,23 / 0,11 | 40 Hz: offen | | S. 8 |
-| HX711 | 3,0 V (PNP-Regler) | ≈ 330 nV | 0,55 / 0,28 | ≈ 590 nV (80 SPS) | 0,99 / 0,50 | S. 3 |
-| HX712 | 3,3 V | 242 nV (10 Hz) | 0,37 / 0,18 | 519 nV (40 Hz) | 0,79 / 0,39 | S. 3 |
-| ADS1232 | 3,3 V | 115 nV (10 SPS) | 0,17 / 0,09 | 254 nV (80 SPS) | 0,38 / 0,19 | S. 5 |
-| ADS1231 | 3,3 V | 199 nV (10 SPS) | 0,30 / 0,15 | 550 nV (80 SPS) | 0,83 / 0,42 | S. 6 |
+| NAU7802 | 3,0 V (interner LDO) | 271 nV (10 SPS) | 0,72 / 0,36 | ≈ 990 nV (80 SPS) | 2,64 / 1,32 | S. 11, S. 5 |
+| CS1237 | 3,3 V | 180 nV (10 Hz) | 0,44 / 0,22 | 40 Hz: offen | | S. 8 |
+| CS1238 | 3,3 V | 150 nV (10 Hz) | 0,36 / 0,18 | 40 Hz: offen | | S. 8 |
+| HX711 | 3,0 V (PNP-Regler) | ≈ 330 nV | 0,88 / 0,44 | ≈ 590 nV (80 SPS) | 1,57 / 0,79 | S. 3 |
+| HX712 | 3,3 V | 242 nV (10 Hz) | 0,59 / 0,29 | 519 nV (40 Hz) | 1,26 / 0,63 | S. 3 |
+| ADS1232 | 3,3 V | 115 nV (10 SPS) | 0,28 / 0,14 | 254 nV (80 SPS) | 0,62 / 0,31 | S. 5 |
+| ADS1231 | 3,3 V | 199 nV (10 SPS) | 0,48 / 0,24 | 550 nV (80 SPS) | 1,33 / 0,67 | S. 6 |
 
 Temperaturdrift über 15 bis 35 °C (20 K): CS1237 20 nV/K Offset (0,48 g an der 8-kg-Zelle, nimmt die
 Nullnachführung weg) und 8 ppm/K Gain (0,8 g bei 5 kg, S. 8). Die YZC-1B 8 kg selbst bringt bis 2,4 g je 10 K am
 Nullpunkt (zukaufteile.md).
 
-**Aufwachen auf 20 g:** 20 g sind an der 8-kg-Zelle 16,5 µV (vorher 26,4 µV). Die Prüfmessung beim Schlafen läuft mit
+**Aufwachen auf 20 g:** 20 g sind an der 8-kg-Zelle 16,5 µV. Die Prüfmessung beim Schlafen läuft mit
 640 Hz; nach dem Wecken verwirft die Firmware vier Wandlungen (S. 13) und vergleicht einen Wert mit dem Gewicht beim
 Einschlafen. Das Rauschen bei 640 Hz nennt das Datenblatt nicht. Wächst es wie üblich mit der Wurzel der Datenrate,
 sind es 8 × 180 nV = 1,4 µV Spitze-Spitze (Schätzung, **offen**), an der 8-kg-Zelle 1,75 g. 20 g liegen elfmal
-darüber: ein Wert reicht, wie bisher. Die Brücke zieht mit 405 bis 415 Ω so viel wie vorher; der mittlere
-Schlafstrom bleibt bei 160 bis 230 µA ohne Panel (platine/README.md), unter 0,9 mA. Die Firmware weckt ab
+darüber: ein Wert reicht. Mit 405 bis 415 Ω Brücke bleibt der mittlere
+Schlafstrom bei 160 bis 230 µA ohne Panel (platine/README.md), unter 0,9 mA. Die Firmware weckt ab
 15 g: 20 g minus zweimal das Rauschen bei 640 Hz (1,75 g) und 1,5 g Wanderung des Nullpunkts im Schlaf
 (`SCHLAF_WECKEN_G` in `firmware/kern/ablauf.h`). So weckt ein Gegenstand von 20 g sicher.
 
-Verworfen: NAU7802 (0,45 g bei 1 mV/V, enger Gleichtaktbereich mit dem internen LDO), CS1238 (besser als nötig,
+Verworfen: NAU7802 (0,72 g bei 1 mV/V, enger Gleichtaktbereich mit dem internen LDO), CS1238 (besser als nötig,
 teurer; erste Wahl für eine 1-mV/V-Zelle), HX711 (2 µA Power-down, PNP-Regler), HX712 (Daten nur bei 5 V, 100 ms
 Einschwingen), TM7711 (keine Driftangaben), ADS1232 (3 bis 4 GPIOs, enger Gleichtaktbereich unter 3,1 V),
-ADS1231 (0,30 g bei 1 mV/V), ADS1220 (mehr Rauschen bei Gain 128).
+ADS1231 (0,48 g bei 1 mV/V), ADS1220 (mehr Rauschen bei Gain 128).
 
 ## 2. Drehgeber mit Taster
 
@@ -238,7 +236,7 @@ Für die Variante mit Haube aus Metall ([metallhaube.md](metallhaube.md))
 
 | Bauteil | Mit Metallhaube | Warum |
 |---|---|---|
-| Modul ESP32-S31-WROOM-3 (C55371223) | bleibt | Die Haube endet 19 mm hinter dem Knick, das nächste Metall ist 17,5 mm von der Antenne (Espressif: 15 mm) |
+| Modul ESP32-S31-WROOM-3 (C55371223) | bleibt | Die Haube endet 19 mm hinter dem Knick, das nächste Metall ist 17,4 mm von der Antenne (Espressif: 15 mm) |
 | Testpunkt TP4 (GND) der Rückplatine | Lötpunkt der Erdungslitze zur Haube | einziger freiliegender GND-Punkt; die Befestigungslöcher sind nicht durchkontaktiert |
 | USB-C J1 (C165948) | Schirm darf die Haube berühren | Haube und Schirm liegen beide an GND |
 | Reset-Taster SW1 | bleibt | Zunge und Stege sitzen im Resethalter aus PETG |

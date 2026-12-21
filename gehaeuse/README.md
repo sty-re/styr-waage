@@ -63,8 +63,8 @@ Steinplatte wird statt der Platte der Unterrahmen gedruckt.
 
 | Teil | Drucklage | Druckzeit | Filament |
 |---|---|---|---|
-| `gehaeuse` | kopfüber, Deck auf dem Bett | 12 h 18 min | 135,2 g |
-| `boden` | Unterseite auf dem Bett | 21 h 28 min | 198,7 g |
+| `gehaeuse` | kopfüber, Deck auf dem Bett | 12 h 19 min | 135,2 g |
+| `boden` | Unterseite auf dem Bett | 21 h 27 min | 198,7 g |
 | `front` | Sichtfläche auf dem Bett | 4 h 37 min | 42,9 g |
 | `platte` | Oberseite auf dem Bett | 13 h 2 min | 121,4 g |
 | `unterrahmen` (statt `platte`, für Alu und Stein) | Oberseite auf dem Bett | 10 h 13 min | 87,5 g |
@@ -75,10 +75,10 @@ Steinplatte wird statt der Platte der Unterrahmen gedruckt.
 | `klemmrahmen` | Displayseite auf dem Bett | 20 min | 3,0 g |
 | `akkudeckel` | Oberseite auf dem Bett | 44 min | 6,2 g |
 | `kappen` | flach | 6 min | 0,7 g |
-| zusammen, mit PETG-Platte | | 78 h 31 min | 737 g |
+| zusammen, mit PETG-Platte | | 78 h 32 min | 737 g |
 
-Die Frontvarianten `front-tasche` (4 h 37 min, 42,9 g) und
-`front-fenster` (4 h 59 min, 44,7 g) liegen mit ihrem Klemmrahmen
+Die Frontvarianten `front-tasche` (4 h 35 min, 42,7 g) und
+`front-fenster` (4 h 59 min, 44,8 g) liegen mit ihrem Klemmrahmen
 daneben in `ausgabe/`.
 
 Farben: Gehäuse, Boden und Platte in Graphit, wie im Konzept (#3a3a3e),
@@ -632,6 +632,7 @@ python pruefen.py --haube metall          # wie oben, dazu die Regeln des Verfah
 python pruefen.py --haube metall --platte petg --selbsttest reset        # muss scheitern
 python pruefen.py --haube metall --platte petg --selbsttest metallkante  # muss scheitern
 python regen.py --haube metall
+python stoss.py --haube metall            # Stöße mit dem schwereren Gehäuse
 python bilder.py --haube metall
 ```
 
@@ -642,9 +643,9 @@ python bilder.py --haube metall
 
 | Teil | Herstellung | Gewicht |
 |---|---|---|
-| `gehaeuse` aus 316L | SLM, Deck oben auf der Bauplatte, 208 × 169 × 46 mm | 592 g |
-| `stirnteil` | PETG, kopfüber, Deck auf dem Bett | etwa 20 g (geschätzt, nicht gesliced) |
-| `resethalter` | PETG, Platte auf dem Bett | unter 1 g |
+| `gehaeuse` aus 316L | SLM, Deck oben auf der Bauplatte, 208 × 169 × 46 mm, Wand 2,5 mm | 681 g |
+| `stirnteil` | PETG, kopfüber, Deck auf dem Bett, 2 h 40 min | 24,1 g |
+| `resethalter` | PETG, Platte auf dem Bett, 1 min | 0,05 g |
 
 In `ausgabe/`: `haube-metall.step` (fertig), `haube-metall-druck.stl` und
 `.step` (mit 0,3 mm Aufmaß auf den Frässflächen, kleineren Bohrungen und

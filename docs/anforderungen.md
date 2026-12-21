@@ -48,7 +48,7 @@ auf der Platte.
 | Einschalten bis zur ersten Gewichtsanzeige | höchstens 1,5 s nach dem Druck auf den Knopf. Das WLAN verbindet sich danach im Hintergrund |
 | Aufwachen durch Auflegen | ab 20 g, die Anzeige steht höchstens 2 s nach dem Auflegen. Die Firmware weckt ab 15 g, damit 20 g sicher wecken ([bauteile.md](bauteile.md)) |
 | Display | hell (mindestens 500 cd/m²), aus 1,5 m Abstand lesbar, kapazitiver Touch, zeigt Fotos und Animationen |
-| Drehknopf | Drücken ist Tara, im Kochschritt "weiter". Drehen wählt. Bedienbar mit nassen oder bemehlten Händen |
+| Drehknopf | Drücken ist Tara, im Kochschritt "weiter". Drehen wählt der Reihe nach jedes Element der Seite aus, das sich antippen lässt, Drücken löst es aus; nach 8 s ohne Drehen tariert der Knopf wieder. Bedienbar mit nassen oder bemehlten Händen |
 | Ohne WLAN oder ohne Styr | Wiegt wie eine normale Küchenwaage: Gewicht, Tara, Abgleich. Nichts blockiert, nichts wartet auf das Netz |
 | Einrichten | WLAN, Styr-Adresse und Koppelcode am Display, ohne App und ohne Rechner |
 | Aktualisieren | Über WLAN, nie während gewogen oder gekocht wird ([schnittstelle.md](schnittstelle.md)) |
@@ -117,4 +117,4 @@ anders als oben:
 | Gewinde | Einsätze, wo mehrfach geöffnet wird | in der Haube M3 geschnitten, Einsätze nur im Stirnteil | Einschmelzgewinde gehen in Metall nicht |
 | Funk | Antenne mit 15 mm Freiraum zur Aluplatte | 15 mm Freiraum auch zur Haube: Metall endet 19 mm hinter dem Knick, davor PETG | Metall um die Antenne verstimmt und schirmt ab |
 | Erdung | keine | Haube an GND über TP4 der Rückplatine | Entladungen auf die Haube gehen definiert ab |
-| Gewicht | etwa 1,16 bis 2,17 kg | etwa 1,6 bis 2,6 kg | Haube 592 g statt 135 g; die Zelle trägt sie nicht |
+| Gewicht | etwa 1,48 bis 2,48 kg | etwa 2,05 bis 3,05 kg | Haube 681 g und Stirnteil 24 g statt 135 g; die Zelle trägt sie nicht |
