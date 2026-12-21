@@ -1,106 +1,226 @@
 {
  "annahmen": {
   "k_zelle_N_mm": 120.7,
-  "anschlag_bei_mm": 0.618,
-  "k_anschlag_N_mm": 250.0,
+  "anschlag_unten_mm": 0.618,
+  "anschlag_oben_mm": 0.5,
+  "k_anschlag_unten_N_mm": 42323,
+  "k_anschlag_oben_N_mm": 28032,
   "k_fangbolzen_N_mm": 375,
   "fang_unten_mm": 1.4,
-  "k_fuesse_N_mm": 2800.0,
-  "m_gehaeuse_kg": 0.81,
-  "m_bewegt_kg": {
-   "petg": 0.371,
-   "alu": 0.725,
-   "stein": 1.379
+  "fang_oben_bolzen_mm": 0.9,
+  "k_fuss_N_mm": 700.0,
+  "m_gehaeuse_kg": 1.151,
+  "m_traeger_kg": 0.25,
+  "m_platte_kg": {
+   "petg": 0.121,
+   "alu": 0.477,
+   "stein": 1.13
   },
+  "k_kontakt_weich_hart_N_mm": [
+   50.0,
+   10000.0
+  ],
   "sichere_ueberlast_prozent": 120
  },
- "platten": {
-  "petg": {
-   "1_kg_aus_10_cm": {
-    "plastisch": {
-     "durchbiegung_mm": 2.221,
-     "zelle_N": 268,
-     "zelle_prozent": 342,
-     "anschlag_N": 401,
-     "fangbolzen_N": 308
-    },
-    "elastisch": {
-     "durchbiegung_mm": 2.258,
-     "zelle_N": 273,
-     "zelle_prozent": 347,
-     "anschlag_N": 410,
-     "fangbolzen_N": 322
-    }
+ "anschlag": {
+  "text": "U-Profil Stahl 40 x 40 x 3, Lastende 27 mm, zwei Schrauben, Anschlag oben",
+  "k_unten": 42322.51449963743,
+  "k_oben": 28031.95949234428,
+  "masse_kg": 0.36632025
+ },
+ "faelle": {
+  "mehl": {
+   "text": "Mehlpaket 1 kg fällt aus 10 cm",
+   "petg": {
+    "unten_prozent": 104,
+    "oben_prozent": 80,
+    "anschlag_unten_N": 2481,
+    "anschlag_oben_N": 649
    },
-   "absetzen_aus_2_cm": {
-    "durchbiegung_mm": 1.413,
-    "zelle_N": 171,
-    "zelle_prozent": 217,
-    "anschlag_N": 199,
-    "fangbolzen_N": 5
+   "alu": {
+    "unten_prozent": 104,
+    "oben_prozent": 79,
+    "anschlag_unten_N": 2440,
+    "anschlag_oben_N": 461
    },
-   "fallhoehe_1_kg_bis_sichere_ueberlast_cm": {
-    "plastisch": 0.4,
-    "elastisch": 0.5
+   "stein": {
+    "unten_prozent": 104,
+    "oben_prozent": 83,
+    "anschlag_unten_N": 2451,
+    "anschlag_oben_N": 1045
    }
   },
-  "alu": {
-   "1_kg_aus_10_cm": {
-    "plastisch": {
-     "durchbiegung_mm": 2.066,
-     "zelle_N": 249,
-     "zelle_prozent": 318,
-     "anschlag_N": 362,
-     "fangbolzen_N": 250
-    },
-    "elastisch": {
-     "durchbiegung_mm": 2.436,
-     "zelle_N": 294,
-     "zelle_prozent": 375,
-     "anschlag_N": 455,
-     "fangbolzen_N": 389
-    }
+  "topf": {
+   "text": "Topf 3 kg hart abgesetzt, 0,3 m/s",
+   "petg": {
+    "unten_prozent": 104,
+    "oben_prozent": 17,
+    "anschlag_unten_N": 2601,
+    "anschlag_oben_N": 0
    },
-   "absetzen_aus_2_cm": {
-    "durchbiegung_mm": 1.647,
-    "zelle_N": 199,
-    "zelle_prozent": 253,
-    "anschlag_N": 257,
-    "fangbolzen_N": 92
+   "alu": {
+    "unten_prozent": 106,
+    "oben_prozent": 59,
+    "anschlag_unten_N": 3044,
+    "anschlag_oben_N": 0
    },
-   "fallhoehe_1_kg_bis_sichere_ueberlast_cm": {
-    "plastisch": 0.5,
-    "elastisch": 0.4
+   "stein": {
+    "unten_prozent": 102,
+    "oben_prozent": 38,
+    "anschlag_unten_N": 2008,
+    "anschlag_oben_N": 0
    }
   },
-  "stein": {
-   "1_kg_aus_10_cm": {
-    "plastisch": {
-     "durchbiegung_mm": 1.878,
-     "zelle_N": 227,
-     "zelle_prozent": 289,
-     "anschlag_N": 315,
-     "fangbolzen_N": 179
-    },
-    "elastisch": {
-     "durchbiegung_mm": 2.45,
-     "zelle_N": 296,
-     "zelle_prozent": 377,
-     "anschlag_N": 458,
-     "fangbolzen_N": 394
-    }
+  "glas": {
+   "text": "Glas 0,5 kg fällt aus 5 cm",
+   "petg": {
+    "unten_prozent": 108,
+    "oben_prozent": 88,
+    "anschlag_unten_N": 3627,
+    "anschlag_oben_N": 2069
    },
-   "absetzen_aus_2_cm": {
-    "durchbiegung_mm": 1.822,
-    "zelle_N": 220,
-    "zelle_prozent": 280,
-    "anschlag_N": 301,
-    "fangbolzen_N": 158
+   "alu": {
+    "unten_prozent": 107,
+    "oben_prozent": 47,
+    "anschlag_unten_N": 3225,
+    "anschlag_oben_N": 0
    },
-   "fallhoehe_1_kg_bis_sichere_ueberlast_cm": {
-    "plastisch": 0.6,
-    "elastisch": 0.3
+   "stein": {
+    "unten_prozent": 105,
+    "oben_prozent": 85,
+    "anschlag_unten_N": 2710,
+    "anschlag_oben_N": 1403
+   }
+  },
+  "platte": {
+   "text": "Platte achtlos aufgelegt, aus 2 cm",
+   "petg": {
+    "unten_prozent": 90,
+    "oben_prozent": 75,
+    "anschlag_unten_N": 0,
+    "anschlag_oben_N": 0
+   },
+   "alu": {
+    "unten_prozent": 102,
+    "oben_prozent": 52,
+    "anschlag_unten_N": 1962,
+    "anschlag_oben_N": 0
+   },
+   "stein": {
+    "unten_prozent": 105,
+    "oben_prozent": 82,
+    "anschlag_unten_N": 2830,
+    "anschlag_oben_N": 994
+   }
+  },
+  "absetzen": {
+   "text": "Gerät hart abgesetzt, 2 cm frei",
+   "petg": {
+    "unten_prozent": 107,
+    "oben_prozent": 86,
+    "anschlag_unten_N": 3367,
+    "anschlag_oben_N": 1638
+   },
+   "alu": {
+    "unten_prozent": 111,
+    "oben_prozent": 67,
+    "anschlag_unten_N": 4400,
+    "anschlag_oben_N": 0
+   },
+   "stein": {
+    "unten_prozent": 114,
+    "oben_prozent": 86,
+    "anschlag_unten_N": 5217,
+    "anschlag_oben_N": 1564
+   }
+  },
+  "stuetzen": {
+   "text": "Hand stützt sich auf, 300 N",
+   "petg": {
+    "unten_prozent": 96,
+    "oben_prozent": 0,
+    "anschlag_unten_N": 228,
+    "anschlag_oben_N": 0
+   },
+   "alu": {
+    "unten_prozent": 96,
+    "oben_prozent": 0,
+    "anschlag_unten_N": 232,
+    "anschlag_oben_N": 0
+   },
+   "stein": {
+    "unten_prozent": 96,
+    "oben_prozent": 0,
+    "anschlag_unten_N": 238,
+    "anschlag_oben_N": 0
+   }
+  },
+  "tragen": {
+   "text": "Gerät an der Platte getragen, 3 g",
+   "petg": {
+    "unten_prozent": 0,
+    "oben_prozent": 43,
+    "anschlag_unten_N": 0,
+    "anschlag_oben_N": 0
+   },
+   "alu": {
+    "unten_prozent": 0,
+    "oben_prozent": 43,
+    "anschlag_unten_N": 0,
+    "anschlag_oben_N": 0
+   },
+   "stein": {
+    "unten_prozent": 0,
+    "oben_prozent": 43,
+    "anschlag_unten_N": 0,
+    "anschlag_oben_N": 0
    }
   }
- }
+ },
+ "nicht_gefordert": {
+  "hart_10cm": {
+   "text": "1 kg hart aus 10 cm (Dose auf Stein)",
+   "petg": {
+    "unten_prozent": 120,
+    "oben_prozent": 83,
+    "anschlag_unten_N": 6854,
+    "anschlag_oben_N": 1042
+   },
+   "alu": {
+    "unten_prozent": 120,
+    "oben_prozent": 50,
+    "anschlag_unten_N": 6874,
+    "anschlag_oben_N": 0
+   },
+   "stein": {
+    "unten_prozent": 119,
+    "oben_prozent": 83,
+    "anschlag_unten_N": 6642,
+    "anschlag_oben_N": 1054
+   }
+  },
+  "absetzen_5cm": {
+   "text": "Gerät aus 5 cm fallen gelassen",
+   "petg": {
+    "unten_prozent": 112,
+    "oben_prozent": 80,
+    "anschlag_unten_N": 4585,
+    "anschlag_oben_N": 580
+   },
+   "alu": {
+    "unten_prozent": 117,
+    "oben_prozent": 57,
+    "anschlag_unten_N": 5917,
+    "anschlag_oben_N": 0
+   },
+   "stein": {
+    "unten_prozent": 120,
+    "oben_prozent": 99,
+    "anschlag_unten_N": 6963,
+    "anschlag_oben_N": 4062
+   }
+  }
+ },
+ "bestanden": true,
+ "ueber_der_grenze": []
 }

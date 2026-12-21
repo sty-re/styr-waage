@@ -25,9 +25,13 @@ python pruefen.py --platte petg --selbsttest bohrung
 python pruefen.py --platte petg --selbsttest band
 python pruefen.py --platte petg --selbsttest reset
 python pruefen.py --selbsttest deckplatte            # Steinplatte 0,5 mm tiefer
+python pruefen.py --platte petg --selbsttest anschlag  # Madenschrauben 0,3 mm tiefer
+python pruefen.py --platte petg --selbsttest zugang    # Boden unter dem Lastende zu
 python regen.py                  # Regentest von oben, alle drei Platten
 python regen.py --selbsttest     # mit den alten Kernlöchern: muss scheitern
-python stoss.py                  # Stoß auf die Platte: Last der Zelle, Anschlag, Fangbolzen
+python stoss.py                  # Lastfälle für Stöße: Zelle unter 120 %?
+python stoss.py --vergleich      # dazu die verworfenen Bügel, Elastomer, weichere Füße
+python stoss.py --selbsttest     # Anschlag im gedruckten Boden wie früher: muss scheitern
 python bilder.py                 # Renderings nach bilder/
 python bilder.py --schnitte      # Schnittbilder durch jede Fuge
 ```
@@ -43,8 +47,8 @@ python bilder.py --schnitte      # Schnittbilder durch jede Fuge
 | `teile.py` | alle Druckteile |
 | `zusammenbau.py` | Zukaufteile, Zusammenbau, Drucklage, Export. `baue(variante)` und `farbe(...)` nutzt auch das Render-Skript in `renderings/` |
 | `fugen.py` | misst jede Fuge, die Lage von Glas und Knopf und die Außenhaut |
-| `pruefen.py` | Kollisionen, Luft, Last am Anschlag, USB-Stecker, Fugen, Druckbarkeit, Antenne, Gewichte; je Platte |
-| `stoss.py` | Stoß auf die Platte und hartes Absetzen: Last der Zelle, Kräfte an Anschlag und Fangbolzen |
+| `pruefen.py` | Kollisionen, Luft leer, mit 5 kg und an beiden Anschlägen, Zugang zu den Anschlägen, USB-Stecker, Fugen, Druckbarkeit, Antenne, Gewichte; je Platte |
+| `stoss.py` | Lastfälle für Stöße aus docs/anforderungen.md: Last der Zelle nach unten und oben, Kräfte an den Anschlägen |
 | `regen.py` | Strahlen von oben, gerade und bis 30° geneigt |
 | `slicen.py` | PrusaSlicer über die Kommandozeile |
 | `bilder.py` | Renderings und Schnittbilder |
@@ -59,19 +63,19 @@ Steinplatte wird statt der Platte der Unterrahmen gedruckt.
 
 | Teil | Drucklage | Druckzeit | Filament |
 |---|---|---|---|
-| `gehaeuse` | kopfüber, Deck auf dem Bett | 12 h 19 min | 135,3 g |
-| `boden` | Unterseite auf dem Bett | 21 h 46 min | 202,1 g |
+| `gehaeuse` | kopfüber, Deck auf dem Bett | 12 h 18 min | 135,2 g |
+| `boden` | Unterseite auf dem Bett | 21 h 28 min | 198,7 g |
 | `front` | Sichtfläche auf dem Bett | 4 h 37 min | 42,9 g |
 | `platte` | Oberseite auf dem Bett | 13 h 2 min | 121,4 g |
-| `unterrahmen` (statt `platte`, für Alu und Stein) | Oberseite auf dem Bett | 10 h 13 min | 87,6 g |
-| `traeger` | Haut auf dem Bett | 24 h 39 min | 218,8 g |
+| `unterrahmen` (statt `platte`, für Alu und Stein) | Oberseite auf dem Bett | 10 h 13 min | 87,5 g |
+| `traeger` | Haut auf dem Bett | 24 h 7 min | 210,3 g |
 | `kragen` | Flansch auf dem Bett | 1 h 2 min | 12,2 g |
 | `drehknopf` | Stirnseite auf dem Bett | 40 min | 5,3 g |
 | `achsbund` | Flansch auf dem Bett | 7 min | 0,7 g |
 | `klemmrahmen` | Displayseite auf dem Bett | 20 min | 3,0 g |
 | `akkudeckel` | Oberseite auf dem Bett | 44 min | 6,2 g |
 | `kappen` | flach | 6 min | 0,7 g |
-| zusammen, mit PETG-Platte | | 79 h 22 min | 749 g |
+| zusammen, mit PETG-Platte | | 78 h 31 min | 737 g |
 
 Die Frontvarianten `front-tasche` (4 h 37 min, 42,9 g) und
 `front-fenster` (4 h 59 min, 44,7 g) liegen mit ihrem Klemmrahmen
@@ -86,13 +90,17 @@ Für die weiße Fassung Signalweiß (RAL 9003).
 
 | Teil | Anzahl | Wo |
 |---|---|---|
-| Wiegezelle YZC-1B 8 kg (130 × 30 × 22, 4 × M6), Ersatz L6D-C3-8kg oder CP 8-3P1 | 1 | Boden |
-| Aluplatte AlMg3 4 mm, gesägt, gebohrt, M6 90° gesenkt, M3-Gewinde | 2 | unter dem festen Ende (43 × 50 mm), über dem Lastende (26 × 40 mm) |
-| ISO 10642 M6x16 10.9 (Senkschraube) | 4 | Zelle |
+| Wiegezelle YZC-1B 8 kg (130 × 30 × 22, 4 × M6), Ersatz L6D-C3-8kg oder CP 8-3P1 | 1 | auf dem Bügel |
+| Bügel: U-Baustahl 40 × 40 × 3, S235JR, 156 mm lang, Schenkel abgesägt, gebohrt, mit Zinkspray lackiert (Abschnitt Bügel) | 1 | unter der Zelle, auf dem Boden |
+| Zwischenlage AlMg3 1,5 mm, 25 × 27 mm, zwei Löcher 6,6 mm | 1 | zwischen festem Ende und Bügel |
+| Aluplatte AlMg3 4 mm, 26 × 31 mm, gesägt, gebohrt, M6 90° gesenkt, M3-Gewinde | 1 | über dem Lastende |
+| ISO 10642 M6x16 10.9 (Senkschraube) | 4 | Zelle an Bügel und Aluplatte |
+| ISO 4026 M6x6 A2 (Madenschraube) | 2 | Anschlag nach unten, im Bügel |
+| ISO 7380 M6x12 10.9 (Linsenkopf) | 2 | Anschlag nach oben, von unten in das Lastende |
+| Loctite 243 (mittelfest) | 1 Tropfen je Schraube | Madenschrauben und Linsenköpfe |
 | ISO 14583 M3x8 A2 | 33 | alle übrigen Schrauben |
-| ISO 4026 M3x6 mit Polyamid-Klemmteil | 1 | Überlastanschlag |
 | Scheibe ISO 7093-1 M3, 9 × 0,8 mm | 4 | unter den Fangbolzen |
-| Gewindeeinsatz ruthex RX-M3x5.7 | 15 | Dome für den Boden, Akkufach, Anschlag |
+| Gewindeeinsatz ruthex RX-M3x5.7 | 14 | Dome für den Boden, Akkufach |
 | Gewindeeinsatz ruthex RX-M3Sx4.0 | 2 | kurze Dome vorn in der Haube |
 | Scheibenmagnet NdFeB N42, 10 × 3 mm | 2 | Träger |
 | Scheibe 1.4016, 12 × 1 mm | 2 | Platte oder Unterrahmen |
@@ -109,18 +117,18 @@ Für die weiße Fassung Signalweiß (RAL 9003).
 | Flachkabel Molex 0151670419, 24 Leiter, 1,0 mm, 304,8 mm | 1 | Rückplatine zur Hauptplatine (steht in der Stückliste der Platinen) |
 
 Die 33 M3x8 verteilen sich so: 14 Boden an Gehäuse und Front, 4
-Fangbolzen, 4 Rückplatine, 3 Hauptplatine, 2 Akkudeckel, 4 Aluplatte am
-festen Ende, 2 Träger an der Aluplatte am Lastende. Gewindeeinsätze
-sitzen nur dort, wo der Boden angeschraubt wird, im Akkufach und unter
-dem Anschlag. Platinen und Fangbolzen schrauben in Kernlöcher
+Fangbolzen, 4 Rückplatine, 3 Hauptplatine, 2 Akkudeckel, 4 Bügel am
+Boden, 2 Träger an der Aluplatte am Lastende. Gewindeeinsätze
+sitzen nur dort, wo der Boden angeschraubt wird, und im Akkufach.
+Platinen und Fangbolzen schrauben in Kernlöcher
 von 2,5 mm mit mindestens 6 mm tragender Länge, die Fangbolzen mit
-7,2 mm. In die Aluplatten wird ein M3-Gewinde geschnitten.
+7,2 mm. In Bügel und Aluplatte werden die Gewinde geschnitten.
 
 ## Zusammenbau
 
 1. Gewindeeinsätze mit dem Lötkolben setzen: zehn in die Dome des
-   Gehäuses, zwei lange und zwei kurze in die Dome der Haube, zwei in
-   die Dome des Akkufachs und einen unter dem Lastende im Boden.
+   Gehäuses, zwei lange und zwei kurze in die Dome der Haube und zwei in
+   die Dome des Akkufachs.
 2. Achsbund von hinten in die Haube kleben, Kragen von oben in den
    Durchbruch des Decks kleben. Beide sitzen mit 0,2 mm Spiel in ihrem
    Sitz und richten sich selbst aus.
@@ -140,11 +148,13 @@ von 2,5 mm mit mindestens 6 mm tragender Länge, die Fangbolzen mit
    Kontakte oben, Riegel schließen. Das Band liegt flach in der Rinne
    bei x = 64 unter den Haken; die Schlaufe steht über der niedrigen
    Stelle der vorderen Rippe, die Falten liegen davor.
-7. Zelle mit zwei M6-Senkschrauben auf die Aluplatte des festen Endes
-   schrauben, die zweite Aluplatte mit zwei M6-Senkschrauben von oben
-   auf das Lastende. Die Zelle mit Aluplatte in ihre Tasche im Boden
-   setzen, über das Band. Vier M3x8 von unten durch den Boden in die
-   Aluplatte.
+7. Zwischenlage auf den Steg des Bügels legen, am Ende mit den
+   gesenkten Löchern. Zelle mit dem festen Ende (Kabel) darauf, zwei
+   M6-Senkschrauben von unten durch Steg und Zwischenlage. Die Aluplatte
+   mit zwei M6-Senkschrauben von oben auf das Lastende. Bügel mit Zelle
+   auf die beiden Auflagen im Boden setzen, über das Band. Vier M3x8 von
+   unten durch den Boden in den Steg. Die Schrauben der Anschläge kommen
+   erst in Schritt 14.
 8. Akku mit dem Schaumstoff in sein Fach links neben der Rückplatine,
    Kabel durch den Auslass rechts zur Akkubuchse J2 der Rückplatine.
    Polung vorher mit dem Messgerät gegen den Druck auf der Platine
@@ -155,8 +165,8 @@ von 2,5 mm mit mindestens 6 mm tragender Länge, die Fangbolzen mit
 10. Träger auf die Aluplatte am Lastende setzen, dabei greifen seine
     vier Zapfen in die Löcher der Brücken im Boden. Mit zwei M3x8 von
     oben an die Aluplatte schrauben. Dann von unten in jeden Zapfen
-    eine M3x8 mit großer Scheibe fest anziehen. Die Wege bis zum
-    Anschlag legt der Druck fest, es gibt nichts einzustellen.
+    eine M3x8 mit großer Scheibe fest anziehen. Die Wege der Fangbolzen
+    legt der Druck fest, an ihnen gibt es nichts einzustellen.
 11. Schaumband auf die Lippe am Knick kleben. Haube mit der
     Hauptplatine schräg vor den Boden halten, das Flachkabel mit
     "KONTAKTE ZUR PLATINE" zur Platine in J1 an ihrer Unterkante
@@ -175,8 +185,8 @@ von 2,5 mm mit mindestens 6 mm tragender Länge, die Fangbolzen mit
     Seitenwände greifen in die Schürzen der Haube. Vierzehn M3x8 von
     unten in Gehäuse und Haube schrauben. Die Schrauben ziehen die
     Lippen des Bodens in die Wände.
-14. Überlastanschlag einstellen (unten), dann die Kappen über die
-    Fangbolzen drücken und die vier Bumpons kleben.
+14. Anschläge einstellen (unten), dann die Kappen über die Fangbolzen
+    drücken und die vier Bumpons kleben.
 15. Knopf auf die Achse drücken, bis der Grund seiner Bohrung auf dem
     Achsende sitzt. Er schlägt dabei am Achsbund an; die Kraft geht in
     die Front.
@@ -204,7 +214,7 @@ sie braucht etwa 2 N zusätzlich zu den 1,6 N des Tasters.
 
 ### Endprüfung
 
-- [ ] Abgleich mit einem bekannten Gewicht, dann Überlastanschlag wie unten
+- [ ] Abgleich mit einem bekannten Gewicht, dann Anschläge wie unten
 - [ ] Jede Platte, die zum Gerät gehört, einmal lernen lassen; danach mit
       jeder Platte einschalten: Die Anzeige steht auf 0
 - [ ] Knopf: drehen in Rasten, Druck schaltet, Rand streift nicht
@@ -213,29 +223,79 @@ sie braucht etwa 2 N zusätzlich zu den 1,6 N des Tasters.
 - [ ] Akku lädt am USB-C, die Anzeige zeigt es
 - [ ] Reset mit der Büroklammer startet neu
 
-### Überlastanschlag einstellen
+### Bügel
 
-Die Madenschraube unter dem Lastende sitzt im Boden und ist von unten
-erreichbar. Der Anschlag soll bei 7,6 kg Last auf der Zelle berühren, 95 %
-der Nennlast von 8 kg. Das Gewicht von Platte und Träger zählt mit, der
-Anschlag gilt deshalb für alle Platten gleich. Im Modell ist das ein Weg von
-0,62 mm (0,65 mm Durchbiegung bei Nennlast laut Datenblatt der L6D in
-`masse.toml`, am gelieferten Teil nachmessen).
+![Bügel quer durch die Madenschrauben unter dem Lastblock](bilder/schnitt-anschlag-quer.png)
+![Bügel längs durch eine M6 der Zelle](bilder/schnitt-buegel-laengs.png)
+![Bügel längs durch einen Schenkel](bilder/schnitt-buegel-schenkel.png)
 
-1. PETG-Platte auflegen, tarieren und 6,5 kg mitten auf die Platte
-   stellen. Auf der Zelle liegen dann 6,84 kg. Mit der Steinplatte statt
-   der PETG-Platte 5,5 kg nehmen.
-2. Madenschraube von unten hineindrehen, bis die Anzeige um etwa 5 g
-   fällt. Dann berührt sie.
-3. Eine Achteldrehung zurück (M3 hat 0,5 mm Steigung, das sind 0,06 mm
-   oder 0,77 kg an der 8-kg-Zelle). Der Anschlag berührt jetzt bei etwa
-   7,6 kg. Die Anzeige muss wieder den alten Wert zeigen.
-4. Gegenprüfen mit 6,1 kg auf der PETG-Platte oder 5,1 kg auf der
-   Steinplatte, beides 6,45 kg auf der Zelle: Der Wert darf sich nicht
-   ändern, wenn man die Madenschraube eine weitere Achteldrehung
-   zurückdreht.
+Der Bügel ist ein U-Profil aus Stahl unter der Zelle. Am festen Ende ist
+die Zelle auf seinen Steg geschraubt, unter dem Lastende trägt er die
+Anschläge nach unten und nach oben. Kraft, die über die Anschläge geht,
+läuft so durch Stahl zurück zum festen Ende und nicht durch den
+gedruckten Boden. Der Boden trägt nur den Bügel. Warum ein U aus Stahl
+und kein flaches Blech: Abschnitt Steifigkeit.
 
-Das Polyamid-Klemmteil hält die Einstellung.
+Anfertigen aus U-Baustahl 40 × 40 × 3 (Steg 40 mm, Schenkel 40 mm hoch),
+Maße längs ab dem Ende am Lastende:
+
+| Was | Wo | Maß |
+|---|---|---|
+| Länge | | 156 mm |
+| Schenkel auf 27 mm Höhe absägen | 0 bis 34,5 mm | darüber sitzt der Fuß des Trägers |
+| Schenkel bis auf den Steg absägen | 138 bis 156 mm | Lasche, darüber läuft das Kabel der Zelle |
+| M3-Gewinde (Kernloch 2,5 mm) | 3 und 152,5 mm, je 12 mm neben der Mitte | Bügel am Boden |
+| Loch 9 mm | 19 mm, je 7,5 mm neben der Mitte | Linsenköpfe des Anschlags oben |
+| M6-Gewinde (Kernloch 5,0 mm) | 29 mm, je 10,5 mm neben der Mitte | Madenschrauben des Anschlags unten |
+| Loch 6,4 mm, 90° gesenkt auf 12 mm | 125 mm, je 7,5 mm neben der Mitte | festes Ende der Zelle |
+
+Die Löcher für die Zelle folgen ihrem Lochbild (106 × 15 mm, am
+gelieferten Teil nachmessen). Kanten entgraten, dann mit Zinkspray
+lackieren, Gewinde vorher nachschneiden. Der Biegeradius innen ist mit
+3 mm gerechnet; bei mehr als 3,5 mm streift die Kante des Lastblocks den
+Radius (pruefen.py, am gelieferten Profil nachmessen).
+
+### Anschläge einstellen
+
+Beide Anschläge werden von unten eingestellt, durch die Öffnungen im
+Boden unter dem Lastende: zwei kleine Löcher für den Inbus 3 mm der
+Madenschrauben, ein Langloch für die Köpfe der Linsenkopfschrauben
+(Inbus 4 mm). Auf jede Schraube vorher einen Tropfen Loctite 243.
+
+**Nach unten.** Der Anschlag soll bei 7,6 kg Last auf der Zelle
+berühren, 95 % der Nennlast von 8 kg. Das Gewicht von Platte und Träger
+zählt mit, der Anschlag gilt deshalb für alle Platten gleich. Im Modell
+ist das ein Weg von 0,62 mm. Die Anzeige zeigt über 5100 g nur "Zu
+schwer", deshalb wird bei 5 kg angetastet und der Rest über die Steigung
+der Schraube eingestellt (M6: 1 mm je Umdrehung):
+
+1. PETG-Platte auflegen, tarieren, 5000 g mitten auf die Platte stellen.
+   Auf der Zelle liegen 5,33 kg, sie biegt sich 0,43 mm. Den Wert merken.
+2. Eine Madenschraube von unten hineindrehen, bis die Anzeige um etwa
+   5 g fällt. Dann berührt sie.
+3. Um 67° zurückdrehen, knapp ein Fünftel einer Umdrehung (0,19 mm).
+   Der Anschlag berührt jetzt bei etwa 7,6 kg. Die Anzeige muss wieder
+   den gemerkten Wert zeigen.
+4. Die zweite Madenschraube genauso.
+
+Die 67° gelten für 0,65 mm Durchbiegung bei Nennlast (Datenblatt der
+L6D). Biegt sich die gelieferte Zelle anders, ist der Winkel
+(7,6 kg − 5,33 kg) × Durchbiegung je kg × 360° je mm. 30° daneben
+verschieben den Anschlag um 1 kg, er bleibt dann zwischen 6,6 und
+8,6 kg: über dem Messbereich (6,44 kg mit der Steinplatte) und unter der
+sicheren Überlast (9,6 kg).
+
+**Nach oben.** Platte auflegen, nichts darauf.
+
+1. Eine Linsenkopfschraube M6x12 von unten durch das 9-mm-Loch im Steg in
+   das Lastende drehen, bis ihr Kopf am Steg anliegt: Die Anzeige steigt.
+2. Eine halbe Umdrehung zurück (0,5 mm). Die Anzeige muss wieder auf dem
+   alten Wert stehen.
+3. Die zweite genauso.
+
+Nach oben biegt sich die Zelle damit höchstens 0,5 mm, 77 % ihrer
+Nennlast. Loctite 243 hält beide Einstellungen und lässt sich mit dem
+Inbus wieder lösen.
 
 ## Flachkabel zur Rückplatine
 
@@ -252,9 +312,10 @@ führt es als Band von 0,3 mm Dicke (`band.py`).
 2. Am Boden liegt es flach in einer Rinne bei x = 64, zwischen den
    Fangbolzen links und dem Kabel der Wiegezelle rechts. Drei Paare
    Haken halten seine Ränder, mit 0,3 mm Luft am Rand und 1,8 mm an der
-   Spitze der Nase; ein weiteres Paar sitzt vorn vor J1. Unter dem festen Ende der Zelle läuft es unter der
-   Aluplatte durch, die dort auf zwei Streifen liegt; die M6 sind
-   Senkschrauben und stehen nicht vor.
+   Spitze der Nase; ein weiteres Paar sitzt vorn vor J1. Unter dem festen
+   Ende der Zelle läuft es unter dem Steg des Bügels durch, der dort auf
+   zwei Auflagen liegt. Die M6-Senkköpfe stehen 0,3 mm unter dem Steg
+   vor, 0,95 mm über dem Band.
 3. Vor der Spinne steht es als Schlaufe über der vorderen Rippe, die
    unter dem Band nur 6 mm hoch ist. Die Schlaufe nimmt die Überlänge
    auf.
@@ -347,7 +408,7 @@ nach.
 | Platte/Deck | | 1,50 | 1,48–1,8 |
 | Träger/Kragen | | 1,50 | 1,48–1,8 |
 | Knopf/Achsbund | Schirm, 2,5 mm Überdeckung | 0,50 | 0,4–0,8 |
-| Aluplatten in ihren Rändern | Rand 1,5 und 1,0 mm | 0,20 | 0,15–0,25 |
+| Aluplatte am Lastende im Fuß des Trägers | Rand 1,0 mm | 0,20 | 0,15–0,25 |
 | Deckplatte/Unterrahmen, Kleberfuge | Fixierband und Kleber | 1,50 | 1,49–1,51 |
 | Deckplatte über Unterrahmen, ringsum | Tropfkante | 0,50 | 0,49–0,51 |
 
@@ -397,27 +458,24 @@ der Mitte des Glases, weil das Modul unten mehr schwarzen Rand hat.
 
 ### Fangbolzen
 
-Vier Fangbolzen nahe den Ecken halten den Träger, wenn jemand auf die
-Platte drückt oder sie anhebt. Ein Zapfen am Träger reicht durch ein
-Loch in einer Brücke des Bodens, darunter klemmt die Schraube eine
-Scheibe gegen das Zapfenende.
+Vier Fangbolzen nahe den Ecken halten den Träger, wenn jemand auf eine
+Ecke der Platte drückt oder sie schief anhebt. Ein Zapfen am Träger reicht
+durch ein Loch in einer Brücke des Bodens, darunter klemmt die Schraube
+eine Scheibe gegen das Zapfenende.
 
 | Richtung | Weg bis zum Anschlag |
 |---|---|
 | nach unten (Dom auf Brücke) | 1,4 mm |
-| nach oben (Scheibe an Brücke) | 0,5 mm |
+| nach oben (Scheibe an Brücke) | 0,9 mm |
 | seitlich (Zapfen im Loch) | 0,5 mm |
 
 Die Wege gelten ab der unbelasteten Zelle. Nach unten sind es 1,4 mm:
 Die Steinplatte biegt die Zelle um 0,11 mm, 5 kg ganz an der Ecke um
 weitere 0,41 mm und den Träger um bis 0,6 mm, zusammen 1,12 mm. Der
 Fangbolzen setzt damit erst über 5 kg auf und verfälscht das Wiegen mit
-keiner Platte. Am Anschlagpunkt in der Mitte (0,62 mm) berührt nur die
-Madenschraube, die Fangbolzen haben dann noch 0,78 mm. Nach oben sind es
-0,5 mm: Die Zelle biegt sich nach oben höchstens 77 % ihrer Nennlast,
-unter ihrer sicheren Überlast. Bei einem Stoß tragen Anschlag und
-Fangbolzen mehrere hundert Newton und geben dabei nach (Abschnitt
-Steifigkeit).
+keiner Platte. Am Anschlag in der Mitte (0,62 mm) haben die Fangbolzen
+noch 0,78 mm. Nach oben hält der Bügel bei 0,5 mm; die Fangbolzen haben
+dann noch 0,4 mm und fangen nur Kippen und Abheben.
 
 ## Steifigkeit
 
@@ -426,7 +484,6 @@ drei Füße tragend.
 
 | Stelle | Durchbiegung |
 |---|---|
-| Längsträger des Bodens neben der Zelle, 60 N | ca. 0,24 mm |
 | Seitenrippe über den Füßen, 60 N | ca. 0,19 mm |
 | Platte auf dem Gitter des Trägers | vernachlässigbar |
 | Ecke des Trägers, 5 kg ganz außen | ca. 0,6 mm |
@@ -436,21 +493,24 @@ Steinplatte etwa 1,12 mm, der Fangbolzen hat 1,4 mm. Die Steinplatte ist
 etwa dreimal so biegesteif wie das Rippengitter des Trägers und nimmt
 ihm einen Teil der Ecklast ab; gerechnet ist trotzdem mit 0,6 mm. Ihr
 Eigengewicht (11 N, über die Fläche verteilt) biegt die Ecke des Trägers
-um weniger als 0,05 mm. Gegen Verdrehen ist der Boden mit drei tragenden
-Füßen schwach, weil sein Querschnitt offen ist. Beides muss am gedruckten
-Teil geprüft werden.
+um weniger als 0,05 mm. Über dem Bügel sind die Querrippen des Trägers
+mit der Haut nur 7 mm hoch, darunter stehen die Schenkel. Gegen Verdrehen ist der
+Boden mit drei tragenden Füßen schwach, weil sein Querschnitt offen ist.
+Beides muss am gedruckten Teil geprüft werden.
 
-Auf der Zelle liegen mit Träger 340 g (PETG), 696 g (Alu) oder 1349 g
+Auf der Zelle liegen mit Träger 331 g (PETG), 687 g (Alu) oder 1340 g
 (Stein). Bei 5100 g netto sind das 68, 72 und 81 % der Nennlast von 8 kg.
 
-**Stoß:** `stoss.py` rechnet, was die Zelle sieht, wenn 1 kg aus 10 cm
-auf die Platte fällt oder das Gerät aus 2 cm hart abgesetzt wird. Der
-Anschlag gibt über den gedruckten Boden nach (geschätzt 250 N/mm, die
-Zelle hat 121 N/mm). Die Zelle sieht dabei rechnerisch 217 bis 377 % ihrer
-Nennlast, mehr als die 120 bis 150 %, die sie sicher verträgt. Das galt mit
-der 5-kg-Zelle genauso (bis 372 %). Gelöst wird es mit einem Anschlag aus
-Metall zwischen festem Ende und Lastende, etwa 10 000 N/mm; das ist
-offen. Zahlen und Annahmen in docs/zukaufteile.md, Abschnitt 7.
+**Stoß:** `stoss.py` rechnet die Lastfälle aus docs/anforderungen.md
+(Überlast) für jede Platte, nach unten und nach oben, und scheitert, wenn
+die Zelle in einem davon 120 % ihrer Nennlast erreicht. Der Weg vom
+Lastblock über die Madenschrauben und den Bügel zum festen Ende hat nach
+unten rund 42 000 N/mm, nach oben rund 28 000 N/mm, die Zelle 121 N/mm.
+Nach dem Anschlag geht damit nur noch ein Dreihundertfünfzigstel jeder
+weiteren Kraft durch die Zelle. Höchstwert ist 114 % beim harten Absetzen
+mit der Steinplatte. Der frühere Anschlag im gedruckten Boden hatte rund
+250 N/mm, die Zelle sah dort bis 280 %. Vergleich der Varianten, Annahmen
+und Zahlen in docs/zukaufteile.md, Abschnitt 7.
 
 ## Platten
 
@@ -461,7 +521,7 @@ docs/zukaufteile.md, Abschnitt 6.
 | | PETG | Alu | Stein |
 |---|---|---|---|
 | Aufbau | gedruckt, 4 mm | Unterrahmen 2,4 mm, Kleber 1,5 mm, AlMg3 4 mm | Unterrahmen 2,4 mm, Kleber 1,5 mm, Granit 10 mm |
-| Gewicht | 121 g | 477 g | 1130 g |
+| Gewicht | 121 g | 477 g | 1130 g (Granit 3,04 g/cm³; Nero Assoluto India 2,96 g/cm³: 1104 g) |
 | Höhe des Geräts | 60,0 mm | 63,9 mm | 69,9 mm |
 | Antenne bis zur Platte | 10,9 mm (PETG) | 16,6 mm (Metall) | 16,6 mm |
 | Regentest | dicht | dicht | dicht |
@@ -517,6 +577,11 @@ Das Nadelloch für den Reset liegt waagerecht in der Rückwand, Mitte
 3,6 mm über dem Tisch; Wasser, das unter das Gerät läuft, erreicht die
 Membran.
 
+Unter dem Lastende hat der Boden ein Langloch (Ø 13,5 mm Enden) und zwei
+Löcher (Ø 7 mm) für den Inbus der Anschläge. Durch sie kommt Wasser, das
+unter dem Gerät steht, ins Innere, wie bei den Schlitzen des
+Lautsprechers.
+
 Der Akku sitzt in einem Fach innen auf dem Boden. Um ihn zu tauschen,
 wird der Boden abgeschraubt. Ein Deckel in der Unterseite wäre schneller
 erreichbar, hätte aber eine Fuge ins Innere genau dort, wo Wasser auf
@@ -539,8 +604,14 @@ der Arbeitsplatte steht.
   Pressung der Schaumbänder, Durchbiegung an der Ecke, Verdrehen des
   Bodens, Steckkraft an der USB-Buchse, Halt der Gewindeeinsätze.
 - Lochbild und Durchbiegung der Zelle am gelieferten Teil nachmessen.
-- Anschlag nach unten zu weich für Stöße (Abschnitt Steifigkeit): Bügel
-  aus Metall vom festen Ende unter das Lastende.
+  Die Durchbiegung bestimmt den Winkel beim Einstellen des Anschlags.
+- Bügel am gelieferten Profil: Biegeradius innen (gerechnet 3 mm), ob
+  "40 × 40 × 3" Steg 40 und Schenkel 40 bedeutet, Steifigkeit mit
+  Messuhr unter Last am Anschlag (gerechnet 42 000 N/mm).
+- Boden bei Stößen: Mit Anschlag aus Stahl geht die Kraft eines Stoßes
+  (gerechnet bis 5 kN, mit starrem Boden als Obergrenze) über den Boden
+  in die Füße. Ob der gedruckte Boden das aushält, zeigt erst ein
+  Fallversuch.
 - Kleber auf PETG: Abziehversuch an einem gedruckten Probestück.
 - Magnete: Hält die Steinplatte über Kopf (Ziel 17 N Abzugskraft)?
 - Funk mit Aluplatte gegen PETG-Platte messen (RSSI, Durchsatz).

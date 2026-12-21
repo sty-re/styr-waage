@@ -14,9 +14,9 @@ import os  # noqa: E402
 with open(os.environ.get("STYR_MASSE", WURZEL / "masse.toml"), "rb") as f:
     M = tomllib.load(f)
 
-GE, FR, DI, DG, PL, WZ, PT, AK, KT, RP, LS, UR = (M[k] for k in (
+GE, FR, DI, DG, PL, WZ, PT, AK, KT, RP, LS, UR, BG = (M[k] for k in (
     "geraet", "front", "display", "drehgeber", "platine", "wiegezelle", "platte", "akku", "kleinteile",
-    "rueckplatine", "lautsprecher", "unterrahmen"))
+    "rueckplatine", "lautsprecher", "unterrahmen", "buegel"))
 
 # Gerät
 BREITE, TIEFE, ECK, FASE, WAND = GE["breite"], GE["tiefe"], GE["eckradius"], GE["fase"], GE["wand"]
@@ -43,9 +43,15 @@ UEBERLAST_WEG = round(WZ["durchbiegung_nennlast"] * WZ["ueberlast_anschlag_proze
 
 # Wiegezelle: Zelle längs x, Lastende links, festes Ende (Kabel) rechts
 Z_MITTE_X, Z_MITTE_Y = WZ["mitte_x"], WZ["mitte_y"]
-ALU = KT["aluplatte_dicke"]
-PAD = 2.1                            # Auflage des festen Endes: darunter Platz für M6-Kopf und Kappe
-Z_ZELLE_U = Z_BODEN + PAD + ALU      # Unterseite Zelle
+ALU = KT["aluplatte_dicke"]          # Aluplatte auf dem Lastende
+# Überlastbügel ([buegel]): U-Profil aus Stahl auf Auflagen des Bodens, darunter läuft das Flachkabel.
+# Auf seinem Steg liegt am festen Ende ein Blech, die Zelle darauf; unter dem Lastende bleibt so Luft.
+PAD = 1.6                            # Auflagen des Bügels über dem Boden; das Flachkabel liegt darunter
+BUEGEL_D, ZWISCHENLAGE = BG["dicke"], BG["zwischenlage"]
+Z_BUEGEL_U = Z_BODEN + PAD           # Unterseite Steg
+Z_BUEGEL_O = Z_BUEGEL_U + BUEGEL_D   # Oberseite Steg
+Z_ZELLE_U = Z_BUEGEL_O + ZWISCHENLAGE  # Unterseite Zelle
+FANG_OBEN_BUEGEL = BG["fang_oben"]   # Weg nach oben bis die Muttern unter dem Steg anliegen
 Z_ZELLE_O = Z_ZELLE_U + WZ["hoehe"]
 X_LAST = Z_MITTE_X - WZ["lochabstand_laengs"] / 2          # Lochmitte Lastende
 X_FEST = Z_MITTE_X + WZ["lochabstand_laengs"] / 2
@@ -70,9 +76,9 @@ SPINNE_U = 23.5                      # Unterkante der Rippen, wo nichts darunter
 SPINNE_HAUT = 1.5
 SPINNE_RIPPE = 2.0
 # Fangbolzen: Wege bis zum Anschlag, gemessen an der unbelasteten Zelle. Unten 1,4: Steinplatte und
-# 5 kg ganz an der Ecke (Zelle 0,11 + 0,41, Träger 0,6) setzen noch nicht auf. Oben 0,5: Die Zelle biegt
-# sich höchstens 0,5 mm nach oben, 77 % der Nennlast (8 kg bei 0,65 mm).
-FANG_UNTEN, FANG_OBEN, FANG_SEITE = 1.4, 0.5, 0.5
+# 5 kg ganz an der Ecke (Zelle 0,11 + 0,41, Träger 0,6) setzen noch nicht auf. Oben 0,9: Nach oben hält
+# der Bügel bei 0,5 mm (77 % der Nennlast); die Fangbolzen fangen nur Kippen und Abheben.
+FANG_UNTEN, FANG_OBEN, FANG_SEITE = 1.4, 0.9, 0.5
 LIPPE, LIPPE_H, LIPPE_LUFT, EINFUEHR = 1.6, 2.8, 0.2, 0.5
 SCHATTEN = 0.2                       # sichtbare Fuge außen, überall gleich
 KANTENBRUCH = 0.25                   # an beiden Teilen jeder Fuge

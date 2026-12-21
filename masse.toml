@@ -213,6 +213,47 @@ kabel_laenge = 420.0
 mitte_x = 0.0
 mitte_y = -36.0         # unter der Mitte der Wiegeplatte
 
+[buegel]
+# Überlastbügel (2026-12-21): U-Profil aus Stahl unter der Zelle, mit dem
+# festen Ende der Zelle verschraubt. Es trägt die Anschläge nach unten und
+# oben, der gedruckte Boden trägt nur den Bügel. Rechnung und Vergleich in
+# gehaeuse/stoss.py und docs/zukaufteile.md, Abschnitt 7.
+teil = "U-Baustahl 40 x 40 x 3, S235JR, gebogen"
+breite = 40.0           # Steg außen, quer zur Zelle (y)
+schenkel = 40.0         # Höhe außen
+dicke = 3.0
+radius_innen = 3.0      # Biegeradius innen, am gelieferten Teil nachmessen
+e_modul = 210000.0      # N/mm²
+dichte = 7.85           # g/cm³
+# Längs x im Gerät: Steg von x_min bis x_max, Schenkel von x_min bis
+# schenkel_x_max. Am Lastende (bis stufe_x) sind die Schenkel auf
+# schenkel_last abgesägt, weil darüber der Fuß des Trägers sitzt. Hinter dem
+# festen Ende fehlen sie ganz: Dort liegt der Steg als Lasche auf dem Boden,
+# das Kabel der Zelle läuft darüber.
+x_min = -72.0
+x_max = 84.0
+schenkel_x_max = 66.0
+stufe_x = -37.5
+schenkel_last = 27.0
+# Blech zwischen festem Ende und Steg: Unter dem Lastende bleiben so 1,5 mm
+# Luft, auch an den Kanten des Lastblocks über dem Biegeradius.
+zwischenlage = 1.5
+zwischenlage_teil = "AlMg3, 1,5 mm, 25 x 27 mm"
+# Anschlag nach unten: zwei Madenschrauben im Steg unter dem Lastblock,
+# quer neben der Mitte (y relativ zur Mitte der Zelle).
+anschlag_x = -43.0
+anschlag_y = [-10.5, 10.5]
+anschlag_schraube = "ISO 4026 M6 x 6, A2, mit Loctite 243"
+anschlag_kuppe = 4.0    # Durchmesser der flachen Kuppe (ISO 4026 M6, größtes Maß)
+anschlag_laenge = 6.0
+# Anschlag nach oben: zwei Linsenkopfschrauben von unten in die beiden M6 des
+# Lastendes; ihre Köpfe sitzen 0,5 mm unter dem Steg (77 % der Nennlast).
+fang_oben = 0.5
+fang_schraube = "ISO 7380 M6 x 12, 10.9, mit Loctite 243"
+fang_kopf = 10.5        # Durchmesser des Kopfs (ISO 7380 M6)
+fang_kopf_hoehe = 3.3
+fang_loch = 9.0         # Loch im Steg, 1,5 mm Luft um den Schaft
+
 [platte]
 # Gedruckte Platte aus PETG. Alu- und Steinplatte haben denselben Umriss und
 # sitzen auf einem gedruckten Unterrahmen ([unterrahmen]), der dieselbe
@@ -242,6 +283,8 @@ kante_oben = 1.0        # Radius
 kante_unten = 0.5       # Radius
 
 [platte_stein]
+# Fertigplatte 20 x 30 x 1 cm, beim Steinmetz zugeschnitten (docs/zukaufteile.md,
+# Abschnitt 6). Ersatz Schiefer 10 mm: dichte = 2.75.
 werkstoff = "Granit, geschliffen, Wasseraufnahme unter 0,2 %"
 dicke = 10.0
 dichte = 3.04           # g/cm³, schwerster gerechneter Stein (Nero Assoluto Zimbabwe)
@@ -269,15 +312,14 @@ schraube_kopf_hoehe = 2.2
 kernloch = 2.5                    # M3 direkt in gedruckte Dome
 durchgang = 3.4
 einsatz_aussen = 4.6
-# Wiegezelle: Aluplatten zwischen Zelle und Druckteil (Zukaufteil,
-# AlMg3 4 mm, gesägt und gebohrt).
+# Wiegezelle: Aluplatte zwischen Lastende und Träger (Zukaufteil, AlMg3
+# 4 mm, gesägt und gebohrt). Am festen Ende sitzt der Stahlbügel ([buegel]).
 aluplatte_dicke = 4.0
-# Senkschrauben, bündig in den Aluplatten (90° gesenkt): unter der Platte am
-# festen Ende läuft das Flachkabel zur Rückplatine.
+# Senkschrauben in Aluplatte und Bügel (90° gesenkt). Im 3 mm dicken Steg des
+# Bügels stehen die Köpfe 0,3 mm vor; darunter läuft das Flachkabel.
 schraube_zelle = "ISO 10642 M6x16 10.9"
 m6_kopf_durchmesser = 12.0
 m6_kopf_hoehe = 3.3
-anschlag_schraube = "ISO 4026 M3x6 mit Polyamid-Klemmteil"
 magnet = "Scheibenmagnet NdFeB N42, 10 x 3 mm"   # 2 Stück im Rippenträger
 stahlscheibe = "Scheibe 1.4016 (ferritisch), 12 x 1 mm"   # 2 Stück in der Platte oder im Unterrahmen
 akku_polster = "Schaumstoff PE 30 x 20 x 2 mm, einseitig klebend"

@@ -23,14 +23,24 @@
     0.5
    ],
    [
-    "fangbolzen",
-    "boden",
+    "fangschraube",
+    "buegel",
     0.5
    ],
    [
     "zelle_last",
     "anschlagschraube",
     0.62
+   ],
+   [
+    "fangbolzen",
+    "boden",
+    0.8
+   ],
+   [
+    "zelle_last",
+    "buegel",
+    1.2
    ],
    [
     "traeger",
@@ -44,12 +54,7 @@
    ],
    [
     "traeger",
-    "zelle_fest",
-    1.5
-   ],
-   [
-    "traeger",
-    "zelle_mitte",
+    "buegel",
     1.5
    ],
    [
@@ -63,19 +68,34 @@
     1.5
    ],
    [
+    "alu_last",
+    "buegel",
+    1.5
+   ],
+   [
+    "fangschraube",
+    "boden",
+    1.5
+   ],
+   [
+    "fangbolzen",
+    "kappen",
+    1.8
+   ],
+   [
     "traeger",
     "akkudeckel",
     1.9
    ],
    [
-    "fangbolzen",
-    "kappen",
-    2.2
+    "fangschraube",
+    "anschlagschraube",
+    2.24
    ],
    [
-    "zelle_last",
-    "boden",
-    2.3
+    "traeger",
+    "zelle_mitte",
+    3.0
    ],
    [
     "traeger",
@@ -83,14 +103,19 @@
     3.7
    ],
    [
-    "fangbolzen",
-    "rueckplatine",
-    4.29
-   ],
-   [
     "traeger",
     "rueckplatine",
     4.3
+   ],
+   [
+    "fangbolzen",
+    "rueckplatine",
+    4.49
+   ],
+   [
+    "zelle_last",
+    "boden",
+    4.5
    ],
    [
     "traeger",
@@ -100,7 +125,12 @@
    [
     "traeger",
     "kappen",
-    5.2
+    4.8
+   ],
+   [
+    "m6_last",
+    "buegel",
+    4.95
    ],
    [
     "traeger",
@@ -110,51 +140,184 @@
    [
     "fangbolzen",
     "rp_bauraum",
-    5.61
+    5.87
    ]
   ],
-  "ueberlast_weg": 0.62,
-  "ueberlast": [
-   [
-    "zelle_last",
-    "anschlagschraube",
-    0.0
-   ],
-   [
-    "traeger",
-    "boden",
-    0.5
-   ],
-   [
-    "fangbolzen",
-    "boden",
-    0.8
-   ],
-   [
-    "platte",
-    "kragen",
-    0.88
-   ],
-   [
-    "traeger",
-    "rp_bauraum",
-    0.88
-   ],
-   [
-    "traeger",
-    "zelle_fest",
-    0.88
-   ],
-   [
-    "traeger",
-    "zelle_mitte",
-    0.88
-   ],
-   [
-    "platte",
-    "gehaeuse",
-    0.88
-   ]
+  "stellungen": {
+   "leer": {
+    "weg_mm": 0.027,
+    "naechste": [
+     [
+      "traeger",
+      "boden",
+      0.5
+     ],
+     [
+      "fangschraube",
+      "buegel",
+      0.53
+     ],
+     [
+      "zelle_last",
+      "anschlagschraube",
+      0.59
+     ],
+     [
+      "fangbolzen",
+      "boden",
+      0.8
+     ],
+     [
+      "zelle_last",
+      "buegel",
+      1.17
+     ],
+     [
+      "platte",
+      "kragen",
+      1.47
+     ]
+    ]
+   },
+   "5000_g": {
+    "weg_mm": 0.433,
+    "naechste": [
+     [
+      "zelle_last",
+      "anschlagschraube",
+      0.19
+     ],
+     [
+      "traeger",
+      "boden",
+      0.5
+     ],
+     [
+      "fangbolzen",
+      "boden",
+      0.8
+     ],
+     [
+      "zelle_last",
+      "buegel",
+      0.82
+     ],
+     [
+      "fangschraube",
+      "buegel",
+      0.93
+     ],
+     [
+      "platte",
+      "kragen",
+      1.07
+     ]
+    ]
+   },
+   "anschlag_unten": {
+    "weg_mm": 0.62,
+    "naechste": [
+     [
+      "zelle_last",
+      "anschlagschraube",
+      0.0
+     ],
+     [
+      "traeger",
+      "boden",
+      0.5
+     ],
+     [
+      "zelle_last",
+      "buegel",
+      0.66
+     ],
+     [
+      "fangbolzen",
+      "boden",
+      0.8
+     ],
+     [
+      "platte",
+      "kragen",
+      0.88
+     ],
+     [
+      "traeger",
+      "rp_bauraum",
+      0.88
+     ]
+    ]
+   },
+   "anschlag_oben": {
+    "weg_mm": -0.5,
+    "naechste": [
+     [
+      "fangschraube",
+      "buegel",
+      0.0
+     ],
+     [
+      "fangbolzen",
+      "boden",
+      0.4
+     ],
+     [
+      "traeger",
+      "boden",
+      0.5
+     ],
+     [
+      "zelle_last",
+      "anschlagschraube",
+      1.12
+     ],
+     [
+      "traeger",
+      "kragen",
+      1.5
+     ],
+     [
+      "traeger",
+      "buegel",
+      1.5
+     ]
+    ]
+   }
+  },
+  "zugang": [
+   {
+    "schraube": "anschlagschraube",
+    "x": -43.0,
+    "y": -46.5,
+    "inbus": 3.0,
+    "frei": true,
+    "hindernis": []
+   },
+   {
+    "schraube": "anschlagschraube",
+    "x": -43.0,
+    "y": -25.5,
+    "inbus": 3.0,
+    "frei": true,
+    "hindernis": []
+   },
+   {
+    "schraube": "fangschraube",
+    "x": -53.0,
+    "y": -43.5,
+    "inbus": 4.0,
+    "frei": true,
+    "hindernis": []
+   },
+   {
+    "schraube": "fangschraube",
+    "x": -53.0,
+    "y": -28.5,
+    "inbus": 4.0,
+    "frei": true,
+    "hindernis": []
+   }
   ],
   "displaykabel_ueber_boden": 1.02,
   "usb": {
@@ -303,14 +466,6 @@
     "lippe": "Überdeckung 2.5 mm"
    },
    {
-    "fuge": "Wiegezelle/Boden",
-    "messung": "Aluplatte zum Rand",
-    "gemessen": 0.2,
-    "soll_min": 0.15,
-    "soll_max": 0.25,
-    "lippe": "Rand 1,5 mm"
-   },
-   {
     "fuge": "Wiegezelle/Träger",
     "messung": "Aluplatte zum Rand des Fußes",
     "gemessen": 0.2,
@@ -390,9 +545,9 @@
    {
     "teil": "boden",
     "flaeche": "Unterseite",
-    "oeffnungen": 32,
-    "soll": 32,
-    "gewollt": "Füße, Bodenschrauben, Zellenplatte, Anschlag, Kappen, Schallschlitze",
+    "oeffnungen": 34,
+    "soll": 34,
+    "gewollt": "Füße, Bodenschrauben, Bügel, Zugang zu den Anschlägen, Kappen, Schallschlitze",
     "fremd": []
    }
   ],
@@ -414,7 +569,8 @@
    "reserve": 21.3,
    "luft_bewegt": {
     "alu_last": 96.57,
-    "fangbolzen": 7.01,
+    "fangbolzen": 7.0,
+    "fangschraube": 99.25,
     "m6_last": 103.49,
     "magnete": 45.16,
     "platte": 29.0,
@@ -496,11 +652,11 @@
    ]
   },
   "gewichte": {
-   "traeger": 218.81,
+   "traeger": 210.33,
    "platte": 121.38,
    "platte_gesamt": 121.0,
-   "auf_der_zelle": 340.0,
-   "zelle_bei_5100_g_prozent": 68.0
+   "auf_der_zelle": 331.0,
+   "zelle_bei_5100_g_prozent": 67.9
   },
   "fehler": [
    "Kollision gehaeuse/boden: 104.003 mm³",

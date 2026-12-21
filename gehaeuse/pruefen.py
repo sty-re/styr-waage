@@ -5,14 +5,19 @@ python pruefen.py [--variante blende] [--platte petg|alu|stein|alle] [--selbstte
 Kollisionen:  Schnittvolumen jedes Teilepaars ist 0.
 Luft:         bewegte Teile der Waage mindestens 1,5 mm von allem Festen,
               außer an den Anschlägen.
-Überlast:     am Anschlagpunkt (Weg UEBERLAST_WEG nach unten, 95 % der
-              Nennlast) berührt nur der Anschlag.
+Stellungen:   je Platte leer (0 %), mit 5000 g (100 %) und am Anschlag nach
+              unten (UEBERLAST_WEG, 95 % der Nennlast) und oben
+              (FANG_OBEN_BUEGEL): Am Anschlag berührt nur der Anschlag, sonst
+              nichts; überall sonst bleiben 0,3 mm.
+Zugang:       Inbus von unten an die Madenschrauben und die Schrauben des
+              Anschlags oben, ohne ein Teil zu streifen.
 Platten:      PETG, Alu und Stein; Alu und Stein auf dem Unterrahmen mit
               Kleberfuge, Abstand der Antenne zur Platte, Höhe, Gewichte.
 Druckteile:   Überhänge über 45° in Drucklage, Brücken unter 20 mm,
               Mindestwand, Größe auf dem 300 x 300 mm Bett.
---selbsttest: verschiebt den Träger 3 mm nach oben; die Prüfung muss
-              dann scheitern.
+--selbsttest: verstellt absichtlich ein Teil; die Prüfung muss dann
+              scheitern (anschlag: Madenschrauben 0,3 mm tiefer, zugang: Boden
+              unter dem Lastende geschlossen).
 """
 import argparse
 import itertools
@@ -26,7 +31,7 @@ import trimesh
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
 
 import zusammenbau as Z
-from geometrie import V, kasten, kasten_f
+from geometrie import V, kasten, kasten_f, walze
 from masse import *  # noqa: F401,F403
 
 BETT = 300.0
@@ -36,10 +41,15 @@ KLEINST = 1.0          # Überhänge unter 1 mm² (Rundung am Ende des USB-Langl
 # Gewollt dünn: die Haut vor der USB-Buchse (0,3 mm laut Vorgabe), im Gehäuse um das Langloch
 DUENN_GEWOLLT = {"gehaeuse": [((64.0, -130.0), 9.0)]}
 ZUSAMMEN = {  # Paare, die sich berühren dürfen und gemeinsam bewegt werden (keine Luftforderung)
-    frozenset(p) for p in [("alu_last", "zelle_mitte"), ("zelle_last", "zelle_mitte"), ("zelle_fest", "zelle_mitte")]}
-ANSCHLAG = {frozenset(("fangbolzen", "boden")): FANG_SEITE, frozenset(("traeger", "boden")): FANG_SEITE,
-            frozenset(("zelle_last", "anschlagschraube")): UEBERLAST_WEG}
-STOPP_PAARE = {frozenset(("zelle_last", "anschlagschraube")), frozenset(("traeger", "boden"))}
+    frozenset(p) for p in [("alu_last", "zelle_mitte"), ("zelle_last", "zelle_mitte"), ("zelle_fest", "zelle_mitte"),
+                           ("fangschraube", "zelle_mitte")]}
+# Gewollt kleinere Luft als LUFT, gemessen in Ruhe an der unbelasteten Zelle
+SEITE = {frozenset(("fangbolzen", "boden")), frozenset(("traeger", "boden"))}     # seitliche Anschläge
+ANSCHLAG_UNTEN = frozenset(("zelle_last", "anschlagschraube"))
+ANSCHLAG_OBEN = frozenset(("fangschraube", "buegel"))
+ANSCHLAG = {**{p: FANG_SEITE for p in SEITE}, ANSCHLAG_UNTEN: UEBERLAST_WEG, ANSCHLAG_OBEN: FANG_OBEN_BUEGEL,
+            frozenset(("zelle_last", "buegel")): 1.0}   # Kante des Lastblocks zum Biegeradius des Stegs
+INBUS_ANSCHLAG, INBUS_FANG = 3.0, 4.0     # Schlüsselweite: Madenschraube M6, Linsenkopf M6
 
 
 def abstand(a, b):
@@ -314,6 +324,58 @@ def gewichte(alle, platte):
 AUSGABE_SLICER = pathlib.Path(__file__).resolve().parent / "ausgabe" / "slicer.json"
 
 
+def last_auf_zelle(alle, platte):
+    """Gramm auf der Zelle ohne Gegenstand: Platte und Träger aus den Gewichten, sonst aus stoss.py."""
+    g, _ = gewichte(alle, platte)
+    if g.get("auf_der_zelle"):
+        return g["auf_der_zelle"]
+    import stoss
+    return round((stoss.M_PLATTE[platte] + 0.219) * 1000)
+
+
+def stellungen_pruefen(alle, platte):
+    """Luft in vier Stellungen: leer, 5000 g, Anschlag unten, Anschlag oben (Weg ab der unbelasteten Zelle)."""
+    je_g = WZ["durchbiegung_nennlast"] / (WZ["nennlast_kg"] * 1000)
+    leer = last_auf_zelle(alle, platte)
+    stellungen = [("leer", leer * je_g, None), ("5000_g", (leer + 5000) * je_g, None),
+                  ("anschlag_unten", UEBERLAST_WEG, ANSCHLAG_UNTEN), ("anschlag_oben", -FANG_OBEN_BUEGEL, ANSCHLAG_OBEN)]
+    erg, fehler = {}, []
+    for name, weg, soll_beruehrt in stellungen:
+        nah = luft(alle, -weg)
+        erg[name] = {"weg_mm": round(weg, 3), "naechste": [(a, b, round(d, 2)) for a, b, d in nah[:6]]}
+        for a, b, d in nah:
+            paar = frozenset((a, b))
+            if paar in SEITE:
+                continue
+            if paar == soll_beruehrt:
+                if d > 0.02:
+                    fehler.append(f"{name}: Anschlag {a}/{b} trägt nicht ({d:.2f} mm)")
+            elif paar in (ANSCHLAG_UNTEN, ANSCHLAG_OBEN):
+                if d < 0.05:
+                    fehler.append(f"{name}: Anschlag {a}/{b} berührt schon ({d:.2f} mm)")
+            elif d < 0.3:
+                fehler.append(f"{name}: {a} kommt {b} auf {d:.2f} mm nahe")
+    return erg, fehler
+
+
+def zugang_pruefen(alle):
+    """Inbus von unten: ein Zylinder von unterhalb des Geräts bis in die Schraube darf nichts schneiden."""
+    import teile as T
+    wege = [("anschlagschraube", x, y, INBUS_ANSCHLAG, T.Z_ANSCHLAG_SPITZE - BG["anschlag_laenge"])
+            for x, y in T.ANSCHLAEGE]
+    wege += [("fangschraube", x, y, INBUS_FANG, T.Z_FANGKOPF_U) for x, y in T.FANG_STIFTE]
+    erg, fehler = [], []
+    for ziel, x, y, sw, z_oben in wege:
+        schluessel = walze(x, y, sw / 2 + 0.25, -20.0, z_oben - 0.01)
+        hindernis = [(n, round(schnitt(schluessel, f), 3)) for n, (f, _) in alle.items() if n != ziel]
+        hindernis = [(n, v) for n, v in hindernis if not v < 1e-3]
+        erg.append({"schraube": ziel, "x": x, "y": round(y, 1), "inbus": sw, "frei": not hindernis,
+                    "hindernis": hindernis})
+        if hindernis:
+            fehler.append(f"Zugang zu {ziel} bei ({x:.1f}, {y:.1f}) versperrt: {hindernis}")
+    return erg, fehler
+
+
 def zusammenbau_pruefen(variante, selbsttest=False, platte="petg"):
     druck, zukauf = Z.baue(variante, platte)
     alle = {**druck, **zukauf}
@@ -335,6 +397,13 @@ def zusammenbau_pruefen(variante, selbsttest=False, platte="petg"):
     elif selbsttest == "band":
         f, r = alle["kabel_rueck"]
         alle["kabel_rueck"] = (f.translate(V(-8.0, 0, 0)), r)
+    elif selbsttest == "anschlag":
+        f, r = alle["anschlagschraube"]
+        alle["anschlagschraube"] = (f.translate(V(0, 0, -0.3)), r)
+    elif selbsttest == "zugang":
+        import teile as T
+        f, r = alle["boden"]
+        alle["boden"] = (f.fuse(T.oeffnung_anschlag(Z_UNTEN, Z_BODEN)), r)
     erg = {"variante": variante, "platte": platte, "selbsttest": selbsttest,
            "hoehe_geraet": round(platte_oben(platte), 2)}
     erg["kollisionen"] = [(a, b, round(v, 3)) for a, b, v in kollisionen(alle)]
@@ -345,18 +414,10 @@ def zusammenbau_pruefen(variante, selbsttest=False, platte="petg"):
         soll = ANSCHLAG.get(frozenset((a, b)), LUFT)
         if d < soll - 0.02:
             fehler.append(f"Luft {a}/{b} {d:.2f} mm < {soll:.2f} mm")
-    weg = UEBERLAST_WEG
-    unter_last = luft(alle, -weg)
-    erg["ueberlast_weg"] = weg
-    erg["ueberlast"] = [(a, b, round(d, 2)) for a, b, d in unter_last[:8]]
-    for a, b, d in unter_last:
-        if frozenset((a, b)) == frozenset(("zelle_last", "anschlagschraube")):
-            if d > 0.02:
-                fehler.append(f"Anschlag trägt am Anschlagpunkt nicht: {d:.2f} mm")
-        elif frozenset((a, b)) in ANSCHLAG:
-            continue
-        elif d < 0.3:
-            fehler.append(f"am Anschlagpunkt setzt {a} auf {b} auf ({d:.2f} mm)")
+    erg["stellungen"], f_st = stellungen_pruefen(alle, platte)
+    fehler += f_st
+    erg["zugang"], f_zu = zugang_pruefen(alle)
+    fehler += f_zu
     # Raum unter dem Displaykabel, USB-Stecker
     erg["displaykabel_ueber_boden"] = round(abstand(alle["displaykabel"][0], alle["boden"][0]), 2)
     griff, huelse, tiefe = usb_stecker()
@@ -493,7 +554,8 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--variante", default=EMPFEHLUNG)
     ap.add_argument("--platte", default="alle", choices=list(PLATTE_ARTEN) + ["alle"])
-    ap.add_argument("--selbsttest", choices=["traeger", "lippe", "bohrung", "band", "reset", "deckplatte"],
+    ap.add_argument("--selbsttest", choices=["traeger", "lippe", "bohrung", "band", "reset", "deckplatte", "anschlag",
+                                             "zugang"],
                     default=None, help="verstellt absichtlich ein Teil; die Prüfung muss dann scheitern")
     ap.add_argument("--ohne-druck", action="store_true")
     a = ap.parse_args()

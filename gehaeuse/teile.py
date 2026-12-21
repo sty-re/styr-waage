@@ -49,15 +49,34 @@ RESTWAND_SICHT = 1.6                  # Bohrung bis höchstens so nah an eine Si
 BLOCK = WZ["block_laenge"]
 ZELLE_X0, ZELLE_X1 = Z_MITTE_X - WZ["laenge"] / 2, Z_MITTE_X + WZ["laenge"] / 2
 ZELLE_Y0, ZELLE_Y1 = Z_MITTE_Y - WZ["breite"] / 2, Z_MITTE_Y + WZ["breite"] / 2
-# Aluplatte am festen Ende: liegt auf zwei Streifen des Bodens, dazwischen läuft das
-# Flachkabel. Die M6 sitzen als Senkschrauben bündig in ihrer Unterseite.
-ALU_FEST = (ZELLE_X1 - BLOCK + 1.0, ZELLE_X1 + 19.0, Z_MITTE_Y - 25.0, Z_MITTE_Y + 25.0)
-ALU_LAST = (ZELLE_X0 - 2.0, ZELLE_X0 + BLOCK - 1.0, Z_MITTE_Y - 20.0, Z_MITTE_Y + 20.0)
+# Aluplatte am Lastende, so schmal wie die Zelle plus 0,5 mm: Neben ihr stehen die Schenkel des Bügels.
+ALU_LAST = (ZELLE_X0 - 2.0, ZELLE_X0 + BLOCK - 1.0, Z_MITTE_Y - 15.5, Z_MITTE_Y + 15.5)
 KANAL_X0, KANAL_X1 = RP["kabel_x"] - 12.5 - 0.5, RP["kabel_x"] + 12.5 + 0.5   # Band 25 mm und Luft
-M3_ALU_FEST = [(x, Z_MITTE_Y + dy) for x in (ALU_FEST[0] + 5.0, ALU_FEST[1] - 3.5) for dy in (-21.0, 21.0)]
 M3_TRAEGER = [(X_LAST - 7.0, Z_MITTE_Y), (X_LAST + 7.0, Z_MITTE_Y)]
-ANSCHLAG_X, ANSCHLAG_Y = X_LAST, Z_MITTE_Y
-RAND_ALU = 1.5                 # Rand um die Aluplatte am festen Ende, hält sie seitlich
+
+# Überlastbügel ([buegel] in masse.toml): U-Profil aus Stahl, Steg auf Auflagen des Bodens. Am festen
+# Ende sitzt die Zelle mit Zwischenlage auf dem Steg (zwei M6-Senkschrauben von unten). Unter dem
+# Lastblock trägt der Steg zwei Madenschrauben (Anschlag nach unten) und zwei Löcher für die
+# Linsenkopfschrauben, deren Köpfe von unten anschlagen (Anschlag nach oben). Vier M3 von unten durch
+# den Boden in den Steg, je zwei vor und hinter der Zelle; dazwischen läuft das Flachkabel unter dem Steg.
+BUEGEL_B, BUEGEL_H = BG["breite"], BG["schenkel"]
+BUEGEL_Y0, BUEGEL_Y1 = Z_MITTE_Y - BUEGEL_B / 2, Z_MITTE_Y + BUEGEL_B / 2
+BUEGEL_X0, BUEGEL_X1 = BG["x_min"], BG["x_max"]
+BUEGEL_STUFE, BUEGEL_SCHENKEL_X1 = BG["stufe_x"], BG["schenkel_x_max"]
+BUEGEL_LAST_H = BG["schenkel_last"]
+M3_BUEGEL = [(x, Z_MITTE_Y + dy) for x in (BUEGEL_X0 + 3.0, BUEGEL_X1 - 3.5) for dy in (-12.0, 12.0)]
+ANSCHLAEGE = [(BG["anschlag_x"], Z_MITTE_Y + dy) for dy in BG["anschlag_y"]]
+FANG_STIFTE = [(X_LAST, y) for y in ZELL_LOECHER_Y]
+ZWISCHEN = (ZELLE_X1 - BLOCK, ZELLE_X1, Z_MITTE_Y - 13.5, Z_MITTE_Y + 13.5)   # schmaler als der flache Steg
+Z_ANSCHLAG_SPITZE = Z_ZELLE_U - UEBERLAST_WEG
+Z_FANGKOPF_O = Z_BUEGEL_U - FANG_OBEN_BUEGEL        # Oberseite der Schraubenköpfe unter dem Steg
+Z_FANGKOPF_U = Z_FANGKOPF_O - BG["fang_kopf_hoehe"]
+# Öffnungen im Boden unter dem Lastende: ein Langloch um die Schraubenköpfe (1,5 mm Luft, Inbus 4 mm),
+# zwei Löcher für den Inbus 3 mm der Madenschrauben.
+OEFFNUNG = (X_LAST - BG["fang_kopf"] / 2 - LUFT, X_LAST + BG["fang_kopf"] / 2 + LUFT,
+            ZELL_LOECHER_Y[0] - BG["fang_kopf"] / 2 - LUFT, ZELL_LOECHER_Y[1] + BG["fang_kopf"] / 2 + LUFT)
+OEFFNUNG_R = BG["fang_kopf"] / 2 + LUFT
+INBUS_LOCH = 3.5          # die Madenschraube ragt bis in den Boden
 
 # Kabel der Wiegezelle: am festen Ende abgefangen, rechts vom Band nach vorn, vor der
 # Spinne über das Band nach links und bei x = 45 durch die vordere Rippe.
@@ -137,6 +156,7 @@ RIPPE = 2.4
 RIPPE_UNTER_SPINNE = SPINNE_U - LUFT
 RIPPE_SEITE_X = 90.0
 RIPPE_SEITE_O = 34.0
+RIPPE_LAENGS_Y = (Z_MITTE_Y - BUEGEL_B / 2 - 2.7, Z_MITTE_Y + BUEGEL_B / 2 + 2.7)   # 1,5 mm neben dem Bügel
 
 # Knopf
 KNOPF_U, KNOPF_V = DG["u"], DG["v"]
@@ -444,12 +464,15 @@ def fangbock(x, y):
 def rippen():
     r2 = RIPPE / 2
     teile = []
-    ys = (-54.5, -17.5)
-    for y in ys:           # Längsträger beidseits der Zelle, an der Auflage unterbrochen
-        teile.append(kasten(-RIPPE_SEITE_X, ALU_FEST[0] - RAND_ALU, y - r2, y + r2, Z_BODEN - 0.01, RIPPE_UNTER_SPINNE))
-    teile.append(kasten(ALU_FEST[1] + RAND_ALU, RIPPE_SEITE_X, ys[0] - r2, ys[0] + r2, Z_BODEN - 0.01,
+    ys = RIPPE_LAENGS_Y
+    fach = (FACH_X - FACH_B / 2 - FACH_WAND, FACH_X + FACH_B / 2 + FACH_WAND)
+    for y in ys:           # Längsträger beidseits des Bügels; die Wand des Akkufachs ersetzt ein Stück
+        for x0, x1 in ((-RIPPE_SEITE_X, fach[0]), (fach[1], AUFLAGE_FEST[0] - 1.0)) if y < Z_MITTE_Y else (
+                (-RIPPE_SEITE_X, AUFLAGE_FEST[0] - 1.0),):
+            teile.append(kasten(x0, x1, y - r2, y + r2, Z_BODEN - 0.01, RIPPE_UNTER_SPINNE))
+    teile.append(kasten(AUFLAGE_FEST[1] + 1.0, RIPPE_SEITE_X, ys[0] - r2, ys[0] + r2, Z_BODEN - 0.01,
                         RIPPE_UNTER_SPINNE))
-    teile.append(kasten(-71.0 - r2, -71.0 + r2, ys[0], ys[1], Z_BODEN - 0.01, RIPPE_UNTER_SPINNE))
+    teile.append(kasten(-78.0 - r2, -78.0 + r2, ys[0], ys[1], Z_BODEN - 0.01, RIPPE_UNTER_SPINNE))
     for x in (-RIPPE_SEITE_X, RIPPE_SEITE_X):   # Seitenträger über den Füßen
         teile.append(kasten(x - r2, x + r2, -106.0, 57.0, Z_BODEN - 0.01, RIPPE_SEITE_O))
     # vordere Rippe; unter der Schlaufe des Flachkabels nur 6 mm hoch
@@ -462,17 +485,26 @@ def rippen():
     return teile
 
 
+# Auflagen des Bügels: unter dem festen Ende bis zur Lasche (ohne den Kanal des Flachkabels) und am Lastende
+AUFLAGE_FEST = (ZELLE_X1 - BLOCK - 1.0, BUEGEL_X1 + 1.0)
+AUFLAGE_LAST = (BUEGEL_X0 - 1.0, ZELLE_X0 + 1.0)
+
+
+def oeffnung_anschlag(z0=Z_UNTEN - 1, z1=Z_BODEN + 1):
+    """Langloch um die Schraubenköpfe und die Löcher für den Inbus der Madenschrauben."""
+    x0, x1, y0, y1 = OEFFNUNG
+    lang = platte_xy(x1 - x0, y1 - y0, OEFFNUNG_R - 0.01, z0, z1, (x0 + x1) / 2, (y0 + y1) / 2)
+    return vereinige([lang] + [walze(x, y, INBUS_LOCH, z0, z1) for x, y in ANSCHLAEGE])
+
+
 def boden(lippe_versatz=(0.0, 0.0)):
     dome = DOME_GEHAEUSE + DOME_FRONT + DOME_FRONT_KURZ
     lippe = boden_lippe(lippe_versatz).cut(*[walze(x, y, DOM_R + 2.7, Z_BODEN - 1, Z_BODEN + 10) for x, y in dome])
     teile = [umriss(0.0, Z_UNTEN, Z_BODEN), lippe]
-    # Auflage des festen Endes: Polster, Rand hält die Aluplatte
-    x0, x1, y0, y1 = ALU_FEST
-    teile.append(kasten(x0 - RAND_ALU - 0.2, x1 + RAND_ALU + 0.2, y0 - RAND_ALU - 0.2, y1 + RAND_ALU + 0.2,
-                        Z_BODEN - 0.01, Z_BODEN + PAD + 1.5).cut(
-        kasten(KANAL_X0, KANAL_X1, y0 - RAND_ALU - 1, y1 + RAND_ALU + 1, Z_BODEN, Z_BODEN + PAD + 2)))
-    # Dom für den Anschlag unter dem Lastende
-    teile.append(walze(ANSCHLAG_X, ANSCHLAG_Y, 4.5, Z_BODEN - 0.01, Z_BODEN + 3.4))
+    # Auflagen des Bügels, die feste ohne den Kanal des Flachkabels
+    for a0, a1 in (AUFLAGE_FEST, AUFLAGE_LAST):
+        teile.append(kasten(a0, a1, BUEGEL_Y0 + 2.0, BUEGEL_Y1 - 2.0, Z_BODEN - 0.01, Z_BUEGEL_U).cut(
+            kasten(KANAL_X0, KANAL_X1, BUEGEL_Y0 - 1, BUEGEL_Y1 + 1, Z_BODEN, Z_BUEGEL_U + 1)))
     # Akkufach mit runden Innenecken und gebrochenen Kanten
     aussen = platte_xy(FACH_B + 2 * FACH_WAND, FACH_T + 2 * FACH_WAND, 3.6, Z_BODEN - 0.01, FACH_O, FACH_X, FACH_Y)
     fach = cq.Workplane().add(aussen).edges(">Z").chamfer(0.5).val()
@@ -494,7 +526,7 @@ def boden(lippe_versatz=(0.0, 0.0)):
     teile.append(kasten(bx0, bx1, RP["anschlag_y"], RP["anschlag_y"] + 1.6, Z_BODEN - 0.01, RP_O))  # Band läuft darüber
     form = vereinige(teile)
 
-    loecher = [kasten(x0 - 0.2, x1 + 0.2, y0 - 0.2, y1 + 0.2, Z_BODEN + PAD, Z_BODEN + 5)]   # Tasche für die Aluplatte
+    loecher = [oeffnung_anschlag()]
     for x, y in FUESSE:
         loecher.append(walze(x, y, KT["fuss_durchmesser"] / 2 + 0.25, Z_UNTEN - 1, Z_UNTEN + KT["fuss_senkung"]))
     loecher += [kappe_fang(x, y, spiel=0.05, hoch=1.7).translate(V(0, 0, -0.49)) for x, y in FANG]
@@ -505,16 +537,17 @@ def boden(lippe_versatz=(0.0, 0.0)):
     loecher.append(umriss(-1, Z_BODEN - k, Z_BODEN + 1).cut(umriss(1.0, Z_BODEN - 2, Z_BODEN + 2)).cut(
         cq.Workplane().workplane(offset=Z_BODEN - k - 0.01).placeSketch(
             cq.Sketch().rect(BREITE, TIEFE).vertices().fillet(ECK)).extrude(k + 0.02, taper=45).val()))
-    for x, y in M3_ALU_FEST + DOME_GEHAEUSE + DOME_FRONT + DOME_FRONT_KURZ:
+    for x, y in M3_BUEGEL + DOME_GEHAEUSE + DOME_FRONT + DOME_FRONT_KURZ:
         loecher.append(walze(x, y, KT["durchgang"] / 2, Z_UNTEN - 1, Z_BODEN + PAD + 1))
         loecher.append(walze(x, y, KT["schraube_kopf_durchmesser"] / 2 + 0.3, Z_UNTEN - 1, Z_UNTEN + 1.0))
-    loecher.append(walze(ANSCHLAG_X, ANSCHLAG_Y, KT["einsatz_loch"] / 2, Z_UNTEN - 1, Z_BODEN + 3.5))
     for x, y in FANG:             # Kammer für Schraubenkopf und Scheibe, Loch für den Zapfen
         loecher.append(walze(x, y, FANG_KAMMER_R, Z_UNTEN - 1, FANG_BRUECKE_U))
         loecher.append(walze(x, y, FANG_ZAPFEN_R + FANG_SEITE, FANG_BRUECKE_U - 1, FANG_BRUECKE_U + FANG_BRUECKE_D + 1))
     for x, y in ABLAEUFE:
         loecher.append(walze(x, y, 1.5, Z_UNTEN - 1, Z_BODEN + 1))
     loecher += lautsprecher_loecher()
+    for y in ZELL_LOECHER_Y:      # Senkköpfe der Zelle stehen 0,3 mm unter dem Steg vor
+        loecher.append(walze(X_FEST, y, KT["m6_kopf_durchmesser"] / 2 + 0.5, Z_BUEGEL_U - 1.0, Z_BUEGEL_U + 0.1))
     for x, y in FACH_DOME:
         loecher.append(einsatz_loch(x, y, FACH_O, nach_oben=False))
     # Kabelauslass des Akkufachs nach vorn, Tunnel der Kabelbinderbrücken
@@ -803,7 +836,12 @@ def traeger():
     form = vereinige(teile)
 
     frei = [kasten(ZELLE_X0 - LUFT, ZELLE_X1 + LUFT, ZELLE_Y0 - LUFT, ZELLE_Y1 + LUFT, 0, Z_ZELLE_O + LUFT),
-            kasten(a0 - LIPPE_LUFT, a1 + LIPPE_LUFT, b0 - LIPPE_LUFT, b1 + LIPPE_LUFT, 0, TRAEGER_U)]
+            kasten(a0 - LIPPE_LUFT, a1 + LIPPE_LUFT, b0 - LIPPE_LUFT, b1 + LIPPE_LUFT, 0, TRAEGER_U),
+            # Schenkel des Bügels: hoch vom festen Ende bis vor den Fuß, niedrig unter dem Fuß
+            kasten(BUEGEL_STUFE - LUFT, BUEGEL_SCHENKEL_X1 + LUFT, BUEGEL_Y0 - LUFT, BUEGEL_Y1 + LUFT, 0,
+                   Z_BUEGEL_U + BUEGEL_H + LUFT),
+            kasten(BUEGEL_X0 - LUFT, BUEGEL_STUFE, BUEGEL_Y0 - LUFT, BUEGEL_Y1 + LUFT, 0,
+                   Z_BUEGEL_U + BUEGEL_LAST_H + LUFT)]
     for y in ZELL_LOECHER_Y:
         frei.append(walze(X_LAST, y, KT["m6_kopf_durchmesser"] / 2 + 0.5, TRAEGER_U - 1,
                           TRAEGER_U + KT["m6_kopf_hoehe"] + 0.5))

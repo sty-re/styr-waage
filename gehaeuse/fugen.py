@@ -96,9 +96,7 @@ def fugen(alle):
     # Knopf/Bund: Schirm über Kragen
     mess("Knopf/Bund", "Schirm des Knopfs zum Bund", f("drehknopf"), f("achsbund"), 0.4, 0.8,
          f"Überdeckung {T.BUND_HOCH - T.KNOPF_LUFT:.1f} mm")
-    # Wiegezelle: Aluplatten im Rand
-    rand = _teil(boden, kasten(-200, 200, -200, 200, Z_BODEN + PAD + 0.05, Z_BODEN + PAD + 1.5))
-    mess("Wiegezelle/Boden", "Aluplatte zum Rand", f("alu_fest"), rand, 0.15, 0.25, "Rand 1,5 mm")
+    # Wiegezelle: Aluplatte am Lastende im Fuß des Trägers
     mess("Wiegezelle/Träger", "Aluplatte zum Rand des Fußes", f("alu_last"),
          _teil(spinne, kasten(-200, 200, -200, 200, 0, TRAEGER_U - 0.05)), 0.15, 0.25, "Rand 1,0 mm")
     return erg
@@ -196,13 +194,14 @@ def aussenhaut(alle):
     # Unterseite des Bodens: jede Öffnung an einer bekannten Stelle
     import teile as T2
     soll_orte = ([(x, y) for x, y in T2.FUESSE] + T2.DOME_GEHAEUSE + T2.DOME_FRONT + T2.DOME_FRONT_KURZ
-                 + T2.M3_ALU_FEST + [(T2.ANSCHLAG_X, T2.ANSCHLAG_Y)] + T2.FANG
+                 + T2.M3_BUEGEL + [(X_LAST, Z_MITTE_Y)] + T2.ANSCHLAEGE
+                 + T2.FANG
                  + [(x, T2.LS_Y) for x in T2.LS_SCHLITZE])
     unten = _loecher_in(alle["boden"][0], ((0, 0, Z_UNTEN), (0, 0, -1)))
     fremd = [(round(c.x, 1), round(c.y, 1)) for c in unten
              if min((c.x - x) ** 2 + (c.y - y) ** 2 for x, y in soll_orte) > 0.5 ** 2]
     erg.append({"teil": "boden", "flaeche": "Unterseite", "oeffnungen": len(unten), "soll": len(soll_orte),
-                "gewollt": "Füße, Bodenschrauben, Zellenplatte, Anschlag, Kappen, Schallschlitze",
+                "gewollt": "Füße, Bodenschrauben, Bügel, Zugang zu den Anschlägen, Kappen, Schallschlitze",
                 "fremd": fremd})
     if fremd or len(unten) != len(soll_orte):
         fehler.append(f"Außenhaut Boden: {len(unten)} Öffnungen, soll {len(soll_orte)}, fremd {fremd}")

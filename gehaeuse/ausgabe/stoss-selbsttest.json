@@ -1,0 +1,326 @@
+{
+ "annahmen": {
+  "k_zelle_N_mm": 120.7,
+  "anschlag_unten_mm": 0.618,
+  "anschlag_oben_mm": 0.5,
+  "k_anschlag_unten_N_mm": 250,
+  "k_anschlag_oben_N_mm": null,
+  "k_fangbolzen_N_mm": 375,
+  "fang_unten_mm": 1.4,
+  "fang_oben_bolzen_mm": 0.9,
+  "k_fuss_N_mm": 700.0,
+  "m_gehaeuse_kg": 0.785,
+  "m_traeger_kg": 0.25,
+  "m_platte_kg": {
+   "petg": 0.121,
+   "alu": 0.477,
+   "stein": 1.13
+  },
+  "k_kontakt_weich_hart_N_mm": [
+   50.0,
+   10000.0
+  ],
+  "sichere_ueberlast_prozent": 120
+ },
+ "anschlag": {
+  "text": "Selbsttest: Madenschraube im gedruckten Boden, 250 N/mm, ohne Anschlag oben"
+ },
+ "faelle": {
+  "mehl": {
+   "text": "Mehlpaket 1 kg fällt aus 10 cm",
+   "petg": {
+    "unten_prozent": 224,
+    "oben_prozent": 24,
+    "anschlag_unten_N": 210,
+    "anschlag_oben_N": 0
+   },
+   "alu": {
+    "unten_prozent": 253,
+    "oben_prozent": 160,
+    "anschlag_unten_N": 256,
+    "anschlag_oben_N": 202
+   },
+   "stein": {
+    "unten_prozent": 271,
+    "oben_prozent": 42,
+    "anschlag_unten_N": 287,
+    "anschlag_oben_N": 0
+   }
+  },
+  "topf": {
+   "text": "Topf 3 kg hart abgesetzt, 0,3 m/s",
+   "petg": {
+    "unten_prozent": 199,
+    "oben_prozent": 61,
+    "anschlag_unten_N": 168,
+    "anschlag_oben_N": 0
+   },
+   "alu": {
+    "unten_prozent": 194,
+    "oben_prozent": 118,
+    "anschlag_unten_N": 161,
+    "anschlag_oben_N": 100
+   },
+   "stein": {
+    "unten_prozent": 182,
+    "oben_prozent": 13,
+    "anschlag_unten_N": 141,
+    "anschlag_oben_N": 0
+   }
+  },
+  "glas": {
+   "text": "Glas 0,5 kg fällt aus 5 cm",
+   "petg": {
+    "unten_prozent": 215,
+    "oben_prozent": 112,
+    "anschlag_unten_N": 195,
+    "anschlag_oben_N": 86
+   },
+   "alu": {
+    "unten_prozent": 216,
+    "oben_prozent": 136,
+    "anschlag_unten_N": 196,
+    "anschlag_oben_N": 143
+   },
+   "stein": {
+    "unten_prozent": 212,
+    "oben_prozent": 149,
+    "anschlag_unten_N": 191,
+    "anschlag_oben_N": 175
+   }
+  },
+  "platte": {
+   "text": "Platte achtlos aufgelegt, aus 2 cm",
+   "petg": {
+    "unten_prozent": 89,
+    "oben_prozent": 78,
+    "anschlag_unten_N": 0,
+    "anschlag_oben_N": 4
+   },
+   "alu": {
+    "unten_prozent": 150,
+    "oben_prozent": 87,
+    "anschlag_unten_N": 90,
+    "anschlag_oben_N": 24
+   },
+   "stein": {
+    "unten_prozent": 230,
+    "oben_prozent": 55,
+    "anschlag_unten_N": 220,
+    "anschlag_oben_N": 0
+   }
+  },
+  "absetzen": {
+   "text": "Gerät hart abgesetzt, 2 cm frei",
+   "petg": {
+    "unten_prozent": 216,
+    "oben_prozent": 228,
+    "anschlag_unten_N": 197,
+    "anschlag_oben_N": 369
+   },
+   "alu": {
+    "unten_prozent": 252,
+    "oben_prozent": 29,
+    "anschlag_unten_N": 255,
+    "anschlag_oben_N": 0
+   },
+   "stein": {
+    "unten_prozent": 280,
+    "oben_prozent": 198,
+    "anschlag_unten_N": 300,
+    "anschlag_oben_N": 295
+   }
+  },
+  "stuetzen": {
+   "text": "Hand stützt sich auf, 300 N",
+   "petg": {
+    "unten_prozent": 190,
+    "oben_prozent": 0,
+    "anschlag_unten_N": 154,
+    "anschlag_oben_N": 0
+   },
+   "alu": {
+    "unten_prozent": 192,
+    "oben_prozent": 0,
+    "anschlag_unten_N": 157,
+    "anschlag_oben_N": 0
+   },
+   "stein": {
+    "unten_prozent": 194,
+    "oben_prozent": 0,
+    "anschlag_unten_N": 161,
+    "anschlag_oben_N": 0
+   }
+  },
+  "tragen": {
+   "text": "Gerät an der Platte getragen, 3 g",
+   "petg": {
+    "unten_prozent": 0,
+    "oben_prozent": 29,
+    "anschlag_unten_N": 0,
+    "anschlag_oben_N": 0
+   },
+   "alu": {
+    "unten_prozent": 0,
+    "oben_prozent": 29,
+    "anschlag_unten_N": 0,
+    "anschlag_oben_N": 0
+   },
+   "stein": {
+    "unten_prozent": 0,
+    "oben_prozent": 29,
+    "anschlag_unten_N": 0,
+    "anschlag_oben_N": 0
+   }
+  }
+ },
+ "nicht_gefordert": {
+  "hart_10cm": {
+   "text": "1 kg hart aus 10 cm (Dose auf Stein)",
+   "petg": {
+    "unten_prozent": 365,
+    "oben_prozent": 192,
+    "anschlag_unten_N": 439,
+    "anschlag_oben_N": 280
+   },
+   "alu": {
+    "unten_prozent": 324,
+    "oben_prozent": 19,
+    "anschlag_unten_N": 373,
+    "anschlag_oben_N": 0
+   },
+   "stein": {
+    "unten_prozent": 335,
+    "oben_prozent": 148,
+    "anschlag_unten_N": 391,
+    "anschlag_oben_N": 173
+   }
+  },
+  "absetzen_5cm": {
+   "text": "Gerät aus 5 cm fallen gelassen",
+   "petg": {
+    "unten_prozent": 295,
+    "oben_prozent": 312,
+    "anschlag_unten_N": 325,
+    "anschlag_oben_N": 572
+   },
+   "alu": {
+    "unten_prozent": 342,
+    "oben_prozent": 61,
+    "anschlag_unten_N": 402,
+    "anschlag_oben_N": 0
+   },
+   "stein": {
+    "unten_prozent": 381,
+    "oben_prozent": 253,
+    "anschlag_unten_N": 464,
+    "anschlag_oben_N": 428
+   }
+  }
+ },
+ "bestanden": false,
+ "ueber_der_grenze": [
+  [
+   "Mehlpaket 1 kg fällt aus 10 cm",
+   "petg",
+   224,
+   24
+  ],
+  [
+   "Mehlpaket 1 kg fällt aus 10 cm",
+   "alu",
+   253,
+   160
+  ],
+  [
+   "Mehlpaket 1 kg fällt aus 10 cm",
+   "stein",
+   271,
+   42
+  ],
+  [
+   "Topf 3 kg hart abgesetzt, 0,3 m/s",
+   "petg",
+   199,
+   61
+  ],
+  [
+   "Topf 3 kg hart abgesetzt, 0,3 m/s",
+   "alu",
+   194,
+   118
+  ],
+  [
+   "Topf 3 kg hart abgesetzt, 0,3 m/s",
+   "stein",
+   182,
+   13
+  ],
+  [
+   "Glas 0,5 kg fällt aus 5 cm",
+   "petg",
+   215,
+   112
+  ],
+  [
+   "Glas 0,5 kg fällt aus 5 cm",
+   "alu",
+   216,
+   136
+  ],
+  [
+   "Glas 0,5 kg fällt aus 5 cm",
+   "stein",
+   212,
+   149
+  ],
+  [
+   "Platte achtlos aufgelegt, aus 2 cm",
+   "alu",
+   150,
+   87
+  ],
+  [
+   "Platte achtlos aufgelegt, aus 2 cm",
+   "stein",
+   230,
+   55
+  ],
+  [
+   "Gerät hart abgesetzt, 2 cm frei",
+   "petg",
+   216,
+   228
+  ],
+  [
+   "Gerät hart abgesetzt, 2 cm frei",
+   "alu",
+   252,
+   29
+  ],
+  [
+   "Gerät hart abgesetzt, 2 cm frei",
+   "stein",
+   280,
+   198
+  ],
+  [
+   "Hand stützt sich auf, 300 N",
+   "petg",
+   190,
+   0
+  ],
+  [
+   "Hand stützt sich auf, 300 N",
+   "alu",
+   192,
+   0
+  ],
+  [
+   "Hand stützt sich auf, 300 N",
+   "stein",
+   194,
+   0
+  ]
+ ]
+}

@@ -18,18 +18,35 @@ Bericht der jeweiligen Baustufe, nicht hier.
 | Kriechen | höchstens 2 g in 10 min bei 2 kg | Teig steht beim Abwiegen der nächsten Zutat auf der Waage. |
 | Einschütten | Die Zahl folgt dem Gewicht mit höchstens 150 ms Verzug | Sonst schüttet man über das Ziel hinaus. Braucht mindestens 40 Messungen je Sekunde. |
 | Einschwingen | 0,5 s nach dem Ende einer Laständerung steht die Zahl innerhalb ±1 g des Endwerts | Bis dahin hat man den Löffel abgelegt. |
-| Überlast | Anzeige "Zu schwer" ab 5100 g. Mechanischer Anschlag nach unten bei 7,6 kg Last auf der Zelle (95 % der Nennlast von 8 kg, das Gewicht von Platte und Träger eingerechnet), dazu Anschläge nach oben und zur Seite | Mit der schwersten Platte trägt die Zelle bei 5100 g netto 6,45 kg, darüber muss der Anschlag liegen. Die Zelle verträgt 120 % (9,6 kg) ohne bleibenden Fehler. Ein Sturz auf die Platte oder Anheben an der Platte darf sie nicht verbiegen. |
+| Überlast | Anzeige "Zu schwer" ab 5100 g und sobald die Zelle mehr als 7200 g über dem leeren Träger trägt (90 % der Nennlast). Anschlag nach unten bei 7,6 kg Last auf der Zelle (95 % der Nennlast von 8 kg, Platte und Träger eingerechnet), nach oben bei 0,5 mm Weg (77 %), beide im Stahlbügel unter der Zelle; Fangbolzen gegen Kippen, Abheben und zur Seite. In jedem Lastfall unten bleibt die Zelle mit jeder Platte unter 120 % ihrer Nennlast, nach unten wie nach oben | Mit der schwersten Platte trägt die Zelle bei 5100 g netto 6,44 kg, darüber muss der Anschlag liegen. Die Standardzelle verträgt 120 % (9,6 kg) ohne bleibenden Fehler, die C3-Zellen 150 %. |
 | Tara | Jederzeit, auf jedes Gewicht im Bereich, mit einem Druck auf den Knopf | Zutat für Zutat in dieselbe Schüssel. |
 | Nullpunkt | Die Waage lernt das Gewicht jeder Platte einmal, bis zu drei Platten. Beim Einschalten gilt das aufliegende Gewicht als null, wenn es ruht und höchstens 100 g von einer gelernten Platte abweicht. Sonst gilt der gespeicherte Nullpunkt der zuletzt erkannten Platte. Eine Platte wählt niemand aus | Wer mit Schüssel einschaltet, will die Schüssel sehen können. Die drei Platten wiegen 121, 477 und 1130 g, mindestens 356 g auseinander: Die Fenster von ±100 g überlappen nicht. |
 | Abgleich | Mit einem bekannten Gewicht zwischen 500 g und 5 kg, am Gerät, ohne Rechner | Wiegezellen streuen im Kennwert um einige Prozent. |
 | Platte lernen | Am Gerät, ohne Rechner: Platte abnehmen, der leere Träger gilt als Bezug, dann jede Platte einmal auflegen. Liegt eine neue Platte weniger als 200 g neben einer gelernten, lehnt die Waage sie ab | Die Waage erkennt die Platte am Gewicht. Fenster von ±100 g dürfen sich nicht überlappen. |
+
+Lastfälle für Stöße, gerechnet von `gehaeuse/stoss.py`, Ergebnisse in
+[zukaufteile.md](zukaufteile.md), Abschnitt 7:
+
+| Lastfall | Zahlen |
+|---|---|
+| Mehlpaket fällt aus der Hand | 1 kg aus 10 cm auf die Platte |
+| Topf wird hart abgesetzt | 3 kg, 0,3 m/s beim Aufsetzen (wie 5 mm freier Fall) |
+| Glas oder Dose fällt | 0,5 kg aus 5 cm |
+| Platte wird achtlos aufgelegt | Platte fällt aus 2 cm auf den Träger |
+| Gerät wird hart abgesetzt | 2 cm freier Fall auf die Arbeitsplatte |
+| Hand stützt sich auf die Platte | 300 N, ruhend |
+| Gerät wird an der Platte getragen | Gehäuse hängt an der Platte, Ruck mit 3 g |
+
+Nicht gefordert: Das Gerät fällt vom Tisch, harte Gegenstände fallen aus
+mehr als 5 cm, jemand steht oder kniet auf der Waage oder klopft Fleisch
+auf der Platte.
 
 ## Bedienung
 
 | Größe | Forderung |
 |---|---|
 | Einschalten bis zur ersten Gewichtsanzeige | höchstens 1,5 s nach dem Druck auf den Knopf. Das WLAN verbindet sich danach im Hintergrund |
-| Aufwachen durch Auflegen | ab 20 g, die Anzeige steht höchstens 2 s nach dem Auflegen |
+| Aufwachen durch Auflegen | ab 20 g, die Anzeige steht höchstens 2 s nach dem Auflegen. Die Firmware weckt ab 15 g, damit 20 g sicher wecken ([bauteile.md](bauteile.md)) |
 | Display | hell (mindestens 500 cd/m²), aus 1,5 m Abstand lesbar, kapazitiver Touch, zeigt Fotos und Animationen |
 | Drehknopf | Drücken ist Tara, im Kochschritt "weiter". Drehen wählt. Bedienbar mit nassen oder bemehlten Händen |
 | Ohne WLAN oder ohne Styr | Wiegt wie eine normale Küchenwaage: Gewicht, Tara, Abgleich. Nichts blockiert, nichts wartet auf das Netz |

@@ -135,8 +135,8 @@ def auswahl(druck, zukauf, variante, schema, namen):
 
 
 KABEL_BODEN = {"boden", "rueckplatine", "usb_buchse", "kabel_rueck", "kabel_zelle", "kabel_akku", "zelle_fest",
-               "zelle_mitte", "zelle_last", "alu_fest", "alu_last", "m6_fest", "m6_last", "akkudeckel", "stecker_rueck",
-               "stecker_zelle", "anschlagschraube"}
+               "zelle_mitte", "zelle_last", "buegel", "zwischenlage", "alu_last", "m6_fest", "m6_last", "akkudeckel",
+               "stecker_rueck", "stecker_zelle", "anschlagschraube", "fangschraube"}
 KABEL_SEITE = (KABEL_BODEN - {"boden", "akkudeckel", "kabel_zelle", "kabel_akku"}) | {"platine", "bauteile", "loetseite", "drehgeber", "display",
                                                        "displaykabel"}
 
@@ -236,6 +236,10 @@ SCHNITTE = [
     ("schnitt-platte-kragen", (0, -36, 0), (0, 1, 0), (86, -36, 52), 8, None),
     ("schnitt-platte-stift", (0, -70, 0), (0, 1, 0), (-55, -70, 52), 9, None),
     ("schnitt-wiegezelle", (0, -36, 0), (0, 1, 0), (0, -36, 28), 40, None),
+    # Überlastbügel: quer durch die Madenschrauben unter dem Lastblock, längs durch eine M6 der Zelle
+    ("schnitt-anschlag-quer", (BG["anschlag_x"], 0, 0), (1, 0, 0), (BG["anschlag_x"], -36, 22), 24, None),
+    ("schnitt-buegel-laengs", (0, -43.5, 0), (0, 1, 0), (6, -43.5, 26), 62, None),
+    ("schnitt-buegel-schenkel", (0, -54.5, 0), (0, 1, 0), (6, -54.5, 26), 62, None),
     ("schnitt-fangbolzen", (40, 0, 0), (1, 0, 0), (40, -89, 15), 10, None),
     # Nadelloch, Zunge und Reset-Taster, längs durch die Achse und quer vor dem Stößel
     ("schnitt-reset", (46, 0, 0), (1, 0, 0), (46, -126.5, 16), 6, None),
@@ -243,8 +247,8 @@ SCHNITTE = [
     # Lautsprecher in seiner Tasche, Schlitze darunter, Haken für die Litze
     ("schnitt-lautsprecher", (0, 108.5, 0), (0, 1, 0), (72, 108.5, 9), 18, None),
     ("schnitt-lautsprecher-laengs", (71.8, 0, 0), (1, 0, 0), (71.8, 113, 10), 14, None),
-    # Flachkabel unter der Aluplatte des festen Endes, durch eine M6-Senkschraube
-    ("schnitt-band-aluplatte", (0, -43.5, 0), (0, 1, 0), (64, -43.5, 10), 9, None),
+    # Flachkabel unter dem Steg des Bügels am festen Ende, durch eine M6-Senkschraube
+    ("schnitt-band-buegel", (0, -43.5, 0), (0, 1, 0), (64, -43.5, 10), 9, None),
     # Flachkabel: Schlaufe über der vorderen Rippe, Falten, Bogen in J1
     ("schnitt-band-vorn", (70, 0, 0), (1, 0, 0), (70, 80, 16), 22, None),
 ]

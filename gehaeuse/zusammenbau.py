@@ -37,7 +37,7 @@ J1_BREITE, J1_TIEFE, J1_HOEHE = 31.0, 6.5, 2.0
 DRUCKTEILE = ["gehaeuse", "boden", "front", "platte", "unterrahmen", "traeger", "drehknopf", "kragen",
               "klemmrahmen", "akkudeckel", "achsbund", "kappen"]
 BEWEGT = {"platte", "unterrahmen", "deckplatte", "kleber", "traeger", "alu_last", "zelle_last", "m6_last",
-          "fangbolzen", "magnete"}
+          "fangbolzen", "magnete", "fangschraube"}
 # Rolle der Deckplatte je Plattenart (Farbe in FARBEN)
 DECK_ROLLE = {"alu": "eloxal", "stein": "granit"}
 
@@ -91,6 +91,33 @@ def _kette(punkte, r):
     return vereinige(teile)
 
 
+def buegel():
+    """Überlastbügel: U-Profil aus Stahl mit Biegeradien, Schenkel am Lastende auf schenkel_last und hinter
+    dem festen Ende ganz abgesägt. Löcher: zwei M6-Senkungen für das feste Ende, vier M3-Gewinde für den
+    Boden, zwei M6-Gewinde für die Anschlagschrauben, zwei Löcher für die Gewindestifte."""
+    t, ri = BUEGEL_D, BG["radius_innen"]
+    lang = T.BUEGEL_X1 - T.BUEGEL_X0
+    xm = (T.BUEGEL_X0 + T.BUEGEL_X1) / 2
+    aussen = (cq.Workplane().box(lang, T.BUEGEL_B, T.BUEGEL_H, centered=(True, True, False))
+              .edges("|X and <Z").fillet(ri + t).val())
+    innen = (cq.Workplane().box(lang + 2, T.BUEGEL_B - 2 * t, T.BUEGEL_H, centered=(True, True, False))
+             .edges("|X and <Z").fillet(ri).val().translate(V(0, 0, t)))
+    u = aussen.cut(innen).translate(V(xm, Z_MITTE_Y, Z_BUEGEL_U))
+    weg = [kasten(T.BUEGEL_X0 - 1, T.BUEGEL_STUFE, -200, 200, Z_BUEGEL_U + T.BUEGEL_LAST_H, 100),
+           kasten(T.BUEGEL_SCHENKEL_X1, T.BUEGEL_X1 + 1, -200, 200, Z_BUEGEL_O, 100)]
+    rk, hk = KT["m6_kopf_durchmesser"] / 2, KT["m6_kopf_hoehe"]
+    for y in ZELL_LOECHER_Y:
+        weg.append(cq.Solid.makeCone(rk, rk - hk, hk, pnt=V(X_FEST, y, Z_BUEGEL_U - (hk - t)), dir=V(0, 0, 1)))
+        weg.append(walze(X_FEST, y, 3.2, Z_BUEGEL_U - 1, Z_BUEGEL_O + 1))
+    for x, y in T.M3_BUEGEL:
+        weg.append(walze(x, y, 1.5, Z_BUEGEL_U - 1, Z_BUEGEL_O + 1))
+    for x, y in T.ANSCHLAEGE:
+        weg.append(walze(x, y, 3.0, Z_BUEGEL_U - 1, Z_BUEGEL_O + 1))
+    for x, y in T.FANG_STIFTE:
+        weg.append(walze(x, y, BG["fang_loch"] / 2, Z_BUEGEL_U - 1, Z_BUEGEL_O + 1))
+    return u.cut(vereinige(weg)).clean()
+
+
 def zukaufteile(variante):
     """Zukaufteile und Platzhalter für Bauräume. Name -> (Form, Farbe)."""
     n_glas, n_rueck, n_ru, n_ro = T.display_lage(variante)
@@ -108,16 +135,24 @@ def zukaufteile(variante):
 
     def senkkopf(x, y, z, richtung):
         return cq.Solid.makeCone(rk, rk - hk, hk, pnt=V(x, y, z), dir=V(0, 0, richtung))
-    fest = [senkkopf(X_FEST, y, Z_ZELLE_U - ALU, 1) for y in ZELL_LOECHER_Y]
+    # Senkköpfe am festen Ende: im 3 mm dicken Steg, 0,3 mm stehen unten vor
+    fest = [senkkopf(X_FEST, y, Z_BUEGEL_U - (hk - BUEGEL_D), 1) for y in ZELL_LOECHER_Y]
     last = [senkkopf(X_LAST, y, Z_ZELLE_O + ALU, -1) for y in ZELL_LOECHER_Y]
-    x0, x1, ya, yb = T.ALU_FEST
-    z["alu_fest"] = (kasten(x0, x1, ya, yb, Z_ZELLE_U - ALU, Z_ZELLE_U).cut(*fest), "stahl")
+    z["buegel"] = (buegel(), "stahl")
+    x0, x1, ya, yb = T.ZWISCHEN
+    z["zwischenlage"] = (kasten(x0, x1, ya, yb, Z_BUEGEL_O, Z_ZELLE_U).cut(
+        *[walze(X_FEST, y, 3.3, Z_BUEGEL_O - 1, Z_ZELLE_U + 1) for y in ZELL_LOECHER_Y]), "stahl")
     x0, x1, ya, yb = T.ALU_LAST
     z["alu_last"] = (kasten(x0, x1, ya, yb, Z_ZELLE_O, Z_ZELLE_O + ALU).cut(*last), "stahl")
     z["m6_fest"] = (vereinige(fest), "stahl")
     z["m6_last"] = (vereinige(last), "stahl")
-    z["anschlagschraube"] = (walze(T.ANSCHLAG_X, T.ANSCHLAG_Y, 1.5, Z_ZELLE_U - UEBERLAST_WEG - 6.0,
-                                   Z_ZELLE_U - UEBERLAST_WEG), "stahl")
+    # Anschlag nach unten: zwei Madenschrauben M6 im Steg, Kuppe UEBERLAST_WEG unter dem Lastblock
+    z["anschlagschraube"] = (vereinige([walze(x, y, 2.95, T.Z_ANSCHLAG_SPITZE - BG["anschlag_laenge"],
+                                              T.Z_ANSCHLAG_SPITZE) for x, y in T.ANSCHLAEGE]), "stahl")
+    # Anschlag nach oben: Linsenkopfschrauben im Lastblock, Köpfe FANG_OBEN_BUEGEL unter dem Steg
+    z["fangschraube"] = (vereinige([walze(x, y, 3.0, T.Z_FANGKOPF_O - 0.01, Z_ZELLE_U) for x, y in T.FANG_STIFTE]
+                                 + [walze(x, y, BG["fang_kopf"] / 2, T.Z_FANGKOPF_U, T.Z_FANGKOPF_O)
+                                    for x, y in T.FANG_STIFTE]), "stahl")
     # Fangbolzen: M3x8 mit großer Scheibe, von unten in den Zapfen der Spinne
     kopf_o = T.FANG_ZAPFEN_U - T.FANG_SCHEIBE_H
     kr, kh = KT["schraube_kopf_durchmesser"] / 2, KT["schraube_kopf_hoehe"]
@@ -234,7 +269,7 @@ def zukaufteile(variante):
         b_ = punkt(u, PL["v_max"] + 15.0, nv - PL["stecker_hoehe"] / 2)
         return [b_, a]
     pfad = [(T.ZELLE_X1 + 2.1, by, Z_ZELLE_U + 11.0), (74.0, by, 18.5), (xk, by + 4, Z_ZELLE_U + 2.2),
-            (xk, T.ALU_FEST[3] + 2.0, Z_ZELLE_U + 2.0), (xk, -3.0, zk), (xk, 25.0, zk), (xk, 31.0, zk),
+            (xk, Z_MITTE_Y + 27.0, Z_ZELLE_U + 2.0), (xk, -3.0, zk), (xk, 25.0, zk), (xk, 31.0, zk),
             (72.0, 37.0, zb), (54.0, 38.5, zb), (49.5, 38.5, zk), (xv, 41.0, zk), (xv, 48.0, zk), (xv, 56.0, 10.0), (xv, 62.0, Z_BODEN + 2.5),
             (40.0, 100.0, Z_BODEN + 2.5)] + buchse(PL["stecker_wiegezelle_u"], 2.0)
     z["kabel_zelle"] = (_kette(pfad, 1.95), "kabel")
