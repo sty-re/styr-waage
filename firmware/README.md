@@ -3,7 +3,7 @@
 | Ordner | Inhalt |
 |---|---|
 | `kern/` | Filter, Tara, Nullpunkt, Abgleich, Einheiten, Zuwiegen, Timer, Stückzählen, Bäckerprozente, Kürzel, Entdecken, Tonsteuerung und Klangsynthese, Protokoll zu Styr, Vertrauen in die CA, Ablauf des Geräts. C11, ohne ESP-IDF, mit Tests |
-| `oberflaeche/` | Seiten in LVGL 9.6, 800 × 480: Kern mit Seitenwechsel und Zustand in `oberflaeche.c`, je Seitengruppe eine Datei `seite_*.c` mit einem Beschreiber je Seite, Gemeinsames in `oberflaeche_intern.h` und `seite_teile.c`. Gestaltungssystem auf 8-px-Raster in `stil.c`, Schrift Nunito (`schriften/OFL.txt`) mit einheitlichem Symbolsatz aus Font Awesome 5 (SIL OFL 1.1, über LVGL) |
+| `oberflaeche/` | Seiten in LVGL 9.6, 800 × 480: Kern mit Seitenwechsel und Zustand in `oberflaeche.c`, je Seitengruppe eine Datei `seite_*.c` mit einem Beschreiber je Seite, Gemeinsames in `oberflaeche_intern.h` und `seite_teile.c`. Raster und Zonen in `stil.h`, die Bausteine (Titel, Textaktion, Knopf, große Zahl, Füllstand, Listenzeile) in `bausteine.c`, Schrift Nunito (`schriften/OFL.txt`) mit einheitlichem Symbolsatz aus Font Awesome 5 (SIL OFL 1.1, über LVGL) |
 | `oberflaeche/simulator/` | zeichnet jede Seite als PNG nach `bilder/` (optional `--kuerzel <datei>` für die Kürzel-Belegung) |
 | `main/`, `components/` | ESP-IDF-Projekt für den ESP32-S31: Wandler CS1237, Panel, Touch, Drehgeber, Akku, I2S-Ton, WLAN, Styr, NVS, OTA, Schlafen, Messprogramm |
 | `main/board/` | je Platine eine Datei: eigene Platine, Testboard Waveshare ESP32-S31-Touch-LCD-4.3C |
@@ -29,7 +29,7 @@ Die Zelle steht als eine Zahl in `kern/waage.h`: `ZELLE_NENNLAST_G` (8 kg, 2 mV/
 
 Die Waage kennt bis zu drei Auflageplatten (anforderungen.md: Kunststoff 121 g, Aluminium 477 g, Stein 1130 g) und den leeren Träger, jeweils als Nullpunkt in Zählschritten, gesichert mit dem Abgleich im NVS (Format `SWA2`; ein Abgleich im alten Format gilt nicht mehr, dann neu abgleichen).
 
-- Gelernt wird nur ausdrücklich, auf der Seite Einstellungen: Platte abnehmen, `EINGABE_TRAEGER_LERNEN` (der leere Träger wird Bezug), dann jede Platte auflegen und `EINGABE_PLATTE_LERNEN`. Den Eintrag dafür zeigt die Oberfläche erst nach der Neugestaltung. Außerdem gilt die leere Platte im Abgleich als gelernt.
+- Gelernt wird nur ausdrücklich, auf der Seite Einstellungen: Platte abnehmen, `EINGABE_TRAEGER_LERNEN` (der leere Träger wird Bezug), dann jede Platte auflegen und `EINGABE_PLATTE_LERNEN`. Am Gerät: Einstellungen › Platten, erst "Platte abnehmen" und Weiter, dann jede Platte auflegen und Lernen; rechts im Kopf stehen die gelernten Platten, darunter, warum eine abgelehnt wurde (`bilder/platten-abnehmen.png`, `bilder/platten-gelernt.png`, `bilder/platten-zu-nah.png`). Außerdem gilt die leere Platte im Abgleich als gelernt.
 - Abgelehnt wird eine Platte, die 20 bis 200 g neben einer gelernten liegt, leichter als 50 g oder schwerer als 1500 g über dem Träger ist. Innerhalb von 20 g ist es dieselbe Platte, ihr Nullpunkt wird aufgefrischt. Eine vierte Platte ersetzt die, die am längsten nicht erkannt wurde.
 - Von selbst lernt die Waage keine Platte. Eine Platte, die beim Einschalten aufliegt, und eine Schüssel, die beim Einschalten auf der bekannten Platte steht, sehen gleich aus: ruhend, 50 bis 1500 g über dem leichtesten Nullpunkt, danach oft Tara. Jede Regel, die daraus lernt, lernt auch Schüsseln.
 - Beim Einschalten gilt die ruhende Last als null, wenn sie höchstens 100 g vom gespeicherten Nullpunkt oder von einer gelernten Platte entfernt ist; der nächste gewinnt. Sonst gilt der gespeicherte Nullpunkt der zuletzt erkannten Platte.
@@ -88,7 +88,7 @@ Bildzeit, neu gezeichnete Pixel und Verzug von Last, Touch und Drehknopf messen 
 firmware/pc/build/simulator/Release/simulator --messen bericht.md
 ```
 
-Der ctest `layout` (`oberflaeche/simulator/layout.c`) prüft jede Seite in Reihen von Zuständen: Nichts verschiebt sich, wenn die Zahl eine Stelle bekommt, die Einheit wechselt, ein Foto spät kommt, ein Timer startet oder ein Titel lang ist; alles liegt in den Zonen aus `stil.h`; Ziffern sind gleich breit; jedes antippbare Element bekommt beim Drehen einen sichtbaren Fokus. Heutige Befunde stehen in `oberflaeche/simulator/layout-erwartet.txt`, die Neugestaltung soll die Liste leeren.
+Der ctest `layout` (`oberflaeche/simulator/layout.c`) prüft jede Seite in Reihen von Zuständen: Nichts verschiebt sich, wenn die Zahl eine Stelle bekommt, die Einheit wechselt, ein Foto spät kommt, ein Timer startet oder ein Titel lang ist; alles liegt in den Zonen aus `stil.h`; Ziffern sind gleich breit; jedes antippbare Element bekommt beim Drehen einen sichtbaren Fokus. Befunde der noch nicht umgestellten Seiten stehen in `oberflaeche/simulator/layout-erwartet.txt`; für umgestellte Seiten (`neu` in der Tabelle) darf dort nichts stehen, sonst schlägt der Test fehl.
 
 Ohne LVGL nur die Tests: `cmake -S firmware/pc -B firmware/pc/build -DSTYR_SIMULATOR=OFF`.
 
@@ -106,17 +106,24 @@ Das Ergebnis liegt in `web-demo/`: `index.html` mit `styr-waage.js` und `.wasm` 
 
 ## Oberfläche, Funktionen, Kürzel und Gesten
 
-Alle Seiten folgen einem gemeinsamen 8-px-Raster (32 px Rand, 736 px Inhaltsbreite) mit drei festen Zonen: Kopfzeile (`0..84`), Inhaltszone (`85..376`) und Fußzeile (`384..460`, Schaltflächen `76 px` hoch, Radius `12 px`, mindestens `12 px` Abstand). Alle Seiten sind per Touch und vollständig über den Drehknopf mit sichtbarem Fokus bedienbar.
+Wiegen, Kochen, Vorrat, Zu schwer, Einstellungen und Ton folgen der Gestaltung "Füllstand" (`stil.h`): 8-px-Raster, 40 px Rand, Kopf `0..104` (Titel links, ein Wert rechts), Inhalt `104..372`, Fuß `372..448` (Textaktionen links, der eine gefüllte Knopf rechts, 76 px hoch, Radius 12 px), auf Wiegen darunter der Griff (`448..480`). Wo ein Wert einen Bezug hat (Ziel, bisheriger Vorrat, Bäckerprozente, Einstellungen mit Bereich), füllt sich die Seite von unten bis zum Wert, 100 % ist die Unterkante des Kopfs; über dem Ziel wird die Oberfläche orange.
+
+- Die Zahl: Nunito ExtraBold 252 px, rechtsbündig in festen Ziffernzellen bis x 652, die Einheit fest ab x 668, Grundlinie 344 auf allen drei Seiten. Passt ein Wert nicht (kg, oz ab 100, ab −1000 g), steht er in 184 px an derselben Kante. Neu gezeichnet werden nur die Zellen, die sich ändern.
+- Jeder Zustand hat einen festen Platz, der von Anfang an frei ist: Nichts verschiebt sich, wenn die Zahl eine Stelle bekommt, die Einheit wechselt, ein Foto spät oder nie kommt, ein Timer startet oder ein Titel lang ist (Titel werden 44 px, dann mit Punkten).
+- Drehknopf: Jedes antippbare Element ist erreichbar und zeigt den Fokus (Textaktionen in Akzentfarbe mit 4-px-Strich, der gefüllte Knopf hell statt gedämpft). Auf Wiegen geht Drehen durch Entdecken, Timer, Stumm, Zahnrad, die Angabe unten links, An Styr, den Griff und die Zahl; nach 8 s ohne Drehen tariert der Knopf wieder (`bilder/wiegen-fokus.png`). Im Kochschritt wählt Drehen erst die Zutaten, danach Zurück, Beenden und die Zahl.
+- Ein Tipp auf die Zahl dunkelt sie sofort ab; Tara folgt nach der Frist für den Doppeltipp (280 ms), der das Kürzel "Doppeltipp" auslöst.
+
+Die übrigen Seiten haben noch das alte Raster (32 px Rand, Kopf `0..84`, Inhalt `85..376`, Fuß `384..460`) und werden im zweiten Teil umgestellt.
 
 ### Funktionen
 
-- **Wiegen (Ruhezustand)**: große Zahl (`200 px`), ruhiger Grund, Einstieg *Entdecken* unten links, Griff unten mittig öffnet das Werkzeugblatt (`bilder/wiegen.png`).
+- **Wiegen (Ruhezustand)**: nur die Zahl, *Entdecken* oben links, das Zahnrad oben rechts, der Griff unten mittig öffnet das Werkzeugblatt (`bilder/wiegen.png`). Timer, Tara, Halten, ohne Verbindung, Akku und stumm stehen an festen Plätzen im Kopf (`bilder/wiegen-fokus.png`, `bilder/wiegen-tara-ohne-styr.png`), Ziel, Zuwiegen, Bäckerprozente und Stückzählen unten (`bilder/wiegen-ziel.png`, `bilder/wiegen-zuwiegen.png`), *An Styr* unten rechts (`bilder/wiegen-an-styr.png`), kg und oz in `bilder/wiegen-kg.png`, `bilder/wiegen-oz.png`, negativ in `bilder/wiegen-negativ.png`.
 - **Entdecken**: Rezepte aus Styr direkt an der Waage durchblättern (Touch-Wischen oder Drehknopf), ansehen (Foto, Dauer, Portionen, Zutaten, scrollbare Zubereitungsschritte) und mit *Kochen* direkt starten (`bilder/entdecken-liste.png`, `bilder/entdecken-liste-ohne-foto.png`, `bilder/entdecken-liste-langer-titel.png`, `bilder/entdecken-rezept.png`, `bilder/entdecken-rezept-ohne-foto.png`, `bilder/entdecken-schritt.png`). Das Gewicht bleibt klein im Kopf sichtbar, sobald etwas auf der Waage liegt; *Wiegen* führt jederzeit mit einem Griff zurück. Ohne Verbindung bleibt die zuletzt geladene Liste nutzbar (`bilder/entdecken-offline-cache.png`), ohne Speicherstand oder Kopplung erscheint ein ruhiger Hinweis (`bilder/entdecken-offline.png`, `bilder/entdecken-nicht-gekoppelt.png`, `bilder/entdecken-leer.png`).
 - **Einheiten**: `g`, `kg`, `ml` (Wasser, 1,00 g/ml), `ml` (Milch, 1,03 g/ml), `oz` (`bilder/wiegen-einheit-timer.png`). Standardeinheit in den Einstellungen wählbar.
-- **Freies Zielgewicht**: Ziel 10 bis 5000 g mit Fortschrittsbalken und Restanzeige auch ohne Styr (`bilder/wiegen-ziel.png`, `bilder/ziel-stellen.png`).
+- **Freies Zielgewicht**: Ziel 10 bis 5000 g mit Füllstand und Restanzeige auch ohne Styr (`bilder/wiegen-ziel.png`, `bilder/wiegen-ziel-zu-viel.png`, `bilder/ziel-stellen.png`).
 - **Zuwiegen mit Zwischensummen**: bis zu 12 Zutaten nacheinander in eine Schüssel, jede einzeln tariert, laufende Liste und Gesamtsumme (`bilder/zuwiegen.png`, `bilder/wiegen-zuwiegen.png`).
 - **Küchentimer & Timeralarm**: lokaler Countdown (10 s bis 99 min, Schnellwahl 1 bis 15 min), läuft beim Wiegen weiter und hält die Waage wach (`bilder/timer.png`, `bilder/timer-laeuft.png`). Ist ein lokaler Timer oder ein Styr-Kochtimer abgelaufen, erscheint der Vollbild-Alarm mit dem Namen des Timers (`bilder/timer-alarm.png`, `bilder/timer-alarm-rezept.png`); ein angenehmer Ton wiederholt bis zum Tipp irgendwo, Knopfdruck oder Bestätigen am Telefon. Auch stummgeschaltet bleibt der Alarm sichtbar.
-- **Ton und Lautstärke**: eingebaute, synthetisierte Klänge ohne Dateien vom Server über einen Mono-I2S-Verstärker (`main/ton_i2s.c`, MAX98357A an `I2S_BCLK`/`I2S_LRCLK`/`I2S_DIN` in `main/board/eigene_platine.c`, I2S-Takt und Verstärker in Ruhe und im Schlaf abgeschaltet, höchstens −3 dBFS; auf dem Testboard ohne Verstärker sauber stumm). Kurze, dezente Rückmeldungen bei Tara, Zielgewicht erreicht und Fehler; kein Ton bei gewöhnlicher Berührung. Unter *Einstellungen › Ton und Lautstärke* (`bilder/einstellungen-ton.png`, `bilder/einstellungen-lautstaerke.png`) lassen sich Lautstärke (mit Probeton), Rückmeldungen, Timerton und Stummschaltung getrennt schalten (`bilder/wiegen-stumm.png`).
+- **Ton und Lautstärke**: eingebaute, synthetisierte Klänge ohne Dateien vom Server über einen Mono-I2S-Verstärker (`main/ton_i2s.c`, MAX98357A an `I2S_BCLK`/`I2S_LRCLK`/`I2S_DIN` in `main/board/eigene_platine.c`, I2S-Takt und Verstärker in Ruhe und im Schlaf abgeschaltet, höchstens −3 dBFS; auf dem Testboard ohne Verstärker sauber stumm). Kurze, dezente Rückmeldungen bei Tara, Zielgewicht erreicht und Fehler; kein Ton bei gewöhnlicher Berührung. Unter *Einstellungen › Ton und Lautstärke* (`bilder/einstellungen-ton.png`, `bilder/einstellungen-lautstaerke.png`; Drücken bearbeitet den Wert in der Zeile, Drehen ändert ihn, Drücken bestätigt, wie Helligkeit, Schlafen und Standardeinheit in `bilder/einstellungen-wert.png`, `bilder/einstellungen-einheit.png`) lassen sich Lautstärke (mit Probeton), Rückmeldungen, Timerton und Stummschaltung getrennt schalten (`bilder/wiegen-stumm.png`).
 - **Bäckerprozente & Rezept-Skalierung**: Basisgewicht als 100 % setzen und Zutaten direkt in Prozent ablesen (`bilder/baecker.png`, `bilder/wiegen-baecker.png`). Im Styr-Kochmodus lassen sich Zielgewichte lokal von 50 % bis 200 % skalieren (`bilder/kochen-ziel-schokolade.png`).
 - **Stückzählen**: Referenzmenge (5, 10, 20 oder 50 Stück) einmessen und Stückzahl anzeigen (`bilder/stueck.png`, `bilder/wiegen-stueck.png`).
 - **Wert halten**: friert den angezeigten Messwert ein (`bilder/wiegen-halten.png`).
@@ -130,14 +137,14 @@ Unter *Einstellungen › Kürzel und Gesten* (`bilder/kuerzel.png`, `bilder/kuer
 |---|---|
 | Knopf kurz | Tara |
 | Knopf lang (0,8 bis 3 s) | An Styr senden |
-| Drehen | Einheit wechseln |
+| Drehen | Auswahl (Fokus bewegen) |
 | Doppeltipp auf die Zahl | Wert halten |
 | Wischen links | Einheit wechseln |
 | Wischen rechts | Zuwiegen |
 | Wischen oben | Werkzeuge |
 | Wischen unten | Küchentimer |
 
-Wählbare Aktionen: *Aus*, *Tara*, *Einheit*, *Wert halten*, *An Styr senden*, *Werkzeuge*, *Küchentimer*, *Zielgewicht*, *Zuwiegen*, *Stückzählen*, *Bäckerprozente*, *Entdecken*, *Stummschaltung*, *Einstellungen* sowie (nur beim Drehen) *Helligkeit*.
+Wählbare Aktionen: *Aus*, *Tara*, *Einheit*, *Wert halten*, *An Styr senden*, *Werkzeuge*, *Küchentimer*, *Zielgewicht*, *Zuwiegen*, *Stückzählen*, *Bäckerprozente*, *Entdecken*, *Stummschaltung*, *Einstellungen* sowie (nur beim Drehen) *Helligkeit* und *Auswahl*. Wer Drehen auf eine andere Aktion legt, erreicht Entdecken, Zahnrad und die übrigen Elemente auf Wiegen nur noch per Touch.
 
 ## Gerät
 

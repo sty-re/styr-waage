@@ -7,9 +7,12 @@
  *    bekommt eine Stelle, die Einheit wechselt, ein Foto kommt spät, ein
  *    Timer startet, ein Titel ist lang ...). Benannte Elemente dürfen sich
  *    dabei nicht bewegen; wie, sagt ihr Anker (FEST, LINKS, RECHTS, MITTE).
- * 2. Zonen: Jedes sichtbare Objekt liegt ganz in einer Zone aus stil.h
- *    (Kopf 0..84, Inhalt 85..376, Fuß 384..460), auf jeder Seite und in
- *    jedem Zustand.
+ * 2. Zonen: Jedes sichtbare Objekt liegt ganz in einer Zone aus stil.h,
+ *    auf jeder Seite und in jedem Zustand. Umgestellte Seiten (Gestaltung
+ *    "Füllstand"): Kopf 0..104, Inhalt 104..372, Fuß 372..448, der
+ *    Füllstand 104..480. Die übrigen: Kopf 0..84, Inhalt 85..376, Fuß
+ *    384..460. Für umgestellte Seiten darf layout-erwartet.txt nichts
+ *    enthalten.
  * 3. Ziffern: In jeder Schrift sind 0 bis 9 gleich breit (Tabellenziffern).
  * 4. Drehknopf: Jedes antippbare Element ändert sein Aussehen, wenn der
  *    Knopf gedreht wird (sichtbarer Fokus). Wie der Knopf eine Seite
@@ -129,11 +132,17 @@ static const element_t ELEMENTE[] = {
 	EL(zahl),        EL(einheit),    EL(zusatz),       EL(zusatz2),     EL(kopf_titel),  EL(kopf_rechts),
 	EL(kopf_timer),  EL(kopf_gewicht), EL(meldung),    EL(akku),        EL(stumm_symbol), EL(ziel_soll),
 	EL(ziel_rest),   EL(text),       EL(bild),         EL(fehler),      EL(knopf),       EL(nebenknopf),
-	EL(drittknopf),  EL(viertknopf), EL(fuenftknopf),
+	EL(drittknopf),  EL(viertknopf), EL(fuenftknopf), EL(entdecken),   EL(zahnrad),     EL(tara),
+	EL(gehalten),    EL(griff),      EL(fuss_links), EL(fuss_mitte),   EL(fuss_rechts), EL(status_links), EL(status_rechts),
 };
 
+/* Teile der Bausteine, die nicht als lv_obj_t * in ansicht stehen. */
 static lv_obj_t *element(const char *name)
 {
+	if (strcmp(name, "zahl_gross") == 0) return ansicht.gross ? ansicht.gross->obj : NULL;
+	if (strcmp(name, "einheit_gross") == 0) return ansicht.gross ? ansicht.gross->einheit : NULL;
+	if (strcmp(name, "fuellung") == 0) return ansicht.fuellung ? ansicht.fuellung->obj : NULL;
+	if (strncmp(name, "z_zeile", 7) == 0) return ansicht.z_zeilen[name[7] - '0'].zeile;
 	for (size_t i = 0; i < sizeof(ELEMENTE) / sizeof(ELEMENTE[0]); i++)
 		if (strcmp(ELEMENTE[i].name, name) == 0) return *(lv_obj_t **)((char *)&ansicht + ELEMENTE[i].versatz);
 	fprintf(stderr, "unbekanntes Element %s\n", name);
@@ -162,6 +171,20 @@ static void beschreiben(lv_obj_t *o, char *aus, size_t n)
 	for (size_t i = 0; i < sizeof(ELEMENTE) / sizeof(ELEMENTE[0]); i++) {
 		if (*(lv_obj_t **)((char *)&ansicht + ELEMENTE[i].versatz) == o) {
 			snprintf(aus, n, "%s", ELEMENTE[i].name);
+			return;
+		}
+	}
+	if (ansicht.gross && o == ansicht.gross->obj) {
+		snprintf(aus, n, "zahl_gross");
+		return;
+	}
+	if (ansicht.gross && o == ansicht.gross->einheit) {
+		snprintf(aus, n, "einheit_gross");
+		return;
+	}
+	for (int i = 0; i < Z_ZEILEN; i++) {
+		if (ansicht.z_zeilen[i].zeile == o) {
+			snprintf(aus, n, "z_zeile%d", i);
 			return;
 		}
 	}
@@ -215,6 +238,7 @@ typedef struct {
 
 typedef struct {
 	seite_t seite;
+	bool neu;                           /* Gestaltung "Füllstand" */
 	void (*grund)(sicht_t *s);
 	/* Wie der Drehknopf die Seite bewegt (k Rastungen), NULL: gar nicht. */
 	void (*drehen)(sicht_t *s, int k);
@@ -249,7 +273,18 @@ static sicht_t grund_allgemein(seite_t seite)
 }
 
 /* Grundzustände je Seite */
-static void g_wiegen(sicht_t *s) { s->gramm = 248; }
+/* Wiegen mit allem, was antippbar sein kann: Timer, stumm, Ziel, An Styr. */
+static void g_wiegen(sicht_t *s)
+{
+	s->gramm = 248;
+	s->timer = true;
+	s->timer_lokal = true;
+	s->timer_laeuft = true;
+	s->timer_rest_ms = 272000;
+	s->stumm = true;
+	s->ziel_frei_g = 400;
+	s->anbieten = true;
+}
 static void g_kochen_ziel(sicht_t *s)
 {
 	s->zutat = "Mehl";
@@ -263,6 +298,16 @@ static void g_kochen_text(sicht_t *s)
 	s->seite_nr = 4;
 	s->seiten = 9;
 	s->text = "Den Teig abgedeckt eine Stunde gehen lassen.";
+	s->bild_erwartet = true;
+}
+static void g_platten(sicht_t *s)
+{
+	s->platten_lernen = true;
+	s->platten_schritt = 1;
+	s->platten_anzahl = 1;
+	s->platten_g[0] = 121;
+	s->platte_ergebnis = PLATTEN_ERGEBNIS_KEINS;
+	s->gramm = 477;
 }
 static void g_vorrat(sicht_t *s)
 {
@@ -363,6 +408,52 @@ static void r_status(sicht_t *s, int i)
 {
 	s->stumm = i >= 1;
 	s->akku = i >= 2 ? 10 : 80;
+	s->tara = i >= 3;
+	s->halten = i >= 4;
+	s->meldung = i >= 5 ? MELDUNG_ZERTIFIKAT : MELDUNG_KEINE;
+}
+static void r_ziel_wiegen(sicht_t *s, int i)
+{
+	static const int32_t G[] = {120, 396, 437};
+	s->ziel_frei_g = i ? 400 : 0;
+	s->gramm = G[i ? i - 1 : 0];
+	s->zuwiegen_aktiv = i == 0;
+	s->zuwiegen_anzahl = 2;
+	s->zuwiegen_gesamt_g = 625;
+}
+static void r_ziel_kochen(sicht_t *s, int i)
+{
+	static const int32_t G[] = {320, 498, 562, -12};
+	s->gramm = G[i];
+}
+static void r_skala(sicht_t *s, int i)
+{
+	s->koch_skalierung = i ? 150 : 100;
+	s->zutaten = i ? 3 : 1;
+	s->zutat_nr = 1;
+	s->meldung = i ? MELDUNG_STYR_ANTWORTET_NICHT : MELDUNG_KEINE;
+}
+static void r_text_lang(sicht_t *s, int i)
+{
+	s->bild_erwartet = false;
+	s->text = i ? "Den Teig auf der bemehlten Arbeitsfl\xC3\xA4" "che kr\xC3\xA4" "ftig durchkneten, zu einer Kugel "
+	              "formen, in eine ge\xC3\xB6lte Sch\xC3\xBCssel legen und zugedeckt eine Stunde gehen lassen."
+	            : "Den Teig abgedeckt eine Stunde gehen lassen.";
+}
+static void r_gesendet(sicht_t *s, int i) { s->angebot_gesendet = i != 0; }
+static void r_bearbeiten(sicht_t *s, int i)
+{
+	s->auswahl = i ? 1 : 0;
+	s->wert_aendern = i == 2;
+}
+static void r_platten(sicht_t *s, int i)
+{
+	static const int E[] = {PLATTEN_ERGEBNIS_KEINS, PLATTEN_ERGEBNIS_KEINS, PLATTE_NEU, PLATTE_ZU_NAH};
+	s->platten_schritt = i ? 1 : 0;
+	s->platten_anzahl = i >= 2 ? 3 : 1;
+	s->platten_g[1] = 477;
+	s->platten_g[2] = 1130;
+	s->platte_ergebnis = E[i];
 }
 static void r_timer_wiegen(sicht_t *s, int i)
 {
@@ -379,6 +470,7 @@ static void r_timer(sicht_t *s, int i)
 }
 static void r_titel_zutat(sicht_t *s, int i) { s->zutat = i ? LANGER_TITEL : "Mehl"; }
 static void r_titel_rezept(sicht_t *s, int i) { s->rezept_titel = i ? LANGER_TITEL : "Pizzateig"; }
+static void r_titel_vorrat(sicht_t *s, int i) { s->vorrat_name = i ? LANGER_TITEL : "Mehl Type 405"; }
 static void r_foto(sicht_t *s, int i)
 {
 	s->bild = true;
@@ -425,88 +517,108 @@ static void r_schritt(sicht_t *s, int i)
 
 #define ZIFFERN_NAMEN {"9 g", "10 g", "100 g", "1000 g", "-1000 g"}
 #define GEWICHT_HALT {"zahl", RECHTS}, {"einheit", FEST}
+/* Die große Zahl ist ein fester Kasten, die Einerstelle steht an seiner
+ * rechten Kante (bausteine.c). */
+#define GROSS_HALT {"zahl_gross", FEST}, {"einheit_gross", FEST}
 
 static const seite_pruefung_t SEITEN[] = {
-	{SEITE_WIEGEN, g_wiegen, NULL, 0, {
-		{"Ziffern", ZIFFERN_NAMEN, r_ziffern, {GEWICHT_HALT, {"drittknopf", FEST}}},
-		{"Einheit", {"g", "kg", "ml Wasser", "ml Milch", "oz"}, r_einheit, {{"zahl", RECHTS}, {"einheit", LINKS}}},
+	{SEITE_WIEGEN, true, g_wiegen, d_fokus, FOKUS_WIEGEN_ANZAHL, {
+		{"Ziffern", ZIFFERN_NAMEN, r_ziffern, {GROSS_HALT, {"entdecken", FEST}, {"fuss_links", FEST}, {"fuss_mitte", FEST}}},
+		{"Einheit", {"g", "kg", "ml Wasser", "ml Milch", "oz"}, r_einheit, {GROSS_HALT, {"fuss_links", FEST}}},
 		{"Verbindung", {"verbunden", "getrennt", "wieder verbunden"}, r_verbindung,
-		 {GEWICHT_HALT, {"drittknopf", FEST}, {"nebenknopf", FEST}}},
-		{"Statussymbole", {"keins", "stumm", "stumm und Akku"}, r_status,
-		 {GEWICHT_HALT, {"stumm_symbol", FEST}, {"akku", FEST}}},
+		 {GROSS_HALT, {"entdecken", FEST}, {"fuss_rechts", FEST}, {"meldung", FEST}}},
+		{"Statussymbole", {"keins", "stumm", "Akku", "Tara", "gehalten", "Zertifikat"}, r_status,
+		 {GROSS_HALT, {"stumm_symbol", FEST}, {"akku", FEST}, {"tara", FEST}, {"gehalten", FEST}, {"meldung", FEST}}},
 		{"Timer", {"Meldung", "Timer 4:32", "Timer 10:00"}, r_timer_wiegen,
-		 {GEWICHT_HALT, {"meldung", LINKS}, {"kopf_timer", LINKS}}},
+		 {GROSS_HALT, {"meldung", FEST}, {"kopf_timer", FEST}, {"zahnrad", FEST}}},
+		{"Ziel", {"Zuwiegen", "noch", "getroffen", "zu viel"}, r_ziel_wiegen,
+		 {GROSS_HALT, {"fuss_links", FEST}, {"fuss_mitte", FEST}, {"fuss_rechts", FEST}, {"fuellung", FEST}}},
 	}},
-	{SEITE_KOCHEN_ZIEL, g_kochen_ziel, NULL, 0, {
-		{"Ziffern", ZIFFERN_NAMEN, r_ziffern, {GEWICHT_HALT, {"ziel_rest", RECHTS}, {"knopf", FEST}}},
-		{"Timer", {"ohne", "l\xC3\xA4uft"}, r_timer, {{"kopf_titel", LINKS}, {"kopf_rechts", RECHTS}, GEWICHT_HALT}},
-		{"Langer Titel", {"kurz", "lang"}, r_titel_zutat, {{"kopf_titel", LINKS}, {"kopf_rechts", RECHTS}, GEWICHT_HALT}},
+	{SEITE_KOCHEN_ZIEL, true, g_kochen_ziel, d_fokus, FOKUS_KOCHEN_ZAHL + 1, {
+		{"Ziffern", ZIFFERN_NAMEN, r_ziffern, {GROSS_HALT, {"kopf_rechts", FEST}, {"knopf", FEST}}},
+		{"Timer", {"ohne", "l\xC3\xA4uft"}, r_timer,
+		 {{"kopf_titel", FEST}, {"kopf_rechts", FEST}, {"kopf_timer", FEST}, {"drittknopf", FEST}, GROSS_HALT}},
+		{"Langer Titel", {"kurz", "lang"}, r_titel_zutat, {{"kopf_titel", FEST}, {"kopf_rechts", FEST}, GROSS_HALT}},
+		{"Ziel", {"noch", "getroffen", "zu viel", "negativ"}, r_ziel_kochen,
+		 {{"kopf_rechts", FEST}, {"fuellung", FEST}, GROSS_HALT}},
+		{"Skalierung", {"1 Zutat", "1,5x, 3 Zutaten, Meldung"}, r_skala,
+		 {{"status_rechts", FEST}, {"zusatz", FEST}, {"meldung", FEST}, {"kopf_titel", FEST}, GROSS_HALT}},
 	}},
-	{SEITE_KOCHEN_TEXT, g_kochen_text, d_fokus, 2, {
-		{"Foto", {"fehlt", "kommt"}, r_foto, {{"kopf_titel", LINKS}, {"text", FEST}, {"knopf", FEST}, {"nebenknopf", FEST}}},
-		{"Timer", {"ohne", "l\xC3\xA4uft"}, r_timer, {{"kopf_titel", LINKS}, {"kopf_rechts", RECHTS}, {"text", FEST}}},
-		{"Langer Titel", {"kurz", "lang"}, r_titel_rezept, {{"kopf_titel", LINKS}, {"kopf_rechts", RECHTS}}},
+	{SEITE_KOCHEN_TEXT, true, g_kochen_text, d_fokus, 3, {
+		{"Foto", {"fehlt", "kommt"}, r_foto, {{"kopf_titel", FEST}, {"text", FEST}, {"knopf", FEST}, {"nebenknopf", FEST}}},
+		{"Timer", {"ohne", "l\xC3\xA4uft"}, r_timer, {{"kopf_titel", FEST}, {"kopf_rechts", FEST}, {"text", FEST}}},
+		{"Langer Titel", {"kurz", "lang"}, r_titel_rezept, {{"kopf_titel", FEST}, {"kopf_rechts", FEST}}},
+		{"Langer Text", {"kurz", "lang"}, r_text_lang, {{"text", FEST}, {"knopf", FEST}, {"drittknopf", FEST}}},
 	}},
-	{SEITE_VORRAT, g_vorrat, NULL, 0, {
-		{"Ziffern", ZIFFERN_NAMEN, r_ziffern, {GEWICHT_HALT, {"knopf", FEST}, {"zusatz", LINKS}}},
+	{SEITE_VORRAT, true, g_vorrat, d_fokus, 2, {
+		{"Ziffern", ZIFFERN_NAMEN, r_ziffern, {GROSS_HALT, {"knopf", FEST}, {"kopf_rechts", FEST}, {"fuellung", FEST}}},
+		{"Gesendet", {"nein", "ja"}, r_gesendet, {GROSS_HALT, {"knopf", FEST}, {"fuss_rechts", FEST}}},
+		{"Langer Titel", {"kurz", "lang"}, r_titel_vorrat, {{"kopf_titel", FEST}, {"kopf_rechts", FEST}}},
 	}},
-	{SEITE_ZU_SCHWER, NULL, NULL, 0, {{NULL}}},
-	{SEITE_EINSTELLUNGEN, NULL, d_auswahl, 8, {
-		{"Wert", {"10 %", "60 %", "100 %"}, r_prozent, {GEWICHT_HALT, {"knopf", FEST}}},
+	{SEITE_ZU_SCHWER, true, NULL, NULL, 0, {{NULL}}},
+	{SEITE_EINSTELLUNGEN, true, NULL, d_auswahl, 10, {
+		{"Wert", {"10 %", "60 %", "100 %"}, r_prozent, {{"z_zeile0", FEST}, {"knopf", FEST}, {"kopf_titel", FEST}}},
+		{"Bearbeiten", {"Zeile 1", "Zeile 2", "Wert \xC3\xA4ndern"}, r_bearbeiten,
+		 {{"z_zeile0", FEST}, {"z_zeile1", FEST}, {"knopf", FEST}}},
 	}},
-	{SEITE_WLAN, g_wlan, d_auswahl, 5, {{NULL}}},
-	{SEITE_KENNWORT, NULL, d_tastatur, 40, {{NULL}}},
-	{SEITE_VERBINDEN, NULL, NULL, 0, {{NULL}}},
-	{SEITE_ADRESSE, g_adresse, d_tastatur, 40, {{NULL}}},
-	{SEITE_KOPPELCODE, NULL, d_tastatur, 40, {{NULL}}},
-	{SEITE_GEKOPPELT, NULL, NULL, 0, {{NULL}}},
-	{SEITE_ZERTIFIKAT, NULL, d_fokus, 2, {{NULL}}},
-	{SEITE_ZERTIFIKAT_FEHLER, g_zert_fehler, d_fokus, 2, {{NULL}}},
-	{SEITE_ABGLEICH_LEER, NULL, NULL, 0, {
+	{SEITE_EINSTELLUNGEN, true, g_platten, d_fokus, 2, {
+		{"Platten", {"abnehmen", "auflegen", "gelernt", "zu nah"}, r_platten,
+		 {{"kopf_titel", FEST}, {"kopf_rechts", FEST}, {"meldung", FEST}, {"knopf", FEST}, {"fuss_links", FEST}, GROSS_HALT}},
+		{"Ziffern", ZIFFERN_NAMEN, r_ziffern, {GROSS_HALT, {"knopf", FEST}}},
+	}},
+	{SEITE_WLAN, false, g_wlan, d_auswahl, 5, {{NULL}}},
+	{SEITE_KENNWORT, false, NULL, d_tastatur, 40, {{NULL}}},
+	{SEITE_VERBINDEN, false, NULL, NULL, 0, {{NULL}}},
+	{SEITE_ADRESSE, false, g_adresse, d_tastatur, 40, {{NULL}}},
+	{SEITE_KOPPELCODE, false, NULL, d_tastatur, 40, {{NULL}}},
+	{SEITE_GEKOPPELT, false, NULL, NULL, 0, {{NULL}}},
+	{SEITE_ZERTIFIKAT, false, NULL, d_fokus, 2, {{NULL}}},
+	{SEITE_ZERTIFIKAT_FEHLER, false, g_zert_fehler, d_fokus, 2, {{NULL}}},
+	{SEITE_ABGLEICH_LEER, false, NULL, NULL, 0, {
 		{"Ziffern", ZIFFERN_NAMEN, r_ziffern, {GEWICHT_HALT, {"knopf", FEST}}},
 	}},
-	{SEITE_ABGLEICH_GEWICHT, g_abgleich_gewicht, NULL, 0, {
+	{SEITE_ABGLEICH_GEWICHT, false, g_abgleich_gewicht, NULL, 0, {
 		{"Ziffern", {"500 g", "1000 g", "5000 g"}, r_ziffern_abgleich, {GEWICHT_HALT, {"knopf", FEST}}},
 	}},
-	{SEITE_ABGLEICH_FERTIG, NULL, NULL, 0, {{NULL}}},
-	{SEITE_AKTUALISIEREN, g_ota, NULL, 0, {{NULL}}},
-	{SEITE_LADEN, g_laden, NULL, 0, {{NULL}}},
-	{SEITE_AKKU_LEER, NULL, NULL, 0, {{NULL}}},
-	{SEITE_WERKZEUGE, NULL, d_auswahl, 8, {{NULL}}},
-	{SEITE_ZIEL_STELLEN, g_ziel_stellen, NULL, 0, {{NULL}}},
-	{SEITE_ZUWIEGEN, g_zuwiegen, d_fokus, 3, {
+	{SEITE_ABGLEICH_FERTIG, false, NULL, NULL, 0, {{NULL}}},
+	{SEITE_AKTUALISIEREN, false, g_ota, NULL, 0, {{NULL}}},
+	{SEITE_LADEN, false, g_laden, NULL, 0, {{NULL}}},
+	{SEITE_AKKU_LEER, false, NULL, NULL, 0, {{NULL}}},
+	{SEITE_WERKZEUGE, false, NULL, d_auswahl, 8, {{NULL}}},
+	{SEITE_ZIEL_STELLEN, false, g_ziel_stellen, NULL, 0, {{NULL}}},
+	{SEITE_ZUWIEGEN, false, g_zuwiegen, d_fokus, 3, {
 		{"Ziffern", ZIFFERN_NAMEN, r_ziffern, {GEWICHT_HALT, {"kopf_rechts", RECHTS}, {"knopf", FEST}}},
 	}},
-	{SEITE_TIMER, g_timer, NULL, 0, {
+	{SEITE_TIMER, false, g_timer, NULL, 0, {
 		{"Ziffern", {"0:09", "0:59", "9:59", "10:00", "1:00:00"}, r_zeit, {{"zahl", RECHTS}, {"knopf", FEST}}},
 	}},
-	{SEITE_STUECK, g_stueck, d_stueck, 4, {
+	{SEITE_STUECK, false, g_stueck, d_stueck, 4, {
 		{"Ziffern", ZIFFERN_NAMEN, r_ziffern, {{"kopf_rechts", RECHTS}, {"zusatz", LINKS}, {"knopf", FEST}}},
 	}},
-	{SEITE_BAECKER, g_baecker, NULL, 0, {{NULL}}},
-	{SEITE_KUERZEL, NULL, d_auswahl, 8, {{NULL}}},
-	{SEITE_ENTDECKEN_LISTE, g_entdecken_liste, NULL, 0, {
+	{SEITE_BAECKER, false, g_baecker, NULL, 0, {{NULL}}},
+	{SEITE_KUERZEL, false, NULL, d_auswahl, 8, {{NULL}}},
+	{SEITE_ENTDECKEN_LISTE, false, g_entdecken_liste, NULL, 0, {
 		{"Foto", {"fehlt", "kommt"}, r_foto, {{"kopf_titel", LINKS}, {"text", FEST}, {"knopf", FEST}}},
 		{"Langer Titel", {"kurz", "lang"}, r_foto_titel, {{"text", LINKS}, {"zusatz", LINKS}, {"knopf", FEST}}},
 		{"Gewicht im Kopf", ZIFFERN_NAMEN, r_gewicht_kopf,
 		 {{"kopf_titel", LINKS}, {"kopf_rechts", RECHTS}, {"kopf_gewicht", RECHTS}}},
 		{"Verbindung", {"verbunden", "getrennt"}, r_offline, {{"kopf_titel", LINKS}, {"kopf_rechts", RECHTS}}},
 	}},
-	{SEITE_ENTDECKEN_REZEPT, g_entdecken_rezept, d_fokus, 3, {
+	{SEITE_ENTDECKEN_REZEPT, false, g_entdecken_rezept, d_fokus, 3, {
 		{"Foto", {"fehlt", "kommt"}, r_foto, {{"kopf_titel", LINKS}, {"knopf", FEST}, {"nebenknopf", FEST}}},
 		{"Gewicht im Kopf", ZIFFERN_NAMEN, r_gewicht_kopf, {{"kopf_titel", LINKS}, {"kopf_rechts", RECHTS}}},
 	}},
-	{SEITE_ENTDECKEN_SCHRITT, g_entdecken_schritt, NULL, 0, {
+	{SEITE_ENTDECKEN_SCHRITT, false, g_entdecken_schritt, NULL, 0, {
 		{"Foto", {"fehlt", "kommt"}, r_foto, {{"kopf_titel", LINKS}, {"text", FEST}, {"knopf", FEST}}},
 		{"Gewicht im Kopf", ZIFFERN_NAMEN, r_gewicht_kopf,
 		 {{"kopf_titel", LINKS}, {"kopf_rechts", RECHTS}, {"kopf_gewicht", RECHTS}}},
 		{"Schritt mit Timer", {"mit Minuten", "ohne"}, r_schritt, {{"kopf_titel", LINKS}, {"kopf_rechts", RECHTS}}},
 	}},
-	{SEITE_KOCHEN_BEENDEN, NULL, d_fokus, 2, {{NULL}}},
-	{SEITE_TON, NULL, d_auswahl, 4, {
-		{"Wert", {"0 %", "5 %", "50 %", "100 %"}, r_lautstaerke, {GEWICHT_HALT, {"knopf", FEST}}},
+	{SEITE_KOCHEN_BEENDEN, false, NULL, d_fokus, 2, {{NULL}}},
+	{SEITE_TON, true, NULL, d_auswahl, 5, {
+		{"Wert", {"0 %", "5 %", "50 %", "100 %"}, r_lautstaerke, {{"z_zeile0", FEST}, {"knopf", FEST}}},
 	}},
-	{SEITE_TIMER_ALARM, g_timer_alarm, NULL, 0, {{NULL}}},
+	{SEITE_TIMER_ALARM, false, g_timer_alarm, NULL, 0, {{NULL}}},
 };
 
 /* --- Befunde ------------------------------------------------------------------ */
@@ -591,11 +703,19 @@ typedef struct {
 	int32_t y1, y2;
 } zone_t;
 
-static const zone_t ZONEN[] = {
+static const zone_t ZONEN_ALT[] = {
 	{"Kopf", 0, KOPF_H},
 	{"Inhalt", INHALT_Y, INHALT_Y + INHALT_H},
 	{"Fu\xC3\x9F", FUSS_Y, FUSS_Y + KNOPF_H},
 };
+static const zone_t ZONEN_NEU[] = {
+	{"Kopf", 0, Z_KOPF_H},
+	{"Inhalt", Z_INHALT_Y, Z_INHALT_Y + Z_INHALT_H},
+	{"Fu\xC3\x9F", Z_FUSS_Y, Z_FUSS_Y + Z_FUSS_H},
+	{"Griff", Z_GRIFF_Y, HOEHE},
+};
+static const zone_t *ZONEN = ZONEN_ALT;
+static size_t ZONEN_N = 3;
 
 static bool zeichnet(lv_obj_t *o)
 {
@@ -612,14 +732,14 @@ static void zonen_objekt(lv_obj_t *o, const char *seite, const char *zustand)
 		lv_area_t a;
 		lv_obj_get_coords(o, &a);
 		bool drin = false;
-		for (size_t z = 0; z < sizeof(ZONEN) / sizeof(ZONEN[0]); z++)
+		for (size_t z = 0; z < ZONEN_N; z++)
 			if (a.y1 >= ZONEN[z].y1 && a.y2 <= ZONEN[z].y2) drin = true;
 		if (a.x1 < 0 || a.x2 >= BREITE) drin = false;
 		if (!drin) {
 			char name[96], wo[64] = "", was[80], detail[192];
 			int beruehrt = 0;
 			beschreiben(o, name, sizeof(name));
-			for (size_t z = 0; z < sizeof(ZONEN) / sizeof(ZONEN[0]); z++) {
+			for (size_t z = 0; z < ZONEN_N; z++) {
 				if (a.y1 <= ZONEN[z].y2 && a.y2 >= ZONEN[z].y1) {
 					size_t l = strlen(wo);
 					snprintf(wo + l, sizeof(wo) - l, "%s%s", l ? " und " : "", ZONEN[z].name);
@@ -644,6 +764,13 @@ static void zonen_objekt(lv_obj_t *o, const char *seite, const char *zustand)
 static void zonen_pruefen(const char *seite, const char *zustand)
 {
 	lv_obj_t *scr = lv_screen_active();
+	/* Der Füllstand zeichnet selbst: er liegt ganz in 104..480. */
+	if (ansicht.fuellung) {
+		lv_area_t a;
+		lv_obj_get_coords(ansicht.fuellung->obj, &a);
+		if (a.y1 != Z_FUELL_Y || a.y2 != HOEHE - 1 || a.x1 != 0 || a.x2 != BREITE - 1)
+			befund(zustand, "%s | Zonen | fuellung | nicht 0,104 bis 800,480", seite);
+	}
 	uint32_t n = lv_obj_get_child_count(scr);
 	for (uint32_t i = 0; i < n; i++) zonen_objekt(lv_obj_get_child(scr, (int32_t)i), seite, zustand);
 }
@@ -655,6 +782,8 @@ static void reihe_pruefen(const seite_pruefung_t *p, const reihe_t *r)
 	const char *seite = messung_seite_name(p->seite);
 	sicht_t basis = grund_fuer(p);
 	neu_anfangen();
+	ZONEN = p->neu ? ZONEN_NEU : ZONEN_ALT;
+	ZONEN_N = p->neu ? 4 : 3;
 	lv_area_t ref[8];
 	int ref_schritt[8];
 	for (int h = 0; h < 8; h++) ref_schritt[h] = -1;
@@ -695,6 +824,8 @@ static void ziffern_pruefen(void)
 		const char *name;
 		const lv_font_t *f;
 	} SCHRIFTEN[] = {
+		{"styr_zahl_252", &styr_zahl_252}, {"styr_zahl_184", &styr_zahl_184}, {"styr_titel_56", &styr_titel_56},
+		{"styr_zeile_44", &styr_zeile_44}, {"styr_zeile_44_fett", &styr_zeile_44_fett},
 		{"styr_zahl_200", &styr_zahl_200}, {"styr_zahl_112", &styr_zahl_112}, {"styr_titel_48", &styr_titel_48},
 		{"styr_text_36", &styr_text_36},   {"styr_aktion_34", &styr_aktion_34}, {"styr_klein_28", &styr_klein_28},
 	};
@@ -713,10 +844,16 @@ static void ziffern_pruefen(void)
 	}
 	/* Das Minus vor negativen Zahlen sollte so breit sein wie eine Ziffer,
 	 * sonst springt die Zahl beim Wechsel über null. */
-	uint16_t minus = lv_font_get_glyph_width(&styr_zahl_200, 0x2212, 0);
-	uint16_t null = lv_font_get_glyph_width(&styr_zahl_200, '0', 0);
-	printf("Minus styr_zahl_200: %u, Ziffer %u\n", (unsigned)minus, (unsigned)null);
-	if (minus != null) befund(NULL, "Schrift styr_zahl_200 | Ziffern | Minus | anders breit als eine Ziffer");
+	static const struct {
+		const char *name;
+		const lv_font_t *f;
+	} ZAHLEN[] = {{"styr_zahl_252", &styr_zahl_252}, {"styr_zahl_184", &styr_zahl_184}, {"styr_zahl_200", &styr_zahl_200}};
+	for (size_t i = 0; i < sizeof(ZAHLEN) / sizeof(ZAHLEN[0]); i++) {
+		uint16_t minus = lv_font_get_glyph_width(ZAHLEN[i].f, 0x2212, 0);
+		uint16_t null = lv_font_get_glyph_width(ZAHLEN[i].f, '0', 0);
+		printf("Minus %s: %u, Ziffer %u\n", ZAHLEN[i].name, (unsigned)minus, (unsigned)null);
+		if (minus != null) befund(NULL, "Schrift %s | Ziffern | Minus | anders breit als eine Ziffer", ZAHLEN[i].name);
+	}
 }
 
 /* --- 4. Drehknopf ---------------------------------------------------------------- */
@@ -767,6 +904,8 @@ static void drehknopf_pruefen(const seite_pruefung_t *p)
 	const char *seite = messung_seite_name(p->seite);
 	sicht_t basis = grund_fuer(p);
 	neu_anfangen();
+	ZONEN = p->neu ? ZONEN_NEU : ZONEN_ALT;
+	ZONEN_N = p->neu ? 4 : 3;
 	zeigen(&basis);
 	zonen_pruefen(seite, "Grundzustand");
 
@@ -866,6 +1005,19 @@ int main(int argc, char **argv)
 	}
 
 	if (erwartet_pfad) erwartet_lesen(erwartet_pfad);
+	int verboten = 0;
+	for (int i = 0; i < erwartet_n; i++) {
+		for (size_t k = 0; k < sizeof(SEITEN) / sizeof(SEITEN[0]); k++) {
+			if (!SEITEN[k].neu) continue;
+			const char *name = messung_seite_name(SEITEN[k].seite);
+			size_t l = strlen(name);
+			if (strncmp(erwartet[i], name, l) == 0 && strncmp(erwartet[i] + l, " | ", 3) == 0) {
+				printf("UMGESTELLT, darf nicht in %s stehen: %s\n", erwartet_pfad, erwartet[i]);
+				verboten++;
+				break;
+			}
+		}
+	}
 	int neu = 0, weg = 0;
 	for (int i = 0; i < befunde_n; i++) {
 		if (ist_erwartet(befunde[i].schluessel)) continue;
@@ -899,5 +1051,5 @@ int main(int argc, char **argv)
 			fclose(f);
 		}
 	}
-	return neu || weg ? 1 : 0;
+	return neu || weg || verboten ? 1 : 0;
 }

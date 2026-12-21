@@ -777,6 +777,7 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 			else if (f == FOKUS_WIEGEN_EINSTELLUNGEN) menue_oeffnen(a, SEITE_EINSTELLUNGEN);
 			else if (f == FOKUS_WIEGEN_LINKS) aktion_ausfuehren(a, a->ziel_frei_g > 0 ? AKTION_ZIEL : AKTION_ZUWIEGEN, 1);
 			else if (f == FOKUS_WIEGEN_STYR) aktion_ausfuehren(a, AKTION_AN_STYR, 1);
+			else if (f == FOKUS_WIEGEN_WERKZEUGE) menue_oeffnen(a, SEITE_WERKZEUGE);
 			else aktion_ausfuehren(a, (aktion_t)a->einst.kuerzel[AUSLOESER_KNOPF_KURZ], 1);
 		} else if (e == EINGABE_KNOPF_LANG) aktion_ausfuehren(a, (aktion_t)a->einst.kuerzel[AUSLOESER_KNOPF_LANG], 1);
 		else if (e == EINGABE_DREHEN) aktion_ausfuehren(a, (aktion_t)a->einst.kuerzel[AUSLOESER_DREHEN], wert);

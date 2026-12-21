@@ -87,6 +87,7 @@ enum {
 	FOKUS_WIEGEN_EINSTELLUNGEN,
 	FOKUS_WIEGEN_LINKS,         /* Ziel oder Zuwiegen unten links */
 	FOKUS_WIEGEN_STYR,          /* "An Styr" */
+	FOKUS_WIEGEN_WERKZEUGE,     /* der Griff unten */
 	FOKUS_WIEGEN_ZAHL,          /* die Zahl: Tara */
 	FOKUS_WIEGEN_ANZAHL,
 };

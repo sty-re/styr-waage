@@ -64,6 +64,24 @@ typedef struct {
 	balken_t balken;
 	listen_zeile_t zeilen[10];
 	lv_obj_t *wahl_knoepfe[5];
+
+	/* Gestaltung "Füllstand" */
+	z_zahl_t *gross;          /* die große Zahl mit Einheit */
+	z_fuellung_t *fuellung;
+	z_zeile_t z_zeilen[Z_ZEILEN];
+	lv_obj_t *entdecken;      /* Textaktion im Kopf von Wiegen */
+	lv_obj_t *zahnrad;
+	lv_obj_t *griff;          /* unten mittig auf Wiegen: Werkzeuge */
+	lv_obj_t *tara;           /* Statusplätze im Kopf von Wiegen */
+	lv_obj_t *gehalten;
+	lv_obj_t *fuss_links;     /* Textaktion oder Angabe unten links */
+	lv_obj_t *fuss_mitte;
+	lv_obj_t *fuss_rechts;
+	lv_obj_t *status_links;   /* Zweitangaben oben im Inhalt */
+	lv_obj_t *status_rechts;
+	bool mit_bild_platz;      /* Kochschritt: Platz für ein Foto */
+	uint32_t text_kennung;    /* Kochschritt: Prüfsumme des gezeigten Textes */
+	bool platten_modus;
 } ansicht_t;
 
 extern ansicht_t ansicht;
@@ -91,6 +109,9 @@ extern const seitenart_t seite_entdecken_liste, seite_entdecken_rezept, seite_en
 
 /* Tipp auf die Zahl im Wiegen: einfach Tara, doppelt das Kürzel. */
 void zahl_getippt_wiegen(lv_event_t *ev);
+/* Die große Zahl antippbar machen: dunkelt beim Druck sofort ab. wiegen:
+ * Tara nach der Frist für den Doppeltipp, sonst Tara beim Loslassen. */
+void zahl_tippbar(z_zahl_t *z, bool wiegen);
 
 /* --- Bausteine (seite_teile.c) ---------------------------------------------- */
 

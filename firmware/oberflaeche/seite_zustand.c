@@ -13,12 +13,12 @@
 static void schwer_bauen(lv_obj_t *s, const sicht_t *si)
 {
 	(void)si;
-	lv_obj_t *ic = text_neu(s, &styr_aktion_34, FARBE_WARNUNG, LV_SYMBOL_WARNING);
-	text_mittig(ic, BREITE / 2, 184);
-	lv_obj_t *a = text_neu(s, &styr_titel_48, FARBE_WARNUNG, "Zu schwer");
-	text_mittig(a, BREITE / 2, 250);
-	lv_obj_t *b = text_neu(s, &styr_text_36, FARBE_ZWEIT, "H\xC3\xB6" "chstlast 5 kg \xC3\xBC" "berschritten");
-	text_mittig(b, BREITE / 2, 308);
+	/* Gilt für beide Grenzen: 5 kg netto und die Zelle mit Platte und
+	 * Schüssel (7,2 kg ab dem leeren Träger). */
+	lv_obj_t *a = z_text(s, &styr_titel_56, FARBE_WARNUNG, Z_RAND, Z_INHALT_B, 232, LV_TEXT_ALIGN_CENTER);
+	text_setzen(a, "Zu schwer");
+	lv_obj_t *b = z_text(s, &styr_zeile_44, FARBE_ZWEIT, Z_RAND, Z_INHALT_B, 304, LV_TEXT_ALIGN_CENTER);
+	text_setzen(b, "Etwas abnehmen");
 }
 
 static void laden_bauen(lv_obj_t *s, const sicht_t *si)

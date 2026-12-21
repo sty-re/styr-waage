@@ -34,7 +34,7 @@ static void doppel_timer_weg(void)
 
 static void doppel_abgelaufen(lv_timer_t *t)
 {
-	(void)t;
+	z_zahl_druck(lv_timer_get_user_data(t), false);
 	doppel_timer = NULL;
 	stil_ereignis(EINGABE_TARA, 0, NULL);
 }
@@ -47,15 +47,45 @@ static void seite_geloescht(lv_event_t *ev)
 
 void zahl_getippt_wiegen(lv_event_t *ev)
 {
-	(void)ev;
+	z_zahl_t *z = lv_event_get_user_data(ev);
 	if (gesten_war_wischen()) return;
 	if (doppel_timer) {
 		doppel_timer_weg();
+		z_zahl_druck(z, false);
 		stil_ereignis(EINGABE_DOPPELDIPP, 0, NULL);
 	} else {
-		doppel_timer = lv_timer_create(doppel_abgelaufen, DOPPELDIPP_MS, NULL);
+		/* Abgedunkelt bleibt die Zahl, bis die Frist für den Doppeltipp um
+		 * ist und Tara ausgelöst wird: Der Tipp zeigt sich sofort. */
+		z_zahl_druck(z, true);
+		doppel_timer = lv_timer_create(doppel_abgelaufen, DOPPELDIPP_MS, z);
 		lv_timer_set_repeat_count(doppel_timer, 1);
 	}
+}
+
+static void zahl_druck(lv_event_t *ev)
+{
+	z_zahl_t *z = lv_event_get_user_data(ev);
+	lv_event_code_t c = lv_event_get_code(ev);
+	if (c == LV_EVENT_PRESSED) z_zahl_druck(z, true);
+	else if (c == LV_EVENT_PRESS_LOST || (c == LV_EVENT_RELEASED && gesten_war_wischen())) z_zahl_druck(z, false);
+}
+
+static void zahl_tara(lv_event_t *ev)
+{
+	z_zahl_druck(lv_event_get_user_data(ev), false);
+	if (gesten_war_wischen()) return;
+	stil_ereignis(EINGABE_TARA, 0, NULL);
+}
+
+void zahl_tippbar(z_zahl_t *z, bool wiegen)
+{
+	lv_obj_t *o = z->obj;
+	lv_obj_set_clickable(o, true);
+	lv_obj_set_ext_click_area(o, 24);
+	lv_obj_add_event_cb(o, zahl_druck, LV_EVENT_PRESSED, z);
+	lv_obj_add_event_cb(o, zahl_druck, LV_EVENT_RELEASED, z);
+	lv_obj_add_event_cb(o, zahl_druck, LV_EVENT_PRESS_LOST, z);
+	lv_obj_add_event_cb(o, wiegen ? zahl_getippt_wiegen : zahl_tara, LV_EVENT_CLICKED, z);
 }
 
 /* --- Seitenverteilung ---------------------------------------------------- */

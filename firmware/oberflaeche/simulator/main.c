@@ -392,6 +392,37 @@ static void alle_seiten(sim_seite_fn ziel)
 	s.stumm = true;
 	zeigen("wiegen-stumm", &s);
 
+	s = grund(SEITE_WIEGEN);
+	s.gramm = 1250;
+	s.einheit = EINHEIT_KG;
+	zeigen("wiegen-kg", &s);
+
+	s.gramm = 2864;
+	s.einheit = EINHEIT_OZ;
+	zeigen("wiegen-oz", &s);
+
+	s = grund(SEITE_WIEGEN);
+	s.gramm = -1250;
+	s.tara = true;
+	zeigen("wiegen-negativ", &s);
+
+	s = grund(SEITE_WIEGEN);
+	s.gramm = 437;
+	s.ziel_frei_g = 400;
+	zeigen("wiegen-ziel-zu-viel", &s);
+
+	/* Der Drehknopf steht auf "Entdecken"; Timer, stumm und Akku zugleich. */
+	s = grund(SEITE_WIEGEN);
+	s.gramm = 248;
+	s.stumm = true;
+	s.akku = 9;
+	s.timer = true;
+	s.timer_lokal = true;
+	s.timer_laeuft = true;
+	s.timer_rest_ms = 3540000;
+	s.fokus_knopf = FOKUS_WIEGEN_ENTDECKEN;
+	zeigen("wiegen-fokus", &s);
+
 	/* --- Werkzeuge & erweiterte Funktionen --- */
 	s = grund(SEITE_WERKZEUGE);
 	s.auswahl = 0;
@@ -502,9 +533,12 @@ static void alle_seiten(sim_seite_fn ziel)
 	s.timer = false;
 	zeigen("kochen-text-lang", &s);
 
+	s.bild_erwartet = true;
+	s.text = "Mehl und Salz in die Sch\xC3\xBCssel geben, in der Mitte eine Mulde dr\xC3\xBC" "cken.";
+	zeigen("kochen-text-foto-laedt", &s);
+
 	oberflaeche_bild(&foto_kneten.dsc);
 	s.bild = true;
-	s.text = "Mehl und Salz in die Sch\xC3\xBCssel geben, in der Mitte eine Mulde dr\xC3\xBC" "cken.";
 	zeigen("kochen-text-foto", &s);
 	oberflaeche_bild(NULL);
 
@@ -620,10 +654,37 @@ static void alle_seiten(sim_seite_fn ziel)
 	s.wert_aendern = true;
 	zeigen("einstellungen-wert", &s);
 
-	s.auswahl = 4;
+	s.auswahl = 7;
+	zeigen("einstellungen-einheit", &s);
+
+	s.auswahl = 9;
 	s.wert_aendern = false;
+	zeigen("einstellungen-fertig", &s);
+
+	s.auswahl = 5;
 	s.ota_angebot = "1.0.1";
 	zeigen("einstellungen-neue-fassung", &s);
+
+	/* Platten lernen: erst die Platte abnehmen, dann jede auflegen. */
+	s = grund(SEITE_EINSTELLUNGEN);
+	s.auswahl = 4;
+	s.platten_lernen = true;
+	s.platten_schritt = 0;
+	s.platte_ergebnis = PLATTEN_ERGEBNIS_KEINS;
+	s.gramm = 2;
+	zeigen("platten-abnehmen", &s);
+
+	s.platten_schritt = 1;
+	s.platten_anzahl = 2;
+	s.platten_g[0] = 121;
+	s.platten_g[1] = 477;
+	s.platte_ergebnis = PLATTE_NEU;
+	s.gramm = 477;
+	zeigen("platten-gelernt", &s);
+
+	s.platte_ergebnis = PLATTE_ZU_NAH;
+	s.gramm = 588;
+	zeigen("platten-zu-nah", &s);
 
 	s = grund(SEITE_KUERZEL);
 	s.auswahl = 0;

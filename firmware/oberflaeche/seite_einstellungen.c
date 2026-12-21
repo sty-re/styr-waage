@@ -1,6 +1,11 @@
 /*
- * Einstellungen mit Wert-Regler, Kürzel und Gesten, Ton und Lautstärke,
- * Abgleich.
+ * Einstellungen (Liste, Werte in der Zeile, Platten lernen), Kürzel und
+ * Gesten, Ton und Lautstärke, Abgleich.
+ *
+ * Listen: volle Breite, 84 px je Zeile, drei sichtbar. Der Drehknopf geht
+ * durch die Zeilen und dahinter auf "Fertig"; Drücken bearbeitet den Wert,
+ * Drehen ändert ihn, Drücken bestätigt. Hat der Wert einen Bereich, füllt
+ * sich das Band der gewählten Zeile bis zum Wert.
  */
 #include <math.h>
 #include <stdio.h>
@@ -8,7 +13,71 @@
 
 #include "oberflaeche_intern.h"
 
-/* --- 12. Einstellungen (Liste & großer Wert-Regler) ---------------------- */
+#define EINST_ZEILEN 9
+#define TON_ZEILEN 4
+
+/* --- Gemeinsam: Liste mit Fertig ------------------------------------------- */
+
+/* Tipp auf eine Zeile: die Zeile in der ganzen Liste. */
+static void zeile_getippt(lv_event_t *ev)
+{
+	if (gesten_war_wischen()) return;
+	int i = (int)(intptr_t)lv_event_get_user_data(ev);
+	stil_ereignis(EINGABE_ZEILE, ansicht.liste_erste + i, NULL);
+}
+
+/* Bildlaufleiste am rechten Rand, nur ein Daumen. */
+#define LEISTE_X (BREITE - 8)
+#define LEISTE_Y Z_ZEILE_Y
+#define LEISTE_H (Z_ZEILEN * Z_ZEILE_H)
+
+static void liste_bauen(lv_obj_t *s, const char *titel, eingabe_t fertig)
+{
+	ansicht.kopf_titel = z_titel(s, Z_INHALT_B);
+	z_titel_setzen(ansicht.kopf_titel, titel);
+	for (int i = 0; i < Z_ZEILEN; i++) {
+		z_zeile_bauen(s, &ansicht.z_zeilen[i], Z_ZEILE_Y + i * Z_ZEILE_H, EINGABE_BERUEHRT, 0);
+		lv_obj_set_clickable(ansicht.z_zeilen[i].zeile, true);
+		lv_obj_add_event_cb(ansicht.z_zeilen[i].zeile, zeile_getippt, LV_EVENT_CLICKED, (void *)(intptr_t)i);
+	}
+	ansicht.scroll_daumen = flaeche_neu(s, LEISTE_X, LEISTE_Y, 4, 0, 0x48484a, 2);
+	lv_obj_set_clickable(ansicht.scroll_daumen, false);
+
+	/* Beim Bearbeiten: Minus und Plus für den Finger. */
+	ansicht.fuss_links = z_aktion(s, MINUS, Z_RAND, 96, Z_FUSS_MITTE, false, EINGABE_WERT_SCHRITT, -1);
+	ansicht.fuss_mitte = z_aktion(s, "+", Z_RAND + 112, 96, Z_FUSS_MITTE, false, EINGABE_WERT_SCHRITT, 1);
+	z_aktion_schrift(ansicht.fuss_links, &styr_zeile_44_fett);
+	z_aktion_schrift(ansicht.fuss_mitte, &styr_zeile_44_fett);
+	ansicht.knopf = z_knopf(s, "Fertig", NULL, fertig, 0);
+}
+
+/* Erste sichtbare Zeile, damit die gewählte zu sehen ist. */
+static int liste_fenster(int auswahl, int n)
+{
+	int erste = ansicht.liste_erste;
+	if (auswahl >= n) auswahl = n - 1;
+	if (auswahl < erste) erste = auswahl;
+	if (auswahl >= erste + Z_ZEILEN) erste = auswahl - Z_ZEILEN + 1;
+	if (erste > n - Z_ZEILEN) erste = n - Z_ZEILEN;
+	if (erste < 0) erste = 0;
+	ansicht.liste_erste = erste;
+	int32_t h = LEISTE_H * Z_ZEILEN / n;
+	int32_t y = LEISTE_Y + (LEISTE_H - h) * erste / (n - Z_ZEILEN);
+	if (lv_obj_get_style_height(ansicht.scroll_daumen, 0) != h) lv_obj_set_height(ansicht.scroll_daumen, h);
+	if (lv_obj_get_style_y(ansicht.scroll_daumen, 0) != y) lv_obj_set_y(ansicht.scroll_daumen, y);
+	return erste;
+}
+
+static void liste_fuss_zeigen(bool bearbeiten, bool fertig_fokus)
+{
+	z_aktion_zeigen(ansicht.fuss_links, MINUS, FARBE_ZWEIT, false);
+	z_aktion_zeigen(ansicht.fuss_mitte, "+", FARBE_ZWEIT, false);
+	sichtbar_setzen(ansicht.fuss_links, bearbeiten);
+	sichtbar_setzen(ansicht.fuss_mitte, bearbeiten);
+	knopf_fokus(ansicht.knopf, fertig_fokus || bearbeiten, true);
+}
+
+/* --- 12. Einstellungen ------------------------------------------------------- */
 
 static const char *ota_grund_text(ota_grund_t g)
 {
@@ -21,137 +90,136 @@ static const char *ota_grund_text(ota_grund_t g)
 	}
 }
 
-static void einstellung_zeile_getippt(lv_event_t *ev)
-{
-	if (gesten_war_wischen()) return;
-	int i = (int)(intptr_t)lv_event_get_user_data(ev);
-	int idx = ansicht.liste_erste + i;
-	if (idx >= 0 && idx < 8) stil_ereignis(EINGABE_ZEILE, idx, NULL);
-}
+static void platten_bauen(lv_obj_t *s);
+static void platten_zeigen(const sicht_t *s);
 
 static void einstellungen_bauen(lv_obj_t *s, const sicht_t *si)
 {
 	ansicht.mit_angebot = si->ota_angebot != NULL;
-	ansicht.wert_modus = si->wert_aendern;
-
-	if (ansicht.wert_modus) {
-		const char *titel = si->auswahl == 0 ? "Helligkeit"
-		                    : si->auswahl == 1 ? "Schlafen nach"
-		                                       : "Standardeinheit";
-		ansicht.kopf_titel = kopf_titel(s, titel, 440, true);
-		ansicht.kopf_rechts = text_neu(s, &styr_klein_28, FARBE_DRITT, "Drehknopf oder tippen");
-		lv_obj_set_pos(ansicht.kopf_rechts, BREITE - RAND - textbreite("Drehknopf oder tippen", &styr_klein_28),
-		               (KOPF_H - styr_klein_28.line_height) / 2);
-
-		if (si->auswahl == 6) {
-			ansicht.zahl = text_neu(s, &styr_titel_48, FARBE_AKZENT, "");
-		} else {
-			ansicht.zahl = text_neu(s, &styr_zahl_112, FARBE_TEXT, "");
-			ansicht.einheit = text_neu(s, &styr_titel_48, FARBE_ZWEIT, si->auswahl == 0 ? "%" : "min");
-		}
-		/* Große 120 x 80 px Flächen links und rechts neben dem Balken (keine winzigen +/-!). */
-		lv_obj_t *m = knopf_sekundaer(s, MINUS, 120, FARBE_TEXT, EINGABE_WERT_SCHRITT, -1);
-		lv_obj_set_size(m, 120, 80);
-		lv_obj_set_pos(m, RAND, 266);
-		lv_obj_t *p = knopf_sekundaer(s, "+", 120, FARBE_TEXT, EINGABE_WERT_SCHRITT, 1);
-		lv_obj_set_size(p, 120, 80);
-		lv_obj_set_pos(p, BREITE - RAND - 120, 266);
-		balken_bauen(s, &ansicht.balken, RAND + 144, 298, INHALT_B - 288, 16, false);
-
-		fuss_primaer(s, "Fertig", 220, EINGABE_WEITER, 0);
+	ansicht.platten_modus = si->platten_lernen;
+	if (ansicht.platten_modus) {
+		platten_bauen(s);
 		return;
 	}
-
-	ansicht.kopf_titel = kopf_titel(s, "Einstellungen", 500, true);
-	ansicht.kopf_rechts = text_neu(s, &styr_klein_28, FARBE_DRITT, "");
-
-	for (int i = 0; i < LISTEN_ZEILEN; i++) {
-		zeile_bauen(s, &ansicht.zeilen[i], RAND, INHALT_Y + 1 + i * ZEILE_H, INHALT_B - 12, true, EINGABE_BERUEHRT, 0);
-		lv_obj_set_clickable(ansicht.zeilen[i].zeile, true);
-		lv_obj_add_event_cb(ansicht.zeilen[i].zeile, einstellung_zeile_getippt, LV_EVENT_CLICKED, (void *)(intptr_t)i);
-	}
-	scroll_leiste_bauen(s);
-
-	/* Große Touch-Blätterknöpfe links + Fertig rechts. */
-	lv_obj_t *hoch = knopf_sekundaer(s, LV_SYMBOL_UP, 84, FARBE_TEXT, EINGABE_DREHEN, -3);
-	lv_obj_set_width(hoch, 84);
-	lv_obj_set_pos(hoch, RAND, FUSS_Y);
-	lv_obj_t *runter = knopf_sekundaer(s, LV_SYMBOL_DOWN, 84, FARBE_TEXT, EINGABE_DREHEN, 3);
-	lv_obj_set_width(runter, 84);
-	lv_obj_set_pos(runter, RAND + 84 + 12, FUSS_Y);
-	fuss_primaer(s, "Fertig", 220, EINGABE_SCHLIESSEN, 0);
+	liste_bauen(s, "Einstellungen", EINGABE_WEITER);
 }
 
 static void einstellungen_zeigen(const sicht_t *s)
 {
-	if (ansicht.wert_modus) {
-		if (s->auswahl == 0) {
-			char z[16];
-			snprintf(z, sizeof(z), "%u", (unsigned)s->einst->helligkeit);
-			zahl_einheit_mittig(ansicht.zahl, ansicht.einheit, z, "%", BREITE / 2, 224);
-			balken_setzen(&ansicht.balken, (float)(s->einst->helligkeit - 10) / 90.0f, false);
-		} else if (s->auswahl == 1) {
-			char z[16];
-			snprintf(z, sizeof(z), "%u", (unsigned)s->einst->schlaf_min);
-			zahl_einheit_mittig(ansicht.zahl, ansicht.einheit, z, "min", BREITE / 2, 224);
-			balken_setzen(&ansicht.balken, (float)(s->einst->schlaf_min - 1) / 29.0f, false);
-		} else {
-			const char *en = einheit_name((einheit_t)s->einst->standard_einheit);
-			text_setzen(ansicht.zahl, en);
-			text_mittig(ansicht.zahl, BREITE / 2, 210);
-			balken_setzen(&ansicht.balken, (float)(s->einst->standard_einheit + 1) / (float)EINHEIT_ANZAHL, false);
-		}
+	if (ansicht.platten_modus) {
+		platten_zeigen(s);
 		return;
 	}
-
-	static const char *const NAMEN[8] = {
+	static const char *const NAMEN[EINST_ZEILEN] = {
 		"Helligkeit",
 		"Schlafen nach",
 		"WLAN und Styr",
 		"Abgleich",
+		"Platten",
 		"Fassung",
 		"K\xC3\xBCrzel und Gesten",
 		"Standardeinheit",
 		"Ton und Lautst\xC3\xA4rke",
 	};
-	char werte[8][48];
+	char werte[EINST_ZEILEN][48];
+	float anteile[EINST_ZEILEN];
+	for (int i = 0; i < EINST_ZEILEN; i++) anteile[i] = -1.0f;
 	snprintf(werte[0], sizeof(werte[0]), "%u %%", (unsigned)s->einst->helligkeit);
+	anteile[0] = s->einst->helligkeit / 100.0f;
 	snprintf(werte[1], sizeof(werte[1]), "%u min", (unsigned)s->einst->schlaf_min);
-	snprintf(werte[2], sizeof(werte[2]), "%s", s->gekoppelt && s->waage_name ? s->waage_name : "Einrichten");
+	anteile[1] = s->einst->schlaf_min / 30.0f;
+	snprintf(werte[2], sizeof(werte[2]), "%s", s->gekoppelt && s->waage_name && s->waage_name[0] ? s->waage_name : "Einrichten");
 	werte[3][0] = '\0';
+	if (s->platten_anzahl > 0) snprintf(werte[4], sizeof(werte[4]), "%d gelernt", s->platten_anzahl);
+	else snprintf(werte[4], sizeof(werte[4]), "Lernen");
 	if (s->ota_angebot && s->ota_gewuenscht && s->ota_grund != OTA_GRUND_KEINER)
-		snprintf(werte[4], sizeof(werte[4]), "%s", ota_grund_text(s->ota_grund));
-	else if (s->ota_angebot) snprintf(werte[4], sizeof(werte[4]), "%s laden", s->ota_angebot);
-	else snprintf(werte[4], sizeof(werte[4]), "%s", s->fassung ? s->fassung : "");
-	snprintf(werte[5], sizeof(werte[5]), "8 Ausl\xC3\xB6ser");
-	snprintf(werte[6], sizeof(werte[6]), "%s", einheit_name((einheit_t)s->einst->standard_einheit));
-	if (s->stumm) snprintf(werte[7], sizeof(werte[7]), "Stumm");
-	else snprintf(werte[7], sizeof(werte[7]), "%u %%", (unsigned)s->einst->lautstaerke);
+		snprintf(werte[5], sizeof(werte[5]), "%s", ota_grund_text(s->ota_grund));
+	else if (s->ota_angebot) snprintf(werte[5], sizeof(werte[5]), "%s laden", s->ota_angebot);
+	else snprintf(werte[5], sizeof(werte[5]), "%s", s->fassung ? s->fassung : "");
+	snprintf(werte[6], sizeof(werte[6]), "8 Ausl\xC3\xB6ser");
+	snprintf(werte[7], sizeof(werte[7]), "%s", einheit_name((einheit_t)s->einst->standard_einheit));
+	if (s->stumm) snprintf(werte[8], sizeof(werte[8]), "Stumm");
+	else snprintf(werte[8], sizeof(werte[8]), "%u %%", (unsigned)s->einst->lautstaerke);
 
-	int erste = ansicht.liste_erste;
-	if (s->auswahl < erste) erste = s->auswahl;
-	if (s->auswahl >= erste + LISTEN_ZEILEN) erste = s->auswahl - LISTEN_ZEILEN + 1;
-	if (erste > 8 - LISTEN_ZEILEN) erste = 8 - LISTEN_ZEILEN;
-	if (erste < 0) erste = 0;
-	ansicht.liste_erste = erste;
-
-	char pos[16];
-	snprintf(pos, sizeof(pos), "%d / 8", s->auswahl + 1);
-	text_setzen(ansicht.kopf_rechts, pos);
-	lv_obj_set_pos(ansicht.kopf_rechts, BREITE - RAND - textbreite(pos, &styr_klein_28),
-	               (KOPF_H - styr_klein_28.line_height) / 2);
-
-	for (int i = 0; i < LISTEN_ZEILEN; i++) {
+	int erste = liste_fenster(s->auswahl, EINST_ZEILEN);
+	for (int i = 0; i < Z_ZEILEN; i++) {
 		int k = erste + i;
-		text_setzen(ansicht.zeilen[i].name, NAMEN[k]);
-		text_setzen(ansicht.zeilen[i].wert, werte[k]);
-		bool fok = (k == s->auswahl);
-		bool mit_pfeil = (k != 4 || s->ota_angebot != NULL);
-		sichtbar_setzen(ansicht.zeilen[i].winkel, mit_pfeil);
-		uint32_t wf = (k == 4 && s->ota_angebot) ? FARBE_AKZENT : fok ? FARBE_AKZENT : (k == 4 ? FARBE_DRITT : FARBE_ZWEIT);
-		zeile_fokus(&ansicht.zeilen[i], fok, wf);
+		bool gew = k == s->auswahl;
+		uint32_t wf = gew || (k == 5 && s->ota_angebot) ? FARBE_AKZENT : k == 5 ? FARBE_DRITT : FARBE_ZWEIT;
+		z_zeile_setzen(&ansicht.z_zeilen[i], NAMEN[k], werte[k], gew, anteile[k], gew && s->wert_aendern, wf);
 	}
-	scroll_leiste_setzen(erste, LISTEN_ZEILEN, 8);
+	liste_fuss_zeigen(s->wert_aendern, s->auswahl >= EINST_ZEILEN);
+}
+
+static bool einstellungen_neu(const sicht_t *s)
+{
+	return (s->ota_angebot != NULL) != ansicht.mit_angebot || s->platten_lernen != ansicht.platten_modus;
+}
+
+/* --- Platten lernen ------------------------------------------------------------ */
+
+/* Erst die Platte abnehmen: Der leere Träger wird Bezug. Dann jede Platte
+ * auflegen und lernen. Rechts im Kopf stehen die gelernten Platten. */
+static void platten_bauen(lv_obj_t *s)
+{
+	ansicht.fuellung = NULL;
+	ansicht.kopf_titel = z_titel(s, Z_TITEL_B);
+	ansicht.kopf_rechts = z_text(s, &styr_text_36, FARBE_DRITT, Z_KOPF_RECHTS_X, Z_RECHTS - Z_KOPF_RECHTS_X,
+	                             Z_KOPF_GRUNDLINIE, LV_TEXT_ALIGN_RIGHT);
+	ansicht.meldung = z_text(s, &styr_aktion_34, FARBE_AKZENT, Z_RAND, Z_INHALT_B, Z_STATUS_GRUNDLINIE,
+	                         LV_TEXT_ALIGN_LEFT);
+	ansicht.gross = z_zahl_bauen(s, Z_ZAHL_GRUNDLINIE);
+	ansicht.fuss_links = z_aktion(s, "Fertig", Z_RAND, 200, Z_FUSS_MITTE, false, EINGABE_SCHLIESSEN, 0);
+	ansicht.knopf = z_knopf(s, "Weiter", "Lernen", EINGABE_WEITER, 0);
+}
+
+static void platten_zeigen(const sicht_t *s)
+{
+	bool traeger = s->platten_schritt == 0;
+	z_titel_setzen(ansicht.kopf_titel, traeger ? "Platte abnehmen" : "Platte auflegen");
+
+	char liste[48] = "";
+	size_t l = 0;
+	for (int i = 0; i < s->platten_anzahl; i++)
+		l += (size_t)snprintf(liste + l, sizeof(liste) - l, "%s%ld g", i ? "   " : "", (long)s->platten_g[i]);
+	text_setzen(ansicht.kopf_rechts, liste);
+
+	/* Was das letzte Lernen ergab. "Zu nah" nennt die nächste Platte. */
+	char m[64] = "";
+	uint32_t mf = FARBE_WARNUNG;
+	switch (s->platte_ergebnis) {
+	case PLATTE_NEU: snprintf(m, sizeof(m), "Gelernt"); mf = FARBE_AKZENT; break;
+	case PLATTE_ERNEUERT: snprintf(m, sizeof(m), "Schon gelernt, neu gemessen"); mf = FARBE_AKZENT; break;
+	case PLATTE_ERSETZT: snprintf(m, sizeof(m), "Gelernt statt der \xC3\xA4ltesten"); mf = FARBE_AKZENT; break;
+	case PLATTE_UNRUHIG: snprintf(m, sizeof(m), "Unruhig, noch einmal"); break;
+	case PLATTE_ZU_LEICHT: snprintf(m, sizeof(m), "Leichter als 50 g"); break;
+	case PLATTE_ZU_SCHWER: snprintf(m, sizeof(m), "Schwerer als 1500 g"); break;
+	case PLATTE_ZU_NAH: {
+		int32_t naechste = 0, abstand = INT32_MAX;
+		for (int i = 0; i < s->platten_anzahl; i++) {
+			int32_t d = s->platten_g[i] - s->gramm;
+			if (d < 0) d = -d;
+			if (d < abstand) {
+				abstand = d;
+				naechste = s->platten_g[i];
+			}
+		}
+		snprintf(m, sizeof(m), "Unter 200 g neben %ld g", (long)naechste);
+		break;
+	}
+	default: break;
+	}
+	text_setzen(ansicht.meldung, m);
+	farbe_setzen(ansicht.meldung, mf);
+
+	char z[24] = "";
+	if (s->bereit) gramm_text(z, sizeof(z), s->gramm);
+	z_zahl_setzen(ansicht.gross, z, "g");
+
+	z_aktion_zeigen(ansicht.fuss_links, traeger ? "Abbrechen" : "Fertig", FARBE_ZWEIT,
+	                s->fokus_knopf == FOKUS_PLATTEN_FERTIG);
+	knopf_text_setzen(ansicht.knopf, traeger ? "Weiter" : "Lernen");
+	knopf_fokus(ansicht.knopf, s->fokus_knopf == FOKUS_PLATTEN_LERNEN, true);
 }
 
 /* --- 13. Belegbare Kürzel und Gesten ------------------------------------- */
@@ -242,69 +310,35 @@ static void kuerzel_zeigen(const sicht_t *s)
 
 static void ton_seite_bauen(lv_obj_t *s, const sicht_t *si)
 {
-	ansicht.wert_modus = si->wert_aendern;
-	if (ansicht.wert_modus) {
-		ansicht.kopf_titel = kopf_titel(s, "Lautst\xC3\xA4rke", 380, true);
-		ansicht.kopf_rechts = text_neu(s, &styr_klein_28, FARBE_DRITT, "Probeton beim Verstellen");
-		lv_obj_set_pos(ansicht.kopf_rechts, BREITE - RAND - textbreite("Probeton beim Verstellen", &styr_klein_28),
-		               (KOPF_H - styr_klein_28.line_height) / 2);
-
-		ansicht.zahl = text_neu(s, &styr_zahl_112, FARBE_TEXT, "");
-		ansicht.einheit = text_neu(s, &styr_titel_48, FARBE_ZWEIT, "%");
-
-		lv_obj_t *m = knopf_sekundaer(s, MINUS, 120, FARBE_TEXT, EINGABE_WERT_SCHRITT, -1);
-		lv_obj_set_size(m, 120, 80);
-		lv_obj_set_pos(m, RAND, 266);
-		lv_obj_t *p = knopf_sekundaer(s, "+", 120, FARBE_TEXT, EINGABE_WERT_SCHRITT, 1);
-		lv_obj_set_size(p, 120, 80);
-		lv_obj_set_pos(p, BREITE - RAND - 120, 266);
-		balken_bauen(s, &ansicht.balken, RAND + 144, 298, INHALT_B - 288, 16, false);
-
-		fuss_primaer(s, "Fertig", 220, EINGABE_WEITER, 0);
-		return;
-	}
-
-	ansicht.kopf_titel = kopf_titel(s, "Ton und Lautst\xC3\xA4rke", 520, true);
-	for (int i = 0; i < 4; i++) {
-		zeile_bauen(s, &ansicht.zeilen[i], RAND, INHALT_Y + 1 + i * ZEILE_H, INHALT_B, i == 0, EINGABE_ZEILE, i);
-	}
-	fuss_sekundaer(s, LV_SYMBOL_LEFT "  Zur\xC3\xBC" "ck", 188, FARBE_TEXT, EINGABE_SCHLIESSEN, 0);
-	fuss_primaer(s, "Fertig", 220, EINGABE_SCHLIESSEN, 0);
+	(void)si;
+	liste_bauen(s, "Ton und Lautst\xC3\xA4rke", EINGABE_SCHLIESSEN);
 }
 
 static void ton_seite_zeigen(const sicht_t *s)
 {
-	if (ansicht.wert_modus) {
-		char z[16];
-		snprintf(z, sizeof(z), "%u", (unsigned)s->einst->lautstaerke);
-		zahl_einheit_mittig(ansicht.zahl, ansicht.einheit, z, "%", BREITE / 2, 224);
-		balken_setzen(&ansicht.balken, (float)s->einst->lautstaerke / 100.0f, false);
-		return;
-	}
-
-	static const char *const NAMEN[4] = {
+	static const char *const NAMEN[TON_ZEILEN] = {
 		"Lautst\xC3\xA4rke",
 		"R\xC3\xBC" "ckmeldungen",
 		"Timerton",
 		"Stummschaltung",
 	};
-	char werte[4][32];
+	char werte[TON_ZEILEN][32];
 	snprintf(werte[0], sizeof(werte[0]), "%u %%", (unsigned)s->einst->lautstaerke);
 	snprintf(werte[1], sizeof(werte[1]), "%s", s->einst->ton_rueckmeldung ? "Ein" : "Aus");
 	snprintf(werte[2], sizeof(werte[2]), "%s", s->einst->ton_timer ? "Ein" : "Aus");
-	snprintf(werte[3], sizeof(werte[3]), "%s", s->einst->ton_stumm ? "Aktiv" : "Aus");
+	snprintf(werte[3], sizeof(werte[3]), "%s", s->einst->ton_stumm ? "Ein" : "Aus");
 
-	for (int i = 0; i < 4; i++) {
-		text_setzen(ansicht.zeilen[i].name, NAMEN[i]);
-		text_setzen(ansicht.zeilen[i].wert, werte[i]);
-		bool fok = (s->auswahl == i);
-		bool betont = (i == 1 && s->einst->ton_rueckmeldung) || (i == 2 && s->einst->ton_timer);
-		uint32_t wf = (i == 3 && s->einst->ton_stumm) ? FARBE_WARNUNG
-		              : (fok || betont)               ? FARBE_AKZENT
-		                                              : FARBE_ZWEIT;
-		zeile_fokus(&ansicht.zeilen[i], fok, wf);
+	int erste = liste_fenster(s->auswahl, TON_ZEILEN);
+	for (int i = 0; i < Z_ZEILEN; i++) {
+		int k = erste + i;
+		bool gew = k == s->auswahl;
+		uint32_t wf = k == 3 && s->einst->ton_stumm ? FARBE_WARNUNG : gew ? FARBE_AKZENT : FARBE_ZWEIT;
+		z_zeile_setzen(&ansicht.z_zeilen[i], NAMEN[k], werte[k], gew, k == 0 ? s->einst->lautstaerke / 100.0f : -1.0f,
+		               gew && s->wert_aendern, wf);
 	}
+	liste_fuss_zeigen(s->wert_aendern, s->auswahl >= TON_ZEILEN);
 }
+
 
 /* --- 15. Abgleich -------------------------------------------------------- */
 
@@ -376,10 +410,6 @@ static void abgleich_gewicht_zeigen(const sicht_t *s)
 
 static void abgleich_fertig_bauen(lv_obj_t *s, const sicht_t *si) { (void)si; fertig_bauen(s, "Abgeglichen", NULL); }
 
-static bool einstellungen_neu(const sicht_t *s)
-{
-	return (s->ota_angebot != NULL) != ansicht.mit_angebot || s->wert_aendern != ansicht.wert_modus;
-}
 
 static bool wert_modus_neu(const sicht_t *s)
 {
@@ -388,7 +418,7 @@ static bool wert_modus_neu(const sicht_t *s)
 
 const seitenart_t seite_einstellungen = {einstellungen_bauen, einstellungen_zeigen, einstellungen_neu, false};
 const seitenart_t seite_kuerzel = {kuerzel_bauen, kuerzel_zeigen, wert_modus_neu, false};
-const seitenart_t seite_ton = {ton_seite_bauen, ton_seite_zeigen, wert_modus_neu, false};
+const seitenart_t seite_ton = {ton_seite_bauen, ton_seite_zeigen, NULL, false};
 const seitenart_t seite_abgleich_leer = {abgleich_leer_bauen, abgleich_leer_zeigen, NULL, false};
 const seitenart_t seite_abgleich_gewicht = {abgleich_gewicht_bauen, abgleich_gewicht_zeigen, NULL, false};
 const seitenart_t seite_abgleich_fertig = {abgleich_fertig_bauen, NULL, NULL, false};
