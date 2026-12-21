@@ -2,6 +2,7 @@
 
 python bilder.py [--variante ...] [--schema graphit|weiss|alle] [--nur gesamt|nah|vorn|hinten|unten|innen|kabel]
 python bilder.py --platten       # Gesamtansicht und Schnitt am Plattenrand mit Alu- und Steinplatte
+python bilder.py --haube metall  # Metallhaube: Gesamtansicht mit jeder Platte, Fuge, Schnitte
 Schreibt PNG nach bilder/.
 """
 import argparse
@@ -123,13 +124,13 @@ SICHTBAR = {"gehaeuse", "front", "platte", "unterrahmen", "deckplatte", "kleber"
             "boden", "kragen", "kappen", "usb_buchse", "achsbund"}
 
 
-def auswahl(druck, zukauf, variante, schema, namen):
+def auswahl(druck, zukauf, variante, schema, namen, farbe=None):
     teile = []
     for name, (form, rolle) in list(druck.items()) + list(zukauf.items()):
         if name not in namen:
             continue
-        rgb = Z.farbe(rolle, schema, variante)
-        glanz = 0.35 if name == "display" else 0.08
+        rgb = (farbe or Z.farbe)(rolle, schema, variante)
+        glanz = 0.35 if name == "display" else 0.45 if rolle == "metall" else 0.08
         teile.append((Z.spiegeln(form), rgb, glanz))
     return teile
 
@@ -218,6 +219,7 @@ def rendere(variante, schema, nur=None, gebaut=None):
 # Schnittbilder ------------------------------------------------------------
 
 SCHNITT_FARBEN = {
+    "stirnteil": (0.10, 0.10, 0.11), "resethalter": (0.58, 0.48, 0.68), "kleber_stirn": (0.85, 0.65, 0.20),
     "gehaeuse": (0.30, 0.30, 0.33), "boden": (0.55, 0.42, 0.30), "front": (0.10, 0.10, 0.11),
     "platte": (0.80, 0.80, 0.83), "traeger": (0.30, 0.45, 0.62), "kragen": (0.62, 0.30, 0.30),
     "akkudeckel": (0.40, 0.58, 0.40), "klemmrahmen": (0.58, 0.48, 0.68), "drehknopf": (0.15, 0.15, 0.16),
@@ -316,6 +318,45 @@ def platten_bilder(schema="graphit"):
     return dateien
 
 
+METALL_SCHNITTE = [
+    # Trennfuge Metall/Stirnteil: längs durch die Seitenwand mit Falz, längs durch das Deck neben dem Durchbruch
+    ("metall-schnitt-falz", (0, 0, 30), (0, 0, 1), (100, 38, 30), 7, None),
+    ("metall-schnitt-trennfuge-deck", (95, 0, 0), (1, 0, 0), (95, 39, 48), 5, None),
+    # Erdung: Öse unter dem Dom hinten mittig, Passleiste und Lippe des Bodens
+    ("metall-schnitt-erdung", (0, -123.1, 0), (0, 1, 0), (0, -123.1, 9), 7, None),
+    # Reset: Nadelloch im Metall, Resethalter mit Zunge
+    ("metall-schnitt-reset", (46, 0, 0), (1, 0, 0), (46, -126.5, 18), 7, None),
+    # USB-C in der Rückwand aus Metall
+    ("metall-schnitt-usb", (64, 0, 0), (1, 0, 0), (64, -127, 15), 8, None),
+]
+
+
+def metall_bilder(schema="graphit"):
+    """Metallhaube: Gesamtansicht mit jeder Platte, Nahaufnahme der Trennfuge, Schnitte."""
+    import metallhaube as MH
+    sichtbar = SICHTBAR | {"stirnteil", "kleber_stirn"}
+    dateien = []
+    for art in PLATTE_ARTEN:
+        gebaut = MH.baue(EMPFEHLUNG, art)
+        druck, zukauf = gebaut
+        ren, fe = szene(auswahl(druck, zukauf, EMPFEHLUNG, schema, sichtbar, MH.farbe_metall), (1600, 1100))
+        kamera(ren, (0, 12, 24), (0.62, 1.0, 0.78), 830)
+        d = BILDER / f"metall-{schema}-gesamt-{art}.png"
+        speichern(fe, d)
+        dateien.append(d)
+        if art == "petg":
+            ren, fe = szene(auswahl(druck, zukauf, EMPFEHLUNG, schema, sichtbar, MH.farbe_metall), (1400, 1000))
+            kamera(ren, (100, MH.Y_TRENN, 42), (0.9, 0.35, 0.45), 190, winkel=14)
+            d = BILDER / f"metall-{schema}-fuge.png"
+            speichern(fe, d)
+            dateien.append(d)
+            alt = SCHNITT_FARBEN["gehaeuse"]
+            SCHNITT_FARBEN["gehaeuse"] = (0.50, 0.56, 0.64)       # Edelstahl stahlblau, PETG dunkel
+            dateien += [schnittbild(gebaut, *s_) for s_ in METALL_SCHNITTE]
+            SCHNITT_FARBEN["gehaeuse"] = alt
+    return dateien
+
+
 def alle_schnitte(variante=EMPFEHLUNG):
     import math as _m  # noqa: F401
     gebaut = Z.baue(variante)
@@ -329,7 +370,12 @@ if __name__ == "__main__":
     ap.add_argument("--nur", default=None)
     ap.add_argument("--schnitte", action="store_true")
     ap.add_argument("--platten", action="store_true")
+    ap.add_argument("--haube", default="petg", choices=["petg", "metall"])
     a = ap.parse_args()
+    if a.haube == "metall":
+        for d in metall_bilder():
+            print(d)
+        raise SystemExit
     if a.platten:
         for d in platten_bilder():
             print(d)
