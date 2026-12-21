@@ -1,7 +1,9 @@
 {
  "zusammenbau": {
   "variante": "blende",
+  "platte": "petg",
   "selbsttest": "band",
+  "hoehe_geraet": 60.0,
   "kollisionen": [
    [
     "boden",
@@ -11,7 +13,7 @@
    [
     "fangbolzen",
     "kabel_rueck",
-    0.255
+    0.245
    ],
    [
     "bauteile",
@@ -36,21 +38,21 @@
     0.5
    ],
    [
+    "fangbolzen",
+    "boden",
+    0.5
+   ],
+   [
+    "zelle_last",
+    "anschlagschraube",
+    0.62
+   ],
+   [
     "traeger",
     "kabel_rueck",
     0.66
    ],
    [
-    "zelle_last",
-    "anschlagschraube",
-    0.78
-   ],
-   [
-    "fangbolzen",
-    "boden",
-    0.8
-   ],
-   [
     "traeger",
     "kragen",
     1.5
@@ -58,11 +60,6 @@
    [
     "platte",
     "kragen",
-    1.5
-   ],
-   [
-    "platte",
-    "gehaeuse",
     1.5
    ],
    [
@@ -81,6 +78,11 @@
     1.5
    ],
    [
+    "platte",
+    "gehaeuse",
+    1.5
+   ],
+   [
     "traeger",
     "akkudeckel",
     1.9
@@ -88,7 +90,7 @@
    [
     "fangbolzen",
     "kappen",
-    1.9
+    2.2
    ],
    [
     "zelle_last",
@@ -101,14 +103,14 @@
     3.7
    ],
    [
+    "fangbolzen",
+    "rueckplatine",
+    4.29
+   ],
+   [
     "traeger",
     "rueckplatine",
     4.3
-   ],
-   [
-    "fangbolzen",
-    "rueckplatine",
-    4.44
    ],
    [
     "traeger",
@@ -118,7 +120,7 @@
    [
     "traeger",
     "kappen",
-    4.9
+    5.2
    ],
    [
     "traeger",
@@ -128,10 +130,10 @@
    [
     "fangbolzen",
     "rp_bauraum",
-    5.81
+    5.61
    ]
   ],
-  "ueberlast_weg": 0.78,
+  "ueberlast_weg": 0.62,
   "ueberlast": [
    [
     "zelle_last",
@@ -146,7 +148,7 @@
    [
     "traeger",
     "kabel_rueck",
-    0.36
+    0.41
    ],
    [
     "traeger",
@@ -154,24 +156,24 @@
     0.5
    ],
    [
-    "platte",
-    "kragen",
-    0.72
+    "fangbolzen",
+    "boden",
+    0.8
    ],
    [
     "platte",
-    "gehaeuse",
-    0.72
+    "kragen",
+    0.88
+   ],
+   [
+    "traeger",
+    "rp_bauraum",
+    0.88
    ],
    [
     "traeger",
     "zelle_fest",
-    0.72
-   ],
-   [
-    "traeger",
-    "zelle_mitte",
-    0.72
+    0.88
    ]
   ],
   "displaykabel_ueber_boden": 1.02,
@@ -495,12 +497,37 @@
    "schlitzflaeche_mm2": 93.3,
    "ntc_zum_akku": 7.5
   },
+  "antenne": {
+   "zur_platte": 10.9,
+   "platte_metall": false,
+   "antenne_xyz": [
+    [
+     70.0,
+     92.0
+    ],
+    [
+     54.3,
+     61.0
+    ],
+    [
+     38.5,
+     44.2
+    ]
+   ]
+  },
+  "gewichte": {
+   "traeger": 218.81,
+   "platte": 121.38,
+   "platte_gesamt": 121.0,
+   "auf_der_zelle": 340.0,
+   "zelle_bei_5100_g_prozent": 68.0
+  },
   "fehler": [
    "Luft fangbolzen/kabel_rueck 0.00 mm < 1.50 mm",
    "Luft traeger/kabel_rueck 0.66 mm < 1.50 mm",
-   "bei 120 % setzt fangbolzen auf kabel_rueck auf (0.00 mm)",
+   "am Anschlagpunkt setzt fangbolzen auf kabel_rueck auf (0.00 mm)",
    "Kollision boden/kabel_rueck: 146.286 mm³",
-   "Kollision fangbolzen/kabel_rueck: 0.255 mm³",
+   "Kollision fangbolzen/kabel_rueck: 0.245 mm³",
    "Kollision bauteile/kabel_rueck: 0.002 mm³",
    "Kollision kabel_zelle/kabel_rueck: 13.201 mm³",
    "Band: 0.0 mm zu fangbolzen",

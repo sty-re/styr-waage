@@ -1,11 +1,13 @@
 {
  "zusammenbau": {
   "variante": "blende",
+  "platte": "petg",
   "selbsttest": "traeger",
+  "hoehe_geraet": 60.0,
   "kollisionen": [
    [
-    "platte",
     "traeger",
+    "platte",
     47795.385
    ],
    [
@@ -16,19 +18,19 @@
   ],
   "luft": [
    [
-    "zelle_last",
-    "anschlagschraube",
-    0.78
-   ],
-   [
-    "traeger",
-    "boden",
-    0.78
-   ],
-   [
     "fangbolzen",
     "boden",
-    0.8
+    0.5
+   ],
+   [
+    "zelle_last",
+    "anschlagschraube",
+    0.62
+   ],
+   [
+    "traeger",
+    "boden",
+    1.03
    ],
    [
     "traeger",
@@ -38,11 +40,6 @@
    [
     "platte",
     "kragen",
-    1.5
-   ],
-   [
-    "platte",
-    "gehaeuse",
     1.5
    ],
    [
@@ -56,14 +53,19 @@
     1.5
    ],
    [
-    "fangbolzen",
-    "kappen",
-    1.9
+    "platte",
+    "gehaeuse",
+    1.5
    ],
    [
     "traeger",
     "rp_bauraum",
     2.19
+   ],
+   [
+    "fangbolzen",
+    "kappen",
+    2.2
    ],
    [
     "zelle_last",
@@ -78,7 +80,7 @@
    [
     "fangbolzen",
     "rueckplatine",
-    4.44
+    4.29
    ],
    [
     "traeger",
@@ -93,10 +95,10 @@
    [
     "fangbolzen",
     "rp_bauraum",
-    5.81
+    5.61
    ]
   ],
-  "ueberlast_weg": 0.78,
+  "ueberlast_weg": 0.62,
   "ueberlast": [
    [
     "zelle_last",
@@ -106,17 +108,7 @@
    [
     "traeger",
     "boden",
-    0.5
-   ],
-   [
-    "platte",
-    "kragen",
-    0.72
-   ],
-   [
-    "platte",
-    "gehaeuse",
-    0.72
+    0.57
    ],
    [
     "fangbolzen",
@@ -124,9 +116,14 @@
     0.8
    ],
    [
-    "fangbolzen",
-    "kappen",
-    1.12
+    "platte",
+    "kragen",
+    0.88
+   ],
+   [
+    "platte",
+    "gehaeuse",
+    0.88
    ],
    [
     "traeger",
@@ -136,6 +133,11 @@
    [
     "traeger",
     "zelle_fest",
+    1.5
+   ],
+   [
+    "traeger",
+    "zelle_mitte",
     1.5
    ]
   ],
@@ -460,8 +462,33 @@
    "schlitzflaeche_mm2": 93.3,
    "ntc_zum_akku": 7.5
   },
+  "antenne": {
+   "zur_platte": 10.9,
+   "platte_metall": false,
+   "antenne_xyz": [
+    [
+     70.0,
+     92.0
+    ],
+    [
+     54.3,
+     61.0
+    ],
+    [
+     38.5,
+     44.2
+    ]
+   ]
+  },
+  "gewichte": {
+   "traeger": 218.81,
+   "platte": 121.38,
+   "platte_gesamt": 121.0,
+   "auf_der_zelle": 340.0,
+   "zelle_bei_5100_g_prozent": 68.0
+  },
   "fehler": [
-   "Kollision platte/traeger: 47795.385 mm³",
+   "Kollision traeger/platte: 47795.385 mm³",
    "Kollision traeger/magnete: 534.008 mm³",
    "Platte/Träger: Stift 1 zylindrisch zur Bohrung 0.0 mm, soll 0.15 bis 0.25"
   ]
