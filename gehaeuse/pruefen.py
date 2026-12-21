@@ -1,6 +1,7 @@
 """Prüfungen am Zusammenbau und an den Druckteilen.
 
 python pruefen.py [--variante blende] [--platte petg|alu|stein|alle] [--selbsttest ...] [--ohne-druck]
+                  [--haube petg|metall]
 
 Kollisionen:  Schnittvolumen jedes Teilepaars ist 0.
 Luft:         bewegte Teile der Waage mindestens 1,5 mm von allem Festen,
@@ -18,6 +19,9 @@ Druckteile:   Überhänge über 45° in Drucklage, Brücken unter 20 mm,
 --selbsttest: verstellt absichtlich ein Teil; die Prüfung muss dann
               scheitern (anschlag: Madenschrauben 0,3 mm tiefer, zugang: Boden
               unter dem Lastende geschlossen).
+--haube metall: Haube aus Metall mit Stirnteil (metallhaube.py). Statt der
+              Druckbarkeit für FDM gelten für sie die Regeln des Verfahrens
+              (metallpruefung.py).
 """
 import argparse
 import itertools
@@ -376,10 +380,23 @@ def zugang_pruefen(alle):
     return erg, fehler
 
 
-def zusammenbau_pruefen(variante, selbsttest=False, platte="petg"):
-    druck, zukauf = Z.baue(variante, platte)
+def zusammenbau_pruefen(variante, selbsttest=False, platte="petg", haube="petg"):
+    if haube == "metall":
+        import metallhaube as MH
+        import metallpruefung as MP
+        druck, zukauf = MH.baue(variante, platte)
+        PRESSSITZ.update(MP.PRESSSITZ_METALL)
+    else:
+        druck, zukauf = Z.baue(variante, platte)
     alle = {**druck, **zukauf}
-    if selbsttest == "traeger":
+    metall = alle
+    if haube == "metall":
+        if selbsttest in MP.SELBSTTESTS:
+            metall = MP.selbsttest(alle, selbsttest, variante, platte)
+        alle = MH.sicht(metall)
+    if haube == "metall" and selbsttest in MP.SELBSTTESTS:
+        pass                      # schon oben an der Metallhaube verstellt
+    elif selbsttest == "traeger":
         f, r = alle["traeger"]
         alle["traeger"] = (f.translate(V(0, 0, 3.0)), r)
     elif selbsttest == "bohrung":
@@ -404,7 +421,9 @@ def zusammenbau_pruefen(variante, selbsttest=False, platte="petg"):
         import teile as T
         f, r = alle["boden"]
         alle["boden"] = (f.fuse(T.oeffnung_anschlag(Z_UNTEN, Z_BODEN)), r)
-    erg = {"variante": variante, "platte": platte, "selbsttest": selbsttest,
+    if haube == "metall" and selbsttest not in MP.SELBSTTESTS:
+        metall = {**metall, **{n: alle[n] for n in alle if n != "gehaeuse"}}
+    erg = {"variante": variante, "platte": platte, "haube": haube, "selbsttest": selbsttest,
            "hoehe_geraet": round(platte_oben(platte), 2)}
     erg["kollisionen"] = [(a, b, round(v, 3)) for a, b, v in kollisionen(alle)]
     nah = luft(alle)
@@ -460,6 +479,8 @@ def zusammenbau_pruefen(variante, selbsttest=False, platte="petg"):
     fehler += f9
     erg["gewichte"], f10 = gewichte(alle, platte)
     fehler += f10
+    if haube == "metall":
+        erg, fehler = MP.zusammenbau(metall, erg, fehler, platte)
     erg["fehler"] = fehler
     return erg
 
@@ -523,13 +544,22 @@ def wandstaerke(form, proben=12000, ausnahmen=()):
     return {"min": round(float(d.min()), 2), "p1": round(float(np.percentile(d, 1)), 2)} if len(d) else None
 
 
-def druckteile_pruefen(variante, platte="petg"):
-    druck, _ = Z.baue(variante, platte)
+def druckteile_pruefen(variante, platte="petg", haube="petg"):
+    if haube == "metall":
+        import metallhaube as MH
+        import metallpruefung as MP
+        DUENN_GEWOLLT.update(MP.DUENN_METALL)
+        druck, _ = MH.baue(variante, platte)
+        druck.pop("gehaeuse")     # aus Metall: Regeln des Verfahrens in metallpruefung.py
+        lage_von = MH.drucklage
+    else:
+        druck, _ = Z.baue(variante, platte)
+        lage_von = Z.drucklage
     erg = {}
     for name, (form, _) in druck.items():
         if platte != "petg" and name != "unterrahmen":
             continue              # die übrigen Druckteile prüft der Lauf mit der PETG-Platte
-        lage = Z.drucklage(name, form)
+        lage = lage_von(name, form)
         bb = lage.BoundingBox()
         steil, bruecken = ueberhang(name, lage)
         wand = wandstaerke(form, ausnahmen=DUENN_GEWOLLT.get(name, ()))
@@ -555,19 +585,25 @@ if __name__ == "__main__":
     ap.add_argument("--variante", default=EMPFEHLUNG)
     ap.add_argument("--platte", default="alle", choices=list(PLATTE_ARTEN) + ["alle"])
     ap.add_argument("--selbsttest", choices=["traeger", "lippe", "bohrung", "band", "reset", "deckplatte", "anschlag",
-                                             "zugang"],
+                                             "zugang", "metallkante"],
                     default=None, help="verstellt absichtlich ein Teil; die Prüfung muss dann scheitern")
     ap.add_argument("--ohne-druck", action="store_true")
+    ap.add_argument("--haube", default="petg", choices=["petg", "metall"])
     a = ap.parse_args()
+    if a.selbsttest == "metallkante" and a.haube != "metall":
+        ap.error("--selbsttest metallkante gilt nur mit --haube metall")
     arten = PLATTE_ARTEN if a.platte == "alle" else [a.platte]
     if a.selbsttest == "deckplatte" and a.platte == "alle":
         arten = ["stein"]
     alle_fehler = []
     for art in arten:
-        bericht = {"zusammenbau": zusammenbau_pruefen(a.variante, a.selbsttest, art)}
+        bericht = {"zusammenbau": zusammenbau_pruefen(a.variante, a.selbsttest, art, a.haube)}
         if not a.ohne_druck and not a.selbsttest:
-            bericht["druckteile"] = druckteile_pruefen(a.variante, art)
-        zusatz = "" if art == "petg" else f"-{art}"
+            bericht["druckteile"] = druckteile_pruefen(a.variante, art, a.haube)
+        if a.haube == "metall" and not a.selbsttest and art == arten[0]:
+            import metallpruefung as MP
+            bericht["metallhaube"] = MP.verfahren_pruefen()
+        zusatz = ("" if art == "petg" else f"-{art}") + ("-metall" if a.haube == "metall" else "")
         ziel = pathlib.Path(__file__).resolve().parent / "ausgabe" / (
             f"pruefung-{a.variante}{zusatz}{'-selbsttest-' + a.selbsttest if a.selbsttest else ''}.json")
         ziel.parent.mkdir(exist_ok=True)
@@ -576,6 +612,7 @@ if __name__ == "__main__":
         fehler = list(bericht["zusammenbau"]["fehler"])
         for n, e in bericht.get("druckteile", {}).items():
             fehler += [f"{n}: {f}" for f in e["fehler"]]
+        fehler += [f"Metallhaube: {f}" for f in bericht.get("metallhaube", {}).get("fehler", [])]
         alle_fehler += [f"{art}: {f}" for f in fehler]
     print("\nFEHLER:" if alle_fehler else f"\nAlle Prüfungen bestanden ({', '.join(arten)}).")
     for f in alle_fehler:
