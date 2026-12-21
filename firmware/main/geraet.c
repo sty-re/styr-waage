@@ -33,6 +33,14 @@ static QueueHandle_t eingaben;
 static int32_t null_gesichert;
 static platte_t platten_gesichert[PLATTEN_MAX];
 
+/* Feldweise, nicht mit memcmp: platte_t hat Füllbytes. */
+static bool platten_gleich(const platte_t *x, const platte_t *y)
+{
+	for (int i = 0; i < PLATTEN_MAX; i++)
+		if (x[i].da != y[i].da || x[i].null_roh != y[i].null_roh || x[i].alter != y[i].alter) return false;
+	return true;
+}
+
 typedef struct {
 	eingabe_t e;
 	int wert;
@@ -156,7 +164,7 @@ static void messen(void *arg)
 		int32_t null_jetzt = waage.abgleich.null_roh;
 		bool null_neu = bereit && waage.abgleich.gueltig &&
 		                (null_jetzt != null_gesichert ||
-		                 memcmp(waage.abgleich.platten, platten_gesichert, sizeof(platten_gesichert)) != 0);
+		                 !platten_gleich(waage.abgleich.platten, platten_gesichert));
 		abgleich_t a = waage.abgleich;
 		geraet_freigeben();
 
