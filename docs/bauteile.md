@@ -4,7 +4,7 @@ Stand 2026-12-21, nach der Prüfung vor der Bestellung (platine/PRUEFUNG.md). Ge
 **Hauptplatine** hinter der Front (Modul, Regler, Wandler, Display, Drehgeber) und die **Rückplatine** am Boden an
 der Rückwand (USB-C, Lader, Akkuschutz, Lastteilung, Akkubuchse, Reset-Taster). Ein 24-poliges Flachkabel
 verbindet beide.
-Schaltung, Pinbelegung, Kabel, Ströme und Kosten stehen in `platine/README.md`; maßgeblich sind die Netzlisten,
+Schaltung, Pinbelegung, Kabel und Ströme stehen in `platine/README.md`, Kosten in `platine/bestellen.md`; maßgeblich sind die Netzlisten,
 die `platine/scripts/` erzeugt. Dieses Dokument begründet die Wahl der Bauteile.
 
 Bestand, Klasse und Preise stammen aus der Teile-API von JLCPCB, abgefragt am 2026-12-18. Die Datenblätter liegen

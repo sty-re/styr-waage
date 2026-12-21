@@ -463,7 +463,7 @@ und vorher einige Spülgänge testen. Das ist eine Produktentscheidung.
 FUET FS3020MS0820-H4.7-P2.0-L150 (LCSC C20613571): 8 Ohm, 2 W, 90 dB,
 rechteckig 30 × 20 × 4,7 mm, 150 mm Litze mit JST-PH-Stecker 2-polig. Er
 steckt an J6 der Hauptplatine. LCSC hatte am 2026-12-18 30 Stück auf Lager,
-1,36 $ einzeln, 0,83 $ ab 100 (platine/README.md, Kosten); für 100 Geräte
+1,36 $ einzeln, 0,83 $ ab 100 (platine/bestellen.md, Kosten); für 100 Geräte
 reicht das nicht. Ersatz ist die Ausführung ohne Litze (C782099) mit einem
 eigenen Kabel.
 

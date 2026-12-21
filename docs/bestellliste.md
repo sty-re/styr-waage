@@ -4,7 +4,7 @@ Preise vom 2026-12-18, Flachkabel vom 2026-12-20, Wiegezelle (8 kg) und Wiegepla
 Dollarpreise sind netto. Bei Europreisen steht dabei, ob netto oder brutto.
 Woher jede Zahl stammt, steht in [zukaufteile.md](zukaufteile.md),
 [display.md](display.md) und im Abschnitt Kosten von
-[platine/README.md](../platine/README.md).
+[platine/bestellen.md](../platine/bestellen.md).
 
 Vor der Bestellung der Platinen wird die erste Wiegezelle am Testboard
 gemessen ([zukaufteile.md](zukaufteile.md), Entscheidung zur Wiegezelle).
@@ -19,8 +19,7 @@ gemessen ([zukaufteile.md](zukaufteile.md), Entscheidung zur Wiegezelle).
 ## Platinen bei JLCPCB
 
 Bestellt wird über [cart.jlcpcb.com/quote](https://cart.jlcpcb.com/quote).
-Dateien und Einstellungen stehen in [platine/README.md](../platine/README.md)
-unter Bestellen.
+Dateien und Einstellungen stehen in [platine/bestellen.md](../platine/bestellen.md).
 
 | Platine | Menge | Dateien | Preis |
 |---|---|---|---|
