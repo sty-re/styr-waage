@@ -147,7 +147,8 @@ typedef enum {
 	EINGABE_KOCHEN_STARTEN, /* Kochen für gewähltes Rezept starten */
 	EINGABE_KOCHEN_BEENDEN, /* Rückfrage zum Beenden der Kochsitzung öffnen */
 	EINGABE_WIEGEN,         /* Sofort zurück zum Wiegen */
-	EINGABE_PLATTE_LERNEN,  /* Einstellungen: die leere Platte lernen (waage_platte_lernen) */
+	EINGABE_TRAEGER_LERNEN, /* Einstellungen: Platte abgenommen, der leere Träger wird Bezug */
+	EINGABE_PLATTE_LERNEN,  /* Einstellungen: die aufgelegte leere Platte lernen */
 } eingabe_t;
 
 typedef enum {

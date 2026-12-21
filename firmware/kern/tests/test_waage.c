@@ -300,11 +300,10 @@ static void rundung(void)
 
 /* --- Auflageplatten ----------------------------------------------------------- */
 
-/* Die drei geplanten Platten, Gewicht über der leeren Zelle mit Träger.
- * Gerechnet wird nur mit den Unterschieden. */
-#define PETG_G 120.0
-#define ALU_G 420.0
-#define STEIN_G 1000.0
+/* Die drei Platten (anforderungen.md), Gewicht über dem leeren Träger. */
+#define PETG_G 121.0
+#define ALU_G 477.0
+#define STEIN_G 1130.0
 
 /* Aus und wieder an, mit dem Abgleich aus dem NVS: Die Platte liegt auf,
  * dazu last. */
@@ -449,13 +448,13 @@ static void vierte_platte(void)
 	/* Stein liegt am längsten nicht mehr auf. */
 	einschalten(&s, PETG_G, 0.0);
 	einschalten(&s, ALU_G, 0.0);
-	/* Eine Holzplatte mit 250 g ersetzt sie. */
-	einschalten(&s, 250.0, 0.0);
-	PRUEFE_GLEICH(s.w.gramm, (int32_t)(250.0 - ALU_G));
+	/* Eine Holzplatte mit 800 g ersetzt sie. */
+	einschalten(&s, 800.0, 0.0);
+	PRUEFE_GLEICH(s.w.gramm, (int32_t)(800.0 - ALU_G));
 	PRUEFE_GLEICH(waage_platte_lernen(&s.w), PLATTE_ERSETZT);
 	PRUEFE_GLEICH(waage_platten(&s.w), 3);
 	PRUEFE_GLEICH(s.w.platte, 2);
-	einschalten(&s, 250.0, 0.0);
+	einschalten(&s, 800.0, 0.0);
 	PRUEFE_GLEICH(s.w.gramm, 0);
 	/* Kunststoff und Aluminium sind noch da, Stein nicht mehr. */
 	einschalten(&s, PETG_G, 0.0);
@@ -486,25 +485,71 @@ static void platte_lernen_nur_in_ruhe(void)
 
 static void zelle_traegt_zu_viel(void)
 {
-	/* Der gespeicherte Nullpunkt liegt 3 kg über der leichtesten Platte,
-	 * etwa nach einem Abgleich mit einem Topf auf der Platte. Netto bleibt
-	 * die Waage unter 5100 g, die Zelle trägt dann aber ihre Nennlast. */
+	/* Der gespeicherte Nullpunkt liegt 3 kg über dem leeren Träger, etwa
+	 * nach einem Abgleich mit einem Topf auf der Platte. Netto bleibt die
+	 * Waage unter 5100 g, die Zelle erreicht aber ihre Grenze unter dem
+	 * Anschlag. */
+	PRUEFE(ZELLE_GRENZE_G < 0.95f * ZELLE_NENNLAST_G);
 	sim_t s;
 	abgleich_t a = GESPEICHERT;
 	a.null_roh = 100000 + (int32_t)lround(3000.0 / WAAGE_FAKTOR_NENN);
-	a.platten[0] = (platte_t){.null_roh = 100000, .alter = 0, .da = true};
+	a.traeger_roh = 100000;
+	a.traeger_da = true;
 	sim_start(&s, &a, 25);
 	s.auflage_g = 3000.0;
 	halten(&s, 0.0, 1.5);
 	PRUEFE_GLEICH(s.w.gramm, 0);
-	halten(&s, 4900.0, 1.0);
+	halten(&s, ZELLE_GRENZE_G - 3000.0 - 100.0, 1.0);
 	PRUEFE(!s.w.ueberlast);
-	PRUEFE_NAHE(s.w.zelle_g, 7900.0, 1.0);
-	halten(&s, 5050.0, 1.0);
+	PRUEFE_NAHE(s.w.zelle_g, ZELLE_GRENZE_G - 100.0, 1.0);
+	halten(&s, ZELLE_GRENZE_G - 3000.0 + 100.0, 1.0);
 	PRUEFE(s.w.ueberlast);
 	PRUEFE_HOECHSTENS(s.w.brutto_g, WAAGE_UEBERLAST_G);
-	halten(&s, 4000.0, 1.0);
+	halten(&s, 3000.0, 1.0);
 	PRUEFE(!s.w.ueberlast);
+}
+
+/* Lernen wie in anforderungen.md: Platte abnehmen, der leere Träger wird
+ * Bezug, dann jede Platte einmal auflegen. */
+static void platten_mit_traeger(void)
+{
+	sim_t s;
+	sim_start(&s, &GESPEICHERT, 26);
+	s.auflage_g = 0.0;
+	halten(&s, 0.0, 2.0);
+	PRUEFE(waage_traeger_lernen(&s.w));
+	PRUEFE(s.w.abgleich.traeger_da);
+	static const double PLATTEN[] = {PETG_G, ALU_G, STEIN_G};
+	for (int i = 0; i < 3; i++) {
+		s.auflage_g = PLATTEN[i];
+		halten(&s, 0.0, 1.5);
+		/* Zu sehen ist das Gewicht der Platte über dem Träger. */
+		PRUEFE_GLEICH(s.w.gramm, (int32_t)(PLATTEN[i] - (i ? PLATTEN[i - 1] : 0.0)));
+		PRUEFE_GLEICH(waage_platte_lernen(&s.w), PLATTE_NEU);
+		halten(&s, 0.0, 0.5);
+		PRUEFE_GLEICH(s.w.gramm, 0);
+	}
+	/* Abgelehnt: zu nah an Aluminium, leichter als 50 g, schwerer als 1500 g. */
+	s.auflage_g = ALU_G + 150.0;
+	halten(&s, 0.0, 1.5);
+	PRUEFE_GLEICH(waage_platte_lernen(&s.w), PLATTE_ZU_NAH);
+	s.auflage_g = 30.0;
+	halten(&s, 0.0, 1.5);
+	PRUEFE_GLEICH(waage_platte_lernen(&s.w), PLATTE_ZU_LEICHT);
+	s.auflage_g = 1700.0;
+	halten(&s, 0.0, 1.5);
+	PRUEFE_GLEICH(waage_platte_lernen(&s.w), PLATTE_ZU_SCHWER);
+	PRUEFE_GLEICH(waage_platten(&s.w), 3);
+	/* Jede Platte wird beim Einschalten erkannt, auch nach dem Sichern. */
+	for (int i = 2; i >= 0; i--) {
+		einschalten(&s, PLATTEN[i], 0.0);
+		PRUEFE_GLEICH(s.w.gramm, 0);
+		PRUEFE_GLEICH(s.w.platte, i);
+	}
+	/* Die Last auf der Zelle zählt ab dem Träger. */
+	einschalten(&s, STEIN_G, 0.0);
+	halten(&s, 2000.0, 1.0);
+	PRUEFE_NAHE(s.w.zelle_g, STEIN_G + 2000.0, 1.0);
 }
 
 int main(void)
@@ -531,5 +576,6 @@ int main(void)
 	LAUF(vierte_platte);
 	LAUF(platte_lernen_nur_in_ruhe);
 	LAUF(zelle_traegt_zu_viel);
+	LAUF(platten_mit_traeger);
 	return pruef_ende("test_waage");
 }

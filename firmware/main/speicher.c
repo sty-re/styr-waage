@@ -82,6 +82,8 @@ typedef struct {
 	int32_t null_roh;
 	float faktor;
 	platte_nvs_t platten[PLATTEN_MAX];
+	int32_t traeger_roh;
+	uint8_t traeger_da;
 } abgleich_nvs_t;
 #define ABGLEICH_KENNUNG 0x53574132u /* "SWA2" */
 
@@ -95,12 +97,18 @@ bool speicher_abgleich_lesen(abgleich_t *a)
 	a->gueltig = true;
 	for (int i = 0; i < PLATTEN_MAX; i++)
 		a->platten[i] = (platte_t){.null_roh = n.platten[i].null_roh, .alter = n.platten[i].alter, .da = n.platten[i].da != 0};
+	a->traeger_roh = n.traeger_roh;
+	a->traeger_da = n.traeger_da != 0;
 	return true;
 }
 
 void speicher_abgleich_schreiben(const abgleich_t *a)
 {
-	abgleich_nvs_t n = {.kennung = ABGLEICH_KENNUNG, .null_roh = a->null_roh, .faktor = a->faktor};
+	abgleich_nvs_t n = {.kennung = ABGLEICH_KENNUNG,
+	                    .null_roh = a->null_roh,
+	                    .faktor = a->faktor,
+	                    .traeger_roh = a->traeger_roh,
+	                    .traeger_da = a->traeger_da};
 	for (int i = 0; i < PLATTEN_MAX; i++)
 		n.platten[i] = (platte_nvs_t){.null_roh = a->platten[i].null_roh, .alter = a->platten[i].alter, .da = a->platten[i].da};
 	blob_schreiben("abgleich", &n, sizeof(n));

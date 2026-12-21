@@ -631,6 +631,32 @@ static void wacht_ab_20g_auf(void)
 	PRUEFE(!g.a.schlaeft);
 }
 
+/* Platte lernen über die Einstellungen: Träger, dann die Platte. Beides
+ * wird gesichert; eine unruhige Platte nicht. */
+static void platte_lernen_in_den_einstellungen(void)
+{
+	starten(false);
+	warten(2.0);
+	ablauf_eingabe(&g.a, EINGABE_EINSTELLUNGEN, 0, NULL);
+	befehle_vergessen();
+	ablauf_eingabe(&g.a, EINGABE_TRAEGER_LERNEN, 0, NULL);
+	PRUEFE(befehl_kam(BEFEHL_SICHERN_ABGLEICH));
+	g.last = 477.0;
+	warten(1.5);
+	befehle_vergessen();
+	ablauf_eingabe(&g.a, EINGABE_PLATTE_LERNEN, 0, NULL);
+	PRUEFE(befehl_kam(BEFEHL_SICHERN_ABGLEICH));
+	PRUEFE_GLEICH(waage_platten(&g.w), 1);
+	/* Ein Stoß gegen die Platte: Unruhig wird nichts gelernt. */
+	for (int i = 0; i < 6; i++)
+		waage_messung(&g.w, 100000 + (int32_t)lround((477.0 + 80.0 * sin(i * 2.0)) / WAAGE_FAKTOR_NENN), false);
+	PRUEFE(!g.w.stabil);
+	befehle_vergessen();
+	ablauf_eingabe(&g.a, EINGABE_PLATTE_LERNEN, 0, NULL);
+	PRUEFE(!befehl_kam(BEFEHL_SICHERN_ABGLEICH));
+	PRUEFE_GLEICH(waage_platten(&g.w), 1);
+}
+
 static void knopf_weckt_ohne_tara(void)
 {
 	starten(false);
@@ -1186,6 +1212,7 @@ int main(void)
 	LAUF(laststaenderung_haelt_wach);
 	LAUF(kochen_haelt_wach);
 	LAUF(wacht_ab_20g_auf);
+	LAUF(platte_lernen_in_den_einstellungen);
 	LAUF(knopf_weckt_ohne_tara);
 	LAUF(nach_zwoelf_stunden_aus);
 	LAUF(aktualisieren_nur_auf_wunsch);

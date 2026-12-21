@@ -25,18 +25,18 @@ Der Download einer neuen Fassung läuft dabei als ctest `ota_http` gegen einen T
 
 ## Wägezelle und Auflageplatten
 
-Die Zelle steht als eine Zahl in `kern/waage.h`: `ZELLE_NENNLAST_G` (8 kg, 2 mV/V, 3,3 V, CS1237 mit PGA 128 und ratiometrischer Referenz). Daraus folgen der Faktor vor dem ersten Abgleich (0,00186 g je Zählschritt), das geschätzte Rauschen und die Weckschwelle im Schlaf (15,0 g, damit 20 g sicher wecken). Netto wiegt die Waage 0 bis 5000 g. "Zu schwer" kommt ab 5100 g brutto, wenn die Zelle ihre Nennlast trägt (gerechnet ab dem leichtesten bekannten Nullpunkt) oder wenn der Wandler anschlägt.
+Die Zelle steht als eine Zahl in `kern/waage.h`: `ZELLE_NENNLAST_G` (8 kg, 2 mV/V, 3,3 V, CS1237 mit PGA 128 und ratiometrischer Referenz). Daraus folgen der Faktor vor dem ersten Abgleich (0,00186 g je Zählschritt), das geschätzte Rauschen und die Weckschwelle im Schlaf (15,0 g, damit 20 g sicher wecken). Netto wiegt die Waage 0 bis 5000 g. "Zu schwer" kommt ab 5100 g brutto, wenn der Wandler anschlägt oder wenn die Zelle mehr als 7200 g ab dem leeren Träger trägt. Diese Grenze liegt bei 90 % statt bei der Nennlast, weil der Anschlag bei 95 % sitzt (anforderungen.md, Überlast): Am Anschlag steigt die Anzeige nicht weiter, eine Grenze bei 8 kg käme nie.
 
-Die Waage kennt bis zu drei Auflageplatten (Kunststoff, Aluminium, Stein) mit ihrem Nullpunkt in Zählschritten, gesichert mit dem Abgleich im NVS (Format `SWA2`; ein Abgleich im alten Format gilt nicht mehr, dann neu abgleichen).
+Die Waage kennt bis zu drei Auflageplatten (anforderungen.md: Kunststoff 121 g, Aluminium 477 g, Stein 1130 g) und den leeren Träger, jeweils als Nullpunkt in Zählschritten, gesichert mit dem Abgleich im NVS (Format `SWA2`; ein Abgleich im alten Format gilt nicht mehr, dann neu abgleichen).
 
-- Gelernt wird nur ausdrücklich: die leere Platte im Abgleich und über `EINGABE_PLATTE_LERNEN` auf der Seite Einstellungen. Den Eintrag dafür zeigt die Oberfläche erst nach der Neugestaltung.
+- Gelernt wird nur ausdrücklich, auf der Seite Einstellungen: Platte abnehmen, `EINGABE_TRAEGER_LERNEN` (der leere Träger wird Bezug), dann jede Platte auflegen und `EINGABE_PLATTE_LERNEN`. Den Eintrag dafür zeigt die Oberfläche erst nach der Neugestaltung. Außerdem gilt die leere Platte im Abgleich als gelernt.
+- Abgelehnt wird eine Platte, die 20 bis 200 g neben einer gelernten liegt, leichter als 50 g oder schwerer als 1500 g über dem Träger ist. Innerhalb von 20 g ist es dieselbe Platte, ihr Nullpunkt wird aufgefrischt. Eine vierte Platte ersetzt die, die am längsten nicht erkannt wurde.
 - Von selbst lernt die Waage keine Platte. Eine Platte, die beim Einschalten aufliegt, und eine Schüssel, die beim Einschalten auf der bekannten Platte steht, sehen gleich aus: ruhend, 50 bis 1500 g über dem leichtesten Nullpunkt, danach oft Tara. Jede Regel, die daraus lernt, lernt auch Schüsseln.
-- Beim Einschalten gilt die ruhende Last als null, wenn sie höchstens 100 g vom gespeicherten Nullpunkt oder von einer gelernten Platte entfernt ist; der nächste gewinnt. Sonst gilt der gespeicherte Nullpunkt wie bisher.
+- Beim Einschalten gilt die ruhende Last als null, wenn sie höchstens 100 g vom gespeicherten Nullpunkt oder von einer gelernten Platte entfernt ist; der nächste gewinnt. Sonst gilt der gespeicherte Nullpunkt der zuletzt erkannten Platte.
 - Liegt sie höchstens 6 g neben einer Platte, wandert deren Nullpunkt mit (Temperatur, Kriechen). Eine kleine Schüssel verschiebt die Platte nicht.
-- Eine vierte Platte ersetzt die, die am längsten nicht erkannt wurde. Eine Platte darf höchstens 1500 g schwerer sein als die leichteste.
-- Grenze der Regel: Eine Schüssel, die mit ihrer Platte innerhalb von 100 g so viel wiegt wie eine andere gelernte Platte, gilt beim Einschalten als diese Platte und wird null. Mit 120, 420 und 1000 g sind das Schüsseln um 300 g und um 880 g (±100 g) auf der Kunststoffplatte und um 580 g auf der Aluminiumplatte.
+- Grenze der Regel: Eine Schüssel, die mit ihrer Platte innerhalb von 100 g so viel wiegt wie eine andere gelernte Platte, gilt beim Einschalten als diese Platte und wird null. Mit den drei Platten sind das Schüsseln von 256 bis 456 g und von 909 bis 1109 g auf der Kunststoffplatte und von 553 bis 753 g auf der Aluminiumplatte.
 
-Die ctests `waage` und `ablauf` prüfen das: Wechsel zwischen den drei Platten, eine Schüssel beim Einschalten mit jeder Platte, Wanderung einer Platte über zehn Einschaltungen, eine vierte Platte, Lernen nur in Ruhe, die Grenze der Zelle und die Weckschwelle.
+Die ctests `waage` und `ablauf` prüfen das: Lernen mit dem Träger und die Gründe für eine Ablehnung, Wechsel zwischen den drei Platten, eine Schüssel beim Einschalten mit jeder Platte, Wanderung einer Platte über zehn Einschaltungen, eine vierte Platte, Lernen nur in Ruhe, die Grenze der Zelle, die Weckschwelle und das Lernen über die Einstellungen.
 
 ## Pins der eigenen Platine
 

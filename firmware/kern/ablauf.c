@@ -739,10 +739,13 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 				a->auswahl = z < 0 ? 0 : z >= n ? n - 1 : z;
 			}
 		} else if (e == EINGABE_KNOPF) einstellungen_zeile(a, a->auswahl);
-		else if (e == EINGABE_PLATTE_LERNEN) {
+		else if (e == EINGABE_TRAEGER_LERNEN) {
+			if (waage_traeger_lernen(a->waage)) befehl(a, BEFEHL_SICHERN_ABGLEICH);
+			else ton_abspielen(&a->ton, KLANG_FEHLER);
+		} else if (e == EINGABE_PLATTE_LERNEN) {
 			platte_ergebnis_t r = waage_platte_lernen(a->waage);
-			if (r == PLATTE_UNRUHIG || r == PLATTE_ZU_SCHWER) ton_abspielen(&a->ton, KLANG_FEHLER);
-			else befehl(a, BEFEHL_SICHERN_ABGLEICH);
+			if (r == PLATTE_NEU || r == PLATTE_ERNEUERT || r == PLATTE_ERSETZT) befehl(a, BEFEHL_SICHERN_ABGLEICH);
+			else ton_abspielen(&a->ton, KLANG_FEHLER);
 		} else if (e == EINGABE_KNOPF_LANG) {
 			if (a->wert_aendern) a->wert_aendern = false;
 			else a->menue = SEITE_WIEGEN;

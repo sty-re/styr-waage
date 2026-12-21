@@ -60,12 +60,18 @@ static float platte_g(const waage_t *w, int i)
 	return (float)(w->abgleich.platten[i].null_roh - w->abgleich.null_roh) * w->abgleich.faktor;
 }
 
+static float traeger_g(const waage_t *w)
+{
+	return (float)(w->abgleich.traeger_roh - w->abgleich.null_roh) * w->abgleich.faktor;
+}
+
 /* Der leichteste bekannte Nullpunkt in Gramm über null_roh (höchstens 0):
- * dort beginnt die Last auf der Zelle. Leer sieht die Waage die Zelle nie,
- * Träger und leichteste Platte liegen immer auf. */
+ * dort beginnt die Last auf der Zelle. Am besten ist das der leere Träger;
+ * ohne ihn die leichteste Platte. */
 static float leichteste_g(const waage_t *w)
 {
 	float m = 0.0f;
+	if (w->abgleich.traeger_da && traeger_g(w) < m) m = traeger_g(w);
 	for (int i = 0; i < PLATTEN_MAX; i++)
 		if (w->abgleich.platten[i].da && platte_g(w, i) < m) m = platte_g(w, i);
 	return m;
@@ -93,14 +99,22 @@ static void platte_benutzt(waage_t *w, int i)
 static platte_ergebnis_t platte_eintragen(waage_t *w, int32_t roh)
 {
 	float neu_g = (float)(roh - w->abgleich.null_roh) * w->abgleich.faktor;
-	if (waage_platten(w) > 0 && neu_g - leichteste_g(w) > PLATTE_MEHR_MAX_G) return PLATTE_ZU_SCHWER;
+	if (w->abgleich.traeger_da) {
+		if (neu_g - traeger_g(w) < PLATTE_MIN_G) return PLATTE_ZU_LEICHT;
+		if (neu_g - traeger_g(w) > PLATTE_MEHR_MAX_G) return PLATTE_ZU_SCHWER;
+	} else if (waage_platten(w) > 0 && neu_g - leichteste_g(w) > PLATTE_MEHR_MAX_G) {
+		return PLATTE_ZU_SCHWER;
+	}
 	for (int i = 0; i < PLATTEN_MAX; i++) {
-		if (w->abgleich.platten[i].da && fabsf(neu_g - platte_g(w, i)) <= PLATTE_GLEICH_G) {
+		if (!w->abgleich.platten[i].da) continue;
+		float d = fabsf(neu_g - platte_g(w, i));
+		if (d <= PLATTE_GLEICH_G) {
 			w->abgleich.platten[i].null_roh = roh;
 			platte_benutzt(w, i);
 			w->platte = i;
 			return PLATTE_ERNEUERT;
 		}
+		if (d < PLATTE_ABSTAND_MIN_G) return PLATTE_ZU_NAH;
 	}
 	int frei = -1, aeltest = 0;
 	for (int i = 0; i < PLATTEN_MAX; i++) {
@@ -228,7 +242,7 @@ void waage_messung(waage_t *w, int32_t roh, bool gesaettigt)
 	}
 
 	w->zelle_g = filter_wert(&w->filter) - leichteste_g(w);
-	w->ueberlast = gesaettigt || w->brutto_g >= WAAGE_UEBERLAST_G || w->zelle_g >= ZELLE_NENNLAST_G;
+	w->ueberlast = gesaettigt || w->brutto_g >= WAAGE_UEBERLAST_G || w->zelle_g >= ZELLE_GRENZE_G;
 	w->netto_g = w->brutto_g - w->tara_g;
 	w->gramm = anzeige_runden(&w->anzeige, w->netto_g, filter_ruhig(&w->filter));
 }
@@ -247,12 +261,24 @@ void waage_tara_loeschen(waage_t *w)
 	anzeige_start(&w->anzeige, ANZEIGE_HYSTERESE_G);
 }
 
+bool waage_traeger_lernen(waage_t *w)
+{
+	if (!w->stabil) return false;
+	null_auf_aktuell(w);
+	waage_tara_loeschen(w);
+	w->abgleich.traeger_roh = w->abgleich.null_roh;
+	w->abgleich.traeger_da = true;
+	w->null_entschieden = true;
+	w->platte = -1;
+	return true;
+}
+
 platte_ergebnis_t waage_platte_lernen(waage_t *w)
 {
 	if (!w->stabil) return PLATTE_UNRUHIG;
 	int32_t roh = w->abgleich.null_roh + (int32_t)lroundf(filter_wert(&w->filter) / w->abgleich.faktor);
 	platte_ergebnis_t r = platte_eintragen(w, roh);
-	if (r == PLATTE_ZU_SCHWER) return r;
+	if (r != PLATTE_NEU && r != PLATTE_ERNEUERT && r != PLATTE_ERSETZT) return r;
 	null_auf_aktuell(w);
 	waage_tara_loeschen(w);
 	w->null_entschieden = true;

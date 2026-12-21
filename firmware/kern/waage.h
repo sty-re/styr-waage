@@ -12,20 +12,22 @@
  *   nahe null.
  * - Tara gilt für jedes Gewicht im Bereich. Ist die Platte gerade in
  *   Bewegung, wartet die Tara bis zu 1,5 s auf Ruhe.
- * - Überlast ("Zu schwer"): ab 5100 g brutto, wenn die Zelle ihre Nennlast
- *   trägt (gerechnet ab dem leichtesten bekannten Nullpunkt) oder wenn der
- *   Wandler anschlägt.
+ * - Überlast ("Zu schwer"): ab 5100 g brutto, wenn die Zelle mehr als
+ *   ZELLE_GRENZE_G trägt (gerechnet ab dem leeren Träger, ohne ihn ab dem
+ *   leichtesten bekannten Nullpunkt) oder wenn der Wandler anschlägt.
  *
- * Auflageplatten: Die Waage kennt bis zu drei Platten (Kunststoff,
- * Aluminium, Stein) mit ihrem Nullpunkt in Zählschritten. Gelernt wird
- * eine Platte nur ausdrücklich: im Abgleich (leere Platte) und mit
- * waage_platte_lernen() (Eintrag in den Einstellungen). Beim Einschalten
- * gilt die ruhende Last als null, wenn sie höchstens 100 g von einer
- * gelernten Platte oder vom gespeicherten Nullpunkt entfernt ist; der
- * nächste gewinnt. Liegt sie dicht an einer Platte, wandert deren
- * Nullpunkt mit (Temperatur). Eine Regel, die eine Platte von selbst lernt,
- * gibt es nicht: Eine Schüssel beim Einschalten sähe genauso aus
- * (firmware/README.md, Wägezelle und Auflageplatten).
+ * Auflageplatten (anforderungen.md, Nullpunkt und Platte lernen): Die
+ * Waage kennt bis zu drei Platten (Kunststoff, Aluminium, Stein) mit ihrem
+ * Nullpunkt in Zählschritten, dazu den leeren Träger als Bezug. Gelernt
+ * wird nur ausdrücklich: Platte abnehmen, waage_traeger_lernen(), dann
+ * jede Platte auflegen und waage_platte_lernen(); außerdem die leere
+ * Platte im Abgleich. Beim Einschalten gilt die ruhende Last als null,
+ * wenn sie höchstens 100 g von einer gelernten Platte oder vom
+ * gespeicherten Nullpunkt entfernt ist; der nächste gewinnt. Liegt sie
+ * dicht an einer Platte, wandert deren Nullpunkt mit (Temperatur). Eine
+ * Regel, die eine Platte von selbst lernt, gibt es nicht: Eine Schüssel
+ * beim Einschalten sähe genauso aus (firmware/README.md, Wägezelle und
+ * Auflageplatten).
  *
  * Alle Zeiten ergeben sich aus der Zahl der Messungen und dem Takt.
  */
@@ -68,6 +70,12 @@
 #define WAAGE_EINSCHALTNULL_G 100.0f
 #define WAAGE_ABGLEICH_MIN_G 500.0f
 #define WAAGE_ABGLEICH_MAX_G WAAGE_BEREICH_G
+/* Absolute Grenze der Zelle ab dem leeren Träger. Der Anschlag sitzt bei
+ * 95 % der Nennlast, Platte und Träger eingerechnet (anforderungen.md,
+ * Überlast); darüber steigt die Anzeige nicht mehr. Die Grenze liegt
+ * deshalb unter dem Anschlag statt bei der Nennlast, mit Platz für einen
+ * Träger bis 400 g. */
+#define ZELLE_GRENZE_G (0.9f * ZELLE_NENNLAST_G)
 
 /* --- Auflageplatten ---------------------------------------------------- */
 
@@ -81,7 +89,12 @@
 #define PLATTE_WANDERN_G 6.0f
 /* Beim Lernen gilt eine Platte als dieselbe, wenn sie so nah liegt. */
 #define PLATTE_GLEICH_G 20.0f
-/* Eine Platte wiegt höchstens so viel mehr als die leichteste. */
+/* Eine neue Platte liegt mindestens so weit neben jeder gelernten, sonst
+ * überlappen die Fenster beim Einschalten (anforderungen.md). */
+#define PLATTE_ABSTAND_MIN_G 200.0f
+/* Gewicht einer Platte über dem leeren Träger. Ohne gelernten Träger gilt
+ * die Obergrenze ab der leichtesten Platte. */
+#define PLATTE_MIN_G 50.0f
 #define PLATTE_MEHR_MAX_G 1500.0f
 
 typedef struct {
@@ -96,6 +109,8 @@ typedef struct {
 	float faktor;      /* Gramm je Zählschritt */
 	bool gueltig;      /* false: nie abgeglichen */
 	platte_t platten[PLATTEN_MAX];
+	int32_t traeger_roh; /* Zählschritte mit leerem Träger, ohne Platte */
+	bool traeger_da;
 } abgleich_t;
 
 typedef enum {
@@ -111,7 +126,9 @@ typedef enum {
 	PLATTE_ERNEUERT,   /* dieselbe Platte, Nullpunkt aufgefrischt */
 	PLATTE_ERSETZT,    /* alle drei belegt: die am längsten unbenutzte ersetzt */
 	PLATTE_UNRUHIG,    /* nichts gelernt */
-	PLATTE_ZU_SCHWER,  /* mehr als 1500 g über der leichtesten: nichts gelernt */
+	PLATTE_ZU_SCHWER,  /* mehr als 1500 g über dem Träger bzw. der leichtesten: nichts gelernt */
+	PLATTE_ZU_LEICHT,  /* weniger als 50 g über dem Träger: nichts gelernt */
+	PLATTE_ZU_NAH,     /* 20 bis 200 g neben einer gelernten Platte: abgelehnt */
 } platte_ergebnis_t;
 
 typedef struct {
@@ -164,6 +181,10 @@ void waage_tara_loeschen(waage_t *w);
  * aus dem ersten Schritt lernt die Waage dabei als Platte. */
 abgleich_ergebnis_t waage_abgleich_null(waage_t *w);
 abgleich_ergebnis_t waage_abgleich_gewicht(waage_t *w, float gewicht_g, abgleich_t *neu);
+
+/* Platte lernen, erster Schritt: Die Platte ist abgenommen, der leere
+ * Träger wird Bezug und null. false: unruhig. Danach w->abgleich sichern. */
+bool waage_traeger_lernen(waage_t *w);
 
 /* Die ruhende Last als leere Platte lernen und null setzen. Danach
  * w->abgleich sichern. */
