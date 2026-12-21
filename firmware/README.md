@@ -3,7 +3,7 @@
 | Ordner | Inhalt |
 |---|---|
 | `kern/` | Filter, Tara, Nullpunkt, Abgleich, Einheiten, Zuwiegen, Timer, Stückzählen, Bäckerprozente, Kürzel, Entdecken, Tonsteuerung und Klangsynthese, Protokoll zu Styr, Vertrauen in die CA, Ablauf des Geräts. C11, ohne ESP-IDF, mit Tests |
-| `oberflaeche/` | Seiten in LVGL 9.6, 800 × 480, Gestaltungssystem auf 8-px-Raster, Schrift Nunito (`schriften/OFL.txt`) mit einheitlichem Symbolsatz aus Font Awesome 5 (SIL OFL 1.1, über LVGL) |
+| `oberflaeche/` | Seiten in LVGL 9.6, 800 × 480: Kern mit Seitenwechsel und Zustand in `oberflaeche.c`, je Seitengruppe eine Datei `seite_*.c` mit einem Beschreiber je Seite, Gemeinsames in `oberflaeche_intern.h` und `seite_teile.c`. Gestaltungssystem auf 8-px-Raster in `stil.c`, Schrift Nunito (`schriften/OFL.txt`) mit einheitlichem Symbolsatz aus Font Awesome 5 (SIL OFL 1.1, über LVGL) |
 | `oberflaeche/simulator/` | zeichnet jede Seite als PNG nach `bilder/` (optional `--kuerzel <datei>` für die Kürzel-Belegung) |
 | `main/`, `components/` | ESP-IDF-Projekt für den ESP32-S31: Wandler CS1237, Panel, Touch, Drehgeber, Akku, I2S-Ton, WLAN, Styr, NVS, OTA, Schlafen, Messprogramm |
 | `main/board/` | je Platine eine Datei: eigene Platine, Testboard Waveshare ESP32-S31-Touch-LCD-4.3C |

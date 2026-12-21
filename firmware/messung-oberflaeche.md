@@ -174,6 +174,12 @@ Repos, Playwright). Die Demo läuft im Takt von `requestAnimationFrame`
 Ein Tipp auf den Griff oder eine Fläche ohne Druckzustand zeigt erst die
 Folge (neue Seite), daher die langen Touch-Zeiten.
 
+Derselbe Ablauf nach der Korrektur der Neuzeichnungen (unten) und mit der
+8-kg-Zelle: 420 statt 1028 Bilder auf Wiegen ("An Styr" wurde in Ruhe neu
+gezeichnet), 81 statt 427 auf Entdecken Liste (das Foto). Die Verzüge
+bleiben gleich (Drehen 8,1 / 15,7 ms, Touch 47,5 / 185,0 ms, Last
+384,7 / 397,4 ms).
+
 ## Was die Bildschirmaufgabe blockieren kann
 
 Auf dem Gerät zeichnet die Aufgabe "bildschirm" (`main/bildschirm.c`).
