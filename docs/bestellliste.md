@@ -203,12 +203,12 @@ Packungen Vorrat übrig.
 
 Nur für die Variante mit Haube aus Edelstahl
 ([metallhaube.md](metallhaube.md)), Preise vom 2026-12-21. Sie ersetzt
-das gedruckte Gehäuse; das Filament für das Stirnteil (etwa 20 g)
+das gedruckte Gehäuse; das Filament für das Stirnteil (24 g)
 steckt in den Rollen oben.
 
 | Teil | Bedarf | Shop | Packung | Preis |
 |---|---|---|---|---|
-| Haube SLM 316L, glasperlgestrahlt, Druckmodell `haube-metall-druck.stl` (635 g) | 5 | [JLC3DP](https://jlc3dp.com/news/drastic-material-price-cuts-and-adjusted-post-processing-service-fees) | Stück | 665 $ (gerechnet: 5 × 635 g × 0,21 $/g, ohne Angebot) |
+| Haube SLM 316L, glasperlgestrahlt, Druckmodell `haube-metall-druck.stl` (725 g) | 5 | [JLC3DP](https://jlc3dp.com/news/drastic-material-price-cuts-and-adjusted-post-processing-service-fees) | Stück | 761 $ (gerechnet: 5 × 725 g × 0,21 $/g, ohne Angebot) |
 | Ringkabelschuh M3, unisoliert, 0,5 bis 1,0 mm², Art. 0102001 | 5 | [MS Kabelmarkt](https://www.mskabelmarkt.de/stecker-und-kontakte/ringkabelschuh-m3,-1,0-mm-detail.html) | Stück | 0,40 € brutto |
 | Polyimidband 10 mm, 0,06 mm, 33 m | 0,5 m | [Dönges](https://shop.doenges-rs.de/en/815910/kapton-tape-10-mm) | Rolle | 17,41 € brutto |
 | Litze 0,25 mm², 120 mm je Gerät | 0,6 m | Vorrat | | |

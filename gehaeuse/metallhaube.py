@@ -7,8 +7,8 @@ Die PETG-Haube bleibt der Standard. Diese Variante ersetzt nur das Teil
 gehaeuse und fügt drei Teile hinzu:
 
 - gehaeuse (hier aus 316L): Rückwand, Seitenwände und Deck bis 19 mm vor
-  dem Knick. Wand und Deck 1,8 mm, unten eine gefräste Passleiste von
-  2,4 mm wie bei der PETG-Haube, Dome mit geschnittenem M3.
+  dem Knick. Wand und Deck 2,5 mm, unten innen auf 2,4 mm gefräst wie
+  die PETG-Haube (Passleiste), Dome mit geschnittenem M3.
 - stirnteil (PETG): das vordere Stück der PETG-Haube mit Zungen, Leiste und
   Dichtband am Knick. Um die Antenne des Moduls bleibt so 15 mm kein Metall.
   Eine Zunge an jeder Seite greift innen in die Metallwand.
@@ -109,6 +109,14 @@ def _dom_richtung(x, y):
             (abs(y) - (TIEFE / 2 - ECK)) / lang * math.copysign(1, y))
 
 
+def _dom_schatten(x, y, rand=1.0):
+    """Streifen vom Dom zur Wand, quer zur Wand begrenzt: dort bleibt die Passleiste ungefräst."""
+    rx, ry = _dom_richtung(x, y)
+    b = DOM_RM + rand
+    k = cq.Solid.makeBox(b + 20.0, 2 * b, PASS_H + 3, pnt=V(-b, -b, Z_BODEN - 2))
+    return k.rotate(V(0, 0, 0), V(0, 0, 1), math.degrees(math.atan2(ry, rx))).translate(V(x, y, 0))
+
+
 def dome_metall(trennung=Y_TRENN):
     """Dome der Metallhaube: alle des Gehäuses hinter der Trennfuge."""
     return [(x, y) for x, y in T.DOME_GEHAEUSE if y < y_metall(trennung) - DOM_RM - 1.0]
@@ -125,10 +133,10 @@ def haube_metall(druck=False, trennung=Y_TRENN):
     aussen = _mit_fase(0, H, FASE, Z_BODEN - 5, FASE_HOCH).intersect(
         kasten(-300, 300, -300, yv + a, Z_BODEN - a, 300))
     teile = [aussen.cut(innen_metall())]
+    band = kasten(-300, 300, -300, 300, Z_BODEN - 1, Z_BODEN + PASS_H)
     # Passleiste unten: innen 2,4 mm wie die PETG-Haube (gefräst), die Lippe des Bodens hat 0,2 mm Luft
-    teile.append(aussen.intersect(kasten(-300, 300, -300, 300, Z_BODEN - 1, Z_BODEN + PASS_H)).cut(
-        T.gehaeuse_innen(a)))
-    # Rand um den Durchbruch: 2,4 mm dick, Sitz des Kragens
+    teile.append(aussen.intersect(band).cut(T.gehaeuse_innen(a)))
+    # Rand um den Durchbruch: mindestens 2,4 mm dick, Sitz des Kragens
     teile.append(T.oe(RAND_OE, H_INNEN, H - 0.01).intersect(kasten(-300, 300, -300, yv + a, 0, 300)))
     # Dome mit Steg zur Wand; am Erdungsdom endet der Dom um die Öse höher
     for x, y in dome_metall(trennung):
@@ -147,6 +155,11 @@ def haube_metall(druck=False, trennung=Y_TRENN):
     form = vereinige(teile).intersect(aussen)
 
     loecher = [T.oe(KRAGEN_MEHR, H_INNEN - 1, H + 1)]
+    if HAUT > WAND and not druck:
+        # Ist die Haut dicker als die Wand der PETG-Haube, wird die Passleiste innen auf 2,4 mm gefräst;
+        # die Dome bleiben stehen
+        ring = T.gehaeuse_innen(0.0).intersect(band).cut(innen_metall())
+        loecher.append(abziehen(ring, [_dom_schatten(x, y) for x, y in dome_metall(trennung)]))
     kern = MH["kernloch_druck"] if druck else KT["kernloch"]
     for x, y in dome_metall(trennung):
         z0 = Z_BODEN - a - 1
@@ -193,11 +206,20 @@ def stirnteil(trennung=Y_TRENN):
     z1 = H - HAUT - 3.2              # unter der Innenfase der Metallhaube, sonst läuft die Zunge oben spitz aus
     y0 = trennung - FALZ_L
     # Oberkante eine 45°-Ebene, die vorn unter das Deck des Stirnteils läuft
-    keil = polygon_yz([(y0, z0), (ys + 3.0, z0), (ys + 3.0, H_INNEN + 0.01), (ys + H_INNEN - z1, H_INNEN + 0.01),
+    y_dach = ys + H_INNEN - z1                    # dort erreicht die 45°-Kante das Deck des Stirnteils
+    y_ende = max(ys + 3.0, y_dach + 1.0)
+    keil = polygon_yz([(y0, z0), (y_ende, z0), (y_ende, H_INNEN + 0.01), (y_dach, H_INNEN + 0.01),
                        (y0, z1 - (ys - y0))], -300, 300)
     xa = BREITE / 2 - HAUT - LIPPE_LUFT           # die Seitenwände sind hier gerade
-    falz = vereinige([kasten(min(sx * xa, sx * (xa - LIPPE)), max(sx * xa, sx * (xa - LIPPE)), -300, 300, -100, 300)
-                      .intersect(keil) for sx in (-1, 1)])
+    xw = BREITE / 2 - WAND + 0.1                  # in die Seitenwand des Stirnteils
+    falz = []
+    for sx in (-1, 1):
+        falz.append(kasten(min(sx * xa, sx * (xa - LIPPE)), max(sx * xa, sx * (xa - LIPPE)), -300, 300, -100, 300)
+                    .intersect(keil))
+        if xw > xa:                               # Haut dicker als die Wand des Stirnteils: Steg bis an dessen Wand
+            falz.append(kasten(min(sx * xw, sx * (xa - LIPPE)), max(sx * xw, sx * (xa - LIPPE)), ys, 300, -100, 300)
+                        .intersect(keil))
+    falz = vereinige(falz)
     teile = [form, falz]
     form = vereinige(teile)
     return abziehen(form, _fase_trennung(ys, T.KANTENBRUCH, nach_vorn=False))

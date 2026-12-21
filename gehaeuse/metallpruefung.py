@@ -87,7 +87,7 @@ def verfahren_pruefen(trennung=MH.Y_TRENN):
     erg = {"verfahren": MH.MH["verfahren"], "werkstoff": MH.WERKSTOFF,
            "groesse_baulage": groesse, "bauraum": BAURAUM,
            "volumen_cm3": round(vol, 1), "volumen_druck_cm3": round(vol_roh, 1),
-           "haut": MH.HAUT, "wand": wand, "mindestwand": MINDESTWAND_M,
+           "haut": MH.HAUT, "haut_soll": MH.MH["wand_gross"], "wand": wand, "mindestwand": MINDESTWAND_M,
            "schalen": len(fertig.Shells()), "koerper": len(fertig.Solids()),
            "stuetzen_sichtbar": sichtbar,
            "stuetzen_innen_mm2": round(sum(e["flaeche_mm2"] for e in innen)),
@@ -97,6 +97,8 @@ def verfahren_pruefen(trennung=MH.Y_TRENN):
     fehler = []
     if sorted(groesse) > sorted(BAURAUM) or max(groesse[:2]) > max(BAURAUM) or groesse[2] > min(BAURAUM):
         fehler.append(f"größer als der Bauraum {BAURAUM}")
+    if max(groesse) >= 200 and MH.HAUT < MH.MH["wand_gross"]:
+        fehler.append(f"Haut {MH.HAUT} mm, bei {max(groesse)} mm Größe verlangt JLC3DP {MH.MH['wand_gross']} mm")
     if wand and wand["p1"] < MINDESTWAND_M - 0.05:
         fehler.append(f"Wand {wand['p1']} mm unter {MINDESTWAND_M} mm")
     if sichtbar:

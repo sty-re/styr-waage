@@ -12,8 +12,8 @@ Abschnitt `[metallhaube]` von `masse.toml`.
 ## Empfehlung
 
 **Laserschmelzen (SLM) in Edelstahl 316L bei JLC3DP, glasperlgestrahlt
-und passiviert.** Etwa 133 $ je Haube für den Druck, gerechnet aus dem
-veröffentlichten Grammpreis und dem Druckmodell (635 g); ein Angebot
+und passiviert.** Etwa 152 $ je Haube für den Druck, gerechnet aus dem
+veröffentlichten Grammpreis und dem Druckmodell (725 g); ein Angebot
 gibt es erst nach dem Hochladen. Dazu kommen das Fräsen der Passflächen
 und das Gewindeschneiden, dafür gibt es noch keinen Preis.
 
@@ -28,9 +28,9 @@ und das Gewindeschneiden, dafür gibt es noch keinen Preis.
   Oberfläche.
 - **Bauraum:** Die Haube ist im Druckmodell 208 × 169 × 46 mm und passt
   liegend in die 390 × 390 × 290 mm von JLC3DP.
-- **Wand:** 2,0 mm, die Empfehlung von JLC3DP für 316L (Minimum 1,5 mm).
-  Gemessen bleiben an den Fasen 1,6 mm.
-- **Gewicht:** 592 g statt 135 g. Die Haube liegt auf dem Boden, nicht
+- **Wand:** 2,5 mm, nach der Design-Richtlinie von JLC3DP für SLM-Teile
+  der Größe 200 × 200 mm (Abschnitt Wandstärke).
+- **Gewicht:** 681 g statt 135 g. Die Haube liegt auf dem Boden, nicht
   auf der Wiegezelle; am Messbereich ändert sich nichts.
 
 Der Nachteil: 316L verzieht sich beim Laserschmelzen mehr als
@@ -41,19 +41,19 @@ Opfersteg über der offenen Vorderseite und gefräste Passflächen
 ## Verfahren und Werkstoffe
 
 Abgefragt am 2026-12-21. Gewichte und Preise je Haube rechnet
-`metallpruefung.py` aus dem Modell: fertig 74,2 cm³, Druckmodell mit
-Aufmaß 79,6 cm³.
+`metallpruefung.py` aus dem Modell: fertig 85,4 cm³, Druckmodell mit
+Aufmaß 90,8 cm³.
 
 | | SLM 316L | SLM AlSi10Mg | SLM Ti6Al4V | Binder Jetting 316L |
 |---|---|---|---|---|
-| Preis je Haube | 133 $ (gerechnet) | 104 bis 230 $ (geschätzt) | 381 bis 847 $ (geschätzt) | nicht möglich, siehe unten |
+| Preis je Haube | 152 $ (gerechnet) | 119 bis 261 $ (geschätzt) | 434 bis 965 $ (geschätzt) | nicht möglich, siehe unten |
 | Grundlage | 0,21 $/g, JLC3DP [1] | 0,49 bis 1,08 je g, Unionfab [6] | 1,08 bis 2,40 je g, Unionfab [7] | |
 | Bauraum | 390 × 390 × 290 (JLC3DP) [2] | 400 × 300 × 400 (Unionfab), 450 × 420 × 420 (PCBWay) [6][8] | 390 × 390 × 290 (JLC3DP) [4] | 100 × 100 × 100 (JLC3DP) [5] |
-| Mindestwand | 1,5, empfohlen 2,0 [2]; 1,0 bei Materialise [11] | 1,0 (PCBWay, Rapidobject) [8][13] | 1,5 [4] | 1,5 bis 2,0 [3] |
+| Mindestwand | 1,5, empfohlen 2,0 [2], ab 200 × 200 mm 2,5 [3]; 1,0 bei Materialise [11] | 1,0 (PCBWay, Rapidobject) [8][13] | 1,5 [4] | 1,5 bis 2,0 [3] |
 | Maßhaltigkeit | ±0,3 bis 100 mm, ±0,4 % darüber [3] | ±0,2 % (Unionfab) [6] | ±0,3 / ±0,4 % [4] | ±1,3 % über 50 mm [3] |
 | Verzug flache Schale | größer, Glühen nötig | klein | mittel | Sintern schrumpft 15 bis 20 %, flache Teile sacken [14] |
 | Oberfläche | gestrahlt, passiviert, gebürstet | gestrahlt; eloxiert fleckig grau | gestrahlt, farbig anodisiert | gestrahlt |
-| Gewicht Haube | 592 g | 198 g | 329 g | 592 g |
+| Gewicht Haube | 681 g | 228 g | 378 g | 681 g |
 
 - **Binder Jetting** geht bei JLC3DP nur bis 100 mm. Woanders wäre die
   Haube möglich, aber mit ±1,3 % stehen 208 mm auf ±2,7 mm, und eine
@@ -69,8 +69,9 @@ Aufmaß 79,6 cm³.
   Block für 0,2 kg Teil; ein Preis kommt nur über ein Angebot.
 
 Europäische Anbieter liegen deutlich höher: 3DDRUCKLIFE nennt für
-Aluminium 5 bis 10 €/cm³ [12], das wären 400 bis 800 € je Haube
-(geschätzt). Für dasselbe 316L-Vergleichsteil von 74,6 cm³ nennt
+Aluminium 5 bis 10 €/cm³ [12], das wären 450 bis 900 € je Haube
+(geschätzt). Für ein 316L-Vergleichsteil von 74,6 cm³, etwas kleiner
+als die Haube, nennt
 Unionfab Angebote von 45 $ (Unionfab) bis 584 $ (Rapidobject) und
 575 $ (Xometry) [10]. Craftcloud und Protolabs zeigen Preise nur nach
 dem Hochladen; Craftcloud verlangte in einem Test von All3DP für eine
@@ -97,12 +98,25 @@ schwarze Stirnteil setzt die Front über den Knick hinweg aufs Deck fort.
 Seine Zungen, die Leiste mit Dichtband und die Fuge am Knick sind
 dieselben wie bei der PETG-Haube, nur das Material dahinter wechselt.
 
-**Wand:** 2,0 mm in Deck und Wänden. Unten läuft eine Passleiste von
-4 mm Höhe, innen 2,4 mm wie bei der PETG-Haube, damit die Lippe des
-Bodens mit 0,2 mm Luft sitzt. Um den Durchbruch der Platte ist das Deck
-auf 4 mm Breite 2,4 mm dick, dort sitzt der Zapfen des Kragens. Rippen
-braucht die Haube nicht: 2,0 mm 316L sind in der Biegung rund 50-mal so
-steif wie 2,4 mm PETG.
+**Wand:** 2,5 mm in Deck und Wänden. Unten wird die Wand innen auf
+4 mm Höhe auf 2,4 mm gefräst wie bei der PETG-Haube (Passleiste), damit
+die Lippe des Bodens mit 0,2 mm Luft sitzt; an den Domen bleibt sie
+stehen. Rippen braucht die Haube nicht: 2,5 mm 316L sind in der Biegung
+rund 100-mal so steif wie 2,4 mm PETG.
+
+### Wandstärke
+
+JLC3DP nennt zwei Werte. Die Seite zum Werkstoff 316L [2] gibt 2,0 mm
+an, 1,5 mm als Minimum, ohne Bezug zur Größe des Teils. Die allgemeine
+Design-Richtlinie [3] ist neuer (2026-11-04 gegen 2026-09-08) und staffelt
+die Wand nach der Größe: für SLM 1,5 mm bis 50 × 50 mm, 2,0 mm bei
+100 × 100 mm und 2,5 mm bei 200 × 200 mm, begründet mit Entpulvern,
+Abtrennen der Stützen, Schleifen und Strahlen. Die Haube ist 208 ×
+169 mm groß und eine dünne, flache Schale, die sich beim Laserschmelzen
+eher verzieht. Deshalb gilt die Größenregel: 2,5 mm.
+`metallpruefung.py` scheitert, wenn die Haut eines Teils, dessen
+größtes Maß 200 mm erreicht, darunter liegt. Gemessen bleiben an den
+Fasen 2,2 mm (1. Perzentil).
 
 **Gewinde:** Einschmelzgewinde gehen in Metall nicht. Die acht Dome der
 Metallhaube (Ø 7 mm) haben ein Kernloch, gedruckt Ø 2,0, gebohrt Ø 2,5,
@@ -150,7 +164,7 @@ Seite.
 
 Gedruckt wird die Haube wie eingebaut: Unterkante der Wände auf der
 Bauplatte, Deck oben. So zeigt keine Sichtfläche nach unten, und Stützen
-stehen nur innen: unter dem Deck (zusammen etwa 4100 mm²), unter den
+stehen nur innen: unter dem Deck (zusammen etwa 4000 mm²), unter den
 Rippen neben der USB-Buchse und in den Dächern von Langloch und
 Nadelloch, die ohnehin nachgearbeitet werden. `metallpruefung.py` prüft
 jede Fläche, die flacher als 45° nach unten zeigt, und meldet sie als
@@ -190,7 +204,7 @@ hinten abgeschirmt.
 
 **Lösung ohne Änderung an den Platinen:** Die Metallhaube endet bei
 y = 38,8 mm. Davor ist alles PETG: Stirnteil, Front und Boden. Der
-kleinste Abstand von der Antenne zum Metall ist **17,5 mm** (zur
+kleinste Abstand von der Antenne zum Metall ist **17,4 mm** (zur
 Vorderkante des Decks rechts neben dem Durchbruch, gemessen von
 `pruefen.py`). Mit der Aluplatte
 bleiben es 16,6 mm zur Platte wie bisher. Durch die Front strahlt die
@@ -218,12 +232,21 @@ an der Unterkante der Platine entlang.
 
 ## Folgen für das Gerät
 
-**Gewicht:** Die Haube wird 592 g statt 135 g schwer, das Stirnteil aus
-PETG wiegt rund 20 g (geschätzt aus 19,2 cm³). Das Gerät wiegt etwa
-0,48 kg mehr: rund 1,6 kg mit PETG-Platte, 2,0 kg mit Alu, 2,6 kg mit
-Stein. Die Füße tragen mit Stein und 5 kg Last etwa 75 statt 70 N, je
-Fuß 19 N. Die Haube liegt auf dem Boden; was auf der Zelle liegt,
-bleibt gleich.
+**Gewicht:** Die Haube wiegt 681 g statt 135 g, das Stirnteil aus
+PETG 24 g (PrusaSlicer). Das Gerät wiegt mit dem Stahlbügel etwa
+0,57 kg mehr als mit der PETG-Haube: 2,05 kg mit PETG-Platte, 2,40 kg
+mit Alu, 3,05 kg mit Stein (docs/zukaufteile.md, Gewicht). Die Füße
+tragen mit Stein und 5 kg Last 79 statt 73 N, je Fuß 20 N. Die Haube
+liegt auf dem Boden; was auf der Zelle liegt, bleibt gleich.
+
+**Stöße:** Das schwerere Gehäuse ändert die Lastfälle kaum.
+`stoss.py --haube metall` rechnet mit 1,72 statt 1,15 kg Gehäuse;
+höchste Last der Zelle bleibt 114 % (Stein, Gerät hart abgesetzt).
+
+**Bügel und Boden:** Die Metallhaube sitzt auf demselben Boden wie die
+PETG-Haube und berührt den Stahlbügel nicht; `pruefen.py --haube metall`
+findet keine Kollision, und der Zugang von unten zu den Madenschrauben
+bleibt frei.
 
 **Erdung und ESD:** Die Haube liegt an GND. Eine Ringöse M3 klemmt
 unter dem Dom hinten mittig (x 0, y −123 mm) zwischen Boden und Dom; der
@@ -240,7 +263,7 @@ dafür ist die Tasche im Metall um Lasche und Unterseite der Buchse
 steht, kommt Polyimidband (0,06 mm) auf die Innenseite der Rückwand
 hinter der Rückplatine. Der Kragen der Buchse hält zur Wand 0,2 mm wie
 bisher; berührt er das Metall doch, ist das harmlos, beide liegen an
-GND. Der Reset-Taster hat 1,4 mm, alles Übrige mehr als 7 mm.
+GND. Der Reset-Taster hat 0,9 mm, alles Übrige mehr als 7 mm.
 
 **Touch:** Die Metallkante liegt 25 mm über der Oberkante des Glases und
 an GND. Eine geerdete Fläche in diesem Abstand ändert am Touch
@@ -269,6 +292,7 @@ python pruefen.py --haube metall                       # alle drei Platten, Druc
 python pruefen.py --haube metall --platte petg --selbsttest reset        # muss scheitern
 python pruefen.py --haube metall --platte petg --selbsttest metallkante  # muss scheitern
 python regen.py --haube metall
+python stoss.py --haube metall                         # Stöße mit dem schwereren Gehäuse
 python metallhaube.py                                  # STEP und STL nach ausgabe/
 python bilder.py --haube metall                        # Bilder und Schnitte nach bilder/
 ```
