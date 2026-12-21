@@ -198,3 +198,26 @@ CP 8-3P1 statt YZC-1B: 321,30 € brutto statt 31,95 €). In der Eurosumme
 stehen Display, Flachkabel und Drehgeber netto, der Rest brutto. Von
 Einsätzen, Schrauben, Scheiben, Füßen und Kabelbindern bleibt aus den
 Packungen Vorrat übrig.
+
+## Metallhaube (Variante)
+
+Nur für die Variante mit Haube aus Edelstahl
+([metallhaube.md](metallhaube.md)), Preise vom 2026-12-21. Sie ersetzt
+das gedruckte Gehäuse; das Filament für das Stirnteil (etwa 20 g)
+steckt in den Rollen oben.
+
+| Teil | Bedarf | Shop | Packung | Preis |
+|---|---|---|---|---|
+| Haube SLM 316L, glasperlgestrahlt, Druckmodell `haube-metall-druck.stl` (635 g) | 5 | [JLC3DP](https://jlc3dp.com/news/drastic-material-price-cuts-and-adjusted-post-processing-service-fees) | Stück | 665 $ (gerechnet: 5 × 635 g × 0,21 $/g, ohne Angebot) |
+| Ringkabelschuh M3, unisoliert, 0,5 bis 1,0 mm², Art. 0102001 | 5 | [MS Kabelmarkt](https://www.mskabelmarkt.de/stecker-und-kontakte/ringkabelschuh-m3,-1,0-mm-detail.html) | Stück | 0,40 € brutto |
+| Polyimidband 10 mm, 0,06 mm, 33 m | 0,5 m | [Dönges](https://shop.doenges-rs.de/en/815910/kapton-tape-10-mm) | Rolle | 17,41 € brutto |
+| Litze 0,25 mm², 120 mm je Gerät | 0,6 m | Vorrat | | |
+
+Weniger als in der Liste oben: Gewindeeinsätze RX-M3x5.7 nur 7 statt
+15 je Gerät (die acht Dome der Metallhaube bekommen geschnittenes M3);
+die Packung zu 100 bleibt. Fix ALL Flexi braucht je Haube etwa 2 ml
+mehr, die Kartusche reicht.
+
+Nicht enthalten und ohne Preis: Spannungsarmglühen, Fräsen der
+Passflächen, Bohren und Gewindeschneiden. JLC3DP nennt für
+Nacharbeit an Metall keine Preise; das klärt erst ein Angebot.

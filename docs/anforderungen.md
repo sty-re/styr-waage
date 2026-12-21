@@ -105,3 +105,16 @@ Kochsitzung läuft. Nach 12 Stunden Schlaf schaltet sie sich ganz aus.
 - Keine Eichfähigkeit. Die Waage ist kein Handelsmessgerät.
 - Keine Nährwerte, keine eigene Rezeptdatenbank: Rezepte bleiben in Styr.
 - Kein Betrieb unter 10 °C oder im Freien.
+
+## Variante Metallhaube
+
+Mit der Haube aus Edelstahl ([metallhaube.md](metallhaube.md)) gilt
+anders als oben:
+
+| Forderung | Bisher | Mit Metallhaube | Warum |
+|---|---|---|---|
+| Fertigung der Gehäuseteile | alle aus dem FDM-Drucker, ohne Stützen | Haube im Laserschmelzen (316L), Stützen nur innen, Passflächen gefräst; alle übrigen Teile wie bisher | Metall druckt kein Heimdrucker; ±0,3 mm aus dem Druck sind mehr als die Fugen von 0,2 mm |
+| Gewinde | Einsätze, wo mehrfach geöffnet wird | in der Haube M3 geschnitten, Einsätze nur im Stirnteil | Einschmelzgewinde gehen in Metall nicht |
+| Funk | Antenne mit 15 mm Freiraum zur Aluplatte | 15 mm Freiraum auch zur Haube: Metall endet 19 mm hinter dem Knick, davor PETG | Metall um die Antenne verstimmt und schirmt ab |
+| Erdung | keine | Haube an GND über TP4 der Rückplatine | Entladungen auf die Haube gehen definiert ab |
+| Gewicht | etwa 1,16 bis 2,17 kg | etwa 1,6 bis 2,6 kg | Haube 592 g statt 135 g; die Zelle trägt sie nicht |

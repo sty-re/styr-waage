@@ -615,3 +615,58 @@ der Arbeitsplatte steht.
 - Kleber auf PETG: Abziehversuch an einem gedruckten Probestück.
 - Magnete: Hält die Steinplatte über Kopf (Ziel 17 N Abzugskraft)?
 - Funk mit Aluplatte gegen PETG-Platte messen (RSSI, Durchsatz).
+
+## Metallhaube (Variante)
+
+![Metallhaube mit Steinplatte](../renderings/bilder/metall-studio-dreiviertel-stein.png)
+
+Statt der gedruckten Haube (`gehaeuse`) eine aus Edelstahl 316L, im
+Laserschmelzen gedruckt, glasperlgestrahlt und passiviert. Die
+PETG-Haube bleibt der Standard. Verfahren, Preise, Antenne und alle
+Folgen für das Gerät stehen in [docs/metallhaube.md](../docs/metallhaube.md),
+die Maße im Abschnitt `[metallhaube]` von `masse.toml`.
+
+```sh
+python metallhaube.py                     # STEP und STL der Metallhaube, Stirnteil, Resethalter, Zusammenbau
+python pruefen.py --haube metall          # wie oben, dazu die Regeln des Verfahrens
+python pruefen.py --haube metall --platte petg --selbsttest reset        # muss scheitern
+python pruefen.py --haube metall --platte petg --selbsttest metallkante  # muss scheitern
+python regen.py --haube metall
+python bilder.py --haube metall
+```
+
+| Datei | Inhalt |
+|---|---|
+| `metallhaube.py` | Metallhaube, Stirnteil, Resethalter, Erdung, Kleber in der Trennfuge; `baue()` wie in `zusammenbau.py` |
+| `metallpruefung.py` | Regeln des Verfahrens und die Prüfungen, die mit der Metallhaube anders gelten |
+
+| Teil | Herstellung | Gewicht |
+|---|---|---|
+| `gehaeuse` aus 316L | SLM, Deck oben auf der Bauplatte, 208 × 169 × 46 mm | 592 g |
+| `stirnteil` | PETG, kopfüber, Deck auf dem Bett | etwa 20 g (geschätzt, nicht gesliced) |
+| `resethalter` | PETG, Platte auf dem Bett | unter 1 g |
+
+In `ausgabe/`: `haube-metall.step` (fertig), `haube-metall-druck.stl` und
+`.step` (mit 0,3 mm Aufmaß auf den Frässflächen, kleineren Bohrungen und
+Opfersteg, in Baulage), `stirnteil.step/.3mf`, `resethalter.step/.3mf`,
+`zusammenbau-blende[-alu|-stein]-metall.step` und die Prüfberichte
+`pruefung-*-metall.json`, `pruefung-metallhaube-verfahren.json`.
+
+Zusammenbau, wo er von oben abweicht:
+
+1. Haube nacharbeiten (docs/metallhaube.md, Nacharbeit).
+2. Stirnteil an die Haube kleben: Fix ALL Flexi dünn auf die Stirnfläche
+   der Haube und in den Falz, Stirnteil mit seinen Zungen innen an die
+   Seitenwände schieben, Fuge 0,4 mm mit einer Fühlerlehre setzen.
+   Überschuss abziehen, die Fuge bleibt oben 0,8 mm offen. 24 h
+   aushärten.
+3. Resethalter mit Sekundenkleber innen an die Rückwand kleben, die
+   Zunge mittig hinter dem Nadelloch.
+4. Polyimidband innen auf die Rückwand hinter der Rückplatine.
+5. Litze (0,25 mm², 120 mm) an TP4 der Rückplatine und an eine Ringöse
+   M3 löten. Beim Aufsetzen der Haube die Öse unter den Dom hinten
+   mittig legen; die Schraube von unten klemmt sie.
+6. Sonst wie oben. In Schritt 1 kommen von den zehn Einsätzen des
+   Gehäuses nur die zwei in die vorderen Dome des Stirnteils, die acht
+   Dome der Metallhaube haben geschnittenes M3. In Schritt 13 wird die
+   Metallhaube mit angeklebtem Stirnteil gesetzt.

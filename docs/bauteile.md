@@ -230,3 +230,21 @@ in `platine/README.md` und den Prüfdateien `platine/fab/checks*.txt`.
 - Mindestschaltstrom des EC12D-Tasters (Seite 290 des Alps-Katalogs fehlt).
 - Wirkungsgrad des TPS61169 bei 24 V und 40 mA.
 - Standby-Strom des Panels und Ruheströme der Platine: an den Messbrücken messen.
+
+## Mit der Metallhaube
+
+Für die Variante mit Haube aus Metall ([metallhaube.md](metallhaube.md))
+ändert sich an beiden Platinen nichts.
+
+| Bauteil | Mit Metallhaube | Warum |
+|---|---|---|
+| Modul ESP32-S31-WROOM-3 (C55371223) | bleibt | Die Haube endet 19 mm hinter dem Knick, das nächste Metall ist 17,5 mm von der Antenne (Espressif: 15 mm) |
+| Testpunkt TP4 (GND) der Rückplatine | Lötpunkt der Erdungslitze zur Haube | einziger freiliegender GND-Punkt; die Befestigungslöcher sind nicht durchkontaktiert |
+| USB-C J1 (C165948) | Schirm darf die Haube berühren | Haube und Schirm liegen beide an GND |
+| Reset-Taster SW1 | bleibt | Zunge und Stege sitzen im Resethalter aus PETG |
+
+Nur wenn die Messung am Muster mehr als 6 dB Verlust zeigt: Modul
+ESP32-S31-WROOM-3U mit U.FL und externer FPC-Antenne an der linken
+Schürze der Front. Dafür braucht die Hauptplatine einen Footprint für
+den WROOM-3U nach Datenblatt (Pad 91 ist dort ANT2); Bestand und
+LCSC-Nummer sind nicht geprüft.
