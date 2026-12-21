@@ -15,6 +15,7 @@ enum {
 	ZEILE_SCHLAFEN,
 	ZEILE_WLAN,
 	ZEILE_ABGLEICH,
+	ZEILE_PLATTEN,
 	ZEILE_FASSUNG,
 	ZEILE_KUERZEL,
 	ZEILE_EINHEIT,
@@ -181,6 +182,14 @@ static seite_t bestimmen(const ablauf_t *a)
 	return SEITE_WIEGEN;
 }
 
+/* Wechselt die gezeigte Seite, beginnt der Drehknopf dort vorn. */
+static void seite_setzen(ablauf_t *a)
+{
+	seite_t s = bestimmen(a);
+	if (s != a->seite) a->fokus_knopf = 0;
+	a->seite = s;
+}
+
 static void melden(ablauf_t *a, size_t (*bau)(char *, size_t, const char *, int), int seite)
 {
 	char id[MELDUNG_ID_LAENGE + 1], m[MELDUNG_MAX];
@@ -192,6 +201,17 @@ static void melden(ablauf_t *a, size_t (*bau)(char *, size_t, const char *, int)
 static bool verbunden_mit_styr(const ablauf_t *a)
 {
 	return a->gekoppelt && a->kanal_verbunden && !a->post->nicht_gekoppelt && a->zertifikat == ZERTIFIKAT_GUT;
+}
+
+/* "An Styr" auf Wiegen: anbieten oder gerade gesendet. */
+static bool styr_anbieten(const ablauf_t *a)
+{
+	return verbunden_mit_styr(a) && !kochen_aktiv(a) && a->waage->gramm >= 1 && !a->waage->ueberlast;
+}
+
+static bool styr_angeboten(const ablauf_t *a)
+{
+	return a->angebot_gesendet && !a->vorrat_auftrag[0] && (uint32_t)(a->jetzt_ms - a->angebot_ms) < ANGEBOT_RUECKMELDUNG_MS;
 }
 
 static void angebot_senden(ablauf_t *a, const char *auftrag)
@@ -256,7 +276,7 @@ static void ausschalten(ablauf_t *a, bool zeigen)
 	a->menue = SEITE_WIEGEN;
 	a->ende = ENDE_LADEN;
 	a->ende_ms = a->jetzt_ms;
-	a->seite = bestimmen(a);
+	seite_setzen(a);
 }
 
 void ablauf_ladepause(ablauf_t *a, bool ja)
@@ -438,6 +458,7 @@ static void menue_oeffnen(ablauf_t *a, seite_t s)
 	a->fokus_knopf = 0;
 	a->fehler[0] = '\0';
 	a->beschaeftigt = false;
+	a->platten_lernen = false;
 	if (s == SEITE_WLAN) {
 		a->suche_laeuft = true;
 		befehl(a, BEFEHL_WLAN_SUCHEN);
@@ -475,10 +496,46 @@ static void wert_aendern(ablauf_t *a, int zeile, int schritte)
 	befehl(a, BEFEHL_SICHERN_EINSTELLUNGEN);
 }
 
+/* Platten lernen: erst die Platte abnehmen (der leere Träger wird Bezug),
+ * dann jede Platte auflegen. */
+static void platten_oeffnen(ablauf_t *a)
+{
+	a->platten_lernen = true;
+	a->platten_schritt = 0;
+	a->platte_ergebnis = PLATTEN_ERGEBNIS_KEINS;
+	a->wert_aendern = false;
+	a->fokus_knopf = FOKUS_PLATTEN_LERNEN;
+}
+
+static void platten_lernen(ablauf_t *a)
+{
+	if (a->platten_schritt == 0) {
+		if (waage_traeger_lernen(a->waage)) {
+			befehl(a, BEFEHL_SICHERN_ABGLEICH);
+			a->platten_schritt = 1;
+			a->platte_ergebnis = PLATTEN_ERGEBNIS_KEINS;
+		} else {
+			a->platte_ergebnis = PLATTE_UNRUHIG;
+			ton_abspielen(&a->ton, KLANG_FEHLER);
+		}
+		return;
+	}
+	platte_ergebnis_t r = waage_platte_lernen(a->waage);
+	a->platte_ergebnis = (int)r;
+	if (r == PLATTE_NEU || r == PLATTE_ERNEUERT || r == PLATTE_ERSETZT) befehl(a, BEFEHL_SICHERN_ABGLEICH);
+	else ton_abspielen(&a->ton, KLANG_FEHLER);
+}
+
 static void einstellungen_zeile(ablauf_t *a, int zeile)
 {
+	if (zeile == zeilen_einstellungen(a)) {
+		/* hinter der letzten Zeile: "Fertig" */
+		a->menue = SEITE_WIEGEN;
+		return;
+	}
 	a->auswahl = zeile;
 	if (zeile == ZEILE_WLAN) menue_oeffnen(a, SEITE_WLAN);
+	else if (zeile == ZEILE_PLATTEN) platten_oeffnen(a);
 	else if (zeile == ZEILE_ABGLEICH) menue_oeffnen(a, SEITE_ABGLEICH_LEER);
 	else if (zeile == ZEILE_KUERZEL) menue_oeffnen(a, SEITE_KUERZEL);
 	else if (zeile == ZEILE_TON) menue_oeffnen(a, SEITE_TON);
@@ -504,6 +561,35 @@ static int32_t gramm_schritt(int32_t wert, int schritte, int32_t min_g, int32_t 
 		if (wert > max_g) wert = max_g;
 	}
 	return wert;
+}
+
+/* Ist das Element mit Fokus f auf Wiegen gerade zu sehen? Wie die Sicht. */
+static bool wiegen_fokus_da(const ablauf_t *a, int f)
+{
+	switch (f) {
+	case FOKUS_WIEGEN_TIMER:
+		return a->timer.aktiv || (a->stand_da && a->stand.kochen_da && a->stand.kochen.anzahl_timer > 0);
+	case FOKUS_WIEGEN_STUMM: return a->einst.ton_stumm != 0 || a->einst.lautstaerke == 0;
+	case FOKUS_WIEGEN_LINKS: return a->ziel_frei_g > 0 || a->zuwiegen.aktiv;
+	case FOKUS_WIEGEN_STYR: return styr_anbieten(a) || styr_angeboten(a);
+	case FOKUS_WIEGEN_RUHE: return false;
+	default: return f > FOKUS_WIEGEN_RUHE && f < FOKUS_WIEGEN_ANZAHL;
+	}
+}
+
+/* Drehen auf Wiegen: reihum durch die sichtbaren Elemente, Ruhe nur nach
+ * FOKUS_RUHE_MS oder nach dem Drücken. */
+static void wiegen_fokus_drehen(ablauf_t *a, int schritte)
+{
+	int dir = schritte < 0 ? -1 : 1;
+	int n = schritte < 0 ? -schritte : schritte;
+	int f = a->fokus_knopf;
+	for (int i = 0; i < n; i++) {
+		do f = (f + dir + FOKUS_WIEGEN_ANZAHL) % FOKUS_WIEGEN_ANZAHL;
+		while (!wiegen_fokus_da(a, f));
+	}
+	a->fokus_knopf = f;
+	a->fokus_ms = a->jetzt_ms;
 }
 
 static void aktion_ausfuehren(ablauf_t *a, aktion_t aktion, int schritt)
@@ -548,6 +634,7 @@ static void aktion_ausfuehren(ablauf_t *a, aktion_t aktion, int schritt)
 		break;
 	case AKTION_EINSTELLUNGEN: menue_oeffnen(a, SEITE_EINSTELLUNGEN); break;
 	case AKTION_HELLIGKEIT: wert_aendern(a, ZEILE_HELLIGKEIT, schritt == 0 ? 1 : schritt); break;
+	case AKTION_AUSWAHL: wiegen_fokus_drehen(a, schritt == 0 ? 1 : schritt); break;
 	case AKTION_KEINE:
 	default: break;
 	}
@@ -631,7 +718,7 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 	if (a->ende == ENDE_LADEN) {
 		/* Wer während der Ladeanzeige etwas tut, will die Waage benutzen. */
 		a->ende = ENDE_KEIN;
-		a->seite = bestimmen(a);
+		seite_setzen(a);
 		return;
 	}
 	if (a->schlaeft || a->nachts_wach) {
@@ -662,12 +749,12 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 	if (a->timer_alarm) {
 		/* Ein Tipp irgendwo oder ein Knopfdruck stellt den Timeralarm ab. */
 		timer_alarm_quittieren(a);
-		a->seite = bestimmen(a);
+		seite_setzen(a);
 		return;
 	}
 	if (e == EINGABE_BERUEHRT) return;
 
-	a->seite = bestimmen(a);
+	seite_setzen(a);
 	switch (a->seite) {
 	case SEITE_WIEGEN:
 		if (e == EINGABE_TARA) {
@@ -681,7 +768,15 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		else if (e == EINGABE_ENTDECKEN) entdecken_oeffnen(a);
 		else if (e == EINGABE_AKTION) aktion_ausfuehren(a, (aktion_t)wert, 1);
 		else if (e == EINGABE_KNOPF) {
+			int f = a->fokus_knopf;
+			a->fokus_knopf = FOKUS_WIEGEN_RUHE;
 			if (a->timer.abgelaufen) timer_quittieren(&a->timer);
+			else if (f == FOKUS_WIEGEN_ENTDECKEN) entdecken_oeffnen(a);
+			else if (f == FOKUS_WIEGEN_TIMER) aktion_ausfuehren(a, AKTION_TIMER, 1);
+			else if (f == FOKUS_WIEGEN_STUMM) aktion_ausfuehren(a, AKTION_STUMM, 1);
+			else if (f == FOKUS_WIEGEN_EINSTELLUNGEN) menue_oeffnen(a, SEITE_EINSTELLUNGEN);
+			else if (f == FOKUS_WIEGEN_LINKS) aktion_ausfuehren(a, a->ziel_frei_g > 0 ? AKTION_ZIEL : AKTION_ZUWIEGEN, 1);
+			else if (f == FOKUS_WIEGEN_STYR) aktion_ausfuehren(a, AKTION_AN_STYR, 1);
 			else aktion_ausfuehren(a, (aktion_t)a->einst.kuerzel[AUSLOESER_KNOPF_KURZ], 1);
 		} else if (e == EINGABE_KNOPF_LANG) aktion_ausfuehren(a, (aktion_t)a->einst.kuerzel[AUSLOESER_KNOPF_LANG], 1);
 		else if (e == EINGABE_DREHEN) aktion_ausfuehren(a, (aktion_t)a->einst.kuerzel[AUSLOESER_DREHEN], wert);
@@ -693,7 +788,17 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		break;
 
 	case SEITE_KOCHEN_ZIEL:
-		if (e == EINGABE_KNOPF || e == EINGABE_WEITER) kochen_weiter(a);
+		if (e == EINGABE_KNOPF && a->fokus_knopf != FOKUS_KOCHEN_WEITER) {
+			int f = a->fokus_knopf;
+			a->fokus_knopf = FOKUS_KOCHEN_WEITER;
+			if (f == FOKUS_KOCHEN_ZURUECK) melden(a, meldung_zurueck, a->stand.kochen.seite);
+			else if (f == FOKUS_KOCHEN_BEENDEN) menue_oeffnen(a, SEITE_KOCHEN_BEENDEN);
+			else {
+				a->ziel_war_erreicht = false;
+				waage_tara(a->waage);
+				ton_abspielen(&a->ton, KLANG_TARA);
+			}
+		} else if (e == EINGABE_KNOPF || e == EINGABE_WEITER) kochen_weiter(a);
 		else if (e == EINGABE_KNOPF_LANG || e == EINGABE_TARA) {
 			a->ziel_war_erreicht = false;
 			waage_tara(a->waage);
@@ -702,8 +807,17 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		else if (e == EINGABE_KOCHEN_BEENDEN) menue_oeffnen(a, SEITE_KOCHEN_BEENDEN);
 		else if (e == EINGABE_WERKZEUGE || e == EINGABE_WISCHEN_OBEN) menue_oeffnen(a, SEITE_WERKZEUGE);
 		else if (e == EINGABE_DREHEN && a->stand.kochen.anzahl_wiegen > 0) {
+			/* Reihum: die Zutaten (Fokus Weiter), Zurück, Beenden, Zahl. */
 			int n = a->stand.kochen.anzahl_wiegen;
-			zutat_waehlen(a, ((a->zutat + wert) % n + n) % n);
+			int m = n + FOKUS_KOCHEN_ZAHL;
+			int p = a->fokus_knopf == FOKUS_KOCHEN_WEITER ? a->zutat : n - 1 + a->fokus_knopf;
+			p = ((p + wert) % m + m) % m;
+			if (p < n) {
+				a->fokus_knopf = FOKUS_KOCHEN_WEITER;
+				if (p != a->zutat) zutat_waehlen(a, p);
+			} else {
+				a->fokus_knopf = p - n + 1;
+			}
 		}
 		break;
 
@@ -712,15 +826,23 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		else if (e == EINGABE_ZURUECK || e == EINGABE_WISCHEN_RECHTS) melden(a, meldung_zurueck, a->stand.kochen.seite);
 		else if (e == EINGABE_KOCHEN_BEENDEN) menue_oeffnen(a, SEITE_KOCHEN_BEENDEN);
 		else if (e == EINGABE_KNOPF) {
-			if (a->fokus_knopf == 1) melden(a, meldung_zurueck, a->stand.kochen.seite);
+			int f = a->fokus_knopf;
+			a->fokus_knopf = FOKUS_KOCHEN_WEITER;
+			if (f == FOKUS_KOCHEN_ZURUECK) melden(a, meldung_zurueck, a->stand.kochen.seite);
+			else if (f == FOKUS_KOCHEN_BEENDEN) menue_oeffnen(a, SEITE_KOCHEN_BEENDEN);
 			else kochen_weiter(a);
-		} else if (e == EINGABE_DREHEN) a->fokus_knopf = wert < 0 ? 1 : 0;
+		} else if (e == EINGABE_DREHEN) a->fokus_knopf = ((a->fokus_knopf + wert) % 3 + 3) % 3;
 		else if (e == EINGABE_WERKZEUGE || e == EINGABE_WISCHEN_OBEN) menue_oeffnen(a, SEITE_WERKZEUGE);
 		else if (e == EINGABE_TARA) waage_tara(a->waage);
 		break;
 
 	case SEITE_VORRAT:
-		if (e == EINGABE_KNOPF || e == EINGABE_WEITER) {
+		if (e == EINGABE_DREHEN) a->fokus_knopf = ((a->fokus_knopf + wert) % 2 + 2) % 2;
+		else if (e == EINGABE_KNOPF && a->fokus_knopf == FOKUS_VORRAT_ZAHL) {
+			a->fokus_knopf = FOKUS_VORRAT_UEBERNEHMEN;
+			waage_tara(a->waage);
+			ton_abspielen(&a->ton, KLANG_TARA);
+		} else if (e == EINGABE_KNOPF || e == EINGABE_WEITER) {
 			kopieren(a->vorrat_auftrag, sizeof(a->vorrat_auftrag), a->stand.vorrat.auftrag);
 			if (a->waage->stabil) angebot_senden(a, a->vorrat_auftrag);
 			else a->angebot_wartet = true;
@@ -731,13 +853,29 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		break;
 
 	case SEITE_EINSTELLUNGEN:
+		if (a->platten_lernen) {
+			if (e == EINGABE_DREHEN) a->fokus_knopf = ((a->fokus_knopf + wert) % 2 + 2) % 2;
+			else if (e == EINGABE_WEITER || (e == EINGABE_KNOPF && a->fokus_knopf == FOKUS_PLATTEN_LERNEN))
+				platten_lernen(a);
+			else if (e == EINGABE_KNOPF || e == EINGABE_SCHLIESSEN || e == EINGABE_KNOPF_LANG) {
+				a->platten_lernen = false;
+				a->fokus_knopf = 0;
+			}
+			break;
+		}
 		if (e == EINGABE_DREHEN) {
 			if (a->wert_aendern) wert_aendern(a, a->auswahl, wert);
 			else {
+				/* eine Stelle hinter der letzten Zeile: "Fertig" */
 				int z = a->auswahl + wert;
 				int n = zeilen_einstellungen(a);
-				a->auswahl = z < 0 ? 0 : z >= n ? n - 1 : z;
+				a->auswahl = z < 0 ? 0 : z > n ? n : z;
 			}
+		} else if (e == EINGABE_WISCHEN_OBEN || e == EINGABE_WISCHEN_UNTEN) {
+			/* Blättern mit dem Finger, drei Zeilen je Wischen */
+			int z = a->auswahl + (e == EINGABE_WISCHEN_OBEN ? 3 : -3);
+			int n = zeilen_einstellungen(a);
+			if (!a->wert_aendern) a->auswahl = z < 0 ? 0 : z >= n ? n - 1 : z;
 		} else if (e == EINGABE_KNOPF) einstellungen_zeile(a, a->auswahl);
 		else if (e == EINGABE_TRAEGER_LERNEN) {
 			if (waage_traeger_lernen(a->waage)) befehl(a, BEFEHL_SICHERN_ABGLEICH);
@@ -1199,8 +1337,9 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 				if (v > 0) ton_abspielen(&a->ton, KLANG_PROBE);
 				befehl(a, BEFEHL_SICHERN_EINSTELLUNGEN);
 			} else {
+				/* Zeile 4 ist "Fertig" */
 				int z = a->auswahl + wert;
-				a->auswahl = z < 0 ? 0 : z >= 4 ? 3 : z;
+				a->auswahl = z < 0 ? 0 : z > 4 ? 4 : z;
 			}
 		} else if (e == EINGABE_WERT_SCHRITT) {
 			int v = (int)a->einst.lautstaerke + 10 * wert;
@@ -1224,6 +1363,8 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 				if (v > 0) ton_abspielen(&a->ton, KLANG_PROBE);
 				befehl(a, BEFEHL_SICHERN_EINSTELLUNGEN);
 			}
+		} else if (e == EINGABE_KNOPF && a->auswahl == 4) {
+			menue_schliessen(a);
 		} else if (e == EINGABE_KNOPF || e == EINGABE_ZEILE) {
 			int z = (e == EINGABE_ZEILE) ? wert : a->auswahl;
 			if (z >= 0 && z < 4) {
@@ -1265,7 +1406,7 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 	case SEITE_AKKU_LEER:
 	case SEITE_ANZAHL: break;
 	}
-	a->seite = bestimmen(a);
+	seite_setzen(a);
 }
 
 /* --- Netz ------------------------------------------------------------ */
@@ -1328,7 +1469,7 @@ void ablauf_stand(ablauf_t *a, const stand_t *s)
 		if (a->vorrat_auftrag[0]) a->angebot_wartet = false;
 	}
 	a->aktiv_ms = a->jetzt_ms;
-	a->seite = bestimmen(a);
+	seite_setzen(a);
 }
 
 void ablauf_kanal(ablauf_t *a, bool verbunden)
@@ -1372,7 +1513,7 @@ void ablauf_wlan_ergebnis(ablauf_t *a, bool verbunden, const char *fehler)
 		kopieren(a->fehler, sizeof(a->fehler), fehler && fehler[0] ? fehler : "Keine Verbindung");
 		ton_abspielen(&a->ton, KLANG_FEHLER);
 	}
-	a->seite = bestimmen(a);
+	seite_setzen(a);
 }
 
 void ablauf_koppel_ergebnis(ablauf_t *a, bool ok, const char *text)
@@ -1391,7 +1532,7 @@ void ablauf_koppel_ergebnis(ablauf_t *a, bool ok, const char *text)
 		kopieren(a->fehler, sizeof(a->fehler), text && text[0] ? text : "Styr antwortet nicht");
 		ton_abspielen(&a->ton, KLANG_FEHLER);
 	}
-	a->seite = bestimmen(a);
+	seite_setzen(a);
 }
 
 void ablauf_ca_gespeichert(ablauf_t *a, bool ja)
@@ -1417,7 +1558,7 @@ void ablauf_zertifikat_geprueft(ablauf_t *a, pruefung_t p, const uint8_t *abdruc
 		break;
 	case EINRICHTEN_FEHLER: kopieren(a->fehler, sizeof(a->fehler), grund); break;
 	}
-	a->seite = bestimmen(a);
+	seite_setzen(a);
 }
 
 void ablauf_zertifikat_abgelehnt(ablauf_t *a)
@@ -1428,7 +1569,7 @@ void ablauf_zertifikat_abgelehnt(ablauf_t *a)
 	/* Einmal zeigen, nicht bei jedem neuen Versuch des Kanals. Wer gerade
 	 * ein Menü offen hat, sieht danach die Meldung über der Zahl. */
 	if (a->menue == SEITE_WIEGEN) menue_oeffnen(a, SEITE_ZERTIFIKAT_FEHLER);
-	a->seite = bestimmen(a);
+	seite_setzen(a);
 }
 
 void ablauf_zustand(ablauf_t *a, int akku, bool usb, bool laedt, bool voll, int rssi)
@@ -1461,7 +1602,7 @@ void ablauf_zustand(ablauf_t *a, int akku, bool usb, bool laedt, bool voll, int 
 			}
 		}
 	}
-	a->seite = bestimmen(a);
+	seite_setzen(a);
 	a->rssi = rssi;
 }
 
@@ -1480,7 +1621,7 @@ void ablauf_rezepte_antwort(ablauf_t *a, bool ok, int ab, const char *json, size
 	} else {
 		a->entdecken.fehler = true;
 	}
-	a->seite = bestimmen(a);
+	seite_setzen(a);
 }
 
 void ablauf_rezept_antwort(ablauf_t *a, bool ok, const char *id, const char *json, size_t n)
@@ -1494,7 +1635,7 @@ void ablauf_rezept_antwort(ablauf_t *a, bool ok, const char *id, const char *jso
 	} else {
 		a->entdecken_rezept_fehler = true;
 	}
-	a->seite = bestimmen(a);
+	seite_setzen(a);
 }
 
 bool ablauf_gewicht_abholen(ablauf_t *a, char *aus, size_t groesse, size_t *laenge)
@@ -1565,7 +1706,7 @@ void ablauf_ota_gescheitert(ablauf_t *a, const char *fassung)
 	a->ota_gewuenscht = false;
 	kopieren(a->ota_gesperrt, sizeof(a->ota_gesperrt), fassung);
 	a->ota_gesperrt_ms = a->jetzt_ms;
-	a->seite = bestimmen(a);
+	seite_setzen(a);
 }
 
 void ablauf_ota_spaeter(ablauf_t *a)
@@ -1573,7 +1714,7 @@ void ablauf_ota_spaeter(ablauf_t *a)
 	a->ota_laeuft = false;
 	a->ota_spaeter = true;
 	a->ota_spaeter_ms = a->jetzt_ms;
-	a->seite = bestimmen(a);
+	seite_setzen(a);
 }
 
 void ablauf_uhr(ablauf_t *a, int64_t sekunden)
@@ -1616,9 +1757,15 @@ void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms)
 	if (a->ende != ENDE_KEIN) {
 		if (a->ende == ENDE_LADEN && vorbei(jetzt_ms, a->ende_ms, LADEN_ZEIGEN_MS)) am_kabel_schlafen(a);
 		else if (a->ende == ENDE_AKKU_LEER && vorbei(jetzt_ms, a->ende_ms, AKKU_LEER_ZEIGEN_MS)) ganz_aus(a);
-		a->seite = bestimmen(a);
+		seite_setzen(a);
 		return;
 	}
+
+	/* Auf Wiegen kehrt der Fokus nach einer Weile zur Zahl zurück, und
+	 * wenn sein Element verschwindet. */
+	if (a->seite == SEITE_WIEGEN && a->fokus_knopf != FOKUS_WIEGEN_RUHE &&
+	    (vorbei(jetzt_ms, a->fokus_ms, FOKUS_RUHE_MS) || !wiegen_fokus_da(a, a->fokus_knopf)))
+		a->fokus_knopf = FOKUS_WIEGEN_RUHE;
 
 	/* Lokaler Küchentimer läuft unabhängig vom Netz. */
 	timer_takt(&a->timer, jetzt_ms);
@@ -1768,7 +1915,7 @@ void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms)
 		befehl(a, BEFEHL_SCHLAFEN);
 	}
 
-	a->seite = bestimmen(a);
+	seite_setzen(a);
 }
 
 void ablauf_schlafmessung(ablauf_t *a, float brutto_g, uint32_t jetzt_ms)
@@ -1874,9 +2021,13 @@ void ablauf_sicht(const ablauf_t *a, sicht_t *s)
 	if (a->seite == SEITE_ADRESSE) s->eingabe = a->adresse;
 	else s->eingabe = "";
 
-	s->anbieten = verbunden_mit_styr(a) && !kochen_aktiv(a) && w->gramm >= 1 && !w->ueberlast;
-	s->angeboten = a->angebot_gesendet && !a->vorrat_auftrag[0] &&
-	               !vorbei(a->jetzt_ms, a->angebot_ms, ANGEBOT_RUECKMELDUNG_MS);
+	s->anbieten = styr_anbieten(a);
+	s->angeboten = styr_angeboten(a);
+
+	s->platten_lernen = a->platten_lernen && a->seite == SEITE_EINSTELLUNGEN;
+	s->platten_schritt = a->platten_schritt;
+	s->platten_anzahl = waage_platten_gewichte(w, s->platten_g, PLATTEN_MAX);
+	s->platte_ergebnis = a->platte_ergebnis;
 
 	if (a->stand_da && a->stand.kochen_da) {
 		const stand_kochen_t *k = &a->stand.kochen;
@@ -1885,6 +2036,7 @@ void ablauf_sicht(const ablauf_t *a, sicht_t *s)
 		s->seite_nr = k->seite + 1;
 		s->seiten = k->seiten;
 		s->bild = k->bild[0] && strcmp(k->bild, a->bild_geladen) == 0;
+		s->bild_erwartet = k->bild[0] != '\0';
 		s->zutaten = k->anzahl_wiegen;
 		if (a->zutat >= 0 && a->zutat < k->anzahl_wiegen) {
 			s->zutat = k->wiegen[a->zutat].name;

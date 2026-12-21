@@ -84,6 +84,20 @@ int waage_platten(const waage_t *w)
 	return n;
 }
 
+int waage_platten_gewichte(const waage_t *w, int32_t *g, int max)
+{
+	float bezug = w->abgleich.traeger_da ? traeger_g(w) : leichteste_g(w);
+	int n = 0;
+	for (int i = 0; i < PLATTEN_MAX && n < max; i++) {
+		if (!w->abgleich.platten[i].da) continue;
+		int32_t neu = (int32_t)lroundf(platte_g(w, i) - bezug);
+		int k = n++;
+		for (; k > 0 && g[k - 1] > neu; k--) g[k] = g[k - 1];
+		g[k] = neu;
+	}
+	return n;
+}
+
 /* Die Platte i wurde benutzt: sie wird jünger, die anderen älter. */
 static void platte_benutzt(waage_t *w, int i)
 {

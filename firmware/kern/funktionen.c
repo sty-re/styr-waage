@@ -281,7 +281,7 @@ void kuerzel_standard(uint8_t belegung[AUSLOESER_ANZAHL])
 {
 	belegung[AUSLOESER_KNOPF_KURZ] = AKTION_TARA;
 	belegung[AUSLOESER_KNOPF_LANG] = AKTION_AN_STYR;
-	belegung[AUSLOESER_DREHEN] = AKTION_EINHEIT;
+	belegung[AUSLOESER_DREHEN] = AKTION_AUSWAHL;
 	belegung[AUSLOESER_DOPPELDIPP] = AKTION_HALTEN;
 	belegung[AUSLOESER_WISCHEN_LINKS] = AKTION_EINHEIT;
 	belegung[AUSLOESER_WISCHEN_RECHTS] = AKTION_ZUWIEGEN;
@@ -293,7 +293,7 @@ static bool aktion_erlaubt(ausloeser_t ausloeser, aktion_t aktion)
 {
 	if (aktion >= AKTION_ANZAHL) return false;
 	/* Helligkeit ergibt nur beim Drehen Sinn. */
-	if (aktion == AKTION_HELLIGKEIT && ausloeser != AUSLOESER_DREHEN) return false;
+	if ((aktion == AKTION_HELLIGKEIT || aktion == AKTION_AUSWAHL) && ausloeser != AUSLOESER_DREHEN) return false;
 	return true;
 }
 
@@ -339,6 +339,7 @@ const char *aktion_name(aktion_t a)
 	case AKTION_STUMM: return "Stummschaltung";
 	case AKTION_EINSTELLUNGEN: return "Einstellungen";
 	case AKTION_HELLIGKEIT: return "Helligkeit";
+	case AKTION_AUSWAHL: return "Auswahl";
 	default: return "";
 	}
 }
@@ -376,6 +377,7 @@ const char *aktion_schluessel(aktion_t a)
 	case AKTION_STUMM: return "stumm";
 	case AKTION_EINSTELLUNGEN: return "einstellungen";
 	case AKTION_HELLIGKEIT: return "helligkeit";
+	case AKTION_AUSWAHL: return "auswahl";
 	default: return "keine";
 	}
 }

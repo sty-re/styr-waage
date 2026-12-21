@@ -312,7 +312,7 @@ static void kuerzel_belegung_aendern_speichern_und_ausfuehren(void)
 	st.last = 310.0;
 	warten(1.5);
 	ablauf_eingabe(&st.a, EINGABE_EINSTELLUNGEN, 0, NULL);
-	ablauf_eingabe(&st.a, EINGABE_ZEILE, 5, NULL); /* Kürzel und Gesten */
+	ablauf_eingabe(&st.a, EINGABE_ZEILE, 6, NULL); /* Kürzel und Gesten */
 	PRUEFE_GLEICH(st.a.seite, SEITE_KUERZEL);
 	/* Knopf kurz (Zeile 0) auf Wert halten stellen */
 	ablauf_eingabe(&st.a, EINGABE_ZEILE, 0, NULL);

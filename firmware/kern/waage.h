@@ -192,6 +192,10 @@ platte_ergebnis_t waage_platte_lernen(waage_t *w);
 
 /* Gelernte Platten. */
 int waage_platten(const waage_t *w);
+/* Gewicht der gelernten Platten über dem leeren Träger (ohne gelernten
+ * Träger über dem leichtesten Nullpunkt), leichteste zuerst. Gibt die
+ * Anzahl zurück, höchstens max. */
+int waage_platten_gewichte(const waage_t *w, int32_t *g, int max);
 
 /* Ist das Gewicht bereit zur ersten Anzeige (Einschaltnull entschieden)? */
 static inline bool waage_bereit(const waage_t *w) { return w->null_entschieden; }

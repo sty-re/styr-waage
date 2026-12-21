@@ -133,6 +133,7 @@ typedef enum {
 	AKTION_STUMM,
 	AKTION_EINSTELLUNGEN,
 	AKTION_HELLIGKEIT,
+	AKTION_AUSWAHL,     /* nur Drehen: den Fokus auf Wiegen bewegen */
 	AKTION_ANZAHL,
 } aktion_t;
 

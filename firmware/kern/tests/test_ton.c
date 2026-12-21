@@ -262,7 +262,7 @@ static void ablauf_timer_alarm_stumm_und_rueckmeldungen(void)
 	st.kochen_da = false;
 	ablauf_stand(&a, &st);
 	ablauf_eingabe(&a, EINGABE_EINSTELLUNGEN, 0, NULL);
-	ablauf_eingabe(&a, EINGABE_ZEILE, 7, NULL); /* Ton und Lautstärke */
+	ablauf_eingabe(&a, EINGABE_ZEILE, 8, NULL); /* Ton und Lautstärke */
 	ablauf_sicht(&a, &s);
 	PRUEFE_GLEICH(s.seite, SEITE_TON);
 	ablauf_eingabe(&a, EINGABE_PLUS, 0, NULL);

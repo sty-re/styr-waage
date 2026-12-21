@@ -72,6 +72,33 @@
 #define KANAL_GNADE_MS 5000u
 #define ZIEL_TOLERANZ_ANTEIL 0.02f
 #define ZIEL_TOLERANZ_MIN_G 1.0f
+/* So lange bleibt der Fokus auf Wiegen ohne Eingabe stehen, dann tariert
+ * der Knopf wieder. */
+#define FOKUS_RUHE_MS 8000u
+
+/* Drehknopf, fokus_knopf je Seite. Drücken löst das Element mit Fokus aus.
+ * Wiegen: Ruhe heißt, Drücken tut, was "Knopf kurz" belegt (Tara). Drehen
+ * (Kürzel "Auswahl") geht reihum durch die sichtbaren Elemente. */
+enum {
+	FOKUS_WIEGEN_RUHE,
+	FOKUS_WIEGEN_ENTDECKEN,
+	FOKUS_WIEGEN_TIMER,         /* nur mit Timer */
+	FOKUS_WIEGEN_STUMM,         /* nur stumm */
+	FOKUS_WIEGEN_EINSTELLUNGEN,
+	FOKUS_WIEGEN_LINKS,         /* Ziel oder Zuwiegen unten links */
+	FOKUS_WIEGEN_STYR,          /* "An Styr" */
+	FOKUS_WIEGEN_ZAHL,          /* die Zahl: Tara */
+	FOKUS_WIEGEN_ANZAHL,
+};
+/* Kochschritt mit Ziel: Drehen wählt erst die Zutaten (Fokus "Weiter"),
+ * dann Zurück, Beenden und die Zahl. Kochschritt ohne Wiegen: Weiter,
+ * Zurück, Beenden. Vorrat: Übernehmen, Zahl. */
+enum { FOKUS_KOCHEN_WEITER, FOKUS_KOCHEN_ZURUECK, FOKUS_KOCHEN_BEENDEN, FOKUS_KOCHEN_ZAHL };
+enum { FOKUS_VORRAT_UEBERNEHMEN, FOKUS_VORRAT_ZAHL };
+/* Platten lernen: der gefüllte Knopf oder "Fertig". */
+enum { FOKUS_PLATTEN_LERNEN, FOKUS_PLATTEN_FERTIG };
+/* Ergebnis des letzten Lernens auf der Seite Platten lernen. */
+enum { PLATTEN_ERGEBNIS_KEINS = -1 };
 
 typedef enum {
 	SEITE_WIEGEN,
@@ -318,6 +345,12 @@ typedef struct {
 	int32_t baecker_entwurf_g;
 	int koch_skalierung;      /* Prozent, 50 bis 200, Standard 100 */
 	int fokus_knopf;          /* Drehknopf-Fokus auf Seiten mit mehreren Knöpfen */
+	uint32_t fokus_ms;        /* letztes Drehen, für FOKUS_RUHE_MS */
+
+	/* Platten lernen (Einstellungen) */
+	bool platten_lernen;      /* die Seite Platten lernen ist offen */
+	int platten_schritt;      /* 0: Platte abnehmen (Träger), 1: Platten auflegen */
+	int platte_ergebnis;      /* platte_ergebnis_t des letzten Lernens, sonst PLATTEN_ERGEBNIS_KEINS */
 
 	/* Entdecken */
 	entdecken_liste_t entdecken;
@@ -426,6 +459,7 @@ typedef struct {
 	int zutaten;
 	const char *text;
 	bool bild;             /* Foto geladen und gültig */
+	bool bild_erwartet;    /* der Schritt hat ein Foto, geladen oder nicht */
 	int seite_nr;          /* ab 1, wie die Waage sie zeigt */
 	int seiten;
 	bool timer;
@@ -465,6 +499,13 @@ typedef struct {
 
 	/* Abgleich */
 	int abgleich_g;
+
+	/* Platten lernen */
+	bool platten_lernen;
+	int platten_schritt;
+	int platten_anzahl;
+	int32_t platten_g[PLATTEN_MAX];  /* über dem leeren Träger, leichteste zuerst */
+	int platte_ergebnis;
 
 	/* Aktualisieren */
 	int ota_prozent;

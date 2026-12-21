@@ -251,9 +251,42 @@ static void kochschritt_drehen_waehlt_zutat(void)
 	sicht_t s;
 	ablauf_sicht(&g.a, &s);
 	PRUEFE_TEXT(s.zutat, "Salz");
-	ablauf_eingabe(&g.a, EINGABE_DREHEN, -2, NULL);
+	ablauf_eingabe(&g.a, EINGABE_DREHEN, 1, NULL);
 	ablauf_sicht(&g.a, &s);
 	PRUEFE_TEXT(s.zutat, "Hefe");
+	PRUEFE_GLEICH(s.fokus_knopf, FOKUS_KOCHEN_WEITER);
+	/* Hinter der letzten Zutat: Zurück, Beenden, die Zahl. Die Zutat bleibt. */
+	ablauf_eingabe(&g.a, EINGABE_DREHEN, 2, NULL);
+	ablauf_sicht(&g.a, &s);
+	PRUEFE_TEXT(s.zutat, "Hefe");
+	PRUEFE_GLEICH(s.fokus_knopf, FOKUS_KOCHEN_BEENDEN);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE_GLEICH(g.a.seite, SEITE_KOCHEN_BEENDEN);
+}
+
+/* Drehen auf Wiegen bewegt den Fokus (Kürzel "Auswahl"), Drücken löst das
+ * Element aus; nach FOKUS_RUHE_MS tariert der Knopf wieder. */
+static void wiegen_drehen_bewegt_den_fokus(void)
+{
+	starten(false);
+	g.last = 120;
+	warten(1.5);
+	ablauf_eingabe(&g.a, EINGABE_DREHEN, 1, NULL);
+	PRUEFE_GLEICH(g.a.fokus_knopf, FOKUS_WIEGEN_ENTDECKEN);
+	ablauf_eingabe(&g.a, EINGABE_DREHEN, 1, NULL); /* ohne Timer und stumm: Zahnrad */
+	PRUEFE_GLEICH(g.a.fokus_knopf, FOKUS_WIEGEN_EINSTELLUNGEN);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE_GLEICH(g.a.seite, SEITE_EINSTELLUNGEN);
+	PRUEFE(!g.w.tara_aktiv);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF_LANG, 0, NULL);
+	PRUEFE_GLEICH(g.a.seite, SEITE_WIEGEN);
+	ablauf_eingabe(&g.a, EINGABE_DREHEN, -1, NULL);
+	PRUEFE_GLEICH(g.a.fokus_knopf, FOKUS_WIEGEN_ZAHL);
+	warten(FOKUS_RUHE_MS / 1000.0 + 0.5);
+	PRUEFE_GLEICH(g.a.fokus_knopf, FOKUS_WIEGEN_RUHE);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	warten(1.0);
+	PRUEFE(g.w.tara_aktiv);
 }
 
 static void kochschritt_am_telefon_abgehakt(void)
@@ -657,6 +690,43 @@ static void platte_lernen_in_den_einstellungen(void)
 	PRUEFE_GLEICH(waage_platten(&g.w), 1);
 }
 
+/* Die Seite Platten lernen in den Einstellungen: erst der Träger, dann die
+ * Platten; eine Platte 100 g neben einer gelernten lehnt sie ab und sagt es
+ * in der Sicht. */
+static void platten_lernen_seite(void)
+{
+	starten(false);
+	warten(2.0);
+	ablauf_eingabe(&g.a, EINGABE_EINSTELLUNGEN, 0, NULL);
+	ablauf_eingabe(&g.a, EINGABE_ZEILE, 4, NULL);
+	sicht_t s;
+	ablauf_sicht(&g.a, &s);
+	PRUEFE(s.platten_lernen);
+	PRUEFE_GLEICH(s.platten_schritt, 0);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	ablauf_sicht(&g.a, &s);
+	PRUEFE_GLEICH(s.platten_schritt, 1);
+	g.last = 477.0;
+	warten(1.5);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	ablauf_sicht(&g.a, &s);
+	PRUEFE_GLEICH(s.platte_ergebnis, PLATTE_NEU);
+	PRUEFE_GLEICH(s.platten_anzahl, 1);
+	PRUEFE(s.platten_g[0] >= 476 && s.platten_g[0] <= 478);
+	g.last = 577.0;
+	warten(1.5);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	ablauf_sicht(&g.a, &s);
+	PRUEFE_GLEICH(s.platte_ergebnis, PLATTE_ZU_NAH);
+	PRUEFE_GLEICH(s.platten_anzahl, 1);
+	/* Drehen auf "Fertig", Drücken: zurück zur Liste. */
+	ablauf_eingabe(&g.a, EINGABE_DREHEN, 1, NULL);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	ablauf_sicht(&g.a, &s);
+	PRUEFE(!s.platten_lernen);
+	PRUEFE_GLEICH(s.seite, SEITE_EINSTELLUNGEN);
+}
+
 static void knopf_weckt_ohne_tara(void)
 {
 	starten(false);
@@ -698,7 +768,7 @@ static void neue_fassung_bereit(void)
 static void am_geraet_bestaetigen(void)
 {
 	ablauf_eingabe(&g.a, EINGABE_EINSTELLUNGEN, 0, NULL);
-	ablauf_eingabe(&g.a, EINGABE_ZEILE, 4, NULL);
+	ablauf_eingabe(&g.a, EINGABE_ZEILE, 5, NULL);
 	warten(0.1);
 }
 
@@ -1200,6 +1270,7 @@ int main(void)
 {
 	LAUF(kochschritt_zutat_fuer_zutat);
 	LAUF(kochschritt_drehen_waehlt_zutat);
+	LAUF(wiegen_drehen_bewegt_den_fokus);
 	LAUF(kochschritt_am_telefon_abgehakt);
 	LAUF(gewicht_nur_waehrend_gekocht_wird);
 	LAUF(vorrat_auftrag_wird_angeboten);
@@ -1213,6 +1284,7 @@ int main(void)
 	LAUF(kochen_haelt_wach);
 	LAUF(wacht_ab_20g_auf);
 	LAUF(platte_lernen_in_den_einstellungen);
+	LAUF(platten_lernen_seite);
 	LAUF(knopf_weckt_ohne_tara);
 	LAUF(nach_zwoelf_stunden_aus);
 	LAUF(aktualisieren_nur_auf_wunsch);
