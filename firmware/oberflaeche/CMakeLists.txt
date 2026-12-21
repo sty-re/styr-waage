@@ -1,7 +1,10 @@
 # Oberfläche der Waage: LVGL 9 und der Kern, sonst nichts. Als Komponente
 # von ESP-IDF oder als Bibliothek für den Simulator (simulator/).
 file(GLOB STYR_SCHRIFTEN ${CMAKE_CURRENT_LIST_DIR}/schriften/*.c)
-set(STYR_OBERFLAECHE_QUELLEN oberflaeche.c stil.c tastatur.c messung.c ${STYR_SCHRIFTEN})
+set(STYR_OBERFLAECHE_QUELLEN
+	oberflaeche.c seite_teile.c seite_wiegen.c seite_kochen.c seite_zustand.c seite_werkzeuge.c
+	seite_einstellungen.c seite_einrichten.c seite_entdecken.c
+	stil.c tastatur.c messung.c ${STYR_SCHRIFTEN})
 
 if(ESP_PLATFORM)
 	idf_component_register(SRCS ${STYR_OBERFLAECHE_QUELLEN} INCLUDE_DIRS "." REQUIRES kern lvgl)
