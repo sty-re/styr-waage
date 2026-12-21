@@ -19,13 +19,17 @@ fi
 # Git Bash unter Windows: Docker braucht den Windows-Pfad und keine
 # Umschreibung der Pfade im Befehl.
 quelle=$(cd "$repo" && (pwd -W 2>/dev/null || pwd))
+# .werkzeug ist in einem Worktree oft eine Junction oder ein Symlink auf
+# den Haupt-Checkout. Docker folgt ihr nicht, deshalb das echte Ziel
+# zusätzlich an dieselbe Stelle einhängen.
+werkzeug=$(cd "$repo/.werkzeug" && cd "$(pwd -P)" && (pwd -W 2>/dev/null || pwd))
 benutzer=""
 case "$(uname -s)" in
 Linux*) benutzer="-u $(id -u):$(id -g)" ;;
 esac
 
 # shellcheck disable=SC2086
-MSYS_NO_PATHCONV=1 docker run --rm $benutzer -v "$quelle:/repo" -w /repo "$EMSDK" sh -c '
+MSYS_NO_PATHCONV=1 docker run --rm $benutzer -v "$quelle:/repo" -v "$werkzeug:/repo/.werkzeug" -w /repo "$EMSDK" sh -c '
 	set -e
 	emcmake cmake -S firmware/oberflaeche/web -B firmware/build-web -DCMAKE_BUILD_TYPE=Release >/dev/null
 	cmake --build firmware/build-web -j "$(nproc)"
