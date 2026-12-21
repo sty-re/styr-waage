@@ -24,6 +24,7 @@ ASSETS_DIR = RENDERINGS_DIR / "assets"
 FIRMWARE_BILDER = REPO / "firmware" / "bilder"
 
 MM = 0.001
+PLATTE = "petg"          # petg, alu oder stein; setzt main() aus --platte
 
 # Teile, die im zusammengebauten Zustand aussen oder durch Fugen/Oeffnungen sichtbar sind
 SICHTBAR_AUSSEN = {
@@ -31,6 +32,9 @@ SICHTBAR_AUSSEN = {
     "boden",
     "front",
     "platte",
+    "unterrahmen",
+    "deckplatte",
+    "kleber",
     "drehknopf",
     "achsbund",
     "kragen",
@@ -73,6 +77,7 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--szene", required=True, help="Name der Szene")
     ap.add_argument("--schema", default="graphit", choices=["graphit", "weiss"])
     ap.add_argument("--variante", default="blende")
+    ap.add_argument("--platte", default="petg", choices=["petg", "alu", "stein"])
     ap.add_argument("--bildschirm", default="wiegen.png", help="PNG aus firmware/bilder/ oder Pfad")
     ap.add_argument("--bildschirm2", default="kochen-ziel.png", help="Zweites Display fuer beide-farben")
     ap.add_argument("--aufloesung", default="2400x1600", help="BreitexHoehe, z.B. 2400x1600")
@@ -809,6 +814,71 @@ def mat_metall(
     return mat
 
 
+def mat_eloxal(name: str) -> bpy.types.Material:
+    """Naturfarben eloxiertes AlMg3, gestrahlt (E6): gleichmäßig matt, feines Korn."""
+    mat, nt, bsdf, _ = _neues_material(name)
+    bsdf.inputs["Base Color"].default_value = rgb_linear([0.78, 0.79, 0.80])
+    bsdf.inputs["Metallic"].default_value = 0.90
+    texcoord = nt.nodes.new("ShaderNodeTexCoord")
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 1400.0
+    noise.inputs["Detail"].default_value = 4.0
+    nt.links.new(texcoord.outputs["Object"], noise.inputs["Vector"])
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.inputs["To Min"].default_value = 0.40
+    mr.inputs["To Max"].default_value = 0.48
+    nt.links.new(noise.outputs["Fac"], mr.inputs["Value"])
+    nt.links.new(mr.outputs["Result"], bsdf.inputs["Roughness"])
+    bevel = nt.nodes.new("ShaderNodeBevel")
+    bevel.samples = 4
+    bevel.inputs["Radius"].default_value = 0.6 * MM
+    nt.links.new(bevel.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
+def mat_granit(name: str) -> bpy.types.Material:
+    """Dunkler Granit (Nero Assoluto), geschliffen: fast schwarz, sehr feines graues Korn, seidenmatt."""
+    mat, nt, bsdf, _ = _neues_material(name)
+    texcoord = nt.nodes.new("ShaderNodeTexCoord")
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor.inputs["Scale"].default_value = 1700.0
+    nt.links.new(texcoord.outputs["Object"], vor.inputs["Vector"])
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 90.0
+    noise.inputs["Detail"].default_value = 8.0
+    nt.links.new(texcoord.outputs["Object"], noise.inputs["Vector"])
+    # Korn: Voronoi-Abstand, Wolken: Noise; beides leise
+    korn = nt.nodes.new("ShaderNodeValToRGB")
+    korn.color_ramp.elements[0].position = 0.0
+    korn.color_ramp.elements[0].color = rgb_linear([0.072, 0.072, 0.076])
+    korn.color_ramp.elements[1].position = 0.55
+    korn.color_ramp.elements[1].color = rgb_linear([0.052, 0.052, 0.056])
+    el = korn.color_ramp.elements.new(0.8)
+    el.color = rgb_linear([0.20, 0.20, 0.205])
+    nt.links.new(vor.outputs["Distance"], korn.inputs["Fac"])
+    wolke = nt.nodes.new("ShaderNodeMix")
+    wolke.data_type = "RGBA"
+    wolke.blend_type = "MULTIPLY"
+    nt.links.new(korn.outputs["Color"], wolke.inputs[6])
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.inputs["To Min"].default_value = 0.85
+    mr.inputs["To Max"].default_value = 1.15
+    nt.links.new(noise.outputs["Fac"], mr.inputs["Value"])
+    comb = nt.nodes.new("ShaderNodeCombineColor")
+    for k in range(3):
+        nt.links.new(mr.outputs["Result"], comb.inputs[k])
+    nt.links.new(comb.outputs["Color"], wolke.inputs[7])
+    wolke.inputs["Factor"].default_value = 1.0
+    nt.links.new(wolke.outputs[2], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.30
+    bsdf.inputs["Specular IOR Level"].default_value = 0.5
+    bevel = nt.nodes.new("ShaderNodeBevel")
+    bevel.samples = 4
+    bevel.inputs["Radius"].default_value = 0.4 * MM
+    nt.links.new(bevel.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
 def mat_gummi(name: str, srgb: list[float]) -> bpy.types.Material:
     mat, nt, bsdf, _ = _neues_material(name)
     bsdf.inputs["Base Color"].default_value = rgb_linear(srgb)
@@ -902,6 +972,12 @@ def material_fuer_teil(
 
     if teil_name == "display":
         return mat_display_koerper(mat_name)
+    if rolle == "eloxal":
+        return mat_eloxal(mat_name)
+    if rolle == "granit":
+        return mat_granit(mat_name)
+    if rolle == "kleber":
+        return mat_gummi(mat_name, [0.16, 0.16, 0.17])
     if rolle == "gummi":
         return mat_gummi(mat_name, srgb)
     if rolle == "alu":
@@ -963,7 +1039,7 @@ def lade_waage(
     emission_staerke: float = 1.25,
     prefix: str = "waage",
 ) -> tuple[bpy.types.Object, dict[str, bpy.types.Object], dict]:
-    ordner = BUILD_DIR / variante
+    ordner = BUILD_DIR / (variante if PLATTE == "petg" else f"{variante}-{PLATTE}")
     meta_pfad = ordner / "teile.json"
     if not meta_pfad.is_file():
         raise FileNotFoundError(f"teile.json fehlt: {meta_pfad}. Erst renderings/export.py ausfuehren.")
@@ -2964,6 +3040,8 @@ def richte_szene_ein(args: argparse.Namespace) -> None:
 def main() -> None:
     t0 = time.perf_counter()
     args = parse_args()
+    global PLATTE
+    PLATTE = args.platte
     breite, hoehe = (int(x) for x in args.aufloesung.lower().split("x"))
 
     szene_leeren()

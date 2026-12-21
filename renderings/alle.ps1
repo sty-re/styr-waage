@@ -2,7 +2,8 @@
 Erzeugt alle fotorealistischen Bilder der Styr-Waage in einem Zug neu:
 1. Laedt fehlende CC0-Assets (Poly Haven) nach renderings\assets\.
 2. Exportiert die aktuelle Geometrie aus gehaeuse\ nach renderings\build\.
-3. Rendert alle 24 Studio-, Nah-, Explosions- und Kuechenbilder nach renderings\bilder\.
+3. Rendert alle 31 Studio-, Nah-, Explosions- und Kuechenbilder nach renderings\bilder\,
+   davon 7 mit Alu- oder Steinplatte.
 
 Aufruf:
     .\renderings\alle.ps1
@@ -31,11 +32,13 @@ New-Item -ItemType Directory -Force -Path $BilderDir, $BuildDir | Out-Null
 # 2. Geometrie frisch aus gehaeuse/ exportieren
 if (-not $OhneExport) {
     Write-Host "Exportiere Geometrie fuer Variante '$Variante' ..."
-    & $Python $ExportSkript --variante $Variante
-    if ($LASTEXITCODE -ne 0) { throw "export.py fehlgeschlagen (Exit $LASTEXITCODE)" }
+    foreach ($p in @("petg", "alu", "stein")) {
+        & $Python $ExportSkript --variante $Variante --platte $p
+        if ($LASTEXITCODE -ne 0) { throw "export.py fehlgeschlagen (Exit $LASTEXITCODE)" }
+    }
 }
 
-# 3. Alle 24 Bilder rendern
+# 3. Alle Bilder rendern (Platte: petg, wenn nicht angegeben)
 $Auftraege = @(
     # Produktbilder auf neutralem Studiohintergrund (Graphit und Weiss, je 2400x1600, durchgehend scharf)
     @{ Szene = "studio-dreiviertel";  Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "studio-dreiviertel-graphit.png" },
@@ -64,7 +67,15 @@ $Auftraege = @(
     @{ Szene = "kueche-schraeg-oben"; Schema = "graphit"; Bild = "kochen-text-foto.png";      Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "kueche-schraeg-oben.png" },
     @{ Szene = "kueche-beide-farben"; Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "kueche-beide-farben.png" },
     @{ Szene = "kueche-hochformat";   Schema = "graphit"; Bild = "kochen-ziel.png";           Bild2 = "vorrat.png"; Res = "1500x2666"; Datei = "kueche-hochformat.png" },
-    @{ Szene = "kueche-breit-16x9";   Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2560x1440"; Datei = "kueche-breit-16x9.png" }
+    @{ Szene = "kueche-breit-16x9";   Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2560x1440"; Datei = "kueche-breit-16x9.png" },
+    # Alu- und Steinplatte
+    @{ Szene = "studio-dreiviertel";  Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "studio-dreiviertel-graphit-alu.png";   Platte = "alu" },
+    @{ Szene = "studio-dreiviertel";  Schema = "weiss";   Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "studio-dreiviertel-weiss-alu.png";     Platte = "alu" },
+    @{ Szene = "studio-dreiviertel";  Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "studio-dreiviertel-graphit-stein.png"; Platte = "stein" },
+    @{ Szene = "studio-seite";        Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "studio-seite-graphit-stein.png";       Platte = "stein" },
+    @{ Szene = "nah-fuge-platte";     Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "nah-fuge-platte-alu.png";              Platte = "alu" },
+    @{ Szene = "nah-fuge-platte";     Schema = "graphit"; Bild = "wiegen.png";                Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "nah-fuge-platte-stein.png";            Platte = "stein" },
+    @{ Szene = "kueche-abwiegen";     Schema = "graphit"; Bild = "kochen-ziel.png";           Bild2 = "vorrat.png"; Res = "2400x1600"; Datei = "kueche-abwiegen-stein.png";            Platte = "stein" }
 )
 
 # Alte, nicht mehr definierte Bilder aus renderings\bilder\ entfernen
@@ -84,6 +95,7 @@ $Nr = 0
 foreach ($a in $Auftraege) {
     $Nr++
     $Ziel = Join-Path $BilderDir $a.Datei
+    $Platte = if ($a.Platte) { $a.Platte } else { "petg" }
     Write-Host ("[{0,2}/{1}] Rendere {2} ({3}, {4}, {5} spp) ..." -f $Nr, $Auftraege.Count, $a.Datei, $a.Schema, $a.Res, $Samples)
     $t0 = Get-Date
     # Windows PowerShell 5.1 macht aus jeder stderr-Zeile einen Fehler; Blender warnt dort nur.
@@ -92,6 +104,7 @@ foreach ($a in $Auftraege) {
         --szene $a.Szene `
         --schema $a.Schema `
         --variante $Variante `
+        --platte $Platte `
         --bildschirm $a.Bild `
         --bildschirm2 $a.Bild2 `
         --aufloesung $a.Res `

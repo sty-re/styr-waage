@@ -1,7 +1,7 @@
 """Exportiert die Teile der Styr-Waage aus gehaeuse/ als feine Netze plus teile.json.
 
 Aufruf (mit der Python-Umgebung von gehaeuse/):
-    gehaeuse\.venv\Scripts\python.exe renderings\export.py [--variante blende|fenster|tasche|alle]
+    gehaeuse\.venv\Scripts\python.exe renderings\export.py [--variante blende|fenster|tasche|alle] [--platte petg|alu|stein]
 """
 from __future__ import annotations
 
@@ -86,7 +86,7 @@ def _druck_achse_gespiegelt(name: str, sin_w: float, cos_w: float) -> list[float
     """Richtung der Druck-Z-Achse im gespiegelten Einbau-Koordinatensystem.
     Konvention: Druckbett liegt bei dot(Normal, druck_achse) == -1.0.
     """
-    if name in ("gehaeuse", "platte", "kragen", "traeger", "akkudeckel"):
+    if name in ("gehaeuse", "platte", "unterrahmen", "kragen", "traeger", "akkudeckel"):
         return [0.0, 0.0, -1.0]
     if name in ("front", "klemmrahmen", "drehknopf"):
         # Aussenseite auf dem Bett; Schichten wachsen in +n (ins Geraet).
@@ -107,11 +107,13 @@ def exportiere_variante(
     T,
     Z,
     quelle: str,
+    platte: str = "petg",
 ) -> pathlib.Path:
-    ziel = ausgabe_dir / variante
+    ziel = ausgabe_dir / (variante if platte == "petg" else f"{variante}-{platte}")
     ziel.mkdir(parents=True, exist_ok=True)
 
-    druck, zukauf = Z.baue(variante)
+    druck, zukauf = Z.baue(variante, platte) if platte != "petg" else Z.baue(variante)
+    hoehe = M.platte_oben(platte) if hasattr(M, "platte_oben") else M.H_PLATTE_OBEN
     schemata = list(M.GE.get("farben", ["graphit", "weiss"]))
     bewegt_set = set(getattr(Z, "BEWEGT", set()))
 
@@ -191,6 +193,7 @@ def exportiere_variante(
 
     meta = {
         "variante": variante,
+        "platte": platte,
         "empfehlung": M.EMPFEHLUNG,
         "quelle": quelle,
         "einheit": "mm",
@@ -199,14 +202,14 @@ def exportiere_variante(
         "geraet": {
             "breite": M.BREITE,
             "tiefe": M.TIEFE,
-            "hoehe": M.H_PLATTE_OBEN,
+            "hoehe": hoehe,
             "deck_hoehe": M.H,
             "knick_y_gespiegelt": -M.KNICK,
             "neigung_grad": M.GE["neigung_grad"],
             "front_normale_aussen": front_normale_aussen,
             "front_rechts": front_rechts,
             "front_oben": front_oben,
-            "platte_mitte": [M.PLATTE_X, -M.PLATTE_Y, M.H_PLATTE_OBEN],
+            "platte_mitte": [M.PLATTE_X, -M.PLATTE_Y, hoehe],
             "knopf_mitte_front": _spiegel_punkt(M.punkt(knopf_u, knopf_v, 0.0)),
             "knopf_oberkante": _spiegel_punkt(
                 M.punkt(knopf_u, knopf_v, -(knopf_luft + M.DG["knopf_hoehe"]))
@@ -248,13 +251,14 @@ def main() -> None:
     ap.add_argument("--tol", type=float, default=0.015, help="Linear-Toleranz in mm")
     ap.add_argument("--ang", type=float, default=0.08, help="Winkel-Toleranz in rad")
     ap.add_argument("--ausgabe", type=pathlib.Path, default=STANDARD_AUSGABE)
+    ap.add_argument("--platte", default="petg", help="petg, alu oder stein")
     args = ap.parse_args()
 
     M, T, Z, quelle = _importiere_module(args.ausgabe)
     varianten = list(M.VARIANTEN.keys()) if args.variante == "alle" else [args.variante]
     try:
         for v in varianten:
-            exportiere_variante(v, args.ausgabe, args.tol, args.ang, M, T, Z, quelle)
+            exportiere_variante(v, args.ausgabe, args.tol, args.ang, M, T, Z, quelle, args.platte)
     except Exception as exc:  # noqa: BLE001
         if quelle == "HEAD":
             raise
@@ -262,7 +266,7 @@ def main() -> None:
         M, T, Z, quelle = _importiere_module(args.ausgabe, erzwinge_head=True)
         varianten = list(M.VARIANTEN.keys()) if args.variante == "alle" else [args.variante]
         for v in varianten:
-            exportiere_variante(v, args.ausgabe, args.tol, args.ang, M, T, Z, quelle)
+            exportiere_variante(v, args.ausgabe, args.tol, args.ang, M, T, Z, quelle, args.platte)
 
 
 if __name__ == "__main__":

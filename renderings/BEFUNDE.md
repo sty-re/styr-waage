@@ -48,3 +48,11 @@ Die Platzhalterkabel (`kabel_zelle`, `kabel_akku`, `kabel_rueck`) sind als gekni
 | Vorher (Runde 3) | Nachher (Runde 4, unterschiedliche Druckrichtungen an der Fuge) |
 |---|---|
 | ![Vorher Nahaufnahme](befunde/material-nah-fuge-front-vorher.png) | ![Nachher Nahaufnahme](befunde/material-nah-fuge-front-nachher.png) |
+
+## Alu- und Steinplatte (2026-12-21)
+
+Sieben Bilder mit den Plattenvarianten, Geometrie aus `gehaeuse/` mit `--platte alu` und `--platte stein`. Die Materialien sind in [szene.py](szene.py) neu: `mat_eloxal` (naturfarben eloxiert, gestrahlt, gleichmäßig matt) und `mat_granit` (fast schwarz, feines graues Korn, seidenmatt).
+
+- Erster Versuch: Das Alu zeigte mit anisotroper Spiegelung einen kreisförmigen Drehschliff, den eine gesägte und eloxierte Platte nicht hat. Ohne Anisotropie, mit feinem Rauheitsrauschen, wirkt es wie gestrahltes Eloxal.
+- Erster Versuch Granit: grobe weiße Flecken wie Terrazzo. Jetzt feines Korn mit wenig Kontrast; aus der Entfernung wirkt die Platte schwarz, in der Nahaufnahme sieht man das Korn.
+- In der Nahaufnahme ([nah-fuge-platte-stein.png](bilder/nah-fuge-platte-stein.png)) sind die 2-mm-Fase, die freistehende Unterkante (0,5 mm über dem Unterrahmen) und die Schürze mit Tropfkante zu sehen. Die Kleberfuge liegt im Schatten.
