@@ -1,6 +1,6 @@
 # Bestellliste für fünf Waagen
 
-Preise vom 2026-12-18, Flachkabel vom 2026-12-20, Wiegezelle (8 kg) und Wiegeplatten vom 2026-12-21, ohne Versand, Zoll und Einfuhrumsatzsteuer.
+Preise vom 2026-12-18, Flachkabel vom 2026-12-20, Wiegezelle (8 kg), Wiegeplatten, Überlastbügel und Kleber vom 2026-12-21, ohne Versand, Zoll und Einfuhrumsatzsteuer.
 Dollarpreise sind netto. Bei Europreisen steht dabei, ob netto oder brutto.
 Woher jede Zahl stammt, steht in [zukaufteile.md](zukaufteile.md),
 [display.md](display.md) und im Abschnitt Kosten von
@@ -75,7 +75,7 @@ Vor dem Kauf bei AliExpress im Angebot unbedingt die Bauform 130 × 30 × 22 mm,
 | Kriechen (30 min) | 0,02 %FS | ≤ ± 0,0167 %FS | ≤ ± 0,0245 %FS | ± 0,0170 % Last (Nullrückkehr) | ± 0,0166 % (MDLOR) |
 | TK Kennwert | 0,02 %FS/10 °C | ≤ ± 0,0175 %FS/10 °C | ≤ ± 0,0175 %FS/10 °C | ± 0,010 %/10 °C (± 0,0010 %/°C) | ± 0,0175 %/10 K (+20…+40 °C), ± 0,0117 % (−10…+20 °C) |
 | TK Null | 0,03 %FS/10 °C | ≤ ± 0,02 %FS/10 °C | ≤ ± 0,014 %FS/10 °C | ± 0,023 %/10 °C (± 0,0023 %/°C) | ± 0,0140 %/10 K |
-| Sichere Überlast / Bruch | 150 % / 200 % | 150 % / 300 % | 120 % / 150 % | 150 % / 300 % | 150 % / 300 % |
+| Sichere Überlast / Bruch | 150 % / 200 % | 150 % / 300 % | 150 % / 300 % (Nr. 2015.04 L6D Rev8, S. 2) | 150 % / 300 % | 150 % / 300 % |
 | Durchbiegung bei Nennlast | **offen** | **offen** | 0,6 bis 0,7 mm (5 bis 15 kg) | **offen** | < 0,5 mm |
 | Brücke ein / aus (Ω) | 400 ± 10 / 350 ± 3 | 409 ± 6 / 350 ± 3 | 406 ± 6 / 350 ± 3 | 415 ± 15 / 350 ± 3 | 300…500 / 300…500 |
 | Datenblatt | [HLH Produktseite](https://hlhsensor.en.made-in-china.com/product/CXJxgnulabkh/China-Single-Point-Load-Cell-CZL601-.html) | [TD_CP-8-3P1_de.pdf](https://docs.kern-sohn.de/marketing-data/17_Technical_Datasheet/TD_CP-8-3P1_de.pdf), [TD_CP-10-3P1_de.pdf](https://docs.kern-sohn.de/marketing-data/17_Technical_Datasheet/TD_CP-10-3P1_de.pdf) | [L6D_Datasheet_DE.pdf](https://www.zemiceurope.com/media/Documentation/L6D_Datasheet_DE.pdf) | [Model 1022 PDF](https://intertechnology.com/Tedea_Huntleigh/pdfs/1022.pdf), [Farnell PDF](https://www.farnell.com/datasheets/513807.pdf) | [PW6C Datenblatt B01994](https://www.zemicloadcell.com/sensortek-hbm-hbk/sensortek-hbm-hbk/dosyalar/8fb7b692e59908f233f5.pdf) |
@@ -87,18 +87,28 @@ Packung, die ihn deckt.
 
 | Teil | Bedarf | Shop | Packung | Preis |
 |---|---|---|---|---|
-| Filament Prusament PETG, 749 g je Gerät | 3,75 kg | [prusa3d.com](https://www.prusa3d.com/de/produkt/prusament-petg-prusa-galaxy-black-1kg/) | 4 Rollen zu 1 kg | 112,16 € brutto |
-| Gewindeeinsatz ruthex RX-M3x5.7 | 75 | [ruthex](https://www.ruthex.de/en/products/ruthex-gewindeeinsatz-m3-100-stuck-rx-m3x5-7-messing-gewindebuchsen) | 100 Stück | 8,99 € |
+| Filament Prusament PETG, 737 g je Gerät | 3,69 kg | [prusa3d.com](https://www.prusa3d.com/de/produkt/prusament-petg-prusa-galaxy-black-1kg/) | 4 Rollen zu 1 kg | 112,16 € brutto |
+| Gewindeeinsatz ruthex RX-M3x5.7 | 70 | [ruthex](https://www.ruthex.de/en/products/ruthex-gewindeeinsatz-m3-100-stuck-rx-m3x5-7-messing-gewindebuchsen) | 100 Stück | 8,99 € |
 | Gewindeeinsatz ruthex RX-M3Sx4.0 | 10 | [igo3D](https://www.igo3d.com/en/ruthex-m3-threaded-insert-short-100-pieces-rx-m3sx40-brass-threaded-bushings-en) | 100 Stück | 8,99 € |
 | Schraube ISO 14583 M3 × 8, A2 | 165 | [schraubenking](https://www.schraubenking-shop.de/M3-x-8mm-Linsenkopfschrauben-TX-ISO14583-Edelstahl-A2-P004281) | 2 × 100 Stück | 3,78 € |
 | Senkschraube ISO 10642 M6 × 16, 10.9 | 20 | [aluxprofil](https://www.aluxprofil.de/senkschraube-innensechskant-m6x16/a3689) | 20 Stück | 2,20 € |
 | Scheibe ISO 7093-1 M3, 9 × 0,8 mm, A2 | 20 | [schraubenbude](https://www.schraubenbude.de/scheiben/grosse-unterlegscheiben-din-9021/grosse-unterlegscheiben-din-9021-a2-edelstahl/grosse-scheiben-din-9021/-iso-7093-a2-edelstahl-m3-32x9x08mm-500-stueck.html) | 500 Stück | 2,88 € |
 | Scheibenmagnet N42, 10 × 3 mm | 10 | [supermagnete S-10-03-N](https://www.supermagnete.de/scheibenmagnete-neodym/scheibenmagnet-10mm-3mm_S-10-03-N) | 10 Stück | 5,00 € |
-| AlMg3-Blech 4 mm, für 5 × 43 × 50 mm und 5 × 26 × 40 mm | 100 × 250 mm | [metallstore24](https://www.metallstore24.de/aluminium-blech-4-mm) | Zuschnitt | ab 4,43 € |
+| AlMg3-Blech 4 mm, für 5 Aluplatten am Lastende, 26 × 31 mm | 100 × 100 mm | [metallstore24](https://www.metallstore24.de/aluminium-blech-4-mm) | Zuschnitt | ab 4,43 € |
+| AlMg3-Blech 1,5 mm, für 5 Zwischenlagen, 25 × 27 mm | 100 × 100 mm | [metallstore24](https://metallstore24.de/aluminium-blech-1,5-mm), Art.-Nr. 11.10.015Z | Zuschnitt | 3,61 € (Mindestpreis) |
+| Überlastbügel: U-Baustahl 40 × 40 × 3, 156 mm je Gerät | 5 × 156 mm | [Stahl-Shop24](https://www.stahl-shop24.de/Stahl/U-Profile/U-Baustahl/40x40x3-mm/), "U - Baustahl 40x40x3mm 1000mm" | 1000 mm | 7,16 € |
+| Zinkspray für den Bügel | 1 Dose | [Öl-Engel](https://oel-engel.de/presto-Zink-Spray-400-ml), presto Zink Spray 400 ml, Art.-Nr. 308035 | 400 ml | 14,08 € |
+| Madenschraube ISO 4026 M6 × 6, A2 (Anschlag unten) | 10 | [stahl24.eu](https://www.stahl24.eu/Edelstahlkomponenten/Glas-Punkthalter/Zubehoer-Glas-Punkthalter/Gewindestift-Edelstahl-A2-M6-x-6-mm-DIN-913-ISO-4026::2000017623.html), Art.-Nr. 88.1158299.240.6 | Stück | 10 × 0,35 € = 3,50 € |
+| Linsenkopfschraube ISO 7380 M6 × 12, 10.9 (Anschlag oben) | 10 | [aluxprofil](https://www.aluxprofil.de/linsenkopfschrauben-iso-7380-m6x12/a3821), Art.-Nr. ISO 7380-M6x12 | Stück | 10 × 0,12 € = 1,20 € |
+| Schraubensicherung Loctite 243, mittelfest | 1 | [adhesive-store](https://www.adhesive-store.de/eshop/p/loctite-243-43/) | 5 ml | 6,58 € |
 | Füße 3M Bumpon SJ5744, schwarz | 20 | [Newark](https://www.newark.com/3m/sj-5744-black/bumpon-protective-feet-bumpers/dp/95B2997) | Bogen zu 40 Stück | 9,56 $ |
 | Kabelbinder 2,5 × 100 mm, schwarz | 15 | [reichelt](https://www.reichelt.com/de/en/shop/product/cable_tie_100_x_2_5_mm_packaging_unit_100_black-361852) | 100 Stück | 1,00 € |
 
-supermagnete liefert erst ab 20 € Bestellwert. Die Front ist im Konzept
+supermagnete liefert erst ab 20 € Bestellwert. Bei Stahl-Shop24 gibt es
+das U-Profil nur in festen Längen (500 bis 2000 mm); "40x40x3" am Teil
+nachmessen: Gerechnet ist mit 40 mm Steg und 40 mm Schenkeln. Die
+Madenschrauben und Linsenköpfe gab es in keinem Shop mit Polyamid-Klemmteil;
+Loctite 243 ersetzt es und lässt sich zum Nachstellen lösen. Die Front ist im Konzept
 dunkler als das Gehäuse, eine der vier Rollen ist dann Jet Black.
 
 ## Wiegeplatten
@@ -135,6 +145,8 @@ Eine Platte aus AlMg3 (EN AW-5754, Dichte 2,66 g/cm³) mit vier Eckenradien R15 
 
 Eine 10-mm-Steinplatte wiegt rund 0,8 bis 1,0 kg (mit 3D-gedrucktem Träger etwa 1,1 bis 1,2 kg Vorlast). Eine 20-mm-Granitplatte bringt allein knapp 2 kg auf die Zelle.
 
+**Entscheidung:** Granit 10 mm, als Fertigplatte 20 × 30 × 1 cm (Marmor Heil, Nero Assoluto geschliffen, 19,90 € brutto, unten) gekauft und beim Steinmetz auf 192 × 174 mm mit vier Radien R15 und Fasen zugeschnitten. Was der Steinmetz verlangt, ist eine Anfrage (**offen**). Ersatz ohne Steinmetz: Schiefer 10 mm nach Maß von Schiefershop24 (8,59 € brutto), Ecken von Hand runden, Oberseite spaltrau. Begründung in [zukaufteile.md](zukaufteile.md), Abschnitt 6.
+
 #### Zuschnitt nach Maß und Fertigplatten (geprüft 2026-12-21)
 
 Deutsche Naturstein-Zuschnittshops führen Granit im Konfigurator fast immer erst ab **20 mm** Stärke und rechnen kleine Platten über Mindestflächen (0,20 m²) oder Mindestbestellwerte ab. Schiefer ist ab **5 und 10 mm** als günstiger Maßzuschnitt verfügbar, allerdings ohne R15-Eckenradien und mit spaltrauer Oberseite. Sinterstein/Keramik (6 bis 12 mm) bieten Arbeitsplatten-Shops online meist erst ab Küchenplatten-Mindestmaßen oder nur auf Anfrage an.
@@ -151,11 +163,18 @@ Deutsche Naturstein-Zuschnittshops führen Granit im Konfigurator fast immer ers
 | Granit Fertigplatte 200 × 300 × 10 mm | [Marmor Heil poliert](https://www.marmor-heil.de/Schneidebrett-Granit-Nero-Assoluto-poliert-1cm-Dekotablet/Neropoliert1x) (`Neropoliert1x20x30`) oder [geschliffen](https://www.marmor-heil.de/Schneidebrett-Granit-Nero-Assoluto-geschliffen-1cm-Dekotablet/Nero1x) (`Nero1x20x30`) | 10 mm (Fertigmaß; kleinste Größe 20 × 30 cm, also 108 mm länger als Zielmaß) | nein; poliert oder geschliffen, Filzgleiter (Schiefer 20 × 30 × 1 cm [`Schiefer1x20x30`](https://www.marmor-heil.de/Schneidebrett-Dekotablet-Schiefer-Brasil-Black-spaltrau-1cm-Servierplatte/Schiefer1x): 15,90 € brutto) | 19,90 € brutto | 99,50 € brutto | sofort verfügbar, 1–2 Tage | 2026-12-21 |
 | Feinsteinzeug / Keramik Fertigfliese 200 × 200 × 9,5 mm | [Fliesenoutlet-Shop24](https://fliesenoutlet-shop24.de/epages/54079053-71f0-4fdd-b9d8-c33b125256b2.mobile/?ObjectPath=/Shops/54079053-71f0-4fdd-b9d8-c33b125256b2/Products/DFPA2020MMDS&ClassicView=1), Art.-Nr. `DFPA2020MMDS` (Paket 25 Stk. 200 × 200 × 9 mm mittelgrau: [Mosafil `CX40415`](https://mosafil.de/feinsteinzeug-bodenfliesen-taranto-mittelgrau-20x20-r10.html) 46,95 € brutto / Muster 4,50 €) | 9,5 mm bzw. 9 mm | nein; matt unglasiert, einfache Fliesenkante ohne polierte Sichtkante | 19,50 € brutto (Einzelfliese) | 97,50 € brutto (bzw. 46,95 € für 25er-Paket bei Mosafil) | auf Lager, 7–10 Tage (Mosafil 6–8 Werktage Spedition) | 2026-12-21 |
 
+### Kleber für Alu- und Steinplatte
+
+| Teil | Shop | Packung | Preis | Bestand | Stand |
+|---|---|---|---|---|---|
+| Soudal Fix ALL Flexi (MS-Polymer), etwa 25 ml je Platte | [HausWerk](https://hauswerk.shop/SOUDAL-Fix-All-FLEXI_1), Art.-Nr. S-10559300 | Kartusche 470 g | ab 7,60 € brutto | 1807 auf Lager | 2026-12-21 |
+
+Das doppelseitige PE-Schaumband 1,5 × 9 mm, das die Kleberfuge setzt, hat noch keine Quelle (**offen**).
+
 ## Ohne lieferbaren Artikel
 
 | Teil | Bedarf | Stand |
 |---|---|---|
-| Madenschraube ISO 4026 M3 × 6 mit Polyamid-Klemmteil | 5 | Kipp K0707.203X6 bei [KE](https://www.ke.de/Gewindestifte-mit-Innensechskant-und-Kegelkuppe-DIN-EN-ISO-4026-mit-Gewindesicherung/a72d540e-d661-41e9-9561-b282013347d3), 0,71 € netto, nur auf Anfrage. [BRW 861426.0100](https://www.brw-tools.de/de-DE/gewindestifte-mit-innensechskant-tuflok-sup-sup-fleck-beschichtet-861426) zeigt weder Preis noch Bestand |
 | Stahlscheibe 1.4016, 12 × 1 mm | 10 | keine fertige Scheibe gefunden, Zuschnitt aus 1-mm-Blech |
 | PE-Schaumband 1,5 mm, einseitig klebend | 2,5 m | [chem-tec](https://www.chem-tec.de/produkt-kategorie/klebeband-kaufen/klebeband/schaumstoff-einseitig-klebend/) führt 1,0 und 2,0 mm, 1,5 mm nur auf Anfrage |
 | PE-Schaumstoff 30 × 20 × 2 mm für den Akku | 5 | aus dem 2,0-mm-Band von chem-tec zu schneiden, Preis dort nicht angezeigt |
@@ -167,14 +186,14 @@ Deutsche Naturstein-Zuschnittshops führen Granit im Konfigurator fast immer ers
 | Platinen bei JLCPCB | 231,11 $ | |
 | Elektronik | 6,80 $ | 318,55 € |
 | Wiegezellen | | 31,95 € |
-| Gehäuse und Kleinteile | 9,56 $ | 149,43 € |
-| **Summe** | **247,47 $** | **499,93 €** |
-| je Gerät | 49,49 $ | 99,99 € |
+| Gehäuse und Kleinteile | 9,56 $ | 185,56 € |
+| **Summe** | **247,47 $** | **536,06 €** |
+| je Gerät | 49,49 $ | 107,21 € |
 
-Nicht enthalten sind das Testboard, die vier Teile ohne lieferbaren
+Nicht enthalten sind das Testboard, die drei Teile ohne lieferbaren
 Artikel, der Aufpreis der 4-Lagen-Leiterplatte über ihrem
-Flächenanteil und die optionalen Wiegeplatten aus Aluminium oder Stein
-(5 × 4 mm AlMg3 gelasert bei ProKilo: 46,71 € brutto; 5 × Sauter
+Flächenanteil und die optionalen Wiegeplatten aus Aluminium oder Stein mit
+ihrem Kleber (5 × 4 mm AlMg3 gelasert bei ProKilo: 46,71 € brutto; 5 × Sauter
 CP 8-3P1 statt YZC-1B: 321,30 € brutto statt 31,95 €). In der Eurosumme
 stehen Display, Flachkabel und Drehgeber netto, der Rest brutto. Von
 Einsätzen, Schrauben, Scheiben, Füßen und Kabelbindern bleibt aus den
