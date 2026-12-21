@@ -30,6 +30,11 @@ LATEIN = "0x20-0x7E,0xA0-0xFF,0x2013,0x201C,0x201E,0x2022,0x2026,0x2212,0x20AC"
 ZIFFERN = "0x20,0x25,0x2C-0x2E,0x30-0x3A,0x2212"
 # "voll" auf der Ladeanzeige, so groß wie die Zahl.
 ZIFFERN_VOLL = ZIFFERN + ",0x6C,0x6F,0x76"
+# Die große Zahl (Gestaltung "Füllstand"): nur Ziffern, Komma, Doppelpunkt
+# und Minus, damit die beiden großen Schnitte klein bleiben.
+ZAHL = "0x2C,0x30-0x3A,0x2212"
+# Einheiten neben der großen Zahl: g, kg, ml, oz, Stk, %.
+EINHEIT = "0x20,0x25,0x53,0x67,0x6B,0x6C,0x6D,0x6F,0x74,0x7A"
 # Einheitlicher Symbolsatz aus Font Awesome 5 Solid (LVGL):
 # Liste, Häkchen, Schließen, Zahnrad, Neu laden, Stumm, Lautstärke,
 # Bild (Entdecken), Abspielen, Pause, Stopp, Pfeile, Plus, Minus, Warnung,
@@ -43,6 +48,15 @@ SYMBOLE = (
 
 SCHRIFTEN = [
     # Name, Schnitt, Größe, Zeichen, mit Symbolen
+    # Gestaltung "Füllstand" (stil.h): Zahl, Überlauf der Zahl, Einheit,
+    # Titel im Kopf, Zeilen und Zweitgröße der Titel.
+    ("styr_zahl_252", 800, 252, ZAHL, False),
+    ("styr_zahl_184", 800, 184, ZAHL, False),
+    ("styr_einheit_60", 500, 60, EINHEIT, False),
+    ("styr_titel_56", 700, 56, LATEIN, False),
+    ("styr_zeile_44", 500, 44, LATEIN, False),
+    ("styr_zeile_44_fett", 700, 44, LATEIN, False),
+    # Bisherige Schnitte, bis alle Seiten umgestellt sind.
     ("styr_zahl_200", 600, 200, ZIFFERN_VOLL, False),
     ("styr_zahl_112", 600, 112, ZIFFERN, False),
     ("styr_titel_48", 600, 48, LATEIN, False),
