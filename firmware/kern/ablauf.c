@@ -401,7 +401,7 @@ static void entdecken_oeffnen(ablauf_t *a)
 	a->entdecken_kochen_gesendet = false;
 	if (!a->gekoppelt || a->post->nicht_gekoppelt) return;
 	if (verbunden_mit_styr(a)) {
-		if (!a->entdecken.geladen || a->entdecken.fehler) entdecken_liste_laden(a, 0);
+		if (!a->entdecken.geladen || a->entdecken.fehler || a->entdecken.veraltet) entdecken_liste_laden(a, 0);
 		else entdecken_bild_anfordern(a);
 	}
 }

@@ -73,6 +73,7 @@ bool entdecken_liste_lesen(const char *json, size_t n, int ab, entdecken_liste_t
 	l->geladen = true;
 	l->laden_laeuft = false;
 	l->fehler = false;
+	if (ab == 0) l->veraltet = false;
 	return true;
 }
 

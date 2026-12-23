@@ -915,6 +915,9 @@ void auf_stand(ablauf_t *a)
 	if (l->wartet) l->stand_kam = true;
 	if (!a->stand.aufnahme_da) {
 		auf_weg(a);
+		/* Fertig oder verworfen: Vielleicht steht ein Rezept mehr da. */
+		if (l->id[0]) a->entdecken.veraltet = true;
+		l->id[0] = '\0';
 	} else {
 		const stand_aufnahme_t *s = &a->stand.aufnahme;
 		if (strcmp(l->id, s->id) != 0) {

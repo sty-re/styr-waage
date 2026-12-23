@@ -456,9 +456,15 @@ static void ein_rezept_von_anfang_bis_ende(void)
 	knopf();
 	PRUEFE(enthaelt(meldung(), "\"art\":\"aufnahme_fertig\""));
 	PRUEFE(enthaelt(meldung(), "\"runden\":true"));
+	g.a.entdecken.geladen = true;
 	ohne_aufnahme();
 	antworten(200, NULL);
 	PRUEFE_GLEICH(sicht().seite, SEITE_WIEGEN);
+	/* Das neue Rezept steht in Entdecken, ohne Neustart. */
+	g.anzahl_befehle = 0;
+	ablauf_eingabe(&g.a, EINGABE_ENTDECKEN, 0, NULL);
+	warten(0.1);
+	PRUEFE(befehl_kam(BEFEHL_REZEPTE_LADEN));
 }
 
 /* --- Tara -------------------------------------------------------------------------------- */

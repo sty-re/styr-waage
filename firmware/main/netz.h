@@ -8,8 +8,9 @@
  *   kern/protokoll.h (1 s, verdoppelt bis 30 s).
  * - Aufgabe "post": leert den Postausgang (POST /waage/v1/melden, eine
  *   Meldung je Aufruf, Keep-Alive) und schickt "gewicht" ohne Wiederholung.
- * - Aufgabe "netzarbeit": Zertifikat prüfen, Koppeln, Foto laden,
- *   Aktualisieren, WLAN suchen und verbinden, eins nach dem anderen.
+ * - Aufgabe "netzarbeit": Zertifikat prüfen, Koppeln, Foto laden, Namen
+ *   suchen, Aktualisieren, WLAN suchen und verbinden, eins nach dem
+ *   anderen.
  * - https: mit einer bestätigten CA (kern/vertrauen.h) gilt nur sie,
  *   sonst der öffentliche Bestand. Lehnt TLS das Zertifikat ab, erfährt
  *   es der Ablauf (ablauf_zertifikat_abgelehnt()), nie still.
@@ -37,6 +38,14 @@ void netz_zertifikat_annehmen(bool ja);
 void netz_bild_laden(const char *pfad);
 void netz_rezepte_laden(int ab);
 void netz_rezept_laden(const char *id);
+/* GET /waage/v1/namen?q=…, danach ablauf_namen_antwort(). Immer nur eine
+ * zugleich; die nächste erst nach der Antwort. */
+void netz_namen_suchen(const char *q);
+/* Die laufende Suche ist überholt. Die Antwort kommt trotzdem, als
+ * gescheitert, sobald der Server etwas geschickt hat oder schweigt. */
+void netz_namen_abbrechen(void);
+/* Die Tastatur ist zu: Verbindung schließen. */
+void netz_namen_ende(void);
 void netz_aktualisieren(const char *fassung);
 void netz_aktualisieren_abbrechen(void);
 

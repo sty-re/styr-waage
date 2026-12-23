@@ -89,7 +89,7 @@ void geraet_befehle(void)
 	befehl_t liste[ABLAUF_BEFEHLE_MAX];
 	int n = 0;
 	char ssid[33], kennwort[65], adresse[ABLAUF_EINGABE_MAX], code[11], bild[STAND_BILD_MAX], fassung[STAND_FASSUNG_MAX],
-	    rezept_id[STAND_ID_MAX];
+	    rezept_id[STAND_ID_MAX], gesucht[STAND_NAME_MAX];
 	int entdecken_ab;
 	einstellungen_t einst;
 	abgleich_t abgleich;
@@ -103,6 +103,7 @@ void geraet_befehle(void)
 	strlcpy(bild, ablauf.bild_angefragt, sizeof(bild));
 	strlcpy(fassung, ablauf.stand.fassung, sizeof(fassung));
 	strlcpy(rezept_id, ablauf.entdecken_rezept_id, sizeof(rezept_id));
+	strlcpy(gesucht, ablauf.auf.gesucht, sizeof(gesucht));
 	entdecken_ab = ablauf.entdecken.angefragt_ab;
 	einst = ablauf.einst;
 	abgleich = waage.abgleich;
@@ -124,6 +125,9 @@ void geraet_befehle(void)
 		case BEFEHL_BILD_LADEN: netz_bild_laden(bild); break;
 		case BEFEHL_REZEPTE_LADEN: netz_rezepte_laden(entdecken_ab); break;
 		case BEFEHL_REZEPT_LADEN: netz_rezept_laden(rezept_id); break;
+		case BEFEHL_NAMEN_SUCHEN: netz_namen_suchen(gesucht); break;
+		case BEFEHL_NAMEN_ABBRECHEN: netz_namen_abbrechen(); break;
+		case BEFEHL_NAMEN_ENDE: netz_namen_ende(); break;
 		case BEFEHL_AKTUALISIEREN: netz_aktualisieren(fassung); break;
 		case BEFEHL_AKTUALISIEREN_ABBRECHEN: netz_aktualisieren_abbrechen(); break;
 		case BEFEHL_ZERTIFIKAT_PRUEFEN: netz_zertifikat_pruefen(adresse); break;

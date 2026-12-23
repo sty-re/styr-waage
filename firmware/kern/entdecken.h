@@ -64,6 +64,7 @@ typedef struct {
 	bool laden_laeuft;
 	int angefragt_ab;
 	bool fehler;                /* letzter Abruf fehlgeschlagen */
+	bool veraltet;              /* ein Rezept kam dazu: beim nächsten Öffnen neu laden */
 } entdecken_liste_t;
 
 void entdecken_liste_init(entdecken_liste_t *l);
