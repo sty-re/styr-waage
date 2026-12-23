@@ -17,7 +17,9 @@
 #define W_ZELLE_B (BREITE / 2)
 #define W_ZELLE_H 64
 #define W_ZEILEN 4
-#define W_SKALA_B 360
+#define W_AUFNEHMEN_B 188
+#define W_SKALA_X 252
+#define W_SKALA_B 262
 
 static void werkzeuge_bauen(lv_obj_t *s, const sicht_t *si)
 {
@@ -28,8 +30,10 @@ static void werkzeuge_bauen(lv_obj_t *s, const sicht_t *si)
 		z_zeile_bauen_bei(s, &ansicht.z_zeilen[i], (i / W_ZEILEN) * W_ZELLE_B, Z_ZEILE_Y + (i % W_ZEILEN) * W_ZELLE_H,
 		                  W_ZELLE_B, W_ZELLE_H, EINGABE_ZEILE, i);
 	if (ansicht.mit_kochen_skala)
-		ansicht.fuss_links = z_aktion(s, "", Z_RAND, W_SKALA_B, Z_FUSS_MITTE, false, EINGABE_ZEILE, 8);
+		ansicht.fuss_mitte = z_aktion(s, "", W_SKALA_X, W_SKALA_B, Z_FUSS_MITTE, false, EINGABE_ZEILE, WERKZEUG_SKALIEREN);
+	ansicht.fuss_links = z_aktion(s, "", Z_RAND, W_AUFNEHMEN_B, Z_FUSS_MITTE, false, EINGABE_ZEILE, WERKZEUG_AUFNEHMEN);
 	ansicht.knopf = z_knopf(s, "Fertig", NULL, EINGABE_SCHLIESSEN, 0);
+	hinweis_kopf_bauen(s);
 }
 
 static void werkzeuge_zeigen(const sicht_t *s)
@@ -54,11 +58,14 @@ static void werkzeuge_zeigen(const sicht_t *s)
 		uint32_t wf = i == 0 ? FARBE_ZWEIT : (i == 3 && s->timer_abgelaufen) ? FARBE_WARNUNG : FARBE_AKZENT;
 		z_zeile_setzen(&ansicht.z_zeilen[i], NAMEN[i], werte[i], s->auswahl == i, -1.0f, false, wf);
 	}
-	int anzahl = ansicht.mit_kochen_skala ? 9 : 8;
-	if (ansicht.fuss_links) {
+	hinweis_kopf_zeigen(s);
+	z_aktion_zeigen(ansicht.fuss_links, s->aufnehmen_startet ? "Startet" : s->auf.a ? "Aufnahme" : "Aufnehmen",
+	                s->auf.a ? FARBE_AKZENT : FARBE_ZWEIT, s->auswahl == WERKZEUG_AUFNEHMEN);
+	int anzahl = ansicht.mit_kochen_skala ? WERKZEUG_SKALIEREN + 1 : WERKZEUG_AUFNEHMEN + 1;
+	if (ansicht.fuss_mitte) {
 		char sk[32];
 		snprintf(sk, sizeof(sk), "Skalieren %d %%", s->koch_skalierung);
-		z_aktion_zeigen(ansicht.fuss_links, sk, FARBE_ZWEIT, s->auswahl == 8);
+		z_aktion_zeigen(ansicht.fuss_mitte, sk, FARBE_ZWEIT, s->auswahl == WERKZEUG_SKALIEREN);
 	}
 	knopf_fokus(ansicht.knopf, s->auswahl >= anzahl);
 }

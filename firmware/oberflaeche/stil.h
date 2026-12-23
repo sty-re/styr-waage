@@ -172,6 +172,13 @@ void z_aktion_schrift(lv_obj_t *aktion, const lv_font_t *f);
 /* Der eine gefüllte Knopf rechts im Fuß, so breit wie sein längster Text.
  * Ohne Fokus gedämpft (der Knopf tut dann etwas anderes). */
 lv_obj_t *z_knopf(lv_obj_t *s, const char *text, const char *laengster, eingabe_t e, int wert);
+/* Der gefüllte Knopf mit wechselndem Text ("Hackfleisch"): so breit wie
+ * nötig zwischen min und max, die rechte Kante bleibt; längere Texte enden
+ * mit Punkten. min gleich max: feste Breite. */
+lv_obj_t *z_knopf_wechselnd(lv_obj_t *s, eingabe_t e, int wert);
+void z_knopf_wechseln(lv_obj_t *knopf, const char *text, int32_t min, int32_t max);
+/* Gesendet, die Antwort fehlt noch: wie unter dem Finger gezeichnet. */
+void knopf_gedrueckt(lv_obj_t *knopf, bool ja);
 
 /* Die große Zahl: rechtsbündig in festen Ziffernzellen bis Z_ZAHL_RECHTS,
  * die Einheit fest ab Z_EINHEIT_X, beide auf derselben Grundlinie. Passt
@@ -185,6 +192,7 @@ typedef struct {
 	const lv_font_t *schrift;
 	uint32_t farbe;
 	int32_t basis;
+	bool klein;            /* immer 184 px, wenn darüber noch Text steht */
 	bool gedrueckt;
 } z_zahl_t;
 
@@ -246,6 +254,9 @@ void z_ring_setzen(lv_obj_t *ring, float anteil, uint32_t farbe);
 
 void gramm_text(char *aus, size_t n, int32_t g);
 void zeit_text(char *aus, size_t n, int32_t ms);
+/* Vergangene Zeit, "8:12", ab einer Stunde "1:02:05". Anders als bei einer
+ * Restzeit zählt eine Sekunde erst, wenn sie um ist. */
+void laufzeit_text(char *aus, size_t n, int32_t ms);
 /* Minuten und Sekunden, Minuten auch über 59 (Timer bis 99 min). */
 void minuten_text(char *aus, size_t n, int32_t ms);
 void ziel_gramm_text(char *aus, size_t n, const char *vor, float g);

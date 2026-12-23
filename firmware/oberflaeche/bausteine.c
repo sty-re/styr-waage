@@ -193,6 +193,33 @@ lv_obj_t *z_knopf(lv_obj_t *s, const char *text, const char *laengster, eingabe_
 	return k;
 }
 
+lv_obj_t *z_knopf_wechselnd(lv_obj_t *s, eingabe_t e, int wert)
+{
+	lv_obj_t *k = knopf_primaer(s, "", 0, e, wert);
+	lv_obj_t *l = lv_obj_get_child(k, 0);
+	lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_DOTS);
+	lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+	lv_obj_set_height(l, styr_aktion_34.line_height);
+	return k;
+}
+
+void z_knopf_wechseln(lv_obj_t *knopf, const char *text, int32_t min, int32_t max)
+{
+	if (!knopf) return;
+	int32_t b = textbreite(text, &styr_aktion_34) + 2 * Z_KNOPF_PAD;
+	if (b < min) b = min;
+	if (b > max) b = max;
+	lv_obj_t *l = lv_obj_get_child(knopf, 0);
+	if (lv_obj_get_style_width(knopf, 0) != b || lv_obj_get_style_x(knopf, 0) != Z_RECHTS - b) {
+		lv_obj_set_width(knopf, b);
+		lv_obj_set_pos(knopf, Z_RECHTS - b, Z_FUSS_Y);
+		/* Ein langer Text darf den Innenabstand halb nutzen. */
+		lv_obj_set_width(l, b - Z_KNOPF_PAD);
+		lv_obj_center(l);
+	}
+	text_setzen(l, text);
+}
+
 /* --- Die große Zahl ------------------------------------------------------------ */
 
 static uint32_t utf8_naechstes(const char *t, size_t *i)
@@ -345,7 +372,7 @@ void z_zahl_setzen(z_zahl_t *z, const char *text, const char *einheit)
 	if (z->einheit) text_setzen(z->einheit, einheit ? einheit : "");
 	if (strcmp(z->text, text) == 0) return;
 	int32_t platz = lv_obj_get_style_width(z->obj, 0);
-	const lv_font_t *f = textbreite(text, &styr_zahl_252) <= platz ? &styr_zahl_252 : &styr_zahl_184;
+	const lv_font_t *f = !z->klein && textbreite(text, &styr_zahl_252) <= platz ? &styr_zahl_252 : &styr_zahl_184;
 	char alt[sizeof(z->text)];
 	memcpy(alt, z->text, sizeof(alt));
 	snprintf(z->text, sizeof(z->text), "%s", text);

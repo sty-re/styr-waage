@@ -1006,6 +1006,7 @@ void auf_sicht(const ablauf_t *a, sicht_t *s)
 	u->treffer = &l->namen;
 	u->verben = verben_anzahl(a);
 	u->offen = l->unter == AUF_VERB;
+	u->verb_aendern = l->verb_aendern;
 	u->zutat_neu = l->zutat_neu;
 	u->zutat = l->name;
 	u->menge = l->menge;
@@ -1017,4 +1018,5 @@ void auf_sicht(const ablauf_t *a, sicht_t *s)
 	                                               : 0;
 	int i = nebenbei_suchen(st, l->schritt);
 	u->frage = i >= 0 ? st->nebenbei[i].verb : "";
+	u->frage_ms = i >= 0 ? u->nebenbei_ms[i] : 0;
 }

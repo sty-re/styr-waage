@@ -141,6 +141,19 @@ static const seitenart_t *const SEITEN[SEITE_ANZAHL] = {
 	[SEITE_KOCHEN_BEENDEN] = &seite_kochen_beenden,
 	[SEITE_TON] = &seite_ton,
 	[SEITE_TIMER_ALARM] = &seite_timer_alarm,
+	[SEITE_AUFNAHME_BEREIT] = &seite_auf_bereit,
+	[SEITE_AUFNAHME_WAS] = &seite_auf_was,
+	[SEITE_AUFNAHME_NAMEN] = &seite_auf_namen,
+	[SEITE_AUFNAHME_EINGEBEN] = &seite_auf_eingeben,
+	[SEITE_AUFNAHME_VERB] = &seite_auf_verb,
+	[SEITE_AUFNAHME_UHR] = &seite_auf_uhr,
+	[SEITE_AUFNAHME_ZUTAT] = &seite_auf_zutat,
+	[SEITE_AUFNAHME_ZEIT] = &seite_auf_zeit,
+	[SEITE_AUFNAHME_LISTE] = &seite_auf_liste,
+	[SEITE_AUFNAHME_DURCHSEHEN] = &seite_auf_durchsehen,
+	[SEITE_AUFNAHME_VERGLICHEN] = &seite_auf_verglichen,
+	[SEITE_AUFNAHME_MENUE] = &seite_auf_menue,
+	[SEITE_AUFNAHME_FRAGE] = &seite_auf_frage,
 };
 
 void oberflaeche_start(oberflaeche_ereignis_fn fn, void *ctx)

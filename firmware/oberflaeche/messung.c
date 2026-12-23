@@ -149,6 +149,19 @@ const char *messung_seite_name(int seite)
 		[SEITE_KOCHEN_BEENDEN] = "Kochen beenden",
 		[SEITE_TON] = "Ton",
 		[SEITE_TIMER_ALARM] = "Timeralarm",
+		[SEITE_AUFNAHME_BEREIT] = "Aufnahme bereit",
+		[SEITE_AUFNAHME_WAS] = "Aufnahme Was",
+		[SEITE_AUFNAHME_NAMEN] = "Aufnahme Namen",
+		[SEITE_AUFNAHME_EINGEBEN] = "Aufnahme Eingeben",
+		[SEITE_AUFNAHME_VERB] = "Aufnahme Verb",
+		[SEITE_AUFNAHME_UHR] = "Aufnahme Uhr",
+		[SEITE_AUFNAHME_ZUTAT] = "Aufnahme Zutat",
+		[SEITE_AUFNAHME_ZEIT] = "Aufnahme Zeit",
+		[SEITE_AUFNAHME_LISTE] = "Aufnahme Liste",
+		[SEITE_AUFNAHME_DURCHSEHEN] = "Aufnahme Durchsehen",
+		[SEITE_AUFNAHME_VERGLICHEN] = "Aufnahme Verglichen",
+		[SEITE_AUFNAHME_MENUE] = "Aufnahme Men\xC3\xBC",
+		[SEITE_AUFNAHME_FRAGE] = "Aufnahme Frage",
 	};
 	return seite >= 0 && seite < SEITE_ANZAHL && NAMEN[seite] ? NAMEN[seite] : "?";
 }

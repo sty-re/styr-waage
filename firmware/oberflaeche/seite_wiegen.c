@@ -1,5 +1,6 @@
 /*
- * Wiegen: die große Zahl, sonst nur "Entdecken" und das Zahnrad. Jeder
+ * Wiegen: die große Zahl, sonst nur "Entdecken" (bei einer laufenden
+ * Aufnahme "Aufnahme") und das Zahnrad. Jeder
  * Zustand (Timer, Tara, Halten, ohne Verbindung, Akku, stumm) hat seinen
  * festen Platz im Kopf, der von Anfang an frei bleibt. Unten links und in
  * der Mitte stehen Ziel, Zuwiegen, Bäckerprozente oder Stückzählen, rechts
@@ -118,7 +119,9 @@ static void wiegen_zeigen(const sicht_t *s)
 	z_zahl_fokus(ansicht.gross, f == FOKUS_WIEGEN_ZAHL);
 
 	/* Kopf */
-	z_aktion_zeigen(ansicht.entdecken, "Entdecken", FARBE_ZWEIT, f == FOKUS_WIEGEN_ENTDECKEN);
+	/* Läuft eine Aufnahme, führt derselbe Platz zu ihr zurück. */
+	z_aktion_zeigen(ansicht.entdecken, s->auf.a ? "Aufnahme" : "Entdecken", s->auf.a ? FARBE_AKZENT : FARBE_ZWEIT,
+	                f == FOKUS_WIEGEN_ENTDECKEN);
 	if (s->timer) {
 		char tm[28], ts[16];
 		zeit_text(ts, sizeof(ts), s->timer_rest_ms);

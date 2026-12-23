@@ -633,6 +633,7 @@ typedef struct {
 	/* Und jetzt? */
 	int verben;                 /* ohne "Eingeben" */
 	bool offen;                 /* von Hand geöffnet: Zurück statt Rückgängig */
+	bool verb_aendern;          /* für den laufenden Schritt */
 
 	/* Zutat und Zeit */
 	bool zutat_neu;
@@ -645,6 +646,7 @@ typedef struct {
 	int zeilen;
 	auf_unter_t unter;
 	const char *frage;          /* Verb, das fertig sein soll */
+	int32_t frage_ms;           /* so lange läuft es */
 } auf_sicht_t;
 
 typedef struct {

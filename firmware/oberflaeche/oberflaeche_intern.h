@@ -33,12 +33,22 @@ typedef struct {
 	int entdecken_schritt_nr;
 	bool entdecken_hat_schritte;
 	uint32_t text_kennung;    /* Prüfsumme des gezeigten Textes */
+	/* Aufnehmen */
+	bool auf_allein;
+	bool auf_nachkochen;
+	bool auf_neben;           /* oben im Inhalt steht, was nebenbei läuft */
+	int auf_unter;
+	int auf_zeilen;
 	int ziel_lage;            /* zuletzt gezeigte Lage zum Ziel, für den Puls */
 
 	lv_obj_t *kopf_titel;
 	lv_obj_t *kopf_rechts;
 	lv_obj_t *kopf_timer;
 	lv_obj_t *kopf_gewicht;
+	lv_obj_t *kopf_menue;     /* Aufnehmen: der Wert rechts, öffnet das Menü */
+	lv_obj_t *kopf_strich;    /* Fokus unter einem antippbaren Titel */
+	lv_obj_t *kopf_pfeil;
+	lv_obj_t *hinweis;        /* an der Stelle des Titels, warum etwas nicht ging */
 	lv_obj_t *meldung;
 	lv_obj_t *akku;
 	lv_obj_t *stumm_symbol;
@@ -89,6 +99,9 @@ extern const seitenart_t seite_einstellungen, seite_kuerzel, seite_ton, seite_ab
 	seite_abgleich_fertig;
 extern const seitenart_t seite_wlan, seite_kennwort, seite_verbinden, seite_adresse, seite_koppelcode, seite_gekoppelt,
 	seite_zertifikat, seite_zertifikat_fehler;
+extern const seitenart_t seite_auf_bereit, seite_auf_was, seite_auf_namen, seite_auf_eingeben, seite_auf_verb, seite_auf_uhr,
+	seite_auf_zutat, seite_auf_zeit, seite_auf_liste, seite_auf_durchsehen, seite_auf_verglichen, seite_auf_menue,
+	seite_auf_frage;
 extern const seitenart_t seite_entdecken_liste, seite_entdecken_rezept, seite_entdecken_schritt;
 
 /* --- Eingaben (oberflaeche.c) ----------------------------------------------- */
@@ -104,6 +117,19 @@ void zahl_tippbar(z_zahl_t *z, bool wiegen);
 const char *meldung_text(const sicht_t *s);
 /* "Glocke 4:32" oder "Glocke Fertig" und seine Farbe. */
 uint32_t timer_text(const sicht_t *s, char *aus, size_t n);
+
+/* Ein Hinweis nimmt für 3 s den Platz von Titel und Wert im Kopf ein,
+ * eine Zeile oder zwei kleinere. Gibt true zurück, solange er dasteht. Vor
+ * dem Rest des Kopfs zeigen: Titel und Werte stehen danach wieder da. */
+void hinweis_kopf_bauen(lv_obj_t *s);
+bool hinweis_kopf_zeigen(const sicht_t *s);
+
+/* Zeile oder Zelle: Ein Tipp meldet EINGABE_ZEILE mit ansicht.liste_erste + i,
+ * solange das kleiner als ansicht.liste_n ist. */
+void zeile_tippbar(z_zeile_t *z, int i);
+/* Daumen an einer Leiste von oben bis unten: sichtbar von n Zeilen ab
+ * erste. Unsichtbar, wenn alles passt. */
+void daumen_zeigen(int32_t oben, int32_t hoehe, int erste, int sichtbar, int n);
 
 /* Liste mit drei Zeilen zu 84 px unter dem Titel, Daumen am rechten Rand.
  * Ein Tipp auf eine Zeile meldet EINGABE_ZEILE mit ihrer Nummer in der

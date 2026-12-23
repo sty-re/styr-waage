@@ -79,9 +79,14 @@ typedef struct {
 	int fokus_id;
 } tastatur_t;
 
+static bool mit_ebenen(const tastatur_t *t)
+{
+	return t->art == TASTATUR_KENNWORT || t->art == TASTATUR_NAME;
+}
+
 static const char *const *aktuelle_karte(const tastatur_t *t)
 {
-	return t->art == TASTATUR_KENNWORT ? KENNWORT[t->ebene]
+	return mit_ebenen(t) ? KENNWORT[t->ebene]
 	       : t->art == TASTATUR_ADRESSE ? ADRESSE
 	                                    : CODE;
 }
@@ -108,7 +113,7 @@ static int tasten_index(const char *const *karte, const char *taste)
 static void karte_setzen(tastatur_t *t)
 {
 	const char *const *karte = aktuelle_karte(t);
-	const lv_buttonmatrix_ctrl_t *breiten = t->art == TASTATUR_KENNWORT ? KENNWORT_BREITEN[t->ebene]
+	const lv_buttonmatrix_ctrl_t *breiten = mit_ebenen(t) ? KENNWORT_BREITEN[t->ebene]
 	                                        : t->art == TASTATUR_ADRESSE ? ADRESSE_BREITEN
 	                                                                     : CODE_BREITEN;
 	lv_buttonmatrix_set_map(t->tasten, karte);
@@ -155,7 +160,7 @@ static void taste_verarbeiten(tastatur_t *t, uint32_t id)
 	}
 	lv_textarea_add_text(t->feld, txt);
 	if (t->art == TASTATUR_CODE && strlen(lv_textarea_get_text(t->feld)) == 5) lv_textarea_add_char(t->feld, '-');
-	if (t->art == TASTATUR_KENNWORT && t->ebene == GROSS) {
+	if (mit_ebenen(t) && t->ebene == GROSS) {
 		t->ebene = KLEIN;
 		karte_setzen(t);
 	}
@@ -177,7 +182,7 @@ lv_obj_t *tastatur_neu(lv_obj_t *seite, tastatur_art_t art, const char *vorbeleg
 	tastatur_t *t = lv_malloc(sizeof(tastatur_t));
 	memset(t, 0, sizeof(*t));
 	t->art = art;
-	t->ebene = KLEIN;
+	t->ebene = art == TASTATUR_NAME ? GROSS : KLEIN;
 	t->fokus_id = -1;
 
 	lv_obj_t *f = lv_textarea_create(seite);
@@ -199,6 +204,7 @@ lv_obj_t *tastatur_neu(lv_obj_t *seite, tastatur_art_t art, const char *vorbeleg
 	lv_obj_set_style_text_color(f, lv_color_hex(FARBE_DRITT), LV_PART_TEXTAREA_PLACEHOLDER);
 	lv_obj_add_state(f, LV_STATE_FOCUSED);
 	if (art == TASTATUR_KENNWORT) lv_textarea_set_password_mode(f, true);
+	if (art == TASTATUR_NAME) lv_textarea_set_max_length(f, AUFNAHME_EINGABE_ZEICHEN);
 	if (art == TASTATUR_CODE) {
 		lv_textarea_set_max_length(f, 11);
 		lv_textarea_set_placeholder_text(f, "ABCDE-FGH23");
@@ -259,6 +265,21 @@ void tastatur_fokus(lv_obj_t *feld, int fokus)
 	t->fokus_id = id;
 	lv_buttonmatrix_set_selected_button(t->tasten, (uint32_t)id);
 	lv_obj_add_state(t->tasten, LV_STATE_FOCUS_KEY);
+}
+
+void tastatur_ohne_fokus(lv_obj_t *feld, bool ja)
+{
+	tastatur_t *t = lv_obj_get_user_data(feld);
+	if (!t || !ja || t->fokus_id < 0) return;
+	t->fokus_id = -1;
+	lv_buttonmatrix_set_selected_button(t->tasten, LV_BUTTONMATRIX_BUTTON_NONE);
+	lv_obj_remove_state(t->tasten, LV_STATE_FOCUS_KEY);
+}
+
+int tastatur_anzahl(lv_obj_t *feld)
+{
+	const tastatur_t *t = lv_obj_get_user_data(feld);
+	return t ? t->anzahl_tasten : 0;
 }
 
 void tastatur_ausloesen(lv_obj_t *feld)

@@ -147,6 +147,7 @@ lv_obj_t *knopf_primaer(lv_obj_t *eltern, const char *text, int32_t min_breite, 
 	lv_obj_set_style_bg_opa(k, LV_OPA_COVER, 0);
 	lv_obj_set_style_bg_color(k, lv_color_hex(FARBE_AKZENT), 0);
 	lv_obj_set_style_bg_color(k, lv_color_hex(FARBE_AKZENT_AKTIV), LV_STATE_PRESSED);
+	lv_obj_set_style_bg_color(k, lv_color_hex(FARBE_AKZENT_AKTIV), LV_STATE_USER_1); /* knopf_gedrueckt() */
 	lv_obj_set_style_bg_color(k, lv_color_hex(FARBE_RUHEND), LV_STATE_DISABLED);
 	lv_obj_set_style_text_color(k, lv_color_hex(FARBE_AUF_AKZENT), 0);
 	lv_obj_set_style_text_color(k, lv_color_hex(FARBE_RUHEND_INHALT), LV_STATE_DISABLED);
@@ -175,6 +176,13 @@ void knopf_aktiv(lv_obj_t *knopf, bool aktiv)
 	else lv_obj_add_state(knopf, LV_STATE_DISABLED);
 }
 
+void knopf_gedrueckt(lv_obj_t *knopf, bool ja)
+{
+	if (!knopf || ja == lv_obj_has_state(knopf, LV_STATE_USER_1)) return;
+	if (ja) lv_obj_add_state(knopf, LV_STATE_USER_1);
+	else lv_obj_remove_state(knopf, LV_STATE_USER_1);
+}
+
 void knopf_fokus(lv_obj_t *knopf, bool fokus)
 {
 	bg_setzen(knopf, fokus ? FARBE_AKZENT : FARBE_KNOPF_RUHEND);
@@ -194,6 +202,11 @@ void zeit_text(char *aus, size_t n, int32_t ms)
 	int32_t s = (ms + 999) / 1000;
 	if (s >= 3600) snprintf(aus, n, "%ld:%02ld:%02ld", (long)(s / 3600), (long)(s / 60 % 60), (long)(s % 60));
 	else snprintf(aus, n, "%ld:%02ld", (long)(s / 60), (long)(s % 60));
+}
+
+void laufzeit_text(char *aus, size_t n, int32_t ms)
+{
+	zeit_text(aus, n, ms < 1000 ? 0 : ms - ms % 1000);
 }
 
 void minuten_text(char *aus, size_t n, int32_t ms)

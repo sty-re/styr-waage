@@ -32,6 +32,37 @@ void ziel_lage_zeigen(int lage)
 	ansicht.ziel_lage = lage;
 }
 
+/* --- Hinweis im Kopf --------------------------------------------------------- */
+
+void hinweis_kopf_bauen(lv_obj_t *s)
+{
+	ansicht.hinweis = text_neu(s, &styr_text_36, FARBE_WARNUNG, "");
+	lv_label_set_long_mode(ansicht.hinweis, LV_LABEL_LONG_MODE_DOTS);
+	lv_obj_set_pos(ansicht.hinweis, Z_RAND, 8);
+	lv_obj_set_size(ansicht.hinweis, Z_INHALT_B, 2 * styr_text_36.line_height + 4);
+	lv_obj_set_clickable(ansicht.hinweis, false);
+	lv_obj_set_hidden(ansicht.hinweis, true);
+}
+
+bool hinweis_kopf_zeigen(const sicht_t *s)
+{
+	bool da = s->hinweis && s->hinweis[0];
+	if (da) {
+		const lv_font_t *f = textbreite(s->hinweis, &styr_zeile_44_fett) <= Z_INHALT_B ? &styr_zeile_44_fett : &styr_text_36;
+		bool eine = textbreite(s->hinweis, f) <= Z_INHALT_B;
+		schrift_setzen(ansicht.hinweis, f);
+		/* Eine Zeile steht auf der Grundlinie des Titels. */
+		int32_t oben = eine ? Z_KOPF_GRUNDLINIE - (f->line_height - f->base_line) - 8 : 0;
+		if (lv_obj_get_style_pad_top(ansicht.hinweis, 0) != oben) lv_obj_set_style_pad_top(ansicht.hinweis, oben, 0);
+		text_setzen(ansicht.hinweis, s->hinweis);
+	}
+	sichtbar_setzen(ansicht.hinweis, da);
+	lv_obj_t *kopf[] = {ansicht.kopf_titel, ansicht.kopf_rechts, ansicht.kopf_gewicht, ansicht.kopf_menue, ansicht.kopf_pfeil, ansicht.meldung};
+	for (size_t i = 0; i < sizeof(kopf) / sizeof(kopf[0]); i++) sichtbar_setzen(kopf[i], !da);
+	if (da) sichtbar_setzen(ansicht.kopf_strich, false);
+	return da;
+}
+
 /* --- Liste ------------------------------------------------------------------ */
 
 #define LEISTE_X (BREITE - 8)
@@ -45,14 +76,29 @@ static void zeile_getippt(lv_event_t *ev)
 	if (k < ansicht.liste_n) stil_ereignis(EINGABE_ZEILE, k, NULL);
 }
 
+void zeile_tippbar(z_zeile_t *z, int i)
+{
+	lv_obj_set_clickable(z->zeile, true);
+	lv_obj_add_event_cb(z->zeile, zeile_getippt, LV_EVENT_CLICKED, (void *)(intptr_t)i);
+}
+
+void daumen_zeigen(int32_t oben, int32_t hoehe, int erste, int sichtbar, int n)
+{
+	sichtbar_setzen(ansicht.scroll_daumen, n > sichtbar);
+	if (n <= sichtbar) return;
+	int32_t h = hoehe * sichtbar / n;
+	int32_t y = oben + (hoehe - h) * erste / (n - sichtbar);
+	if (lv_obj_get_style_height(ansicht.scroll_daumen, 0) != h) lv_obj_set_height(ansicht.scroll_daumen, h);
+	if (lv_obj_get_style_y(ansicht.scroll_daumen, 0) != y) lv_obj_set_y(ansicht.scroll_daumen, y);
+}
+
 void liste_bauen(lv_obj_t *s, const char *titel)
 {
 	ansicht.kopf_titel = z_titel(s, Z_INHALT_B);
 	z_titel_setzen(ansicht.kopf_titel, titel);
 	for (int i = 0; i < Z_ZEILEN; i++) {
 		z_zeile_bauen(s, &ansicht.z_zeilen[i], Z_ZEILE_Y + i * Z_ZEILE_H, EINGABE_BERUEHRT, 0);
-		lv_obj_set_clickable(ansicht.z_zeilen[i].zeile, true);
-		lv_obj_add_event_cb(ansicht.z_zeilen[i].zeile, zeile_getippt, LV_EVENT_CLICKED, (void *)(intptr_t)i);
+		zeile_tippbar(&ansicht.z_zeilen[i], i);
 	}
 	ansicht.scroll_daumen = flaeche_neu(s, LEISTE_X, LEISTE_Y, 4, 0, FARBE_GRIFF, 2);
 	lv_obj_set_clickable(ansicht.scroll_daumen, false);
@@ -69,13 +115,7 @@ int liste_fenster(int auswahl, int n)
 	if (erste > n - Z_ZEILEN) erste = n - Z_ZEILEN;
 	if (erste < 0) erste = 0;
 	ansicht.liste_erste = erste;
-	sichtbar_setzen(ansicht.scroll_daumen, n > Z_ZEILEN);
-	if (n > Z_ZEILEN) {
-		int32_t h = LEISTE_H * Z_ZEILEN / n;
-		int32_t y = LEISTE_Y + (LEISTE_H - h) * erste / (n - Z_ZEILEN);
-		if (lv_obj_get_style_height(ansicht.scroll_daumen, 0) != h) lv_obj_set_height(ansicht.scroll_daumen, h);
-		if (lv_obj_get_style_y(ansicht.scroll_daumen, 0) != y) lv_obj_set_y(ansicht.scroll_daumen, y);
-	}
+	daumen_zeigen(LEISTE_Y, LEISTE_H, erste, Z_ZEILEN, n);
 	return erste;
 }
 
