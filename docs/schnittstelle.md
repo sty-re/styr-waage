@@ -258,7 +258,7 @@ zeigt dann "Styr antwortet nicht".
 
 | `art` | Felder | Wirkung in Styr |
 |---|---|---|
-| `gewicht` | `g` (ganze Zahl, netto nach Tara), `stabil` (bool), `ueberlast` (bool) | Nur gemerkt, im Speicher. Der Kochmodus und das Vorratsblatt am Telefon zeigen es live. |
+| `gewicht` | `g` (ganze Zahl, netto nach Tara), `stabil` (bool), `ueberlast` (bool), `tara_nr` (optional, nur während einer Aufnahme) | Nur gemerkt, im Speicher. Der Kochmodus und das Vorratsblatt am Telefon zeigen es live. Passt `tara_nr` nicht mehr, zählt die Meldung nicht (siehe Tara). |
 | `weiter` | `id`, `seite` (die Seite, die die Waage gerade zeigt) | Blättert die Kochsitzung auf `seite + 1`. Zeigt Styr schon eine andere Seite, passiert nichts. |
 | `zurueck` | `id`, `seite` | Blättert auf `seite - 1`. |
 | `gewogen` | `id`, `zutat` (die `id` aus `wiegen`), `g` | Hakt die Zutat in der Kochsitzung ab. Das Gewicht steht im Stand, gebucht wird nichts. |
@@ -480,6 +480,11 @@ Nach jeder neuen Nummer meldet sie das `gewicht` noch einmal, auch wenn
 es gleich geblieben ist. Wartet die Tara noch auf Ruhe, meldet sie so
 lange keins. Bis dahin zeigt auch das
 Telefon keins, sonst läge dieselbe Zutat noch einmal da.
+
+Während einer Aufnahme trägt `gewicht` als `tara_nr` die Nummer, zu der die
+Messung gehört. Kommt eine alte Messung erst nach dem Nullstellen an, passt
+sie nicht mehr zu `tara.nr`, und Styr übergeht sie (`200`). Ohne laufende
+Aufnahme und ohne `tara` im Stand fehlt das Feld.
 
 **Schüssel herunter und zurück:** Nimmt jemand etwas herunter (stabil unter
 −2 g), nimmt die Waage diesen Wert als neue Null. Ist die Platte danach

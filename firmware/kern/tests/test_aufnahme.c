@@ -25,6 +25,7 @@ typedef struct {
 	int befehle[64];
 	int anzahl_befehle;
 	int gewicht_g[256];
+	int gewicht_nr[256];    /* tara_nr, -1: fehlt */
 	bool gewicht_stabil[256];
 	int gewichte;
 	bool geschlafen;
@@ -73,6 +74,8 @@ static void warten(double sekunden)
 		char m[128];
 		size_t k;
 		if (ablauf_gewicht_abholen(&g.a, m, sizeof(m), &k) && g.gewichte < 256) {
+			const char *t = strstr(m, "\"tara_nr\":");
+			g.gewicht_nr[g.gewichte] = t ? atoi(t + 10) : -1;
 			g.gewicht_g[g.gewichte] = atoi(strstr(m, "\"g\":") + 4);
 			g.gewicht_stabil[g.gewichte++] = strstr(m, "\"stabil\":true") != NULL;
 		}
@@ -845,6 +848,36 @@ static void neues_gewicht_nach_dem_tarieren(void)
 	warten(0.2);
 	PRUEFE_GLEICH(g.gewichte, 1);
 	PRUEFE_GLEICH(g.gewicht_g[0], 100);
+}
+
+static void gewicht_nennt_seine_nummer(void)
+{
+	/* Kommt eine alte Messung erst nach dem Nullstellen an, erkennt Styr es
+	 * an der Nummer. */
+	beginnen();
+	g.gewichte = 0;
+	auflegen(503);
+	PRUEFE(g.gewichte > 0);
+	for (int i = 0; i < g.gewichte; i++) PRUEFE_GLEICH(g.gewicht_nr[i], 0);
+	/* Es wackelt noch, als die Nummer steigt: Erst was nach dem Tarieren
+	 * gemessen ist, trägt die neue. */
+	g.last = 507;
+	warten(0.05);
+	g.gewichte = 0;
+	zeigen((bild_t){.ansicht = "verb", .tara_nr = 1, .tara_g = 503});
+	warten(2.0);
+	PRUEFE(g.gewichte > 0);
+	for (int i = 0; i < g.gewichte; i++) {
+		PRUEFE_GLEICH(g.gewicht_nr[i], 1);
+		PRUEFE_HOECHSTENS(abs(g.gewicht_g[i]), 2);
+	}
+	/* Zurückgenommen steht das Gewicht unter der nächsten Nummer wieder da. */
+	g.gewichte = 0;
+	zeigen((bild_t){.tara_nr = 2, .tara_g = -503});
+	warten(0.5);
+	PRUEFE_GLEICH(g.gewichte, 1);
+	PRUEFE_GLEICH(g.gewicht_nr[0], 2);
+	PRUEFE_NAHE(g.gewicht_g[0], 503, 5);
 }
 
 /* --- Was ist das? ---------------------------------------------------------------------------- */
@@ -2040,6 +2073,45 @@ static void vorrang(void)
 	PRUEFE_GLEICH(g.w.gramm, 0);
 }
 
+static void gewicht_ohne_aufnahme_ohne_nummer(void)
+{
+	/* Die Aufnahme endet, während daneben gekocht wird: Ab da fehlt die
+	 * Nummer, auch in einer Meldung, die schon bereitlag. */
+	starten();
+	g.last = 200;
+	warten(1.5);
+	verbinden();
+	mit(KOCHEN "," AUFN, 1);
+	warten(1.0);
+	g.gewichte = 0;
+	snprintf(g.a.gewicht, sizeof(g.a.gewicht), "{\"art\":\"gewicht\",\"g\":200,\"tara_nr\":0}");
+	g.a.gewicht_laenge = strlen(g.a.gewicht);
+	mit(KOCHEN, 1);
+	warten(1.0);
+	PRUEFE(g.gewichte > 0);
+	for (int i = 0; i < g.gewichte; i++) PRUEFE_GLEICH(g.gewicht_nr[i], -1);
+
+	/* Endet sie, bevor die Tara ruhig war, meldet die Waage trotzdem
+	 * weiter. */
+	mit(KOCHEN "," AUFN, 1);
+	auflegen(300);
+	int32_t gramm = g.w.gramm;
+	g.last = 304;
+	warten(0.05);
+	PRUEFE(!g.w.stabil);
+	char t[300];
+	snprintf(t, sizeof(t), KOCHEN ",\"aufnahme\":{\"id\":\"a-1\",\"ansicht\":\"verb\",\"nr\":1,\"tara\":{\"nr\":1,\"g\":%d}}", 1, (int)gramm);
+	char v[340];
+	snprintf(v, sizeof(v), "{\"nr\":%u,%s}", (unsigned)nr++, t);
+	zeigen_json(v);
+	PRUEFE(g.a.auf.tara.wartet);
+	mit(KOCHEN, 1);
+	g.gewichte = 0;
+	warten(2.0);
+	auflegen(450);
+	PRUEFE(g.gewichte > 0);
+}
+
 static void menues_bleiben_offen(void)
 {
 	/* Wer gerade etwas einstellt, wird nicht unterbrochen. */
@@ -2274,6 +2346,8 @@ int main(void)
 	LAUF(zutaten_ohne_schuessel);
 	LAUF(tara_wartet_auf_ruhe);
 	LAUF(neues_gewicht_nach_dem_tarieren);
+	LAUF(gewicht_nennt_seine_nummer);
+	LAUF(gewicht_ohne_aufnahme_ohne_nummer);
 	LAUF(was_ist_das_ab_zwei_gramm);
 	LAUF(unruhig_gedrueckt_wartet);
 	LAUF(druck_nimmt_den_vorher_gezeigten_namen);

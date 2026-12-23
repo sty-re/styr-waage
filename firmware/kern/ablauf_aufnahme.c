@@ -1126,7 +1126,12 @@ void auf_stand(ablauf_t *a)
 	if (!a->stand.aufnahme_da) {
 		auf_weg(a);
 		/* Fertig oder verworfen: Vielleicht steht ein Rezept mehr da. */
-		if (l->id[0]) a->entdecken.veraltet = true;
+		if (l->id[0]) {
+			a->entdecken.veraltet = true;
+			/* Wer weiter zuhört, bekommt das Gewicht ohne Nummer. */
+			a->gewicht_laenge = 0;
+			a->drossel.gesendet = false;
+		}
 		l->id[0] = '\0';
 	} else {
 		const stand_aufnahme_t *s = &a->stand.aufnahme;

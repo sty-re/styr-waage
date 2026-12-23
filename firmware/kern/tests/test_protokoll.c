@@ -3,6 +3,7 @@
  * docs/schnittstelle.md.
  */
 #include "../json.h"
+#include "../ablauf.h"
 #include "../protokoll.h"
 #include "../sse.h"
 #include "../stand.h"
@@ -221,8 +222,12 @@ static void stand_ohne_kochen_und_vorrat(void)
 static void meldungen_wie_in_der_schnittstelle(void)
 {
 	char m[MELDUNG_MAX];
-	meldung_gewicht(m, sizeof(m), 412, true, false);
+	meldung_gewicht(m, sizeof(m), 412, true, false, -1);
 	PRUEFE_TEXT(m, "{\"art\":\"gewicht\",\"g\":412,\"stabil\":true,\"ueberlast\":false}");
+	meldung_gewicht(m, sizeof(m), 412, true, false, 0);
+	PRUEFE_TEXT(m, "{\"art\":\"gewicht\",\"g\":412,\"stabil\":true,\"ueberlast\":false,\"tara_nr\":0}");
+	/* Auch die längste passt in ablauf_t.gewicht. */
+	PRUEFE(meldung_gewicht(m, sizeof(((ablauf_t *)0)->gewicht), -100000, false, false, UINT32_MAX) > 0);
 	meldung_weiter(m, sizeof(m), "0123456789abcdef", 3);
 	PRUEFE_TEXT(m, "{\"art\":\"weiter\",\"id\":\"0123456789abcdef\",\"seite\":3}");
 	meldung_zurueck(m, sizeof(m), "0123456789abcdef", 3);
@@ -244,7 +249,7 @@ static void meldungen_wie_in_der_schnittstelle(void)
 	meldung_koppeln(m, sizeof(m), "ABCDEFGH23", "1.0.0", "testboard", "a1b2c3d4e5f6");
 	PRUEFE_TEXT(m, "{\"code\":\"ABCDEFGH23\",\"fassung\":\"1.0.0\",\"platine\":\"testboard\",\"geraet\":\"a1b2c3d4e5f6\"}");
 	/* Zu kleiner Puffer: nichts Halbes. */
-	PRUEFE_GLEICH(meldung_gewicht(m, 20, 412, true, false), 0);
+	PRUEFE_GLEICH(meldung_gewicht(m, 20, 412, true, false, -1), 0);
 }
 
 static void meldung_maskiert_text(void)

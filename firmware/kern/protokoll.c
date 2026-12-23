@@ -9,7 +9,7 @@
 
 /* --- Meldungen ------------------------------------------------------ */
 
-size_t meldung_gewicht(char *aus, size_t n, int32_t g, bool stabil, bool ueberlast)
+size_t meldung_gewicht(char *aus, size_t n, int32_t g, bool stabil, bool ueberlast, int64_t tara_nr)
 {
 	json_schreiber_t s;
 	json_schreiben_start(&s, aus, n);
@@ -18,6 +18,7 @@ size_t meldung_gewicht(char *aus, size_t n, int32_t g, bool stabil, bool ueberla
 	json_feld_ganz_schreiben(&s, "g", g);
 	json_feld_bool_schreiben(&s, "stabil", stabil);
 	json_feld_bool_schreiben(&s, "ueberlast", ueberlast);
+	if (tara_nr >= 0) json_feld_ganz_schreiben(&s, "tara_nr", tara_nr);
 	json_objekt_zu(&s);
 	return json_schreiben_ende(&s);
 }
