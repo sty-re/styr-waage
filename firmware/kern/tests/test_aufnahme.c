@@ -1886,6 +1886,44 @@ static void last_weckt_und_ist_eine_zutat(void)
 	PRUEFE(!gefragt_beim_auflegen(823));
 }
 
+static void am_kabel_ausgeschaltet(void)
+{
+	schuessel_mit_fleisch();
+	ablauf_zustand(&g.a, 80, true, true, false, -60);
+	/* 4 g Salz liegen da, noch ohne Namen. Aus am Kabel ist ein Schlaf. */
+	auflegen(827);
+	PRUEFE_GLEICH(g.w.gramm, 4);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF_AUS, 0, NULL);
+	warten(5.0);
+	PRUEFE(g.a.am_kabel);
+	warten(1.0);
+	g.a.jetzt_ms = g.jetzt;
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	warten(2.0);
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_WAS);
+	PRUEFE_GLEICH(g.w.gramm, 4);
+	/* Im Schlaf kriecht sie um 3 g, dann schaltet jemand sie noch einmal
+	 * aus und wieder ein: Das ist auch dann keine Zutat. */
+	auflegen(823);
+	ablauf_zustand(&g.a, 80, false, false, false, -60);
+	warten(21 * 60.0);
+	PRUEFE(g.a.schlaeft);
+	g.last += 3;
+	warten(1.0);
+	ablauf_zustand(&g.a, 80, true, true, false, -60);
+	g.a.jetzt_ms = g.jetzt;
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF_AUS, 0, NULL);
+	warten(5.0);
+	PRUEFE(g.a.am_kabel);
+	warten(1.0);
+	g.a.jetzt_ms = g.jetzt;
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	warten(2.0);
+	PRUEFE_GLEICH(g.w.gramm, 0);
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_VERB);
+}
+
 static void am_netzteil_wach(void)
 {
 	beginnen();
@@ -2003,6 +2041,7 @@ int main(void)
 	LAUF(kein_aktualisieren);
 	LAUF(schlaeft_ohne_netzteil);
 	LAUF(last_weckt_und_ist_eine_zutat);
+	LAUF(am_kabel_ausgeschaltet);
 	LAUF(am_netzteil_wach);
 	LAUF(gewicht_nur_wenn_jemand_zuhoert);
 	LAUF(beginnen_aus_entdecken);

@@ -1142,7 +1142,9 @@ void auf_stand(ablauf_t *a)
 void auf_schlafen(ablauf_t *a)
 {
 	schliessen(a);
-	a->auf.schlaf_netto_g = a->waage->netto_g;
+	/* Schläft sie wieder ein, bevor die Drift vom letzten Mal ausgeglichen
+	 * ist, gilt noch das Gewicht von damals. */
+	if (!a->auf.geweckt) a->auf.schlaf_netto_g = a->waage->netto_g;
 }
 
 /* Die Seite steht gleich wieder da, wie sie war: Die Uhr läuft im Schlaf

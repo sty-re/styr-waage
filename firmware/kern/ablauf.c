@@ -296,6 +296,7 @@ static void am_kabel_schlafen(ablauf_t *a)
 	a->menue = SEITE_WIEGEN;
 	a->brutto_ref = a->waage->brutto_g;
 	a->schlaf_seit_ms = a->jetzt_ms;
+	if (auf_da(a)) auf_schlafen(a);
 	if (!a->schlaeft) {
 		a->schlaeft = true;
 		befehl(a, BEFEHL_SICHERN_NULLPUNKT);
@@ -316,6 +317,7 @@ static void ausschalten(ablauf_t *a, bool zeigen)
 		return;
 	}
 	if (a->schlaeft || a->nachts_wach) {
+		if (a->schlaeft && auf_da(a)) auf_geweckt(a);
 		a->schlaeft = false;
 		a->nachts_wach = false;
 		befehl(a, BEFEHL_WECKEN);
