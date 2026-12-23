@@ -1058,6 +1058,32 @@ static void namen_ende(void)
 	suche_antwort = suche_koepfe.koerper = NULL;
 }
 
+static bool suche_gilt(uint32_t ab)
+{
+	return !suche_abbrechen && geraet_ms() - ab < HTTP_WARTE_MS;
+}
+
+/* Kopf und Körper der Antwort, gewartet in Stücken von SUCHE_TAKT_MS. Nicht
+ * mit esp_http_client_perform(): Das setzt nach einer Pause im Kopf fort
+ * (ESP_ERR_HTTP_EAGAIN), gibt nach einer im Körper aber auf
+ * (ESP_ERR_HTTP_READ_TIMEOUT). */
+static esp_err_t suche_lesen(uint32_t ab)
+{
+	int64_t n;
+	do n = esp_http_client_fetch_headers(sucher);
+	while (n == -ESP_ERR_HTTP_EAGAIN && suche_gilt(ab));
+	if (n < 0) return n == -ESP_ERR_HTTP_EAGAIN ? ESP_ERR_HTTP_EAGAIN : ESP_ERR_HTTP_FETCH_HEADER;
+	while (!esp_http_client_is_complete_data_received(sucher)) {
+		/* Den Körper sammelt kopf_gelesen(). */
+		char weg[128];
+		int r = esp_http_client_read(sucher, weg, sizeof(weg));
+		if (r > 0 || esp_http_client_is_complete_data_received(sucher)) continue;
+		if (r != -ESP_ERR_HTTP_EAGAIN) return ESP_ERR_HTTP_INCOMPLETE_DATA;
+		if (!suche_gilt(ab)) return ESP_ERR_HTTP_EAGAIN;
+	}
+	return ESP_OK;
+}
+
 /* GET über den Sucher. Gewartet wird in kurzen Stücken, damit eine
  * überholte Suche die nächste nicht aufhält. Status, 0 ohne Antwort. */
 static int suche_ausfuehren(void)
@@ -1070,8 +1096,7 @@ static int suche_ausfuehren(void)
 		e = esp_http_client_open(sucher, 0);
 		if (e == ESP_OK) {
 			esp_http_client_set_timeout_ms(sucher, SUCHE_TAKT_MS);
-			do e = esp_http_client_perform(sucher);
-			while (e == ESP_ERR_HTTP_EAGAIN && !suche_abbrechen && geraet_ms() - ab < HTTP_WARTE_MS);
+			e = suche_lesen(ab);
 		}
 		if (e == ESP_OK) return esp_http_client_get_status_code(sucher);
 		/* Auch eine abgebrochene Verbindung ist nicht mehr zu gebrauchen:
