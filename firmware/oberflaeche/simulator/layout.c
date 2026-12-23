@@ -21,6 +21,9 @@
  * 5. Überlappen: Kein sichtbarer Text liegt auf einem anderen, auf der
  *    großen Zahl oder auf dem gefüllten Knopf, in jedem Zustand.
  *
+ * 6. Tastatur: Getipptes steht wieder da, wenn eine andere Seite dazwischen
+ *    kam, und der Fokus bleibt auf seiner Taste und auf seinem Treffer.
+ *
  * Jeder Befund hat einen festen Schlüssel "Seite | Reihe | Element |
  * Prüfung". Bekannte Befunde stehen in layout-erwartet.txt; die Prüfung
  * schlägt fehl, wenn ein neuer dazukommt oder ein bekannter verschwunden
@@ -1386,6 +1389,63 @@ static void drehknopf_pruefen(const seite_pruefung_t *p)
 	}
 }
 
+/* --- 6. Tastatur --------------------------------------------------------------- */
+
+static bool gestrichen(lv_obj_t *aktion)
+{
+	/* Den Fokus trägt der Strich unter dem Text (z_aktion). */
+	lv_obj_t *strich = lv_obj_get_child(aktion, 1);
+	return strich && !lv_obj_is_hidden(aktion) && !lv_obj_is_hidden(strich) && lv_obj_get_style_opa(strich, 0) > LV_OPA_TRANSP &&
+	       lv_obj_get_style_bg_opa(strich, 0) > LV_OPA_TRANSP;
+}
+
+static lv_obj_t *tasten_suchen(lv_obj_t *o)
+{
+	if (lv_obj_check_type(o, &lv_buttonmatrix_class)) return o;
+	for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++) {
+		lv_obj_t *t = tasten_suchen(lv_obj_get_child(o, (int32_t)i));
+		if (t) return t;
+	}
+	return NULL;
+}
+
+static void tastatur_pruefen(void)
+{
+	static const aufnahme_namen_t KEINE = {0};
+	static const aufnahme_namen_t NEU = {3, {"Kokosmilch", "Milch", "Buttermilch"}, "Milc"};
+	const char *seite = messung_seite_name(SEITE_AUFNAHME_EINGEBEN);
+	sicht_t s = grund_allgemein(SEITE_AUFNAHME_EINGEBEN), alarm = grund_allgemein(SEITE_TIMER_ALARM);
+	g_auf_eingeben(&s);
+	s.auf.text = "Milchre";
+	neu_anfangen();
+	zeigen(&s);
+	zeigen(&alarm);
+	zeigen(&s);
+	if (strcmp(lv_textarea_get_text(ansicht.feld), "Milchre") != 0)
+		befund(lv_textarea_get_text(ansicht.feld), "%s | Tastatur | feld | Getipptes ist weg", seite);
+
+	/* Drei Rasten nach links, ohne Treffer. Dann kommen welche. */
+	s.auf.treffer = &KEINE;
+	neu_anfangen();
+	zeigen(&s);
+	s.auswahl = -3;
+	zeigen(&s);
+	uint32_t taste = lv_buttonmatrix_get_selected_button(tasten_suchen(lv_screen_active()));
+	s.auf.treffer = &TREFFER;
+	zeigen(&s);
+	if (taste == LV_BUTTONMATRIX_BUTTON_NONE || taste != lv_buttonmatrix_get_selected_button(tasten_suchen(lv_screen_active())))
+		befund(NULL, "%s | Tastatur | Taste | Fokus springt, wenn Treffer kommen", seite);
+
+	/* Vier Elemente weiter steht der Fokus auf Buttermilch. */
+	s.auswahl += 4;
+	zeigen(&s);
+	bool da = gestrichen(ansicht.drittknopf);
+	s.auf.treffer = &NEU;
+	zeigen(&s);
+	if (!da || !gestrichen(ansicht.viertknopf))
+		befund(da ? "vorher richtig" : "schon vorher falsch", "%s | Tastatur | Treffer | Fokus bleibt nicht auf dem Namen", seite);
+}
+
 /* --- Ergebnis ------------------------------------------------------------------ */
 
 #define ERWARTET_MAX 512
@@ -1450,6 +1510,7 @@ int main(int argc, char **argv)
 	oberflaeche_start(tipp, NULL);
 
 	ziffern_pruefen();
+	tastatur_pruefen();
 	for (size_t i = 0; i < sizeof(SEITEN) / sizeof(SEITEN[0]); i++) {
 		drehknopf_pruefen(&SEITEN[i]);
 		for (int r = 0; r < 6 && SEITEN[i].reihen[r].name; r++) reihe_pruefen(&SEITEN[i], &SEITEN[i].reihen[r]);

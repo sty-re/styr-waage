@@ -261,7 +261,8 @@ static void feld_geaendert(lv_event_t *ev)
 
 static void eingeben_bauen(lv_obj_t *s, const sicht_t *si)
 {
-	ansicht.feld = tastatur_neu(s, TASTATUR_NAME, "");
+	/* Kam ein Timer oder zu viel Last dazwischen, steht das Getippte noch da. */
+	ansicht.feld = tastatur_neu(s, TASTATUR_NAME, si->auf.text);
 	lv_obj_set_y(ansicht.feld, E_FELD_Y);
 	lv_obj_set_clickable(ansicht.feld, false);
 	lv_textarea_set_placeholder_text(ansicht.feld, si->auf.zweck == ZWECK_VERB ? "Was wird getan?" : "Was ist das?");
@@ -313,16 +314,20 @@ static void eingeben_zeigen(const sicht_t *s)
 	bool hinweis = s->hinweis && s->hinweis[0];
 	text_setzen(ansicht.meldung, hinweis ? s->hinweis : "");
 	treffer_zeigen(s, !hinweis, -1);
-	int tasten = tastatur_anzahl(ansicht.feld), da[AUFNAHME_TREFFER_MAX + 1], k = 0, wahl = -1;
-	for (int i = 0; i <= AUFNAHME_TREFFER_MAX; i++)
-		if (!lv_obj_is_hidden(t[i])) da[k++] = i;
-	if (s->auswahl != 0) {
-		int m = tasten + k, p = (s->auswahl % m + m) % m;
-		if (p >= tasten) wahl = da[p - tasten];
-		else tastatur_fokus(ansicht.feld, p);
-		tastatur_ohne_fokus(ansicht.feld, p >= tasten);
-		if (wahl >= 0) z_aktion_zustand(t[wahl], FARBE_TEXT, true);
+	int da[AUFNAHME_TREFFER_MAX + 1], k = 0, wahl = -1;
+	for (int i = 0; i <= AUFNAHME_TREFFER_MAX; i++) {
+		if (lv_obj_is_hidden(t[i])) continue;
+		/* Neue Treffer: Der Fokus bleibt auf demselben Namen. */
+		if (ansicht.auf_treffer[0] && strcmp(ansicht.auf_treffer, lv_label_get_text(z_aktion_label(t[i]))) == 0)
+			tastatur_dahinter(ansicht.feld, k);
+		da[k++] = i;
 	}
+	int dahinter = tastatur_drehen(ansicht.feld, s->auswahl, k);
+	if (dahinter >= 0) {
+		wahl = da[dahinter];
+		z_aktion_zustand(t[wahl], FARBE_TEXT, true);
+	}
+	snprintf(ansicht.auf_treffer, sizeof(ansicht.auf_treffer), "%s", wahl >= 0 ? lv_label_get_text(z_aktion_label(t[wahl])) : "");
 	if (s->fokus_knopf != ansicht.tastatur_klicks) {
 		ansicht.tastatur_klicks = s->fokus_knopf;
 		if (wahl >= 0) stil_ereignis(EINGABE_ZEILE, wahl, NULL);

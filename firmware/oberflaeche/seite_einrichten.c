@@ -75,7 +75,7 @@ static void eingabe_zeigen(const sicht_t *s)
 	sichtbar_setzen(ansicht.meldung, m[0] != '\0');
 	sichtbar_setzen(ansicht.kopf_titel, m[0] == '\0');
 	tastatur_bereit(ansicht.feld, !s->beschaeftigt);
-	if (s->auswahl != 0) tastatur_fokus(ansicht.feld, s->auswahl);
+	tastatur_drehen(ansicht.feld, s->auswahl, 0);
 	if (s->fokus_knopf != ansicht.tastatur_klicks) {
 		ansicht.tastatur_klicks = s->fokus_knopf;
 		tastatur_ausloesen(ansicht.feld);

@@ -1235,6 +1235,7 @@ void auf_sicht(const ablauf_t *a, sicht_t *s)
 	u->ab = namen_ab(a);
 	u->namen = st->anzahl_vorschlaege - u->ab;
 	u->treffer = &l->namen;
+	u->text = l->text;
 	u->verben = verben_anzahl(a);
 	u->offen = l->unter == AUF_VERB;
 	u->verb_aendern = l->verb_aendern;

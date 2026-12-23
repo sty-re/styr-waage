@@ -1040,8 +1040,7 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 
 	case SEITE_KENNWORT:
 		if (e == EINGABE_DREHEN) {
-			if (a->auswahl <= 0 && wert > 0) a->auswahl = wert;
-			else a->auswahl += wert;
+			a->auswahl += wert;
 		} else if (e == EINGABE_KNOPF) a->fokus_knopf++;
 		else if (e == EINGABE_TEXT && text) {
 			kopieren(a->kennwort, sizeof(a->kennwort), text);

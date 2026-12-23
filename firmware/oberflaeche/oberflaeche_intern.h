@@ -39,6 +39,7 @@ typedef struct {
 	bool auf_neben;           /* oben im Inhalt steht, was nebenbei läuft */
 	int auf_unter;
 	int auf_zeilen;
+	char auf_treffer[STAND_NAME_MAX];  /* Eingeben: der Treffer mit Fokus */
 	int ziel_lage;            /* zuletzt gezeigte Lage zum Ziel, für den Puls */
 
 	lv_obj_t *kopf_titel;

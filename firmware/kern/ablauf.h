@@ -653,6 +653,7 @@ typedef struct {
 	int namen;                  /* Vorschläge auf der Seite Namen */
 	int ab;                     /* der erste davon in a->vorschlaege */
 	const aufnahme_namen_t *treffer;
+	const char *text;           /* schon getippt, wenn die Tastatur neu entsteht */
 
 	/* Und jetzt? */
 	int verben;                 /* ohne "Eingeben" */

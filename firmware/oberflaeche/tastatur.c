@@ -76,7 +76,10 @@ typedef struct {
 	tastatur_art_t art;
 	int ebene;
 	int anzahl_tasten;
-	int fokus_id;
+	int fokus_id;       /* Taste mit sichtbarem Fokus, -1: keine */
+	int platz;          /* wo der Drehknopf steht: Tasten, dahinter anderes */
+	int rasten;         /* so weit hat der Ablauf schon gezählt */
+	bool gedreht;
 } tastatur_t;
 
 static bool mit_ebenen(const tastatur_t *t)
@@ -156,6 +159,8 @@ static void taste_verarbeiten(tastatur_t *t, uint32_t id)
 	if (strcmp(txt, ZEICHEN) == 0 || strcmp(txt, BUCHSTABEN) == 0) {
 		t->ebene = t->ebene == SONDER ? KLEIN : SONDER;
 		karte_setzen(t);
+		/* Der Fokus bleibt auf der Umschalttaste, damit sie auch zurückführt. */
+		if (t->fokus_id >= 0) t->platz = tasten_index(aktuelle_karte(t), t->ebene == SONDER ? BUCHSTABEN : ZEICHEN);
 		return;
 	}
 	lv_textarea_add_text(t->feld, txt);
@@ -182,7 +187,7 @@ lv_obj_t *tastatur_neu(lv_obj_t *seite, tastatur_art_t art, const char *vorbeleg
 	tastatur_t *t = lv_malloc(sizeof(tastatur_t));
 	memset(t, 0, sizeof(*t));
 	t->art = art;
-	t->ebene = art == TASTATUR_NAME ? GROSS : KLEIN;
+	t->ebene = art == TASTATUR_NAME && !(vorbelegung && vorbelegung[0]) ? GROSS : KLEIN;
 	t->fokus_id = -1;
 
 	lv_obj_t *f = lv_textarea_create(seite);
@@ -253,33 +258,34 @@ void tastatur_bereit(lv_obj_t *feld, bool bereit)
 	if (!bereit && !gesperrt) lv_buttonmatrix_set_button_ctrl(t->tasten, (uint32_t)f, LV_BUTTONMATRIX_CTRL_DISABLED);
 }
 
-void tastatur_fokus(lv_obj_t *feld, int fokus)
+int tastatur_drehen(lv_obj_t *feld, int rasten, int n)
 {
 	tastatur_t *t = lv_obj_get_user_data(feld);
-	if (!t || t->anzahl_tasten <= 0) return;
-	if (fokus < 0) {
-		t->fokus_id = -1;
-		return;
+	if (!t || t->anzahl_tasten <= 0) return -1;
+	int m = t->anzahl_tasten + n, schritte = rasten - t->rasten;
+	t->rasten = rasten;
+	if (schritte != 0) t->gedreht = true;
+	if (!t->gedreht) return -1;
+	if (t->platz >= m) t->platz = m - 1;
+	t->platz = ((t->platz + schritte) % m + m) % m;
+	if (t->platz < t->anzahl_tasten) {
+		t->fokus_id = t->platz;
+		lv_buttonmatrix_set_selected_button(t->tasten, (uint32_t)t->platz);
+		lv_obj_add_state(t->tasten, LV_STATE_FOCUS_KEY);
+		return -1;
 	}
-	int id = ((fokus % t->anzahl_tasten) + t->anzahl_tasten) % t->anzahl_tasten;
-	t->fokus_id = id;
-	lv_buttonmatrix_set_selected_button(t->tasten, (uint32_t)id);
-	lv_obj_add_state(t->tasten, LV_STATE_FOCUS_KEY);
+	if (t->fokus_id >= 0) {
+		t->fokus_id = -1;
+		lv_buttonmatrix_set_selected_button(t->tasten, LV_BUTTONMATRIX_BUTTON_NONE);
+		lv_obj_remove_state(t->tasten, LV_STATE_FOCUS_KEY);
+	}
+	return t->platz - t->anzahl_tasten;
 }
 
-void tastatur_ohne_fokus(lv_obj_t *feld, bool ja)
+void tastatur_dahinter(lv_obj_t *feld, int element)
 {
 	tastatur_t *t = lv_obj_get_user_data(feld);
-	if (!t || !ja || t->fokus_id < 0) return;
-	t->fokus_id = -1;
-	lv_buttonmatrix_set_selected_button(t->tasten, LV_BUTTONMATRIX_BUTTON_NONE);
-	lv_obj_remove_state(t->tasten, LV_STATE_FOCUS_KEY);
-}
-
-int tastatur_anzahl(lv_obj_t *feld)
-{
-	const tastatur_t *t = lv_obj_get_user_data(feld);
-	return t ? t->anzahl_tasten : 0;
+	if (t) t->platz = t->anzahl_tasten + element;
 }
 
 void tastatur_ausloesen(lv_obj_t *feld)
