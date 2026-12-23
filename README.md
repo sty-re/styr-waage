@@ -14,8 +14,8 @@ Mehr auf [sty.re/waage](https://sty.re/waage/).
 
 **Stand: Entwurf.** Gehäuse, Platinen und Firmware sind gezeichnet und
 geschrieben, gebaut ist noch keine. Nichts davon ist gemessen, die Bilder sind
-Renderings. Der Teil von Styr, der mit der Waage spricht, ist auf `main` und
-kommt mit dem nächsten Release. Eingeschaltet wird er mit `WAAGEN=an`.
+Renderings. Der Teil von Styr, der mit der Waage spricht, ist ab
+Styr 0.2.0 dabei. Eingeschaltet wird er mit `WAAGEN=an`.
 
 ## Inhalt
 
