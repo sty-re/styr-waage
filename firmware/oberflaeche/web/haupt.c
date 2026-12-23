@@ -496,6 +496,7 @@ static void befehle(void)
 		case BEFEHL_BILD_LADEN: styr_bild_laden(ablauf.bild_angefragt); break;
 		case BEFEHL_REZEPTE_LADEN: styr_rezepte_laden(ablauf.entdecken.angefragt_ab); break;
 		case BEFEHL_REZEPT_LADEN: styr_rezept_laden(ablauf.entdecken_rezept_id); break;
+		case BEFEHL_NAMEN_SUCHEN: styr_namen_suchen(ablauf.auf.gesucht); break;
 		case BEFEHL_AKTUALISIEREN: spaeter(200, ota_abbrechen, "", 0); break;
 		case BEFEHL_SCHLAFEN:
 			js_ton_stopp();
@@ -512,6 +513,8 @@ static void befehle(void)
 			js_anzeige(0, ablauf.einst.helligkeit);
 			break;
 		case BEFEHL_NEUSTART: geraet_starten(); break;
+		case BEFEHL_NAMEN_ABBRECHEN: /* die Antwort kommt gleich */
+		case BEFEHL_NAMEN_ENDE:
 		case BEFEHL_AKTUALISIEREN_ABBRECHEN:
 		case BEFEHL_ZERTIFIKAT_ANNEHMEN:
 		case BEFEHL_ZERTIFIKAT_VERWERFEN:
