@@ -443,7 +443,8 @@ und 200 Marken. Für `stand_t` reicht:
 
 Namen wie bisher `STAND_NAME_MAX` (96), der Satz 256, Einheiten 64 Byte.
 Fehlt ein Feld oder kennt die Firmware einen Wert von `ansicht` nicht,
-zeigt sie die Seite Wiegen.
+gilt `wiegen`. `rezept` liest die Waage nicht. Ein Feld `aufnahme` ohne
+`id` zählt wie keins.
 
 Der Stand kommt neu, sobald sich etwas ändert, nicht, wenn nur Uhren
 laufen. Legt jemand etwas anderes auf, schickt Styr nach der Meldung
@@ -465,13 +466,19 @@ dabei gewogen wurde.
   Zahl höchstens 5 g neben `g`, tariert die Waage. Sonst hat inzwischen
   jemand etwas verändert, dann bleibt die Zahl.
 - Steigt `nr` um eins und ist `g` kleiner als 0, wurde das Wiegen
-  zurückgenommen. Hat diese Waage für die Nummer davor tariert, schiebt
-  sie ihre Null um `g` zurück. Das Gewicht steht dann wieder da und lässt
-  sich anders benennen.
+  zurückgenommen. `g` ist dabei immer das Gewicht der Zutat, die
+  zurückgenommen wird, auch beim zweiten Rückgängig hintereinander. Hat
+  diese Waage für diese Zutat tariert, schiebt sie ihre Null um so viel
+  zurück. Das Gewicht steht dann wieder da und lässt sich anders
+  benennen. Sie merkt sich dafür ihre letzten acht Taras; hat inzwischen
+  jemand von Hand tariert oder die Schüssel heruntergenommen, gelten sie
+  nicht mehr.
 - Beim ersten Stand einer Aufnahme und nach einem Sprung um mehr als eins
   merkt sie sich die Nummer und tut nichts.
 
-Nach dem Tarieren meldet sie das neue `gewicht`. Bis dahin zeigt auch das
+Nach jeder neuen Nummer meldet sie das `gewicht` noch einmal, auch wenn
+es gleich geblieben ist. Wartet die Tara noch auf Ruhe, meldet sie so
+lange keins. Bis dahin zeigt auch das
 Telefon keins, sonst läge dieselbe Zutat noch einmal da. Nimmt jemand die
 Schüssel herunter (stabil unter −2 g), nimmt die Waage diesen Wert als
 neue Null.
@@ -485,60 +492,73 @@ Alle nach `stil.h`: Titel links, ein Wert rechts, höchstens ein gefüllter
 Knopf. Der Knopf (Drücken) löst den gefüllten Knopf aus, Drehen wandert
 durch die übrigen Elemente. Rückgängig steht im Fuß ganz links, wenn
 `zurueck` wahr ist. Ein langer Druck (0,8 bis 3 s) öffnet auf allen Seiten
-das Menü der Aufnahme: **Beenden**, **Verwerfen** (mit Rückfrage),
+das Menü der Aufnahme, für den Finger ein Tipp auf den Wert rechts im Kopf
+oder Wischen nach oben: **Beenden**, **Verwerfen** (mit Rückfrage),
 **Wiegen** (verlässt die Seiten, die Aufnahme läuft weiter und steht als
 "Aufnahme" im Kopf von Wiegen, wo ein Tipp zurückführt).
 
 Etwas Neues auf der Platte geht vor: Sobald `stabil` ist und mindestens
 2 g mehr als null liegen, zeigt die Waage **Was ist das?**, in `wiegen`,
 `verb` und `uhr`. Ist es wieder weg, bevor jemand gedrückt hat, geht sie
-zu der Seite zurück, die `ansicht` nennt.
+zu der Seite zurück, die `ansicht` nennt. Wechselt die Seite oder der
+gefüllte Knopf von selbst, gilt ein Druck erst nach 0,4 s: Er war noch für
+das gemeint, was vorher dastand.
 
 | Seite | Wann | Kopf | Mitte | Fuß, der gefüllte Knopf zuletzt |
 |---|---|---|---|---|
 | Bereit | `wiegen` | `titel` / "Schritt 3" | die Zahl, 0 g | Rückgängig, Verb, Zutat dazu, **Beenden** |
-| Was ist das? | es liegt etwas | "Was ist das?" / "Schritt 2" | das Gewicht, live | Rückgängig, zwei weitere Namen, Andere, **erster Name** |
+| Was ist das? | es liegt etwas | "Was ist das?" / "Schritt 2" | das Gewicht, live, darüber zwei weitere Namen | Rückgängig, Andere, **erster Name** |
 | Namen | Andere | "Was ist das?" / Gewicht | links die übrigen `vorschlaege` als Zeilen (drei je Seite), rechts **Eingeben**, **Später**, **Schüssel** | Zurück, **gewählte Zeile** |
 | Eingeben | Eingeben | Getipptes, darunter bis zu drei Treffer | Bildschirmtastatur | |
-| Und jetzt? | `verb` | "Und jetzt?" / letzte Zutat, "500 g Hackfleisch" | sechs Verben in zwei Reihen, das erste gewählt; Drehen über das sechste hinaus blättert zu den nächsten sechs, dahinter **Eingeben** | Rückgängig, Zutat dazu, **gewähltes Verb** |
+| Und jetzt? | `verb` | "Und jetzt?" / letzte Zutat, "500 g Hackfleisch" | sechs Verben in zwei Spalten, das erste gewählt; Drehen über das sechste hinaus oder Wischen blättert zu den nächsten, das letzte Feld ist **Eingeben** | Rückgängig, Zutat dazu, **gewähltes Verb** |
 | Uhr | `uhr` | `schritt.verb` / "läuft mit" | die Laufzeit als `8:12`, ab einer Stunde `1:02:05` | Rückgängig, Zutat dazu, **Schritt fertig** |
-| Zutat | Tipp auf eine Zutat | Name / "Schritt 2" | Menge und Einheit, Drehen ändert die Menge | Löschen, Einheit, Name, **Übernehmen** |
-| Durchsehen | `durchsehen`, neu | `titel` / "zum Durchsehen" | die Zutaten des letzten Schritts | Rückgängig, Genau lassen, **Alles runden** |
+| Zutaten | Tipp auf den Titel der Uhr | "Schritt 2" | drei Zeilen je Seite: Zutaten, Verb, Zeit, was nebenbei läuft | Zurück, Schritt löschen |
+| Zutat | Tipp auf eine Zutat | Name / "Schritt 2" | Menge und Einheit, Drehen oder Minus und Plus ändern die Menge | Löschen (neu: Zurück), Einheit, Name, **Übernehmen** |
+| Durchsehen | `durchsehen`, neu | "Durchsehen" / "3 Schritte" (`nr`) | `titel`, groß: So heißt das Rezept gleich | Rückgängig, Genau lassen, **Alles runden** |
 | Verglichen | `durchsehen`, nachkochen | `titel` / "3 anders" | "Weiter am Telefon" | Rückgängig, **Fertig** (nur zurück zu Wiegen, keine Meldung) |
 
 Im Einzelnen:
 
 - **Uhr:** Mit `dauer_ms` füllt sich die Fläche bis dahin, darüber wird sie
   orange, und rechts im Kopf steht "von 10:00". Ohne `dauer_ms` gibt es
-  keine Füllung. Unter der Zahl stehen höchstens zwei Zeilen: `nebenbei`
-  mit Verb und Laufzeit. Ein Tipp darauf fragt "Köcheln fertig?" und
+  keine Füllung. Über der Zahl stehen, auch auf der Seite Bereit, die zwei
+  neuesten aus `nebenbei` mit Verb und Laufzeit, der dritte in der Liste
+  der Zutaten. Ein Tipp darauf fragt "Köcheln fertig?" und
   meldet `aufnahme_schritt_fertig` mit dieser `schritt`-Id. Ein Tipp auf
-  den Titel öffnet die Zutaten des Schritts als Liste, dort führt jede
-  Zeile zur Seite Zutat und eine letzte Zeile "Zeit" zum Berichtigen der
-  Zeit in Minuten.
+  den Titel öffnet die Zutaten des Schritts als Liste. Dort führt jede
+  Zutat zur Seite Zutat, "Verb" zu "Und jetzt?" für diesen Schritt (nur bei
+  `neu`) und "Zeit" zum Berichtigen der Zeit in Minuten.
 - **Läuft der Schritt allein** (`allein`), heißt es rechts im Kopf "läuft
   allein". Was jetzt gewogen wird, beginnt einen neuen Schritt daneben.
   **Zutat dazu** hebt das auf: Die nächste Zutat geht mit `dazu: true` in
-  den laufenden Schritt. Im Fuß kommt **Nächster Schritt** dazu und zeigt
-  die Seite "Und jetzt?"; ein Verb dort lässt den Schritt weiterlaufen.
+  den laufenden Schritt. Im Fuß kommt **Weiter** dazu und zeigt die Seite
+  "Und jetzt?"; ein Verb dort lässt den Schritt weiterlaufen. Der gefüllte
+  Knopf heißt dann nur **Fertig**, sonst reicht der Platz nicht.
 - **Was ist das?** nennt rechts den Schritt, zu dem es gehören wird: `nr`,
   neben einem Schritt mit `allein` ohne **Zutat dazu** also `nr + 1`. Beim
   Nachkochen bleibt es immer `nr`.
 - **Zutat dazu** ist sonst dasselbe wie auflegen. Liegt nichts, öffnet es
   die Namen, und danach die Seite Zutat für Menge und Einheit ("2 EL
   Olivenöl"): `aufnahme_zutat`.
-- **Verb** und **Nächster Schritt** zeigen "Und jetzt?" auch ohne Zutat.
+- **Verb** und **Weiter** zeigen "Und jetzt?" auch ohne Zutat.
 - **Später** nimmt die Zutat ohne Namen. Sie heißt "Zutat 1", bis jemand
   sie benennt, hier über die Seite Zutat oder am Telefon.
-- **Zutat, Menge drehen:** in g unter 20 in Schritten von 1, unter 200
-  von 5, darüber von 10; EL, TL und Stück in halben; alles andere von 1.
-  Nach unten bis zum ersten Schritt über 0. Gemeldet wird erst mit
-  Übernehmen.
+- **Zutat, Menge drehen:** in g und ml unter 20 in Schritten von 1, unter
+  200 von 5, darüber von 10, jeweils auf glatte Werte (503 wird 510 oder
+  500); kg und l in 0,1; EL, TL und Stück in halben; alles andere von 1.
+  Nach unten bis zum ersten Schritt über 0. Eine neue Zutat hat noch keine
+  Menge und beginnt bei EL; ohne Drehen gibt es nur den Namen. Gemeldet
+  wird erst mit Übernehmen, unverändert gar nicht. Beim Nachkochen heißt
+  Übernehmen auch unverändert: So viel kam hinein.
 - **Einheiten** zum Durchschalten: g, ml, EL, TL, Prise, Stück, Dose,
   Packung, Zehe, Bund. Steht die Zutat in einer anderen, ist die vorn.
-- **Nachkochen:** Die Seite Uhr nennt im Mittelteil die nächste Zutat aus
-  `zutaten`, die noch nicht `gemessen` ist, mit ihrer Menge. Liegt etwas
-  auf, steht sie als erster Name da. `vorschlaege` sortiert Styr so.
+- **Nachkochen:** Titel der Seite Uhr ist die nächste Zutat aus `zutaten`,
+  die noch nicht `gemessen` ist, mit ihrer Menge, sonst "Schritt 2".
+  Darunter steht `text` in zwei Zeilen, die Zahl ist kleiner. Liegt etwas
+  auf, steht die nächste Zutat als erster Name da. `vorschlaege` sortiert
+  Styr so.
+- **Noch nichts aufgenommen:** Beenden meldet dann `aufnahme_verwerfen`,
+  zum Durchsehen gäbe es nichts.
 - **Durchsehen:** Alles runden macht aus 503 g 500 g und aus 8:12 acht
   Minuten, Genau lassen übernimmt das Gemessene. Beides stellt das Rezept
   unter `titel` fertig. Anderer Name, Portionen und einzelne Zeilen gehen
@@ -588,6 +608,11 @@ Die Waage zeigt nach einer Meldung nichts im Voraus an, sie wartet auf den
 Stand. Das dauert im Hausnetz unter 200 ms; bis dahin bleibt der Knopf
 gedrückt gezeichnet.
 
+Reißt der Kanal ab, zeigt die Waage die Aufnahme noch 60 s, die Uhr läuft
+weiter, und jeder Handgriff nennt "Styr antwortet nicht". Danach ist sie
+eine Küchenwaage, bis der nächste Stand kommt. Solange eine Aufnahme im
+Stand steht, schläft die Waage nicht und lädt keine neue Fassung.
+
 ### Namen suchen
 
 ```
@@ -599,7 +624,10 @@ dem vorigen. `namen` sind höchstens acht bekannte Lebensmittel, die
 besten zuerst, zusammen unter 1 kB. `eigener` ist das Getippte mit großem
 Anfangsbuchstaben, oder `null`, wenn es schon in `namen` steht: Er steht
 rechts neben den Treffern und nimmt genau diesen Namen. Ein leeres `q`
-gibt eine leere Liste. Über 120 Zeichen kommt `400`.
+gibt eine leere Liste. Über 120 Zeichen kommt `400`. Die Waage lässt 40
+Zeichen zu, zeigt drei Treffer und fragt nie zweimal zugleich: Tippt
+jemand weiter, bricht sie die laufende Suche ab. Verben sucht sie selbst in
+`verben`.
 
 ### Ein Ablauf
 
@@ -620,7 +648,8 @@ Knopf „Beenden“     → aufnahme_beenden                  ansicht durchsehen
 Knopf               → aufnahme_fertig runden true       aufnahme fehlt, das Rezept ist da
 ```
 
-Ohne Gerät spielt das im Styr-Repo
+Der Kern der Waage spielt es mit `firmware/werkzeuge/aufnahme-pruefen.mjs`
+gegen ein laufendes Styr. Ohne Gerät spielt das im Styr-Repo
 `app/werkzeuge/waage-spielen.mjs aufnehmen` durch und zeigt dazu die
 Seiten als Text.
 

@@ -2,7 +2,7 @@
 
 | Ordner | Inhalt |
 |---|---|
-| `kern/` | Filter, Tara, Nullpunkt, Abgleich, Einheiten, Zuwiegen, Timer, Stückzählen, Bäckerprozente, Kürzel, Entdecken, Tonsteuerung und Klangsynthese, Protokoll zu Styr, Vertrauen in die CA, Ablauf des Geräts. C11, ohne ESP-IDF, mit Tests |
+| `kern/` | Filter, Tara, Nullpunkt, Abgleich, Einheiten, Zuwiegen, Timer, Stückzählen, Bäckerprozente, Kürzel, Entdecken, Aufnehmen, Tonsteuerung und Klangsynthese, Protokoll zu Styr, Vertrauen in die CA, Ablauf des Geräts. C11, ohne ESP-IDF, mit Tests |
 | `oberflaeche/` | Seiten in LVGL 9.6, 800 × 480: Kern mit Seitenwechsel und Zustand in `oberflaeche.c`, je Seitengruppe eine Datei `seite_*.c` mit einem Beschreiber je Seite, Gemeinsames in `oberflaeche_intern.h`. Raster, Zonen, Farben und Schriften in `stil.h`, die Bausteine (Titel, Textaktion, gefüllter Knopf, große Zahl, Füllstand, Listenzeile und Zelle, Ring) in `bausteine.c`, Teile mehrerer Seiten (Liste, Seite mit einem Wert, Kopf von Entdecken, Hinweis) in `seite_teile.c`, die Tastatur in `tastatur.c`, Fotos auf Schirmgröße in `foto.c`. Schrift Nunito (`schriften/OFL.txt`) mit einheitlichem Symbolsatz aus Font Awesome 5 (SIL OFL 1.1, über LVGL) |
 | `oberflaeche/simulator/` | zeichnet jede Seite als PNG nach `bilder/` (optional `--kuerzel <datei>` für die Kürzel-Belegung) |
 | `main/`, `components/` | ESP-IDF-Projekt für den ESP32-S31: Wandler CS1237, Panel, Touch, Drehgeber, Akku, I2S-Ton, WLAN, Styr, NVS, OTA, Schlafen, Messprogramm |
@@ -22,6 +22,12 @@ ctest --test-dir firmware/pc/build -C Release --output-on-failure
 ```
 
 Der Download einer neuen Fassung läuft dabei als ctest `ota_http` gegen einen Testserver (`werkzeuge/ota-pruefen.py`, braucht Python 3).
+
+Das Aufnehmen lässt sich mit dem Kern gegen ein laufendes Styr spielen, ohne Waage. Das Programm `waage_leitung` ist die Waage, das Skript spricht HTTP: Seiten, Tara, Rückgängig, Suche, ein zweites Gerät und Nachkochen, in etwa 40 s. Nur gegen Testdaten, es legt ein Rezept an. Den Code zeigt Styr unter Einstellungen › Waagen › Koppeln:
+
+```sh
+STYR_ADRESSE=http://127.0.0.1:5176 STYR_CODE=ABCDE-FGH23 node firmware/werkzeuge/aufnahme-pruefen.mjs
+```
 
 ## Wägezelle und Auflageplatten
 
@@ -88,7 +94,7 @@ Bildzeit, neu gezeichnete Pixel, Animationen und Verzug von Last, Touch und Dreh
 firmware/pc/build/simulator/Release/simulator --messen bericht.md
 ```
 
-Der ctest `layout` (`oberflaeche/simulator/layout.c`) prüft jede Seite in Reihen von Zuständen: Nichts verschiebt sich, wenn die Zahl eine Stelle bekommt, die Einheit wechselt, ein Foto spät kommt, ein Timer startet, eine Meldung erscheint oder ein Titel lang ist; alles liegt in den Zonen aus `stil.h`; Ziffern sind gleich breit; jedes antippbare Element bekommt beim Drehen einen sichtbaren Fokus (eine Seite ohne Drehen darf nur ein Element haben, das Drücken auslöst). `oberflaeche/simulator/layout-erwartet.txt` ist leer; jeder Befund lässt den Test scheitern.
+Der ctest `layout` (`oberflaeche/simulator/layout.c`) prüft jede Seite in Reihen von Zuständen: Nichts verschiebt sich, wenn die Zahl eine Stelle bekommt, die Einheit wechselt, ein Foto spät kommt, ein Timer startet, eine Meldung erscheint oder ein Titel lang ist; alles liegt in den Zonen aus `stil.h`; Ziffern sind gleich breit; kein Text liegt auf einem anderen, auf der großen Zahl oder auf dem Knopf; jedes antippbare Element bekommt beim Drehen einen sichtbaren Fokus (eine Seite ohne Drehen darf nur ein Element haben, das Drücken auslöst). `oberflaeche/simulator/layout-erwartet.txt` ist leer; jeder Befund lässt den Test scheitern.
 
 Ohne LVGL nur die Tests: `cmake -S firmware/pc -B firmware/pc/build -DSTYR_SIMULATOR=OFF`.
 
@@ -96,7 +102,7 @@ Schriften neu erzeugen (lädt Nunito, braucht Node.js): `python firmware/werkzeu
 
 ## Web-Demo
 
-Kern, Oberfläche und LVGL als WebAssembly im Browser, derselbe Code wie auf dem Gerät. Die Plattform dazu steht in `oberflaeche/web/` (Display, Berührung, Drehknopf über `kern/knopf.c`, eine schwingende Platte mit Rauschen als Wandler, Ton aus `kern/ton.c` über Web Audio, Speicher im localStorage), Styr wird mit acht Beispielrezepten gespielt, ohne Netz. Bauen braucht nur Docker:
+Kern, Oberfläche und LVGL als WebAssembly im Browser, derselbe Code wie auf dem Gerät. Die Plattform dazu steht in `oberflaeche/web/` (Display, Berührung, Drehknopf über `kern/knopf.c`, eine schwingende Platte mit Rauschen als Wandler, Ton aus `kern/ton.c` über Web Audio, Speicher im localStorage), Styr wird mit acht Beispielrezepten gespielt, ohne Netz. Aufnehmen geht dort von Anfang bis Ende (`oberflaeche/web/aufnahme.c`): Gewicht auflegen, benennen, Verb wählen, durchsehen, und das Rezept steht danach in Entdecken und lässt sich nachkochen. Bauen braucht nur Docker:
 
 ```sh
 sh firmware/werkzeuge/web-bauen.sh        # oder: powershell -File firmware/werkzeuge/web-bauen.ps1
@@ -115,14 +121,16 @@ Alle Seiten folgen der Gestaltung "Füllstand" (`stil.h`): 8-px-Raster, 40 px Ra
   - Listen (Einstellungen, Ton, Kürzel, WLAN, Werkzeuge): Drehen geht durch die Zeilen und dahinter auf die Aktionen im Fuß. Wo eine Zeile einen Wert hat, bearbeitet Drücken ihn, Drehen ändert ihn, Drücken bestätigt.
   - Seiten mit einem Wert (Ziel, Bäckerprozente, Stückzählen, Timer, Abgleich): Sie öffnen mit Fokus auf der Zahl, Drehen ändert sie, Minus und Plus im Fuß leuchten dazu. Drücken bestätigt und geht auf den Knopf, ein zweites Drücken setzt. Von dort geht Drehen zurück über Abbrechen und "Löschen" oder "Beenden" oben rechts auf die Zahl. Läuft der Timer, gibt es keine Zahl zu drehen, der Fokus steht auf "Pause".
   - Entdecken: Drehen blättert durch die Rezepte und Schritte, die Pfeile im Fuß leuchten dazu; hinter dem letzten geht es auf die Aktionen im Fuß. Im Rezept geht Drehen durch Kochen, Schritte und Zurück; passen die Zutaten nicht auf eine Seite, blättert Drehen danach durch sie.
+  - Aufnehmen: Drehen geht reihum durch alles, was gerade zu sehen ist, der gefüllte Knopf ist vorn. In "Und jetzt?", Namen und Zutaten wählt Drehen die Zeile, dahinter kommen die Aktionen im Fuß; in der Seite Zutat ändert es erst die Menge. Ein langer Druck öffnet überall das Menü der Aufnahme. Wechselt die Seite von selbst, gilt ein Druck erst nach 0,4 s.
   - Im Kochschritt wählt Drehen erst die Zutaten, danach Zurück, Beenden und die Zahl.
 - Ein Tipp auf die Zahl dunkelt sie sofort ab; Tara folgt nach der Frist für den Doppeltipp (200 ms vom Loslassen bis zum zweiten Aufsetzen), der das Kürzel "Doppeltipp" auslöst.
 - Bewegung gibt es nur bei einem Zustandswechsel: Ist das Ziel erreicht, wird die Linie des Füllstands für 240 ms dicker (auf Wiegen und im Kochschritt), der Timerring läuft jede Sekunde ein Stück weiter. Eine neue Seite steht ohne Überblenden im nächsten Bild. Was das kostet, steht in `messung-oberflaeche.md`.
 
 ### Funktionen
 
-- **Wiegen (Ruhezustand)**: nur die Zahl, *Entdecken* oben links, das Zahnrad oben rechts, der Griff unten mittig öffnet die Werkzeuge: acht Zellen in zwei Spalten, aktive mit ihrem Wert, beim Kochen dazu "Skalieren" im Fuß (`bilder/wiegen.png`, `bilder/werkzeuge.png`). Timer, Tara, Halten, ohne Verbindung, Akku und stumm stehen an festen Plätzen im Kopf (`bilder/wiegen-fokus.png`, `bilder/wiegen-tara-ohne-styr.png`), Ziel, Zuwiegen, Bäckerprozente und Stückzählen unten (`bilder/wiegen-ziel.png`, `bilder/wiegen-zuwiegen.png`), *An Styr* unten rechts (`bilder/wiegen-an-styr.png`), kg und oz in `bilder/wiegen-kg.png`, `bilder/wiegen-oz.png`, negativ in `bilder/wiegen-negativ.png`.
-- **Entdecken**: Rezepte aus Styr direkt an der Waage durchblättern (Touch-Wischen, die Pfeile im Fuß oder Drehknopf) mit Foto, Dauer und Portionen, die Zutaten ansehen (fünf je Seite, groß), die Zubereitungsschritte mit Foto lesen und mit *Kochen* direkt starten (`bilder/entdecken-liste.png`, `bilder/entdecken-liste-ohne-foto.png`, `bilder/entdecken-liste-langer-titel.png`, `bilder/entdecken-rezept.png`, `bilder/entdecken-rezept-ohne-foto.png`, `bilder/entdecken-schritt.png`). Das Gewicht bleibt klein im Kopf sichtbar, sobald etwas auf der Waage liegt; *Wiegen* führt jederzeit mit einem Griff zurück. Ohne Verbindung bleibt die zuletzt geladene Liste nutzbar (`bilder/entdecken-offline-cache.png`), ohne Speicherstand oder Kopplung erscheint ein ruhiger Hinweis (`bilder/entdecken-offline.png`, `bilder/entdecken-nicht-gekoppelt.png`, `bilder/entdecken-leer.png`).
+- **Wiegen (Ruhezustand)**: nur die Zahl, *Entdecken* oben links, das Zahnrad oben rechts, der Griff unten mittig öffnet die Werkzeuge: acht Zellen in zwei Spalten, aktive mit ihrem Wert, im Fuß "Aufnehmen", beim Kochen dazu "Skalieren" (`bilder/wiegen.png`, `bilder/werkzeuge.png`). Timer, Tara, Halten, ohne Verbindung, Akku und stumm stehen an festen Plätzen im Kopf (`bilder/wiegen-fokus.png`, `bilder/wiegen-tara-ohne-styr.png`), Ziel, Zuwiegen, Bäckerprozente und Stückzählen unten (`bilder/wiegen-ziel.png`, `bilder/wiegen-zuwiegen.png`), *An Styr* unten rechts (`bilder/wiegen-an-styr.png`), kg und oz in `bilder/wiegen-kg.png`, `bilder/wiegen-oz.png`, negativ in `bilder/wiegen-negativ.png`.
+- **Entdecken**: Rezepte aus Styr direkt an der Waage durchblättern (Touch-Wischen, die Pfeile im Fuß oder Drehknopf) mit Foto, Dauer und Portionen, die Zutaten ansehen (fünf je Seite, groß), die Zubereitungsschritte mit Foto lesen und mit *Kochen* direkt starten, mit *Aufnehmen* nachkochen und mitschreiben (`bilder/entdecken-liste.png`, `bilder/entdecken-liste-ohne-foto.png`, `bilder/entdecken-liste-langer-titel.png`, `bilder/entdecken-rezept.png`, `bilder/entdecken-rezept-ohne-foto.png`, `bilder/entdecken-schritt.png`). Das Gewicht bleibt klein im Kopf sichtbar, sobald etwas auf der Waage liegt; *Wiegen* führt jederzeit mit einem Griff zurück. Ohne Verbindung bleibt die zuletzt geladene Liste nutzbar (`bilder/entdecken-offline-cache.png`), ohne Speicherstand oder Kopplung erscheint ein ruhiger Hinweis (`bilder/entdecken-offline.png`, `bilder/entdecken-nicht-gekoppelt.png`, `bilder/entdecken-leer.png`).
+- **Aufnehmen**: ein Rezept beim Kochen aufnehmen, mit Styr (docs/schnittstelle.md › Aufnehmen). Beginnen über Werkzeuge, ein Kürzel oder Entdecken › Rezept (dann nachkochen). Etwas auflegen, und die Waage fragt "Was ist das?" mit Vorschlägen (`bilder/aufnehmen-was.png`, `bilder/aufnehmen-namen.png`, `bilder/aufnehmen-eingeben.png`), danach "Und jetzt?" (`bilder/aufnehmen-verb.png`, `bilder/aufnehmen-verb-weitere.png`), dann läuft die Uhr mit (`bilder/aufnehmen-uhr.png`). Was allein weiterläuft, steht klein über der Zahl (`bilder/aufnehmen-uhr-allein.png`, `bilder/aufnehmen-uhr-nebenbei.png`, `bilder/aufnehmen-nebenbei-fertig.png`), dazwischen wartet die Waage auf das Nächste (`bilder/aufnehmen-bereit.png`, `bilder/aufnehmen-bereit-nebenbei.png`). Zutaten ohne Waage, Mengen, Verb und Zeit lassen sich berichtigen (`bilder/aufnehmen-liste.png`, `bilder/aufnehmen-zutat.png`, `bilder/aufnehmen-zutat-ohne-menge.png`, `bilder/aufnehmen-zeit.png`), Rückgängig steht immer unten links. Beim Nachkochen zeigt die Seite den Satz, die nächste Zutat und füllt sich bis zur Zeit im Rezept (`bilder/aufnehmen-nachkochen.png`, `bilder/aufnehmen-nachkochen-ueber.png`, `bilder/aufnehmen-verglichen.png`). Am Ende alles runden oder genau lassen (`bilder/aufnehmen-durchsehen.png`). Menü mit Beenden, Verwerfen und Wiegen (`bilder/aufnehmen-menue.png`, `bilder/aufnehmen-verwerfen.png`); von Wiegen führt "Aufnahme" oben links zurück (`bilder/wiegen-aufnahme.png`). Lehnt Styr etwas ab, steht der Grund 3 s im Kopf (`bilder/aufnehmen-hinweis.png`). Alles liegt in Styr, die Waage übersteht so Abrisse und Neustarts; sie tariert nach jeder angenommenen Zutat selbst (`kern/aufnahme.h`). Solange aufgenommen wird, schläft sie nicht, auch am Akku.
 - **Einheiten**: `g`, `kg`, `ml` (Wasser, 1,00 g/ml), `ml` (Milch, 1,03 g/ml), `oz` (`bilder/wiegen-einheit-timer.png`). Standardeinheit in den Einstellungen wählbar.
 - **Freies Zielgewicht**: Ziel 10 bis 5000 g mit Füllstand und Restanzeige auch ohne Styr; eingestellt mit dem Drehknopf oder Minus und Plus, "Löschen" oben rechts (`bilder/wiegen-ziel.png`, `bilder/wiegen-ziel-zu-viel.png`, `bilder/ziel-stellen.png`).
 - **Zuwiegen mit Zwischensummen**: bis zu 12 Zutaten nacheinander in eine Schüssel, jede einzeln tariert; die Seite zeigt die laufende Zutat groß und die Gesamtsumme oben rechts (`bilder/zuwiegen.png`, `bilder/wiegen-zuwiegen.png`).
@@ -148,7 +156,7 @@ Unter *Einstellungen › Kürzel und Gesten* (`bilder/kuerzel.png`, `bilder/kuer
 | Wischen oben | Werkzeuge |
 | Wischen unten | Küchentimer |
 
-Wählbare Aktionen: *Aus*, *Tara*, *Einheit*, *Wert halten*, *An Styr senden*, *Werkzeuge*, *Küchentimer*, *Zielgewicht*, *Zuwiegen*, *Stückzählen*, *Bäckerprozente*, *Entdecken*, *Stummschaltung*, *Einstellungen* sowie (nur beim Drehen) *Helligkeit* und *Auswahl*. Wer Drehen auf eine andere Aktion legt, erreicht Entdecken, Zahnrad und die übrigen Elemente auf Wiegen nur noch per Touch.
+Wählbare Aktionen: *Aus*, *Tara*, *Einheit*, *Wert halten*, *An Styr senden*, *Werkzeuge*, *Küchentimer*, *Zielgewicht*, *Zuwiegen*, *Stückzählen*, *Bäckerprozente*, *Entdecken*, *Stummschaltung*, *Einstellungen*, *Aufnehmen* sowie (nur beim Drehen) *Helligkeit* und *Auswahl*. Wer Drehen auf eine andere Aktion legt, erreicht Entdecken, Zahnrad und die übrigen Elemente auf Wiegen nur noch per Touch.
 
 ## Gerät
 
