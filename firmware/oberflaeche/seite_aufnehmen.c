@@ -370,7 +370,6 @@ static void verb_zeigen(const sicht_t *s)
 		int k = ansicht.liste_erste + i;
 		if (k < felder)
 			z_zeile_setzen(&ansicht.z_zeilen[i], k < n ? a->verben[k] : "Eingeben", "", k == wahl, -1.0f, false, FARBE_ZWEIT);
-		if (k == n) farbe_setzen(ansicht.z_zeilen[i].name, FARBE_ZWEIT);
 		sichtbar_setzen(ansicht.z_zeilen[i].zeile, k < felder);
 	}
 	daumen_zeigen(Z_ZEILE_Y, 3 * Z_ZEILE_H, ansicht.liste_erste / AUFNAHME_FELDER, 1, felder > AUFNAHME_FELDER ? 2 : 1);

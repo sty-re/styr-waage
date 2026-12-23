@@ -56,6 +56,9 @@ bool hinweis_kopf_zeigen(const sicht_t *s)
 		if (lv_obj_get_style_pad_top(ansicht.hinweis, 0) != oben) lv_obj_set_style_pad_top(ansicht.hinweis, oben, 0);
 		text_setzen(ansicht.hinweis, s->hinweis);
 	}
+	/* Nur beim Wechsel: Welche Teile des Kopfs sonst zu sehen sind,
+	 * entscheidet die Seite. */
+	if (lv_obj_is_hidden(ansicht.hinweis) == !da) return da;
 	sichtbar_setzen(ansicht.hinweis, da);
 	lv_obj_t *kopf[] = {ansicht.kopf_titel, ansicht.kopf_rechts, ansicht.kopf_gewicht, ansicht.kopf_menue, ansicht.kopf_pfeil, ansicht.meldung};
 	for (size_t i = 0; i < sizeof(kopf) / sizeof(kopf[0]); i++) sichtbar_setzen(kopf[i], !da);

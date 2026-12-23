@@ -185,6 +185,9 @@ void knopf_gedrueckt(lv_obj_t *knopf, bool ja)
 
 void knopf_fokus(lv_obj_t *knopf, bool fokus)
 {
+	/* Gedrückt oder gesperrt gilt eine andere Farbe; die Ruhefarbe damit zu
+	 * vergleichen, zeichnete den Knopf mit jedem Bild neu. */
+	if (!knopf || lv_obj_get_state(knopf) & (LV_STATE_USER_1 | LV_STATE_PRESSED | LV_STATE_DISABLED)) return;
 	bg_setzen(knopf, fokus ? FARBE_AKZENT : FARBE_KNOPF_RUHEND);
 }
 
