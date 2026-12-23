@@ -175,6 +175,11 @@ float waage_roh_in_gramm(const waage_t *w, int32_t roh);
 /* Tara auf das aufliegende Gewicht. Wartet bis zu 1,5 s auf Ruhe. */
 void waage_tara(waage_t *w);
 void waage_tara_loeschen(waage_t *w);
+/* Eine Tara, die noch auf Ruhe wartet, vergessen. */
+void waage_tara_abbrechen(waage_t *w);
+/* Die Null um g verschieben, ohne zu messen, wenn beim Aufnehmen ein
+ * Wiegen zurückgenommen wird. Negativ: Das Gewicht steht wieder da. */
+void waage_tara_schieben(waage_t *w, float g);
 
 /* Abgleich: erst die leere Platte, dann das bekannte Gewicht. Gibt beim
  * zweiten Schritt den neuen Abgleich zum Sichern zurück. Die leere Platte

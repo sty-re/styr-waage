@@ -24,6 +24,11 @@ void schlafen_schleife(void)
 	ESP_LOGI(TAG, "schläft");
 	wandler_rate(WANDLER_640HZ);
 	wandler_schlafen();
+	/* Während einer Aufnahme weckt auch der Finger, über die INT-Leitung des
+	 * Touch. Nur, wenn sie in Ruhe hoch ist, sonst weckte sie dauernd. */
+	geraet_sperren();
+	bool touch_weckt = ablauf_beruehrung_weckt(&ablauf) && board.touch_int >= 0 && gpio_get_level(board.touch_int) == 1;
+	geraet_freigeben();
 	for (;;) {
 		esp_sleep_enable_timer_wakeup(1000 * 1000);
 		/* Nur ein neuer Druck weckt. Ist der Knopf beim Einschlafen noch
@@ -34,11 +39,29 @@ void schlafen_schleife(void)
 			gpio_wakeup_enable(board.taster, war_unten ? GPIO_INTR_HIGH_LEVEL : GPIO_INTR_LOW_LEVEL);
 			esp_sleep_enable_gpio_wakeup();
 		}
+		if (touch_weckt) {
+			gpio_wakeup_enable(board.touch_int, GPIO_INTR_LOW_LEVEL);
+			esp_sleep_enable_gpio_wakeup();
+		}
 		esp_light_sleep_start();
 		uint32_t gruende = esp_sleep_get_wakeup_causes();
 
 		if ((gruende & (1u << ESP_SLEEP_WAKEUP_GPIO)) && war_unten) {
 			/* Losgelassen: weiter schlafen, ab jetzt weckt ein Druck. */
+		} else if ((gruende & (1u << ESP_SLEEP_WAKEUP_GPIO)) && touch_weckt && !drehgeber_taster_unten()) {
+			if (bildschirm_finger_da()) {
+				bildschirm_finger_verwerfen();
+				geraet_sperren();
+				ablauf.jetzt_ms = geraet_ms();
+				ablauf_eingabe(&ablauf, EINGABE_BERUEHRT, 0, NULL);
+				geraet_freigeben();
+			} else {
+				/* Kein Finger: Die Leitung ist gestört. Für diesen Schlaf nicht
+				 * mehr darauf hören, statt den Akku mit Wecken zu leeren. */
+				ESP_LOGW(TAG, "Touch weckt ohne Finger");
+				gpio_wakeup_disable(board.touch_int);
+				touch_weckt = false;
+			}
 		} else if (gruende & (1u << ESP_SLEEP_WAKEUP_GPIO)) {
 			/* Der Druck weckt nur; Tara beim Loslassen wäre falsch. */
 			drehgeber_druck_verwerfen();
@@ -74,6 +97,7 @@ void schlafen_schleife(void)
 		if (wach) break;
 	}
 	if (board.taster >= 0) gpio_wakeup_disable(board.taster);
+	if (touch_weckt) gpio_wakeup_disable(board.touch_int);
 	wandler_wecken();
 	wandler_rate(WANDLER_40HZ);
 	geraet_sperren();

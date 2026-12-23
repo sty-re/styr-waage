@@ -10,13 +10,13 @@ else()
 endif()
 set(STYR_OBERFLAECHE_QUELLEN
 	oberflaeche.c seite_teile.c seite_wiegen.c seite_kochen.c seite_zustand.c seite_werkzeuge.c
-	seite_einstellungen.c seite_einrichten.c seite_entdecken.c
+	seite_einstellungen.c seite_einrichten.c seite_entdecken.c seite_aufnehmen.c
 	stil.c bausteine.c tastatur.c messung.c foto.c ${STYR_SCHRIFTEN})
 
 if(ESP_PLATFORM)
 	idf_component_register(SRCS ${STYR_OBERFLAECHE_QUELLEN} INCLUDE_DIRS "." REQUIRES kern lvgl)
 	# Kleinere Tabellen für das Messen auf dem Gerät (internes RAM).
-	target_compile_definitions(${COMPONENT_LIB} PRIVATE LV_LVGL_H_INCLUDE_SIMPLE MESSUNG_ABSCHNITTE=40 MESSUNG_WERTE=64)
+	target_compile_definitions(${COMPONENT_LIB} PRIVATE LV_LVGL_H_INCLUDE_SIMPLE MESSUNG_ABSCHNITTE=56 MESSUNG_WERTE=64)
 else()
 	add_library(styr_oberflaeche STATIC ${STYR_OBERFLAECHE_QUELLEN})
 	target_include_directories(styr_oberflaeche PUBLIC ${CMAKE_CURRENT_LIST_DIR})

@@ -327,6 +327,16 @@ void post_leeren(postausgang_t *p)
 	while (p->anzahl > 0) kopf_weg(p);
 }
 
+void post_entfernen(postausgang_t *p, const char *id)
+{
+	int i = 0;
+	while (i < p->anzahl && strcmp(p->e[(p->kopf + i) % POST_PLAETZE].id, id) != 0) i++;
+	if (i == p->anzahl) return;
+	for (; i + 1 < p->anzahl; i++) p->e[(p->kopf + i) % POST_PLAETZE] = p->e[(p->kopf + i + 1) % POST_PLAETZE];
+	p->anzahl--;
+	p->e[(p->kopf + p->anzahl) % POST_PLAETZE].belegt = false;
+}
+
 post_ergebnis_t post_ergebnis(postausgang_t *p, int status, uint32_t jetzt_ms)
 {
 	if (p->anzahl == 0) return POST_GUT;

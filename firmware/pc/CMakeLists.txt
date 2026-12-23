@@ -17,11 +17,18 @@ else()
 	add_compile_options(-Wall -Wextra -Wno-unused-parameter)
 endif()
 
+# Kern und Tests mit AddressSanitizer und UBSan (GCC, Clang), so in der CI.
+option(STYR_SANITIZER "Fehler im Speicher und undefiniertes Verhalten melden" OFF)
+if(STYR_SANITIZER AND NOT MSVC)
+	add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g -O1)
+	add_link_options(-fsanitize=address,undefined)
+endif()
+
 set(STYR_FIRMWARE ${CMAKE_CURRENT_SOURCE_DIR}/..)
 add_subdirectory(${STYR_FIRMWARE}/kern kern)
 
 enable_testing()
-foreach(name filter waage protokoll ota knopf anforderung funktionen entdecken ton ablauf)
+foreach(name filter waage protokoll ota knopf anforderung funktionen entdecken ton aufnahme ablauf zufall)
 	add_executable(test_${name} ${STYR_FIRMWARE}/kern/tests/test_${name}.c ${STYR_FIRMWARE}/kern/tests/pruefen.c)
 	target_link_libraries(test_${name} styr_kern)
 	add_test(NAME ${name} COMMAND test_${name})
@@ -42,6 +49,10 @@ target_link_libraries(ota_holen styr_kern)
 if(WIN32)
 	target_link_libraries(ota_holen ws2_32)
 endif()
+# Der Kern als Programm, für werkzeuge/aufnahme-pruefen.mjs gegen ein
+# laufendes Styr. Kein ctest, dafür braucht es einen Server.
+add_executable(waage_leitung waage_leitung.c)
+target_link_libraries(waage_leitung styr_kern)
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
 	add_test(NAME ota_http COMMAND Python3::Interpreter ${STYR_FIRMWARE}/werkzeuge/ota-pruefen.py $<TARGET_FILE:ota_holen>)

@@ -11,7 +11,7 @@
  * Seiten, wichtigste zuerst:
  *   Zu schwer > Aktualisieren > Einstellungen, Einrichten, Abgleich
  *   (vom Menschen geöffnet), Zertifikat abgelehnt > Vorratsauftrag >
- *   Kochschritt > Wiegen.
+ *   Aufnehmen (ablauf_aufnahme.c) > Kochschritt > Wiegen.
  *
  * Einrichten über https: Nach der Adresse prüft die Plattform das
  * Zertifikat (BEFEHL_ZERTIFIKAT_PRUEFEN, Ergebnis über
@@ -40,6 +40,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "aufnahme.h"
 #include "entdecken.h"
 #include "funktionen.h"
 #include "protokoll.h"
@@ -70,6 +71,22 @@
 #define NACHTS_WACH_MS (3u * 60u * 1000u)
 #define NACHTS_ABSTAND_MS (3u * 3600u * 1000u)
 #define KANAL_GNADE_MS 5000u
+/* Eine Aufnahme steht nach einem Abriss länger da: Ihre Uhr läuft weiter,
+ * und ein Neustart von Styr dauert mit dem Neuverbinden bis zu 30 s. */
+#define KANAL_GNADE_AUFNAHME_MS 60000u
+#define HINWEIS_MS 3000u
+/* Wechselt eine Seite von selbst, gilt ein Druck so lange noch dem, was
+ * vorher an der Stelle stand. */
+#define REAKTION_MS 400u
+#define AUFNAHME_SUCHE_MS 200u
+/* Ohne Netzteil schläft die Waage auch während einer Aufnahme, wenn so
+ * lange nichts geschah. Die Aufnahme liegt in Styr. */
+#define AUFNAHME_SCHLAF_MS (20u * 60u * 1000u)
+/* So viel darf sich dieselbe Last im Schlaf verschieben (Kriechen,
+ * Temperatur). Darunter weckt nichts Neues, Last weckt ab 15 g. */
+#define AUFNAHME_SCHLAF_DRIFT_G 5.0f
+/* Ab so viel Gramm liegt etwas auf der Platte. */
+#define AUFNAHME_LIEGT_G 2
 #define ZIEL_TOLERANZ_ANTEIL 0.02f
 #define ZIEL_TOLERANZ_MIN_G 1.0f
 /* So lange bleibt der Fokus auf Wiegen ohne Eingabe stehen, dann tariert
@@ -108,10 +125,40 @@ enum { FOKUS_WERT_ZAHL, FOKUS_WERT_AUS, FOKUS_WERT_ABBRECHEN, FOKUS_WERT_KNOPF }
  * Blättern); hinter dem letzten geht es auf die Aktionen im Fuß. */
 enum { FOKUS_ENTDECKEN_BLAETTERN, FOKUS_ENTDECKEN_WIEGEN };
 enum { FOKUS_SCHRITT_BLAETTERN, FOKUS_SCHRITT_KOCHEN, FOKUS_SCHRITT_REZEPT };
-/* Rezept: Kochen, Schritte, zurück zur Liste, und die Zutaten, wenn sie
+/* Rezept: Kochen, Aufnehmen, Schritte, zurück zur Liste, und die Zutaten, wenn sie
  * nicht auf eine Seite passen (Drehen blättert sie dann, Drücken geht
  * zurück auf Kochen). */
-enum { FOKUS_REZEPT_KOCHEN, FOKUS_REZEPT_SCHRITTE, FOKUS_REZEPT_LISTE, FOKUS_REZEPT_ZUTATEN };
+enum {
+	FOKUS_REZEPT_KOCHEN,
+	FOKUS_REZEPT_AUFNEHMEN,
+	FOKUS_REZEPT_SCHRITTE,
+	FOKUS_REZEPT_LISTE,
+	FOKUS_REZEPT_ZUTATEN,
+};
+/* Werkzeuge, auswahl: acht Zellen, im Fuß Aufnehmen, beim Kochen die
+ * Skalierung, dahinter "Fertig". */
+enum { WERKZEUG_AUFNEHMEN = 8, WERKZEUG_SKALIEREN };
+/* Aufnehmen: Bereit, Was ist das?, Uhr, Durchsehen, Verglichen. Drehen geht
+ * reihum durch das, was gerade zu sehen ist (sicht.auf.da, Bit je Fokus);
+ * 0 ist immer der gefüllte Knopf. */
+enum {
+	FOKUS_AUF_KNOPF,
+	FOKUS_AUF_TITEL,            /* Uhr: die Zutaten des Schritts */
+	FOKUS_AUF_MENUE,            /* der Wert rechts im Kopf */
+	FOKUS_AUF_LINKS,            /* oben im Inhalt: Nebenbei oder ein Name */
+	FOKUS_AUF_RECHTS,
+	FOKUS_AUF_ZAHL,             /* Tara */
+	FOKUS_AUF_ZURUECK,          /* Rückgängig */
+	FOKUS_AUF_A,                /* Verb, Andere, Zutat dazu (Uhr), Genau lassen */
+	FOKUS_AUF_B,                /* Zutat dazu (Bereit), Weiter (Uhr) */
+	FOKUS_AUF_ANZAHL,
+};
+/* Zutat: öffnet auf der Menge, Drehen ändert sie, Drücken geht auf den
+ * Knopf. */
+enum { FOKUS_ZUTAT_MENGE, FOKUS_ZUTAT_LOESCHEN, FOKUS_ZUTAT_EINHEIT, FOKUS_ZUTAT_NAME, FOKUS_ZUTAT_KNOPF };
+/* Und jetzt?: so viele Verben stehen auf einer Seite; das letzte Feld ist
+ * "Eingeben". */
+#define AUFNAHME_FELDER 6
 /* So viele Zutaten zeigt das Rezept auf einmal. */
 #define REZEPT_ZUTATEN 5
 /* Ergebnis des letzten Lernens auf der Seite Platten lernen. */
@@ -151,6 +198,19 @@ typedef enum {
 	SEITE_KOCHEN_BEENDEN,       /* Rückfrage vor dem Beenden der Kochsitzung */
 	SEITE_TON,                  /* Lautstärke, Rückmeldungen, Timerton, Stumm */
 	SEITE_TIMER_ALARM,          /* Vollbild-Hinweis, welcher Timer um ist */
+	SEITE_AUFNAHME_BEREIT,      /* Aufnehmen: 0 g, wartet auf etwas */
+	SEITE_AUFNAHME_WAS,         /* "Was ist das?" mit Vorschlägen */
+	SEITE_AUFNAHME_NAMEN,       /* die übrigen Namen */
+	SEITE_AUFNAHME_EINGEBEN,    /* Name oder Verb tippen */
+	SEITE_AUFNAHME_VERB,        /* "Und jetzt?" */
+	SEITE_AUFNAHME_UHR,         /* der laufende Schritt */
+	SEITE_AUFNAHME_ZUTAT,       /* Menge und Einheit einer Zutat */
+	SEITE_AUFNAHME_ZEIT,        /* Zeit eines Schritts berichtigen */
+	SEITE_AUFNAHME_LISTE,       /* Zutaten, Verb und Zeit des Schritts */
+	SEITE_AUFNAHME_DURCHSEHEN,  /* beendet: runden oder genau lassen */
+	SEITE_AUFNAHME_VERGLICHEN,  /* nachgekocht: weiter am Telefon */
+	SEITE_AUFNAHME_MENUE,       /* Beenden, Verwerfen, Wiegen */
+	SEITE_AUFNAHME_FRAGE,       /* "Köcheln fertig?", "Aufnahme verwerfen?" */
 	SEITE_ANZAHL,
 } seite_t;
 
@@ -193,6 +253,19 @@ typedef enum {
 	EINGABE_WIEGEN,         /* Sofort zurück zum Wiegen */
 	EINGABE_TRAEGER_LERNEN, /* Einstellungen: Platte abgenommen, der leere Träger wird Bezug */
 	EINGABE_PLATTE_LERNEN,  /* Einstellungen: die aufgelegte leere Platte lernen */
+	EINGABE_AUFNEHMEN,      /* Aufnehmen beginnen (Entdecken, Werkzeuge) oder dorthin zurück */
+	/* Seiten der Aufnahme */
+	EINGABE_AUF_MENUE,
+	EINGABE_AUF_ZURUECK,    /* Rückgängig: der letzte Handgriff */
+	EINGABE_AUF_LINKS,      /* Nebenbei oder zweiter Name, oben links */
+	EINGABE_AUF_RECHTS,     /* oben rechts */
+	EINGABE_AUF_LISTE,      /* Zutaten des Schritts */
+	EINGABE_AUF_A,          /* wie FOKUS_AUF_A */
+	EINGABE_AUF_B,
+	EINGABE_AUF_LOESCHEN,
+	EINGABE_AUF_EINHEIT,
+	EINGABE_AUF_NAME,
+	EINGABE_AUF_SUCHE,      /* text: was gerade in der Tastatur steht */
 } eingabe_t;
 
 typedef enum {
@@ -217,6 +290,9 @@ typedef enum {
 	BEFEHL_NEUSTART,            /* die neue Fassung kam nicht durch: Rückfall */
 	BEFEHL_REZEPTE_LADEN,       /* GET /waage/v1/rezepte?ab=...&anzahl=20 */
 	BEFEHL_REZEPT_LADEN,        /* GET /waage/v1/rezept/<id> */
+	BEFEHL_NAMEN_SUCHEN,        /* auf.gesucht, danach ablauf_namen_antwort() */
+	BEFEHL_NAMEN_ABBRECHEN,     /* überholt: trotzdem ablauf_namen_antwort() */
+	BEFEHL_NAMEN_ENDE,          /* die Tastatur ist zu, Verbindung schließen */
 } befehl_t;
 
 typedef struct {
@@ -237,6 +313,155 @@ typedef struct {
 	int8_t rssi;
 	bool offen;
 } wlan_netz_t;
+
+/* Was an einer Stelle der Seite steht, unabhängig von der Stelle. Daran
+ * hält sich die Auswahl, wenn ein neuer Stand alles verschiebt, und danach
+ * richtet sich ein Druck kurz nach einem Wechsel. */
+typedef enum {
+	DING_KEINS,
+	/* Aufnehmen */
+	DING_NAME,              /* name, leer: Später */
+	DING_ANDERE,
+	DING_EINGEBEN,
+	DING_SCHUESSEL,
+	DING_VERB,              /* name */
+	DING_VERBEN,            /* öffnet "Und jetzt?" */
+	DING_DAZU,
+	DING_SCHRITT_FERTIG,    /* name: Id des Schritts */
+	DING_NEBENBEI,          /* Id des Schritts */
+	DING_LISTE,             /* Id des Schritts */
+	DING_ZUTAT,             /* Id */
+	DING_VERB_AENDERN,
+	DING_ZEIT,
+	DING_LOESCHEN,
+	DING_TARA,
+	DING_RUECKGAENGIG,
+	DING_MENUE,
+	DING_BEENDEN,
+	DING_VERWERFEN,
+	DING_ZUM_WIEGEN,
+	DING_RUNDEN,
+	DING_GENAU,
+	DING_JA,                /* Rückfrage */
+	DING_ZU,                /* schließt, was offen ist */
+	/* die übrigen Seiten */
+	DING_GEWOGEN,           /* Kochschritt, Id der Zutat */
+	DING_WEITER,            /* Kochschritt, nr: Seite */
+	DING_AUFTRAG,           /* Vorrat, Id */
+	DING_NETZ,              /* name: SSID, nr: offen */
+	DING_NEU_SUCHEN,
+	DING_REZEPT,            /* Id */
+} ding_art_t;
+
+/* Was über der Seite liegt, die Styr nennt. */
+typedef enum {
+	AUF_KEINE,
+	AUF_NAMEN,
+	AUF_EINGEBEN,
+	AUF_VERB,               /* "Und jetzt?" ohne neue Zutat */
+	AUF_ZUTAT,
+	AUF_ZEIT,
+	AUF_LISTE,
+	AUF_MENUE,
+	AUF_VERWERFEN,          /* Rückfrage */
+	AUF_FERTIG,             /* Rückfrage zu einem Schritt nebenbei */
+	AUF_LOESCHEN,           /* Rückfrage aus der Liste: den Schritt löschen */
+} auf_unter_t;
+
+/* Wofür ein Name gesucht wird. */
+typedef enum {
+	ZWECK_WIEGEN,           /* für das, was liegt */
+	ZWECK_ZUTAT,            /* eine Zutat, die niemand wiegt */
+	ZWECK_BENENNEN,         /* anderer Name für auf.zutat */
+	ZWECK_VERB,             /* ein Verb, das nicht dabei war */
+} auf_zweck_t;
+
+typedef struct {
+	char id[STAND_ID_MAX];  /* die Aufnahme, zu der alles hier gehört */
+	aufnahme_tara_t tara;
+	bool pausiert;          /* "Wiegen" gewählt, die Aufnahme läuft weiter */
+	bool liegt;             /* etwas Neues auf der Platte */
+	bool dazu;              /* "Zutat dazu" in einen Schritt, der allein läuft */
+	auf_unter_t unter;
+	auf_unter_t eingeben_von;   /* dorthin führt Abbrechen in der Tastatur */
+	auf_zweck_t zweck;
+	bool aus_liste;         /* Zutat und Zeit führen zur Liste zurück */
+	uint32_t tat;           /* Prüfsumme der letzten Eingabe */
+	uint32_t gesendet;      /* und die, aus der eben eine Meldung wurde */
+	uint32_t gesendet_ms;   /* Styr hat sie angenommen */
+	char schritt[STAND_ID_MAX];   /* zu dem die offene Seite gehört */
+	bool verb_aendern;      /* "Und jetzt?" gibt auf.schritt ein anderes Verb */
+
+	/* Seite Zutat */
+	bool zutat_neu;
+	char zutat[STAND_ID_MAX];
+	char name[STAND_NAME_MAX];
+	float menge;
+	char einheit[STAND_EINHEIT_MAX];
+	char einheit_eigene[STAND_EINHEIT_MAX];
+	bool geaendert;
+	int minuten;            /* Seite Zeit */
+
+	/* Wiegen: wartet auf Ruhe */
+	bool wiegen_wartet;
+	char wiegen_name[STAND_NAME_MAX];
+	uint32_t wiegen_tara_nr;    /* tara.nr, als gedrückt wurde */
+	uint32_t druck_tara_nr;     /* und die der Seite, der die letzte Eingabe galt */
+	bool geweckt;           /* aus dem Schlaf, die Platte ist noch nicht ruhig */
+	float schlaf_netto_g;   /* was beim Einschlafen dastand */
+	int32_t gewogen_g;      /* was zuletzt ruhig lag, während getippt wird */
+
+	/* Eine Meldung ist unterwegs */
+	bool wartet;
+	bool beginnt;           /* es ist aufnahme_beginnen */
+	bool beantwortet;
+	uint32_t antwort_nr;    /* aus der Antwort: Dieser Stand zeigt es. 0: unbekannt */
+	bool stand_kam;         /* irgendeiner, seit sie unterwegs ist */
+	seite_t wartet_seite;   /* von hier gesendet, ihr Knopf bleibt gedrückt */
+	char wartet_id[MELDUNG_ID_LAENGE + 1];
+	uint32_t wartet_ms;     /* gesendet, nach der Antwort: beantwortet */
+	auf_unter_t unter_gezeigt;  /* unter, als die Seite zuletzt bestimmt wurde */
+
+	/* Was die Auswahl vor einem neuen Stand traf */
+	ding_art_t wahl_art;
+	char wahl_name[STAND_NAME_MAX];
+
+	/* Suche */
+	char text[STAND_NAME_MAX];
+	char gesucht[STAND_NAME_MAX];
+	bool suche_offen;
+	bool suche_laeuft;
+	bool suche_abgebrochen;
+	bool suche_war;
+	uint32_t suche_ms;
+	aufnahme_namen_t namen;
+} auf_lage_t;
+
+/* Mehr Stellen hat keine Seite, und öfter wechselt sie nicht in REAKTION_MS. */
+#define STELLEN_MAX 16
+#define GEZEIGT_MAX 4
+
+/* Eine Seite, wie sie zu sehen war oder ist. */
+typedef struct {
+	uint32_t ab_ms;
+	uint32_t kennung;       /* Prüfsumme aus Seite, Inhalt und Auswahl */
+	seite_t seite;          /* SEITE_ANZAHL: Die Anzeige war dunkel */
+	int auswahl;
+	int fokus;
+	struct {
+		ding_art_t art;
+		int nr;
+		char name[STAND_NAME_MAX];
+	} ding[STELLEN_MAX];
+	/* Aufnehmen: wozu die Seite gehörte */
+	char aufnahme[STAND_ID_MAX];
+	uint32_t tara_nr;
+	auf_unter_t unter;
+	auf_zweck_t zweck;
+	bool dazu;
+	bool verb_aendern;
+	bool aus_liste;
+} gezeigt_t;
 
 typedef struct {
 	waage_t *waage;
@@ -364,6 +589,11 @@ typedef struct {
 	int fokus_knopf;          /* Drehknopf-Fokus auf Seiten mit mehreren Knöpfen */
 	uint32_t fokus_ms;        /* letztes Drehen, für FOKUS_RUHE_MS */
 
+	/* Was zu sehen ist, davor die Seiten, die eben erst von selbst wechselten */
+	gezeigt_t gezeigt[GEZEIGT_MAX];
+	int anzahl_gezeigt;
+	bool eingabe_da;          /* der nächste Wechsel kommt von einer Eingabe */
+
 	/* Platten lernen (Einstellungen) */
 	bool platten_lernen;      /* die Seite Platten lernen ist offen */
 	int platten_schritt;      /* 0: Platte abnehmen (Träger), 1: Platten auflegen */
@@ -381,6 +611,11 @@ typedef struct {
 	bool entdecken_kochen_gesendet;
 	uint32_t entdecken_kochen_ms;
 	bool kochen_aus_entdecken;
+
+	/* Aufnehmen */
+	auf_lage_t auf;
+	char hinweis[128];          /* im Kopf, HINWEIS_MS lang */
+	uint32_t hinweis_ms;
 
 	/* Ton und Timeralarm */
 	ton_steuerung_t ton;
@@ -433,6 +668,13 @@ void ablauf_bild(ablauf_t *a, const char *adresse, bool ok);
 /* Antworten für Entdecken (JSON aus GET /waage/v1/rezepte und /rezept/<id>). */
 void ablauf_rezepte_antwort(ablauf_t *a, bool ok, int ab, const char *json, size_t n);
 void ablauf_rezept_antwort(ablauf_t *a, bool ok, const char *id, const char *json, size_t n);
+/* Antwort auf BEFEHL_NAMEN_SUCHEN. q: wonach gesucht wurde. */
+void ablauf_namen_antwort(ablauf_t *a, bool ok, const char *q, const char *json, size_t n);
+/* Ergebnis des Versuchs mit der Meldung id aus post_faellig(), statt
+ * post_ergebnis(). status 0: keine Antwort. json: der Körper der Antwort,
+ * für "nr" und "fehler". Hat der Ablauf die Meldung inzwischen aufgegeben,
+ * bleibt der Postausgang, wie er ist. */
+post_ergebnis_t ablauf_meldung_antwort(ablauf_t *a, const char *id, int status, const char *json, size_t n);
 /* "gewicht" zum Senden ohne Wiederholung. false, wenn nichts Neues da ist. */
 bool ablauf_gewicht_abholen(ablauf_t *a, char *aus, size_t groesse, size_t *laenge);
 
@@ -454,14 +696,59 @@ void ablauf_anzeige_laeuft(ablauf_t *a);
 /* Im Schlaf, einmal je Sekunde: Bruttogewicht ohne Filter. */
 void ablauf_schlafmessung(ablauf_t *a, float brutto_g, uint32_t jetzt_ms);
 
+/* Weckt auch der Finger? Nur während einer Aufnahme, sonst Knopf und Last.
+ * Danach ablauf_eingabe() mit EINGABE_BERUEHRT. */
+bool ablauf_beruehrung_weckt(const ablauf_t *a);
+
 /* Nächster Befehl für die Plattform. false, wenn keiner wartet. */
 bool ablauf_befehl(ablauf_t *a, befehl_t *aus);
 
 /* --- Was die Oberfläche zeigt -------------------------------------- */
 
+/* Aufnehmen. a ist NULL, solange niemand aufnimmt. */
+typedef struct {
+	const stand_aufnahme_t *a;
+	uint32_t da;                /* Bit je FOKUS_AUF_…, das zu sehen ist */
+	bool wartet;                /* gesendet: der Knopf bleibt gedrückt gezeichnet */
+	int schritt_nr;             /* zu dem gehört, was gerade geschieht */
+	const char *knopf;          /* der gefüllte Knopf, wo er wechselt */
+	int32_t gelaufen_ms;
+	int32_t nebenbei_ms[STAND_AUFNAHME_NEBENBEI_MAX];
+	const stand_aufnahme_zutat_t *zuletzt;    /* NULL: steht nicht da */
+	const stand_aufnahme_zutat_t *naechste;   /* Nachkochen: fehlt noch */
+
+	/* Namen und Eingeben */
+	auf_zweck_t zweck;
+	int namen;                  /* Vorschläge auf der Seite Namen */
+	int ab;                     /* der erste davon in a->vorschlaege */
+	const aufnahme_namen_t *treffer;
+
+	/* Und jetzt? */
+	int verben;                 /* ohne "Eingeben" */
+	bool offen;                 /* von Hand geöffnet: Zurück statt Rückgängig */
+	bool verb_aendern;          /* für den laufenden Schritt */
+
+	/* Zutat und Zeit */
+	bool zutat_neu;
+	const char *zutat;
+	float menge;
+	const char *einheit;
+	int minuten;
+
+	/* Liste, Menü, Rückfrage */
+	int zeilen;
+	auf_unter_t unter;
+	const char *frage;          /* Verb, das fertig sein oder weg soll */
+	int32_t frage_ms;           /* so lange läuft es */
+} auf_sicht_t;
+
 typedef struct {
 	seite_t seite;
 	meldung_t meldung;
+	const char *hinweis;   /* für den Kopf, leer: keiner */
+	bool eben;             /* die Seite wechselte gerade von selbst */
+	auf_sicht_t auf;
+	bool aufnehmen_startet;
 
 	int32_t gramm;
 	bool stabil;
@@ -577,6 +864,15 @@ typedef struct {
 } sicht_t;
 
 void ablauf_sicht(const ablauf_t *a, sicht_t *s);
+
+/* Die Zeilen der Seite Liste: erst die Zutaten, dann Verb, Zeit und was
+ * nebenbei läuft. nr: der wievielte der Art. */
+typedef enum { AUF_ZEILE_ZUTAT, AUF_ZEILE_VERB, AUF_ZEILE_ZEIT, AUF_ZEILE_NEBENBEI, AUF_ZEILE_KEINE } auf_zeile_t;
+auf_zeile_t ablauf_auf_zeile(const stand_aufnahme_t *a, int zeile, int *nr);
+int ablauf_auf_zeilen(const stand_aufnahme_t *a);
+/* Die Zeilen im Menü der Aufnahme; beendet gibt es kein Beenden mehr. */
+typedef enum { AUF_MENUE_BEENDEN, AUF_MENUE_VERWERFEN, AUF_MENUE_WIEGEN, AUF_MENUE_ANZAHL } auf_menue_t;
+int ablauf_auf_menue(const stand_aufnahme_t *a, auf_menue_t zeilen[AUF_MENUE_ANZAHL]);
 
 /* Wie weit die Zutat ist: 0 nichts, 1 Ziel. Darüber hinaus zu viel. */
 float ablauf_anteil(float gramm, float ziel_g);

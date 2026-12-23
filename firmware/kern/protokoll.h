@@ -141,6 +141,9 @@ bool post_anhaengen(postausgang_t *p, const char *id, const char *koerper, size_
 const post_eintrag_t *post_faellig(const postausgang_t *p, uint32_t jetzt_ms);
 /* Ergebnis des Versuchs mit der ältesten Meldung. status: HTTP-Status,
  * 0 für keine Antwort. */
+/* Nimmt eine Meldung heraus, auf deren Antwort niemand mehr wartet. Sie kann
+ * gerade unterwegs sein: Die Antwort darauf gilt dann keiner anderen. */
+void post_entfernen(postausgang_t *p, const char *id);
 post_ergebnis_t post_ergebnis(postausgang_t *p, int status, uint32_t jetzt_ms);
 void post_leeren(postausgang_t *p);
 

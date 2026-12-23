@@ -79,6 +79,7 @@ static void ziel_bauen(lv_obj_t *s, const sicht_t *si)
 	ansicht.gross = z_zahl_bauen(s, Z_ZAHL_GRUNDLINIE);
 	zahl_tippbar(ansicht.gross, false);
 	koch_fuss_bauen(s);
+	hinweis_kopf_bauen(s);
 }
 
 static void ziel_zeigen(const sicht_t *s)
@@ -115,6 +116,7 @@ static void ziel_zeigen(const sicht_t *s)
 	farbe_setzen(ansicht.kopf_rechts, lage > 0 ? FARBE_WARNUNG : FARBE_AKZENT);
 
 	koch_fuss_zeigen(s);
+	hinweis_kopf_zeigen(s);
 }
 
 /* --- 3. Kochschritt ohne Wiegen ------------------------------------------ */
@@ -148,6 +150,7 @@ static void text_bauen(lv_obj_t *s, const sicht_t *si)
 	lv_obj_set_pos(ansicht.text, tx, T_Y);
 	lv_obj_set_size(ansicht.text, Z_RECHTS - tx, T_H);
 	koch_fuss_bauen(s);
+	hinweis_kopf_bauen(s);
 }
 
 static void text_zeigen(const sicht_t *s)
@@ -177,6 +180,7 @@ static void text_zeigen(const sicht_t *s)
 	}
 
 	koch_fuss_zeigen(s);
+	hinweis_kopf_zeigen(s);
 }
 
 static bool text_neu_bauen(const sicht_t *s)
@@ -192,6 +196,7 @@ static void vorrat_bauen(lv_obj_t *s, const sicht_t *si)
 	ansicht.fuellung = z_fuellung_bauen(s);
 	ansicht.kopf_titel = z_titel(s, Z_TITEL_B);
 	kopf_rechts_bauen(s, &styr_text_36, FARBE_DRITT);
+	hinweis_kopf_bauen(s);
 	ansicht.gross = z_zahl_bauen(s, Z_ZAHL_GRUNDLINIE);
 	zahl_tippbar(ansicht.gross, false);
 	ansicht.knopf = z_knopf(s, "\xC3\x9C" "bernehmen", NULL, EINGABE_WEITER, 0);
@@ -203,6 +208,7 @@ static void vorrat_bauen(lv_obj_t *s, const sicht_t *si)
 
 static void vorrat_zeigen(const sicht_t *s)
 {
+	hinweis_kopf_zeigen(s);
 	z_titel_setzen(ansicht.kopf_titel, s->vorrat_name ? s->vorrat_name : "Vorrat");
 	char b[40];
 	ziel_gramm_text(b, sizeof(b), "bisher ", s->bisher_g);

@@ -3,6 +3,7 @@
  * Rezeptübersicht in Styr. Fotos gibt es für zwei Rezepte und einen
  * Schritt (oberflaeche/simulator/beispiele/).
  */
+#include <stdio.h>
 #include <string.h>
 
 #include "web.h"
@@ -217,4 +218,67 @@ const char *bsp_foto_datei(const char *foto_id)
 	if (strcmp(foto_id, "f-103") == 0) return "/beispiele/auberginen.png";
 	if (strcmp(foto_id, "f-201") == 0) return "/beispiele/teig_kneten.png";
 	return NULL;
+}
+
+/* --- Aufgenommene Rezepte ------------------------------------------------- */
+
+#define EIGENE_MAX 4
+
+typedef struct {
+	bsp_rezept_t r;
+	char id[8];
+	char titel[STAND_NAME_MAX];
+	char namen[BSP_ZUTATEN_MAX][STAND_NAME_MAX];
+	char mengen[BSP_ZUTATEN_MAX][48];
+	char texte[BSP_SCHRITTE_MAX][STAND_AUFNAHME_TEXT_MAX + 24];
+} eigenes_t;
+
+static eigenes_t eigene[EIGENE_MAX];
+static int eigene_n, eigene_nr;
+
+int bsp_anzahl(void) { return BSP_ANZAHL + eigene_n; }
+
+const bsp_rezept_t *bsp_rezept(int i)
+{
+	return i < BSP_ANZAHL ? &BSP_REZEPTE[i] : &eigene[(eigene_nr - eigene_n + i - BSP_ANZAHL) % EIGENE_MAX].r;
+}
+
+const bsp_rezept_t *rezept_suchen(const char *id)
+{
+	for (int i = 0; i < bsp_anzahl(); i++)
+		if (strcmp(bsp_rezept(i)->id, id) == 0) return bsp_rezept(i);
+	return NULL;
+}
+
+bsp_rezept_t *bsp_eigenes_neu(const char *titel)
+{
+	eigenes_t *e = &eigene[eigene_nr % EIGENE_MAX];
+	memset(e, 0, sizeof(*e));
+	snprintf(e->id, sizeof(e->id), "e-%d", ++eigene_nr);
+	if (eigene_n < EIGENE_MAX) eigene_n++;
+	snprintf(e->titel, sizeof(e->titel), "%s", titel);
+	e->r.id = e->id;
+	e->r.titel = e->titel;
+	e->r.portionen = 4;
+	return &e->r;
+}
+
+/* r liegt vorn in eigenes_t. */
+void bsp_eigene_zutat(bsp_rezept_t *r, const char *name, const char *menge, float g, int seite)
+{
+	eigenes_t *e = (eigenes_t *)r;
+	if (r->anzahl_zutaten == BSP_ZUTATEN_MAX) return;
+	int i = r->anzahl_zutaten++;
+	snprintf(e->namen[i], sizeof(e->namen[i]), "%s", name);
+	snprintf(e->mengen[i], sizeof(e->mengen[i]), "%s", menge);
+	r->zutaten[i] = (bsp_zutat_t){e->namen[i], e->mengen[i], g, seite};
+}
+
+void bsp_eigener_schritt(bsp_rezept_t *r, const char *text)
+{
+	eigenes_t *e = (eigenes_t *)r;
+	if (r->anzahl_schritte == BSP_SCHRITTE_MAX) return;
+	int i = r->anzahl_schritte++;
+	snprintf(e->texte[i], sizeof(e->texte[i]), "%s", text);
+	r->schritte[i].text = e->texte[i];
 }

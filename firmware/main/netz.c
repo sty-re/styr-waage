@@ -54,6 +54,8 @@ typedef enum {
 	ARBEIT_BILD,
 	ARBEIT_REZEPTE,
 	ARBEIT_REZEPT,
+	ARBEIT_NAMEN,
+	ARBEIT_NAMEN_ENDE,
 	ARBEIT_OTA,
 	ARBEIT_ZERTIFIKAT,
 	ARBEIT_ZERTIFIKAT_ANNEHMEN,
@@ -173,10 +175,24 @@ static esp_err_t ungeprueft_anhaengen(void *conf)
 typedef struct {
 	char etag[80];
 	int64_t bereich_ab;
+	/* Körper, für Verbindungen über esp_http_client_perform(). NULL: nicht
+	 * sammeln. */
+	char *koerper;
+	size_t groesse, laenge;
 } koepfe_t;
 
 static esp_err_t kopf_gelesen(esp_http_client_event_t *e)
 {
+	if (e->event_id == HTTP_EVENT_ON_DATA) {
+		koepfe_t *k = e->user_data;
+		if (!k || !k->koerper) return ESP_OK;
+		size_t n = (size_t)e->data_len;
+		if (n > k->groesse - 1 - k->laenge) n = k->groesse - 1 - k->laenge;
+		memcpy(k->koerper + k->laenge, e->data, n);
+		k->laenge += n;
+		k->koerper[k->laenge] = '\0';
+		return ESP_OK;
+	}
 	if (e->event_id != HTTP_EVENT_ON_HEADER || !e->header_key || !e->header_value) return ESP_OK;
 	if (strcasecmp(e->header_key, "Date") == 0) {
 		int64_t s;
@@ -841,22 +857,24 @@ static void aktualisieren(const char *fassung)
 /* --- Kanal ------------------------------------------------------------------ */
 
 static sse_t sse;
-static stand_t neuer_stand;
+/* Im PSRAM (netz_start()): 8 kB, die niemand schnell braucht. */
+static stand_t *neuer_stand;
 
 static void bei_ereignis(void *ctx, const char *art, const char *daten, size_t n)
 {
 	(void)ctx;
 	if (strcmp(art, "stand") != 0) return;
-	if (stand_lesen(daten, n, platine_aus_projekt(esp_app_get_description()->project_name), &neuer_stand) != STAND_OK) {
+	if (stand_lesen(daten, n, platine_aus_projekt(esp_app_get_description()->project_name), neuer_stand) != STAND_OK) {
 		ESP_LOGW(TAG, "Stand nicht lesbar");
 		return;
 	}
 	geraet_sperren();
-	if (kanal_stand_annehmen(&kanal, neuer_stand.nr)) {
+	if (kanal_stand_annehmen(&kanal, neuer_stand->nr)) {
 		ablauf.jetzt_ms = geraet_ms();
-		ablauf_stand(&ablauf, &neuer_stand);
+		ablauf_stand(&ablauf, neuer_stand);
 	}
 	geraet_freigeben();
+	bildschirm_anstossen();
 }
 
 static void bei_kommentar(void *ctx, const char *text)
@@ -922,9 +940,21 @@ static void kanal_aufgabe(void *arg)
 
 static esp_http_client_handle_t melder;
 static char melder_url[160];
+/* Die Antwort auf die letzte Meldung: { "nr": 419 } oder { "fehler": "…" }. */
+static char melder_antwort[320];
+static koepfe_t melder_koepfe = {.koerper = melder_antwort, .groesse = sizeof(melder_antwort)};
+
+/* Der Server hat eine offen gehaltene Verbindung inzwischen geschlossen.
+ * Schweigt er nur (ESP_ERR_HTTP_EAGAIN), ist es das nicht. */
+static bool verbindung_war_zu(esp_err_t e)
+{
+	return e == ESP_ERR_HTTP_CONNECTION_CLOSED || e == ESP_ERR_HTTP_FETCH_HEADER || e == ESP_ERR_HTTP_WRITE_DATA;
+}
 
 static int melden(const char *koerper, size_t n)
 {
+	melder_koepfe.laenge = 0;
+	melder_antwort[0] = '\0';
 	char b[ABLAUF_EINGABE_MAX], auth[80], url[160];
 	zugang_holen(b, sizeof(b), auth, sizeof(auth));
 	snprintf(url, sizeof(url), "%s/waage/v1/melden", b);
@@ -936,12 +966,22 @@ static int melden(const char *koerper, size_t n)
 		melder = http_neu(url, HTTP_WARTE_MS);
 		if (!melder) return 0;
 		strlcpy(melder_url, url, sizeof(melder_url));
+		esp_http_client_set_user_data(melder, &melder_koepfe);
 		esp_http_client_set_method(melder, HTTP_METHOD_POST);
 		esp_http_client_set_header(melder, "Content-Type", "application/json");
 	}
 	esp_http_client_set_header(melder, "Authorization", auth);
 	esp_http_client_set_post_field(melder, koerper, (int)n);
-	if (esp_http_client_perform(melder) != ESP_OK) {
+	esp_err_t e = esp_http_client_perform(melder);
+	if (verbindung_war_zu(e)) {
+		/* Styr schließt eine ruhende Verbindung nach ein paar Sekunden. Gleich
+		 * noch einmal, statt eine Sekunde auf die Wiederholung zu warten; mit
+		 * derselben id zählt die Meldung einmal. */
+		esp_http_client_close(melder);
+		melder_koepfe.laenge = 0;
+		e = esp_http_client_perform(melder);
+	}
+	if (e != ESP_OK) {
 		zertifikat_pruefen_nach(melder);
 		esp_http_client_cleanup(melder);
 		melder = NULL;
@@ -953,7 +993,7 @@ static int melden(const char *koerper, size_t n)
 static void post_aufgabe(void *arg)
 {
 	(void)arg;
-	static char koerper[MELDUNG_MAX], gewicht[128];
+	static char koerper[MELDUNG_MAX], gewicht[128], id[MELDUNG_ID_LAENGE + 1];
 	for (;;) {
 		vTaskDelay(pdMS_TO_TICKS(20));
 		size_t n = 0, gn = 0;
@@ -963,6 +1003,7 @@ static void post_aufgabe(void *arg)
 		const post_eintrag_t *e = post_faellig(&postausgang, jetzt);
 		if (e) {
 			memcpy(koerper, e->koerper, e->laenge + 1);
+			memcpy(id, e->id, sizeof(id));
 			n = e->laenge;
 		}
 		gewicht_da = ablauf_gewicht_abholen(&ablauf, gewicht, sizeof(gewicht), &gn);
@@ -973,7 +1014,8 @@ static void post_aufgabe(void *arg)
 			 * Versuchen selbst auf. */
 			if (n) {
 				geraet_sperren();
-				post_ergebnis(&postausgang, 0, geraet_ms());
+				ablauf.jetzt_ms = geraet_ms();
+				ablauf_meldung_antwort(&ablauf, id, 0, NULL, 0);
 				geraet_freigeben();
 			}
 			continue;
@@ -989,10 +1031,109 @@ static void post_aufgabe(void *arg)
 		if (n) {
 			int s = melden(koerper, n);
 			geraet_sperren();
-			post_ergebnis(&postausgang, s, geraet_ms());
+			ablauf.jetzt_ms = geraet_ms();
+			ablauf_meldung_antwort(&ablauf, id, s, melder_antwort, melder_koepfe.laenge);
 			geraet_freigeben();
+			bildschirm_anstossen();
 		}
 	}
+}
+
+/* --- Namen suchen (Aufnehmen) -----------------------------------------------
+ *
+ * Nach jedem Buchstaben eine Anfrage, deshalb bleibt die Verbindung offen,
+ * bis die Tastatur zu ist. Läuft in der Aufgabe "netzarbeit". */
+
+static volatile bool suche_abbrechen;
+static esp_http_client_handle_t sucher;
+static char *suche_antwort;
+static koepfe_t suche_koepfe = {.groesse = AUFNAHME_NAMEN_JSON_MAX};
+#define SUCHE_TAKT_MS 250   /* so oft sieht die Suche nach, ob sie noch gebraucht wird */
+
+static void namen_ende(void)
+{
+	if (sucher) esp_http_client_cleanup(sucher);
+	sucher = NULL;
+	free(suche_antwort);
+	suche_antwort = suche_koepfe.koerper = NULL;
+}
+
+static bool suche_gilt(uint32_t ab)
+{
+	return !suche_abbrechen && geraet_ms() - ab < HTTP_WARTE_MS;
+}
+
+/* Kopf und Körper der Antwort, gewartet in Stücken von SUCHE_TAKT_MS. Nicht
+ * mit esp_http_client_perform(): Das setzt nach einer Pause im Kopf fort
+ * (ESP_ERR_HTTP_EAGAIN), gibt nach einer im Körper aber auf
+ * (ESP_ERR_HTTP_READ_TIMEOUT). */
+static esp_err_t suche_lesen(uint32_t ab)
+{
+	int64_t n;
+	do n = esp_http_client_fetch_headers(sucher);
+	while (n == -ESP_ERR_HTTP_EAGAIN && suche_gilt(ab));
+	if (n < 0) return n == -ESP_ERR_HTTP_EAGAIN ? ESP_ERR_HTTP_EAGAIN : ESP_ERR_HTTP_FETCH_HEADER;
+	while (!esp_http_client_is_complete_data_received(sucher)) {
+		/* Den Körper sammelt kopf_gelesen(). */
+		char weg[128];
+		int r = esp_http_client_read(sucher, weg, sizeof(weg));
+		if (r > 0 || esp_http_client_is_complete_data_received(sucher)) continue;
+		if (r != -ESP_ERR_HTTP_EAGAIN) return ESP_ERR_HTTP_INCOMPLETE_DATA;
+		if (!suche_gilt(ab)) return ESP_ERR_HTTP_EAGAIN;
+	}
+	return ESP_OK;
+}
+
+/* GET über den Sucher. Gewartet wird in kurzen Stücken, damit eine
+ * überholte Suche die nächste nicht aufhält. Status, 0 ohne Antwort. */
+static int suche_ausfuehren(void)
+{
+	esp_err_t e = ESP_FAIL;
+	for (int versuch = 0; versuch < 2 && !suche_abbrechen; versuch++) {
+		uint32_t ab = geraet_ms();
+		suche_koepfe.laenge = 0;
+		esp_http_client_set_timeout_ms(sucher, HTTP_WARTE_MS);
+		e = esp_http_client_open(sucher, 0);
+		if (e == ESP_OK) {
+			esp_http_client_set_timeout_ms(sucher, SUCHE_TAKT_MS);
+			e = suche_lesen(ab);
+		}
+		if (e == ESP_OK) return esp_http_client_get_status_code(sucher);
+		/* Auch eine abgebrochene Verbindung ist nicht mehr zu gebrauchen:
+		 * Die alte Antwort käme sonst auf die nächste Frage. */
+		esp_http_client_close(sucher);
+		if (!verbindung_war_zu(e)) break;
+	}
+	if (!suche_abbrechen) zertifikat_pruefen_nach(sucher);
+	return 0;
+}
+
+static void namen_suchen(const char *q)
+{
+	static char pfad[AUFNAHME_PFAD_MAX], url[AUFNAHME_PFAD_MAX + ABLAUF_EINGABE_MAX];
+	char b[ABLAUF_EINGABE_MAX], auth[80];
+	int status = 0;
+	if (!suche_antwort) suche_antwort = suche_koepfe.koerper = heap_caps_malloc(AUFNAHME_NAMEN_JSON_MAX, MALLOC_CAP_SPIRAM);
+	if (suche_antwort && !suche_abbrechen && bereit_fuer_styr() && aufnahme_namen_pfad(pfad, sizeof(pfad), q)) {
+		zugang_holen(b, sizeof(b), auth, sizeof(auth));
+		snprintf(url, sizeof(url), "%s%s", b, pfad);
+		if (!sucher) {
+			sucher = http_neu(url, HTTP_WARTE_MS);
+			if (sucher) esp_http_client_set_user_data(sucher, &suche_koepfe);
+		} else {
+			esp_http_client_set_url(sucher, url);
+		}
+		if (sucher) {
+			esp_http_client_set_header(sucher, "Authorization", auth);
+			status = suche_ausfuehren();
+		}
+	}
+	geraet_sperren();
+	ablauf.jetzt_ms = geraet_ms();
+	if (status == 401) postausgang.nicht_gekoppelt = true;
+	ablauf_namen_antwort(&ablauf, status == 200 && !suche_abbrechen, q, suche_antwort, suche_koepfe.laenge);
+	geraet_freigeben();
+	bildschirm_anstossen();
 }
 
 /* --- Arbeit ------------------------------------------------------------------- */
@@ -1010,6 +1151,8 @@ static void arbeit_aufgabe(void *arg)
 		case ARBEIT_BILD: bild_laden(a.a); break;
 		case ARBEIT_REZEPTE: rezepte_laden(a.wert); break;
 		case ARBEIT_REZEPT: rezept_laden(a.a); break;
+		case ARBEIT_NAMEN: namen_suchen(a.a); break;
+		case ARBEIT_NAMEN_ENDE: namen_ende(); break;
 		case ARBEIT_OTA: aktualisieren(a.a); break;
 		case ARBEIT_ZERTIFIKAT: zertifikat_pruefen(a.a); break;
 		case ARBEIT_ZERTIFIKAT_ANNEHMEN: vorschlag_bestaetigt = vorschlag_da; break;
@@ -1036,6 +1179,17 @@ void netz_rezepte_laden(int ab)
 	if (xQueueSend(arbeiten, &a, 0) != pdTRUE) ESP_LOGW(TAG, "Netzarbeit voll, Rezeptliste verworfen");
 }
 void netz_rezept_laden(const char *id) { auftrag(ARBEIT_REZEPT, id, NULL); }
+void netz_namen_suchen(const char *q)
+{
+	suche_abbrechen = false;
+	auftrag(ARBEIT_NAMEN, q, NULL);
+}
+void netz_namen_abbrechen(void) { suche_abbrechen = true; }
+void netz_namen_ende(void)
+{
+	suche_abbrechen = true;
+	auftrag(ARBEIT_NAMEN_ENDE, NULL, NULL);
+}
 void netz_aktualisieren(const char *fassung) { auftrag(ARBEIT_OTA, fassung, NULL); }
 void netz_aktualisieren_abbrechen(void) { ota_abbrechen = true; }
 void netz_zertifikat_pruefen(const char *adresse) { auftrag(ARBEIT_ZERTIFIKAT, adresse, NULL); }
@@ -1064,6 +1218,8 @@ esp_err_t netz_start(void)
 	zustand = xEventGroupCreate();
 	zugang_sperre = xSemaphoreCreateMutex();
 	arbeiten = xQueueCreate(12, sizeof(arbeit_t));
+	neuer_stand = heap_caps_malloc(sizeof(*neuer_stand), MALLOC_CAP_SPIRAM);
+	if (!neuer_stand) return ESP_ERR_NO_MEM;
 	kanal_start(&kanal);
 
 	mbedtls_x509_crt_init(&leerer_anker);

@@ -1,5 +1,6 @@
 /*
- * Wiegen: die große Zahl, sonst nur "Entdecken" und das Zahnrad. Jeder
+ * Wiegen: die große Zahl, sonst nur "Entdecken" (bei einer laufenden
+ * Aufnahme "Aufnahme") und das Zahnrad. Jeder
  * Zustand (Timer, Tara, Halten, ohne Verbindung, Akku, stumm) hat seinen
  * festen Platz im Kopf, der von Anfang an frei bleibt. Unten links und in
  * der Mitte stehen Ziel, Zuwiegen, Bäckerprozente oder Stückzählen, rechts
@@ -71,6 +72,7 @@ static void wiegen_bauen(lv_obj_t *s, const sicht_t *si)
 	ansicht.zahnrad =
 		z_aktion(s, LV_SYMBOL_SETTINGS, K_ZAHNRAD_X, K_ZAHNRAD_B, Z_KOPF_MITTE, true, EINGABE_EINSTELLUNGEN, 0);
 	z_aktion_farbe(ansicht.zahnrad, FARBE_DRITT);
+	hinweis_kopf_bauen(s);
 
 	/* Die Zahl: Tipp tariert, Doppeltipp ist das Kürzel. */
 	ansicht.gross = z_zahl_bauen(s, Z_ZAHL_GRUNDLINIE);
@@ -118,7 +120,10 @@ static void wiegen_zeigen(const sicht_t *s)
 	z_zahl_fokus(ansicht.gross, f == FOKUS_WIEGEN_ZAHL);
 
 	/* Kopf */
-	z_aktion_zeigen(ansicht.entdecken, "Entdecken", FARBE_ZWEIT, f == FOKUS_WIEGEN_ENTDECKEN);
+	bool hinweis = hinweis_kopf_zeigen(s);
+	/* Läuft eine Aufnahme, führt derselbe Platz zu ihr zurück. */
+	z_aktion_zeigen(ansicht.entdecken, s->auf.a ? "Aufnahme" : "Entdecken", s->auf.a ? FARBE_AKZENT : FARBE_ZWEIT,
+	                f == FOKUS_WIEGEN_ENTDECKEN);
 	if (s->timer) {
 		char tm[28], ts[16];
 		zeit_text(ts, sizeof(ts), s->timer_rest_ms);
@@ -126,14 +131,16 @@ static void wiegen_zeigen(const sicht_t *s)
 		uint32_t tf = s->timer_abgelaufen ? FARBE_WARNUNG : s->timer_laeuft ? FARBE_AKZENT : FARBE_DRITT;
 		z_aktion_zeigen(ansicht.kopf_timer, tm, tf, f == FOKUS_WIEGEN_TIMER);
 	}
-	sichtbar_setzen(ansicht.kopf_timer, s->timer);
-	sichtbar_setzen(ansicht.tara, s->bereit && s->tara && !s->halten);
-	sichtbar_setzen(ansicht.gehalten, s->halten);
+	sichtbar_setzen(ansicht.entdecken, !hinweis);
+	sichtbar_setzen(ansicht.kopf_timer, s->timer && !hinweis);
+	sichtbar_setzen(ansicht.tara, s->bereit && s->tara && !s->halten && !hinweis);
+	sichtbar_setzen(ansicht.gehalten, s->halten && !hinweis);
 	farbe_setzen(ansicht.meldung, s->meldung == MELDUNG_ZERTIFIKAT ? FARBE_WARNUNG : FARBE_DRITT);
-	sichtbar_setzen(ansicht.meldung, s->meldung != MELDUNG_KEINE);
-	sichtbar_setzen(ansicht.akku, s->akku <= 15 && !s->usb);
+	sichtbar_setzen(ansicht.meldung, s->meldung != MELDUNG_KEINE && !hinweis);
+	sichtbar_setzen(ansicht.akku, s->akku <= 15 && !s->usb && !hinweis);
 	z_aktion_zeigen(ansicht.stumm_symbol, LV_SYMBOL_MUTE, FARBE_DRITT, f == FOKUS_WIEGEN_STUMM);
-	sichtbar_setzen(ansicht.stumm_symbol, s->stumm);
+	sichtbar_setzen(ansicht.stumm_symbol, s->stumm && !hinweis);
+	sichtbar_setzen(ansicht.zahnrad, !hinweis);
 	z_aktion_zeigen(ansicht.zahnrad, LV_SYMBOL_SETTINGS, FARBE_DRITT, f == FOKUS_WIEGEN_EINSTELLUNGEN);
 
 	/* Fuß und Füllstand */

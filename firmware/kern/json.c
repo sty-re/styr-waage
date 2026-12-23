@@ -169,6 +169,12 @@ static bool wert_lesen(leser_t *l)
 	}
 }
 
+json_t *json_unter_sperre(void)
+{
+	static json_t arbeit;
+	return &arbeit;
+}
+
 int json_lesen(json_t *j, const char *text, size_t laenge)
 {
 	j->text = text;
@@ -260,7 +266,11 @@ bool json_text(const json_t *j, int i, char *aus, size_t groesse)
 		if (c != '\\') {
 			/* Rohes UTF-8: das ganze Zeichen oder keins. */
 			size_t k = c < 0x80 ? 1 : (c >> 5) == 6 ? 2 : (c >> 4) == 14 ? 3 : (c >> 3) == 30 ? 4 : 1;
-			if (p + k > ende) k = ende - p;
+			/* Bricht es ab, zählen nur seine echten Folgebytes: Dahinter kann
+			 * schon ein Rückstrich stehen. */
+			size_t da = 1;
+			while (da < k && p + da < ende && ((unsigned char)t[p + da] & 0xC0) == 0x80) da++;
+			k = da;
 			if (n + k >= groesse) break;
 			memcpy(aus + n, t + p, k);
 			n += k;
@@ -430,6 +440,23 @@ void json_feld_bool_schreiben(json_schreiber_t *s, const char *k, bool wert)
 {
 	schluessel(s, k);
 	roh_text(s, wert ? "true" : "false");
+}
+
+void json_feld_null_schreiben(json_schreiber_t *s, const char *k)
+{
+	schluessel(s, k);
+	roh_text(s, "null");
+}
+
+void json_feld_tausendstel_schreiben(json_schreiber_t *s, const char *k, int64_t t)
+{
+	char b[32];
+	int n = snprintf(b, sizeof(b), "%lld.%03d", (long long)(t / 1000), (int)(t % 1000));
+	while (n > 0 && b[n - 1] == '0') n--;
+	if (n > 0 && b[n - 1] == '.') n--;
+	b[n] = '\0';
+	schluessel(s, k);
+	roh_text(s, b);
 }
 
 size_t json_schreiben_ende(json_schreiber_t *s)

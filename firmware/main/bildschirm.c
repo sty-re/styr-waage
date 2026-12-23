@@ -197,6 +197,16 @@ static struct {
 	uint16_t x, y;
 } touch;
 
+static volatile bool finger_verwerfen;
+
+bool bildschirm_finger_da(void)
+{
+	uint16_t x, y;
+	return i2c && beruehrung_lesen(&x, &y);
+}
+
+void bildschirm_finger_verwerfen(void) { finger_verwerfen = true; }
+
 static void beruehrung_aufgabe(void *arg)
 {
 	(void)arg;
@@ -208,6 +218,8 @@ static void beruehrung_aufgabe(void *arg)
 		uint16_t x = 0, y = 0;
 		uint64_t ab = MESSEN ? messen_us() : 0;
 		bool da = beruehrung_lesen(&x, &y);
+		if (!da) finger_verwerfen = false;
+		else if (finger_verwerfen) da = false;
 		if (MESSEN) messung_dauer("Touch lesen (I2C, eigene Aufgabe)", messen_us() - ab);
 		portENTER_CRITICAL(&touch_mux);
 		bool neu = da != touch.da || (da && (x != touch.x || y != touch.y));

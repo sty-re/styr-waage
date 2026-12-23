@@ -1,0 +1,80 @@
+# Kern, Oberfläche und Simulator der Firmware auf dem PC: Tests und Prüfung
+# der Anordnung. Den Bau für den ESP32 macht werkzeuge/esp-bauen.sh, der
+# braucht ein Abbild von 13 GB.
+name: Firmware
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - firmware/**
+      - platine/styr-waage.net # ctest "pins"
+      - .github/workflows/firmware.yml
+  pull_request:
+    paths:
+      - firmware/**
+      - platine/styr-waage.net # ctest "pins"
+      - .github/workflows/firmware.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firmware-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # v9.6.1, dieselbe Fassung wie in firmware/README.md
+  LVGL: a57f5f6880774798fed780267f0c7f7ed28e4973
+
+jobs:
+  pc:
+    name: Tests und Layout
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # LVGL ist neun Zehntel des Baus und ändert sich nicht: Quellen und
+      # fertige Bibliothek kommen aus dem Zwischenspeicher.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: lvgl
+        with:
+          path: |
+            .werkzeug/lvgl
+            .werkzeug/liblvgl_pc.a
+          key: lvgl-${{ env.LVGL }}-ubuntu-24.04-${{ hashFiles('firmware/oberflaeche/simulator/lv_conf.h', 'firmware/oberflaeche/simulator/CMakeLists.txt') }}
+
+      - name: LVGL holen und bauen
+        if: steps.lvgl.outputs.cache-hit != 'true'
+        run: |
+          git init -q .werkzeug/lvgl
+          git -C .werkzeug/lvgl fetch -q --depth 1 https://github.com/lvgl/lvgl.git "$LVGL"
+          git -C .werkzeug/lvgl checkout -q FETCH_HEAD
+          rm -rf .werkzeug/lvgl/{.git,docs,demos,examples,tests}
+          cmake -S firmware/pc -B bau-lvgl -DCMAKE_BUILD_TYPE=Release
+          cmake --build bau-lvgl --target lvgl_pc -j "$(nproc)"
+          mv bau-lvgl/simulator/liblvgl_pc.a .werkzeug/
+
+      - name: Bauen
+        run: |
+          cmake -S firmware/pc -B firmware/pc/build -DCMAKE_BUILD_TYPE=Release -DSTYR_LVGL_BIB="$PWD/.werkzeug/liblvgl_pc.a"
+          cmake --build firmware/pc/build -j "$(nproc)"
+
+      - name: Tests und Layoutprüfung
+        run: ctest --test-dir firmware/pc/build -j "$(nproc)" --output-on-failure
+
+  sanitizer:
+    name: Kerntests mit Sanitizern
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Bauen mit AddressSanitizer und UBSan
+        run: |
+          cmake -S firmware/pc -B bau -DSTYR_SIMULATOR=OFF -DSTYR_SANITIZER=ON
+          cmake --build bau -j "$(nproc)"
+
+      - name: Tests und Zufallslauf
+        run: ctest --test-dir bau -j "$(nproc)" --output-on-failure

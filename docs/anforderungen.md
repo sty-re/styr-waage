@@ -76,7 +76,8 @@ Wärme um, bei 0,5 A schon 0,65 W, bei 1 A 1,3 W im geschlossenen Gehäuse.
 
 Die Waage schläft nach 3 Minuten ohne Laständerung und ohne Berührung
 ein (einstellbar). Im Kochmodus bleibt sie wach, solange die
-Kochsitzung läuft. Nach 12 Stunden Schlaf schaltet sie sich ganz aus.
+Kochsitzung läuft. Beim Aufnehmen schläft sie am Akku nach 20 Minuten,
+dann weckt auch eine Berührung. Nach 12 Stunden Schlaf schaltet sie sich ganz aus.
 
 ## Umgebung und Bau
 

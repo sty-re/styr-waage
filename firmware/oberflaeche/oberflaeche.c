@@ -7,6 +7,7 @@
  * seite_teile.c, alles Gemeinsame in oberflaeche_intern.h.
  */
 #include "oberflaeche_intern.h"
+#include "tastatur.h"
 
 #include <string.h>
 
@@ -141,6 +142,19 @@ static const seitenart_t *const SEITEN[SEITE_ANZAHL] = {
 	[SEITE_KOCHEN_BEENDEN] = &seite_kochen_beenden,
 	[SEITE_TON] = &seite_ton,
 	[SEITE_TIMER_ALARM] = &seite_timer_alarm,
+	[SEITE_AUFNAHME_BEREIT] = &seite_auf_bereit,
+	[SEITE_AUFNAHME_WAS] = &seite_auf_was,
+	[SEITE_AUFNAHME_NAMEN] = &seite_auf_namen,
+	[SEITE_AUFNAHME_EINGEBEN] = &seite_auf_eingeben,
+	[SEITE_AUFNAHME_VERB] = &seite_auf_verb,
+	[SEITE_AUFNAHME_UHR] = &seite_auf_uhr,
+	[SEITE_AUFNAHME_ZUTAT] = &seite_auf_zutat,
+	[SEITE_AUFNAHME_ZEIT] = &seite_auf_zeit,
+	[SEITE_AUFNAHME_LISTE] = &seite_auf_liste,
+	[SEITE_AUFNAHME_DURCHSEHEN] = &seite_auf_durchsehen,
+	[SEITE_AUFNAHME_VERGLICHEN] = &seite_auf_verglichen,
+	[SEITE_AUFNAHME_MENUE] = &seite_auf_menue,
+	[SEITE_AUFNAHME_FRAGE] = &seite_auf_frage,
 };
 
 void oberflaeche_start(oberflaeche_ereignis_fn fn, void *ctx)
@@ -162,11 +176,21 @@ static bool neu_bauen(const sicht_t *s)
 	return SEITEN[s->seite]->neu_bauen && SEITEN[s->seite]->neu_bauen(s);
 }
 
+static bool finger_drauf(void)
+{
+	for (lv_indev_t *i = lv_indev_get_next(NULL); i; i = lv_indev_get_next(i))
+		if (lv_indev_get_type(i) == LV_INDEV_TYPE_POINTER && lv_indev_get_state(i) == LV_INDEV_STATE_PRESSED) return true;
+	return false;
+}
+
 void oberflaeche_zeigen(const sicht_t *s)
 {
 	if (s->seite >= SEITE_ANZAHL || !SEITEN[s->seite]) return;
 	const seitenart_t *art = SEITEN[s->seite];
 	if (neu_bauen(s)) {
+		/* Ein Tipp zählt erst beim Loslassen. Wechselt die Seite dazwischen
+		 * von selbst, wartet sie so lange, sonst ginge er verloren. */
+		if (s->eben && ansicht.gebaut && finger_drauf()) return;
 		lv_obj_t *alt = lv_screen_active();
 		int vorher_erste = (s->seite == ansicht.seite) ? ansicht.liste_erste : 0;
 		doppel_timer_weg();
@@ -183,6 +207,7 @@ void oberflaeche_zeigen(const sicht_t *s)
 		ansicht.gebaut = true;
 		lv_screen_load(scr);
 		if (alt && alt != scr) lv_obj_delete(alt);
+		tastatur_seite(s->seite);
 		return;
 	}
 	if (art->zeigen) art->zeigen(s);

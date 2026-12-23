@@ -17,10 +17,11 @@
 
 #include "lvgl.h"
 #include "src/libs/lodepng/lodepng.h"
+#include "aufnahme.h"
 #include "foto.h"
 #include "messen.h"
 #include "messung.h"
-#include "oberflaeche.h"
+#include "oberflaeche_intern.h"
 
 static uint16_t bild_speicher[BREITE * HOEHE];
 static uint32_t uhr_ms;
@@ -329,6 +330,162 @@ static sicht_t grund(seite_t seite)
 	s.baecker_entwurf_g = 500;
 	s.stueck_ref_idx = 1;
 	return s;
+}
+
+/* --- Aufnehmen: vom ersten Gewicht bis zum Durchsehen --------------------- */
+
+static void aufnehmen_seiten(void)
+{
+	static stand_aufnahme_t a, b;
+	sicht_t s;
+
+	/* Beginnen */
+	s = grund(SEITE_AUFNAHME_BEREIT);
+	a = AUFNAHME_NEU;
+	a.nr = 1;
+	sim_aufnahme(&s, &a, SIM_BIT(FOKUS_AUF_ZAHL) | SIM_BIT(FOKUS_AUF_A) | SIM_BIT(FOKUS_AUF_B));
+	s.auf.da &= ~SIM_BIT(FOKUS_AUF_ZURUECK);
+	zeigen("aufnehmen-bereit", &s);
+
+	s = grund(SEITE_AUFNAHME_BEREIT);
+	b = sim_mit_nebenbei(AUFNAHME_NEU, 1);
+	b.nr = 4;
+	sim_aufnahme(&s, &b, SIM_BIT(FOKUS_AUF_ZAHL) | SIM_BIT(FOKUS_AUF_A) | SIM_BIT(FOKUS_AUF_B) | SIM_BIT(FOKUS_AUF_LINKS));
+	zeigen("aufnehmen-bereit-nebenbei", &s);
+
+	/* Was ist das? */
+	s = grund(SEITE_AUFNAHME_WAS);
+	a = AUFNAHME_NEU;
+	a.nr = 2;
+	sim_aufnahme(&s, &a, SIM_BIT(FOKUS_AUF_ZAHL) | SIM_BIT(FOKUS_AUF_A) | SIM_OBEN);
+	s.gramm = 503;
+	s.auf.knopf = a.vorschlaege[0];
+	zeigen("aufnehmen-was", &s);
+
+	b = a;
+	strcpy(b.vorschlaege[0], "Weizenvollkornmehl Type 1050");
+	strcpy(b.vorschlaege[1], "Gem\xC3\xBCsebr\xC3\xBChe, selbst gekocht");
+	sim_aufnahme(&s, &b, SIM_BIT(FOKUS_AUF_ZAHL) | SIM_BIT(FOKUS_AUF_A) | SIM_OBEN);
+	s.auf.knopf = b.vorschlaege[0];
+	s.gramm = 1250;
+	s.auf.wartet = true;
+	zeigen("aufnehmen-was-lange-namen", &s);
+
+	s.auf.wartet = false;
+	s.hinweis = "Diese Aufnahme l\xC3\xA4uft nicht mehr.";
+	zeigen("aufnehmen-hinweis", &s);
+
+	/* Namen und Eingeben */
+	s = grund(SEITE_AUFNAHME_NAMEN);
+	sim_aufnahme(&s, &a, 0);
+	s.gramm = 503;
+	s.auf.zweck = ZWECK_WIEGEN;
+	s.auf.ab = 3;
+	s.auf.namen = 5;
+	s.auf.zeilen = 3;
+	s.auswahl = 1;
+	s.auf.knopf = a.vorschlaege[4];
+	zeigen("aufnehmen-namen", &s);
+
+	static const aufnahme_namen_t TREFFER = {3, {"Milch", "Buttermilch", "Kokosmilch"}, "Mil"};
+	s = grund(SEITE_AUFNAHME_EINGEBEN);
+	sim_aufnahme(&s, &a, 0);
+	s.auf.treffer = &TREFFER;
+	oberflaeche_zeigen(&s);
+	lv_textarea_set_text(ansicht.feld, "Mil");
+	zeigen("aufnehmen-eingeben", &s);
+
+	/* Und jetzt? */
+	s = grund(SEITE_AUFNAHME_VERB);
+	sim_aufnahme(&s, &a, 0);
+	s.auf.knopf = a.verben[0];
+	zeigen("aufnehmen-verb", &s);
+	s.auswahl = 7;
+	s.auf.knopf = a.verben[7];
+	zeigen("aufnehmen-verb-weitere", &s);
+
+	/* Uhr */
+	s = grund(SEITE_AUFNAHME_UHR);
+	a.ansicht = ANSICHT_UHR;
+	sim_aufnahme(&s, &a, SIM_BIT(FOKUS_AUF_TITEL) | SIM_BIT(FOKUS_AUF_A));
+	zeigen("aufnehmen-uhr", &s);
+
+	b = sim_mit_nebenbei(a, 2);
+	strcpy(b.schritt.verb, "Reiben");
+	b.schritt.gelaufen_ms = 754000;
+	sim_aufnahme(&s, &b, SIM_BIT(FOKUS_AUF_TITEL) | SIM_BIT(FOKUS_AUF_A) | SIM_OBEN);
+	zeigen("aufnehmen-uhr-nebenbei", &s);
+
+	b = a;
+	b.allein = true;
+	strcpy(b.schritt.verb, "K\xC3\xB6" "cheln");
+	b.schritt.gelaufen_ms = 3725000;
+	sim_aufnahme(&s, &b, SIM_BIT(FOKUS_AUF_TITEL) | SIM_BIT(FOKUS_AUF_A) | SIM_BIT(FOKUS_AUF_B));
+	zeigen("aufnehmen-uhr-allein", &s);
+
+	/* Nachkochen: der Satz, die nächste Zutat, die Zeit bis zum Ziel */
+	s = grund(SEITE_AUFNAHME_UHR);
+	sim_aufnahme(&s, &AUFNAHME_NACHKOCHEN, SIM_BIT(FOKUS_AUF_TITEL) | SIM_BIT(FOKUS_AUF_A));
+	zeigen("aufnehmen-nachkochen", &s);
+	b = sim_mit_nebenbei(AUFNAHME_NACHKOCHEN, 1);
+	b.schritt.gelaufen_ms = 684000;
+	sim_aufnahme(&s, &b, SIM_BIT(FOKUS_AUF_TITEL) | SIM_BIT(FOKUS_AUF_A) | SIM_BIT(FOKUS_AUF_LINKS));
+	s.auf.naechste = NULL;
+	zeigen("aufnehmen-nachkochen-ueber", &s);
+
+	/* Zutat, Zeit, Liste */
+	s = grund(SEITE_AUFNAHME_ZUTAT);
+	sim_aufnahme(&s, &a, 0);
+	zeigen("aufnehmen-zutat", &s);
+	s.auf.zutat = "Weizenvollkornmehl Type 1050";
+	s.auf.menge = -1;
+	s.auf.einheit = "Packung";
+	s.auf.zutat_neu = true;
+	s.fokus_knopf = FOKUS_ZUTAT_KNOPF;
+	zeigen("aufnehmen-zutat-ohne-menge", &s);
+
+	s = grund(SEITE_AUFNAHME_ZEIT);
+	sim_aufnahme(&s, &a, 0);
+	zeigen("aufnehmen-zeit", &s);
+
+	s = grund(SEITE_AUFNAHME_LISTE);
+	sim_aufnahme(&s, &a, 0);
+	zeigen("aufnehmen-liste", &s);
+
+	/* Beendet */
+	s = grund(SEITE_AUFNAHME_DURCHSEHEN);
+	b = a;
+	b.ansicht = ANSICHT_DURCHSEHEN;
+	b.nr = 3;
+	strcpy(b.titel, "Tomaten mit Hackfleisch");
+	sim_aufnahme(&s, &b, SIM_BIT(FOKUS_AUF_A));
+	zeigen("aufnehmen-durchsehen", &s);
+
+	s = grund(SEITE_AUFNAHME_VERGLICHEN);
+	sim_aufnahme(&s, &AUFNAHME_NACHKOCHEN, 0);
+	zeigen("aufnehmen-verglichen", &s);
+
+	/* Menü und Rückfragen */
+	s = grund(SEITE_AUFNAHME_MENUE);
+	sim_aufnahme(&s, &a, 0);
+	zeigen("aufnehmen-menue", &s);
+	s = grund(SEITE_AUFNAHME_FRAGE);
+	sim_aufnahme(&s, &a, 0);
+	s.auf.unter = AUF_VERWERFEN;
+	zeigen("aufnehmen-verwerfen", &s);
+	s.auf.unter = AUF_FERTIG;
+	s.fokus_knopf = 1;
+	zeigen("aufnehmen-nebenbei-fertig", &s);
+	s.auf.unter = AUF_LOESCHEN;
+	s.auf.frage = a.schritt.verb;
+	s.fokus_knopf = 0;
+	zeigen("aufnehmen-schritt-loeschen", &s);
+
+	/* "Wiegen" gewählt, die Aufnahme läuft weiter */
+	s = grund(SEITE_WIEGEN);
+	s.gramm = 248;
+	s.auf.a = &a;
+	zeigen("wiegen-aufnahme", &s);
 }
 
 static void alle_seiten(sim_seite_fn ziel)
@@ -642,6 +799,8 @@ static void alle_seiten(sim_seite_fn ziel)
 	s.verbunden = true;
 	s.entdecken_leer = true;
 	zeigen("entdecken-leer", &s);
+
+	aufnehmen_seiten();
 
 	/* --- Vorrat & Überlast --- */
 	s = grund(SEITE_VORRAT);

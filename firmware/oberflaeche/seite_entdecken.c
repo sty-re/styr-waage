@@ -172,8 +172,11 @@ static bool liste_neu(const sicht_t *s)
 
 #define R_ZEILE_H 52
 #define R_MENGE_B 200
-#define R_SCHRITTE_X 208
-#define R_SCHRITTE_B 176
+#define R_ZURUECK_B 112
+#define R_SCHRITTE_X 176
+#define R_SCHRITTE_B 128
+#define R_AUFNEHMEN_X 328
+#define R_AUFNEHMEN_B 184
 
 static void rezept_bauen(lv_obj_t *s, const sicht_t *si)
 {
@@ -182,7 +185,8 @@ static void rezept_bauen(lv_obj_t *s, const sicht_t *si)
 	ansicht.kopf_titel = z_titel(s, Z_TITEL_B);
 	z_titel_setzen(ansicht.kopf_titel, si->entdecken_rezept ? si->entdecken_rezept->titel : "Rezept");
 	entdecken_kopf_bauen(s);
-	ansicht.nebenknopf = z_aktion(s, "Zur\xC3\xBC" "ck", Z_RAND, 152, Z_FUSS_MITTE, false, EINGABE_SCHLIESSEN, 0);
+	ansicht.nebenknopf = z_aktion(s, "Zur\xC3\xBC" "ck", Z_RAND, R_ZURUECK_B, Z_FUSS_MITTE, false, EINGABE_SCHLIESSEN, 0);
+	hinweis_kopf_bauen(s);
 
 	if (ansicht.entdecken_modus == 0) {
 		hinweis_bauen(s, "Rezept wird geladen", NULL);
@@ -203,8 +207,10 @@ static void rezept_bauen(lv_obj_t *s, const sicht_t *si)
 	ansicht.scroll_daumen = flaeche_neu(s, BREITE - 8, Z_ZEILE_Y, 4, 0, FARBE_GRIFF, 2);
 	lv_obj_set_clickable(ansicht.scroll_daumen, false);
 
-	if (ansicht.entdecken_hat_schritte)
+	if (ansicht.entdecken_hat_schritte) {
 		ansicht.drittknopf = z_aktion(s, "Schritte", R_SCHRITTE_X, R_SCHRITTE_B, Z_FUSS_MITTE, false, EINGABE_WEITER, 0);
+		ansicht.viertknopf = z_aktion(s, "Aufnehmen", R_AUFNEHMEN_X, R_AUFNEHMEN_B, Z_FUSS_MITTE, false, EINGABE_AUFNEHMEN, 0);
+	}
 	ansicht.knopf = z_knopf(s, "Kochen", "Ansehen", EINGABE_KOCHEN_STARTEN, 0);
 }
 
@@ -213,7 +219,7 @@ static void rezept_zeigen(const sicht_t *s)
 	const entdecken_rezept_t *r = s->entdecken_rezept;
 	char min[16] = "";
 	if (r && r->minuten > 0) snprintf(min, sizeof(min), "%d Min.", r->minuten);
-	entdecken_kopf_zeigen(s, min, FARBE_DRITT);
+	if (!hinweis_kopf_zeigen(s)) entdecken_kopf_zeigen(s, min, FARBE_DRITT);
 	if (r) z_titel_setzen(ansicht.kopf_titel, r->titel);
 	int f = s->fokus_knopf;
 	if (ansicht.entdecken_modus < 2 || !r) {
@@ -255,6 +261,9 @@ static void rezept_zeigen(const sicht_t *s)
 	z_aktion_zustand(ansicht.drittknopf, FARBE_ZWEIT,
 	                 f == FOKUS_REZEPT_SCHRITTE || (f == FOKUS_REZEPT_KOCHEN && !s->verbunden));
 	z_aktion_zustand(ansicht.nebenknopf, FARBE_ZWEIT, f == FOKUS_REZEPT_LISTE);
+	z_aktion_zeigen(ansicht.viertknopf, s->aufnehmen_startet ? "Startet" : "Aufnehmen", FARBE_ZWEIT,
+	                f == FOKUS_REZEPT_AUFNEHMEN);
+	sichtbar_setzen(ansicht.viertknopf, s->verbunden);
 }
 
 static bool rezept_neu(const sicht_t *s)

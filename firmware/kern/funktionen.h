@@ -134,6 +134,8 @@ typedef enum {
 	AKTION_EINSTELLUNGEN,
 	AKTION_HELLIGKEIT,
 	AKTION_AUSWAHL,     /* nur Drehen: den Fokus auf Wiegen bewegen */
+	/* Neue hinten anhängen: Die Zahlen liegen im NVS. */
+	AKTION_AUFNEHMEN,
 	AKTION_ANZAHL,
 } aktion_t;
 

@@ -193,7 +193,18 @@ static zeiger_t zeiger_jetzt;
 
 EMSCRIPTEN_KEEPALIVE void web_zeiger(int x, int y, int unten)
 {
-	/* Im Schlaf und aus liest niemand den Touch. */
+	/* Im Schlaf und aus liest niemand den Touch. Während einer Aufnahme
+	 * weckt der Finger, tippt aber nichts an, bis er losgelassen ist. */
+	static bool verwerfen;
+	if (!aus && unten && ablauf_beruehrung_weckt(&ablauf)) {
+		ablauf.jetzt_ms = web_ms();
+		ablauf_eingabe(&ablauf, EINGABE_BERUEHRT, 0, NULL);
+		verwerfen = true;
+	}
+	if (verwerfen) {
+		verwerfen = unten != 0;
+		return;
+	}
 	if (aus || ablauf.schlaeft) return;
 	if (zeiger_anzahl == 64) {
 		zeiger_kopf = (zeiger_kopf + 1) % 64;
@@ -496,6 +507,7 @@ static void befehle(void)
 		case BEFEHL_BILD_LADEN: styr_bild_laden(ablauf.bild_angefragt); break;
 		case BEFEHL_REZEPTE_LADEN: styr_rezepte_laden(ablauf.entdecken.angefragt_ab); break;
 		case BEFEHL_REZEPT_LADEN: styr_rezept_laden(ablauf.entdecken_rezept_id); break;
+		case BEFEHL_NAMEN_SUCHEN: styr_namen_suchen(ablauf.auf.gesucht); break;
 		case BEFEHL_AKTUALISIEREN: spaeter(200, ota_abbrechen, "", 0); break;
 		case BEFEHL_SCHLAFEN:
 			js_ton_stopp();
@@ -512,6 +524,8 @@ static void befehle(void)
 			js_anzeige(0, ablauf.einst.helligkeit);
 			break;
 		case BEFEHL_NEUSTART: geraet_starten(); break;
+		case BEFEHL_NAMEN_ABBRECHEN: /* die Antwort kommt gleich */
+		case BEFEHL_NAMEN_ENDE:
 		case BEFEHL_AKTUALISIEREN_ABBRECHEN:
 		case BEFEHL_ZERTIFIKAT_ANNEHMEN:
 		case BEFEHL_ZERTIFIKAT_VERWERFEN:

@@ -340,6 +340,7 @@ const char *aktion_name(aktion_t a)
 	case AKTION_EINSTELLUNGEN: return "Einstellungen";
 	case AKTION_HELLIGKEIT: return "Helligkeit";
 	case AKTION_AUSWAHL: return "Auswahl";
+	case AKTION_AUFNEHMEN: return "Aufnehmen";
 	default: return "";
 	}
 }
@@ -378,6 +379,7 @@ const char *aktion_schluessel(aktion_t a)
 	case AKTION_EINSTELLUNGEN: return "einstellungen";
 	case AKTION_HELLIGKEIT: return "helligkeit";
 	case AKTION_AUSWAHL: return "auswahl";
+	case AKTION_AUFNEHMEN: return "aufnehmen";
 	default: return "keine";
 	}
 }

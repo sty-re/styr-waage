@@ -69,6 +69,7 @@ static struct {
 	bool unterwegs;
 	uint32_t antwort_ms;
 	char koerper[MELDUNG_MAX];
+	char id[MELDUNG_ID_LAENGE + 1];
 	size_t laenge;
 } st;
 
@@ -76,12 +77,7 @@ static json_t json;
 
 /* --- JSON schreiben ----------------------------------------------------- */
 
-typedef struct {
-	char *p;
-	size_t n, laenge;
-} puffer_t;
-
-static void anhaengen(puffer_t *b, const char *fmt, ...)
+void anhaengen(puffer_t *b, const char *fmt, ...)
 {
 	if (b->laenge >= b->n) return;
 	va_list ap;
@@ -92,7 +88,7 @@ static void anhaengen(puffer_t *b, const char *fmt, ...)
 	if (b->laenge >= b->n) b->laenge = b->n - 1;
 }
 
-static void text_anhaengen(puffer_t *b, const char *t)
+void text_anhaengen(puffer_t *b, const char *t)
 {
 	anhaengen(b, "\"");
 	for (; *t; t++) {
@@ -114,7 +110,7 @@ static int minuten_im_text(const char *t)
 	return z < m ? atoi(z) : 0;
 }
 
-static int minuten_im_schritt(const char *t)
+int minuten_im_schritt(const char *t)
 {
 	int summe = 0;
 	const char *p = t;
@@ -221,6 +217,7 @@ static size_t stand_schreiben(uint32_t jetzt)
 	} else {
 		anhaengen(&b, "null");
 	}
+	auf_styr_schreiben(&b, jetzt);
 	anhaengen(&b, ",\"fassungen\":{}}");
 	return b.laenge;
 }
@@ -239,13 +236,6 @@ static void stand_senden(void)
 }
 
 /* --- Meldungen ----------------------------------------------------------- */
-
-static const bsp_rezept_t *rezept_suchen(const char *id)
-{
-	for (int i = 0; i < BSP_ANZAHL; i++)
-		if (strcmp(BSP_REZEPTE[i].id, id) == 0) return &BSP_REZEPTE[i];
-	return NULL;
-}
 
 static bool schon_gesehen(const char *id)
 {
@@ -271,18 +261,24 @@ static void kochen_starten(const bsp_rezept_t *r, uint32_t jetzt)
 }
 
 /* Gibt den HTTP-Status zurück; *geaendert, wenn ein neuer Stand fällig ist. */
-static int melden(const char *k, size_t n, bool *geaendert)
+static int melden(const char *k, size_t n, bool *geaendert, const char **fehler)
 {
 	*geaendert = false;
 	if (json_lesen(&json, k, n) != 0) return 400;
-	char art[16] = "", id[MELDUNG_ID_LAENGE + 1] = "", rezept[STAND_ID_MAX] = "", zutat[STAND_ID_MAX] = "",
+	char art[32] = "", id[MELDUNG_ID_LAENGE + 1] = "", rezept[STAND_ID_MAX] = "", zutat[STAND_ID_MAX] = "",
 	     auftrag[STAND_ID_MAX] = "";
 	json_feld_text(&json, 0, "art", art, sizeof(art));
 	json_feld_text(&json, 0, "id", id, sizeof(id));
-	if (strcmp(art, "gewicht") == 0 || strcmp(art, "zustand") == 0) return 200;
+	if (strcmp(art, "zustand") == 0) return 200;
 	if (schon_gesehen(id)) return 200;
 	uint32_t jetzt = web_ms();
 	int seite = (int)json_feld_zahl(&json, 0, "seite", -1);
+
+	if (strncmp(art, "aufnahme_", 9) == 0) {
+		int status = auf_styr_melden(&json, art + 9, jetzt, fehler);
+		*geaendert = status == 200;
+		return status;
+	}
 
 	if (strcmp(art, "kochen") == 0) {
 		json_feld_text(&json, 0, "rezept", rezept, sizeof(rezept));
@@ -337,28 +333,43 @@ static int melden(const char *k, size_t n, bool *geaendert)
 
 static void post_takt(uint32_t jetzt)
 {
-	/* "gewicht" geht am Postausgang vorbei; Styr merkt es sich nur. */
+	/* "gewicht" geht am Postausgang vorbei; Styr merkt es sich nur und rät
+	 * beim Aufnehmen danach die Namen. */
 	char gewicht[128];
 	size_t gn;
-	ablauf_gewicht_abholen(&ablauf, gewicht, sizeof(gewicht), &gn);
+	if (ablauf_gewicht_abholen(&ablauf, gewicht, sizeof(gewicht), &gn) && st.erreichbar && json_lesen(&json, gewicht, gn) == 0 &&
+	    auf_styr_gewicht((int)json_feld_zahl(&json, 0, "g", 0), json_feld_bool(&json, 0, "stabil", false)))
+		stand_senden();
 
 	if (st.unterwegs) {
 		if ((int32_t)(jetzt - st.antwort_ms) < 0) return;
 		st.unterwegs = false;
 		bool geaendert = false;
-		int status = st.erreichbar ? melden(st.koerper, st.laenge, &geaendert) : 0;
+		const char *fehler = NULL;
+		int status = st.erreichbar ? melden(st.koerper, st.laenge, &geaendert, &fehler) : 0;
+		char k[160];
+		puffer_t b = {k, sizeof(k), 0};
+		if (fehler) {
+			anhaengen(&b, "{\"fehler\":");
+			text_anhaengen(&b, fehler);
+			anhaengen(&b, "}");
+		} else {
+			anhaengen(&b, "{\"nr\":%u}", (unsigned)st.nr + (geaendert ? 1 : 0));
+		}
 		ablauf.jetzt_ms = jetzt;
-		post_ergebnis(&postausgang, status, jetzt);
+		ablauf_meldung_antwort(&ablauf, st.id, status, k, b.laenge);
 		if (geaendert) stand_senden();
 		return;
 	}
 	const post_eintrag_t *e = post_faellig(&postausgang, jetzt);
 	if (!e) return;
 	if (!st.erreichbar || !ablauf.gekoppelt) {
-		post_ergebnis(&postausgang, 0, jetzt);
+		ablauf.jetzt_ms = jetzt;
+		ablauf_meldung_antwort(&ablauf, e->id, 0, NULL, 0);
 		return;
 	}
 	memcpy(st.koerper, e->koerper, e->laenge + 1);
+	memcpy(st.id, e->id, sizeof(st.id));
 	st.laenge = e->laenge;
 	st.unterwegs = true;
 	st.antwort_ms = jetzt + MELDEN_VERZUG_MS;
@@ -421,6 +432,7 @@ void styr_start(void)
 	memset(&st, 0, sizeof(st));
 	st.erreichbar = erreichbar;
 	st.nr = 400;
+	auf_styr_start();
 	static const char *const FOTOS[] = {"f-101", "f-103", "f-201"};
 	for (size_t i = 0; i < sizeof(FOTOS) / sizeof(FOTOS[0]); i++) foto_holen(bsp_foto_datei(FOTOS[i]));
 }
@@ -452,9 +464,9 @@ static void rezepte_antworten(const char *text, int ab)
 	(void)text;
 	bool ok = st.erreichbar && ablauf.gekoppelt;
 	puffer_t b = {antwort, sizeof(antwort), 0};
-	anhaengen(&b, "{\"gesamt\":%d,\"rezepte\":[", BSP_ANZAHL);
-	for (int i = ab; i < BSP_ANZAHL && i < ab + ENTDECKEN_SEITE_ANZAHL; i++) {
-		const bsp_rezept_t *r = &BSP_REZEPTE[i];
+	anhaengen(&b, "{\"gesamt\":%d,\"rezepte\":[", bsp_anzahl());
+	for (int i = ab; i < bsp_anzahl() && i < ab + ENTDECKEN_SEITE_ANZAHL; i++) {
+		const bsp_rezept_t *r = bsp_rezept(i);
 		anhaengen(&b, "%s{\"id\":", i > ab ? "," : "");
 		text_anhaengen(&b, r->id);
 		anhaengen(&b, ",\"titel\":");
@@ -490,7 +502,7 @@ static void rezept_antworten(const char *id, int wert)
 		for (int i = 0; i < r->anzahl_zutaten; i++) {
 			anhaengen(&b, "%s{\"name\":", i ? "," : "");
 			text_anhaengen(&b, r->zutaten[i].name);
-			if (r->zutaten[i].menge) {
+			if (r->zutaten[i].menge && r->zutaten[i].menge[0]) {
 				anhaengen(&b, ",\"menge\":");
 				text_anhaengen(&b, r->zutaten[i].menge);
 			}
@@ -515,6 +527,23 @@ static void rezept_antworten(const char *id, int wert)
 void styr_rezept_laden(const char *id)
 {
 	spaeter(250, rezept_antworten, id, 0);
+}
+
+/* --- Namen beim Aufnehmen --------------------------------------------------- */
+
+static void namen_antworten(const char *q, int wert)
+{
+	(void)wert;
+	bool ok = st.erreichbar && ablauf.gekoppelt;
+	puffer_t b = {antwort, AUFNAHME_NAMEN_JSON_MAX, 0};
+	auf_styr_namen(&b, q);
+	ablauf.jetzt_ms = web_ms();
+	ablauf_namen_antwort(&ablauf, ok, q, antwort, b.laenge);
+}
+
+void styr_namen_suchen(const char *q)
+{
+	spaeter(80, namen_antworten, q, 0);
 }
 
 /* --- Fotos ---------------------------------------------------------------- */

@@ -34,7 +34,7 @@ target_compile_options(lvgl_pc PRIVATE -w)
 
 add_subdirectory(${STYR_FIRMWARE}/oberflaeche oberflaeche)
 
-set(STYR_WEB_QUELLEN haupt.c styr.c rezepte.c)
+set(STYR_WEB_QUELLEN haupt.c styr.c aufnahme.c rezepte.c)
 set(STYR_WEB_LINK
 	-sMODULARIZE=1
 	-sEXPORT_NAME=StyrWaage

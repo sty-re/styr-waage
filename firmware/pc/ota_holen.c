@@ -164,7 +164,7 @@ static bool basis_lesen(const char *url, basis_t *b)
 	char *dp = strchr(hostport, ':');
 	snprintf(b->port, sizeof(b->port), "%s", dp ? dp + 1 : "80");
 	if (dp) *dp = 0;
-	snprintf(b->host, sizeof(b->host), "%s", hostport);
+	snprintf(b->host, sizeof(b->host), "%.*s", (int)sizeof(b->host) - 1, hostport);
 	snprintf(b->pfad, sizeof(b->pfad), "%s", p ? p : "");
 	size_t l = strlen(b->pfad);
 	if (l && b->pfad[l - 1] == '/') b->pfad[l - 1] = 0;

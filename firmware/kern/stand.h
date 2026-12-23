@@ -21,6 +21,13 @@
 #define STAND_PLATINE_MAX 24
 #define STAND_WIEGEN_MAX 12
 #define STAND_TIMER_MAX 6
+#define STAND_AUFNAHME_ZUTATEN_MAX 8
+#define STAND_AUFNAHME_NAMEN_MAX 8
+#define STAND_AUFNAHME_VERBEN_MAX 12
+#define STAND_AUFNAHME_VERB_MAX 64
+#define STAND_AUFNAHME_NEBENBEI_MAX 3
+#define STAND_AUFNAHME_TEXT_MAX 256
+#define STAND_EINHEIT_MAX 64
 
 typedef struct {
 	char id[STAND_ID_MAX];
@@ -56,12 +63,66 @@ typedef struct {
 	int32_t rest_ms;
 } stand_vorrat_t;
 
+/* Was die Waage beim Aufnehmen zeigt, solange nichts Neues auf ihr liegt.
+ * Kennt die Firmware den Wert nicht, gilt "wiegen". */
+typedef enum {
+	ANSICHT_WIEGEN,
+	ANSICHT_VERB,
+	ANSICHT_UHR,
+	ANSICHT_DURCHSEHEN,
+} stand_ansicht_t;
+
+typedef struct {
+	char id[STAND_ID_MAX];
+	char name[STAND_NAME_MAX];
+	char einheit[STAND_EINHEIT_MAX];   /* leer: keine */
+	float menge;                       /* < 0: keine */
+	bool gemessen;
+} stand_aufnahme_zutat_t;
+
+typedef struct {
+	char id[STAND_ID_MAX];
+	char verb[STAND_AUFNAHME_VERB_MAX];
+	int32_t gelaufen_ms;               /* beim Absenden, die Waage zählt weiter */
+} stand_aufnahme_lauf_t;
+
+/* "rezept" steht nur für das Telefon im Stand und wird nicht gelesen. */
+typedef struct {
+	char id[STAND_ID_MAX];
+	bool nachkochen;
+	char titel[STAND_NAME_MAX];
+	stand_ansicht_t ansicht;
+	int nr;                            /* Schritt, ab 1 */
+	bool schritt_da;
+	stand_aufnahme_lauf_t schritt;
+	char text[STAND_AUFNAHME_TEXT_MAX];
+	bool laeuft;
+	bool allein;
+	int32_t dauer_ms;                  /* Ziel beim Nachkochen, 0: keins */
+	int anzahl_zutaten;
+	stand_aufnahme_zutat_t zutaten[STAND_AUFNAHME_ZUTATEN_MAX];
+	int anzahl_nebenbei;
+	stand_aufnahme_lauf_t nebenbei[STAND_AUFNAHME_NEBENBEI_MAX];
+	char zuletzt[STAND_ID_MAX];
+	int anzahl_vorschlaege;
+	char vorschlaege[STAND_AUFNAHME_NAMEN_MAX][STAND_NAME_MAX];
+	int anzahl_verben;
+	char verben[STAND_AUFNAHME_VERBEN_MAX][STAND_AUFNAHME_VERB_MAX];
+	bool zurueck;
+	bool tara_da;
+	uint32_t tara_nr;
+	int32_t tara_g;
+	int anders;                        /* < 0: steht nicht da */
+} stand_aufnahme_t;
+
 typedef struct {
 	uint32_t nr;
 	bool kochen_da;
 	stand_kochen_t kochen;
 	bool vorrat_da;
 	stand_vorrat_t vorrat;
+	bool aufnahme_da;    /* jemand nimmt ein Rezept auf */
+	stand_aufnahme_t aufnahme;
 	/* Die Fassung, die Styr für diese Platine bereithält, aus "fassungen";
 	 * leer, wenn es keine gibt. */
 	char fassung[STAND_FASSUNG_MAX];
