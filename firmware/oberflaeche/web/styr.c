@@ -69,6 +69,7 @@ static struct {
 	bool unterwegs;
 	uint32_t antwort_ms;
 	char koerper[MELDUNG_MAX];
+	char id[MELDUNG_ID_LAENGE + 1];
 	size_t laenge;
 } st;
 
@@ -352,9 +353,11 @@ static void post_takt(uint32_t jetzt)
 			anhaengen(&b, "{\"fehler\":");
 			text_anhaengen(&b, fehler);
 			anhaengen(&b, "}");
+		} else {
+			anhaengen(&b, "{\"nr\":%u}", (unsigned)st.nr + (geaendert ? 1 : 0));
 		}
 		ablauf.jetzt_ms = jetzt;
-		ablauf_meldung_antwort(&ablauf, status, k, b.laenge);
+		ablauf_meldung_antwort(&ablauf, st.id, status, k, b.laenge);
 		if (geaendert) stand_senden();
 		return;
 	}
@@ -362,10 +365,11 @@ static void post_takt(uint32_t jetzt)
 	if (!e) return;
 	if (!st.erreichbar || !ablauf.gekoppelt) {
 		ablauf.jetzt_ms = jetzt;
-		ablauf_meldung_antwort(&ablauf, 0, NULL, 0);
+		ablauf_meldung_antwort(&ablauf, e->id, 0, NULL, 0);
 		return;
 	}
 	memcpy(st.koerper, e->koerper, e->laenge + 1);
+	memcpy(st.id, e->id, sizeof(st.id));
 	st.laenge = e->laenge;
 	st.unterwegs = true;
 	st.antwort_ms = jetzt + MELDEN_VERZUG_MS;

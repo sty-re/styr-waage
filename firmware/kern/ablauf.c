@@ -1743,7 +1743,10 @@ void ablauf_stand(ablauf_t *a, const stand_t *s)
 
 void ablauf_kanal(ablauf_t *a, bool verbunden)
 {
-	if (verbunden && !a->kanal_verbunden) a->zustand_faellig = true;
+	if (verbunden && !a->kanal_verbunden) {
+		a->zustand_faellig = true;
+		auf_neu_verbunden(a);
+	}
 	if (verbunden) {
 		/* Die Verbindung kam durch: das Zertifikat passt wieder. */
 		a->zertifikat = ZERTIFIKAT_GUT;

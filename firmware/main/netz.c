@@ -993,7 +993,7 @@ static int melden(const char *koerper, size_t n)
 static void post_aufgabe(void *arg)
 {
 	(void)arg;
-	static char koerper[MELDUNG_MAX], gewicht[128];
+	static char koerper[MELDUNG_MAX], gewicht[128], id[MELDUNG_ID_LAENGE + 1];
 	for (;;) {
 		vTaskDelay(pdMS_TO_TICKS(20));
 		size_t n = 0, gn = 0;
@@ -1003,6 +1003,7 @@ static void post_aufgabe(void *arg)
 		const post_eintrag_t *e = post_faellig(&postausgang, jetzt);
 		if (e) {
 			memcpy(koerper, e->koerper, e->laenge + 1);
+			memcpy(id, e->id, sizeof(id));
 			n = e->laenge;
 		}
 		gewicht_da = ablauf_gewicht_abholen(&ablauf, gewicht, sizeof(gewicht), &gn);
@@ -1014,7 +1015,7 @@ static void post_aufgabe(void *arg)
 			if (n) {
 				geraet_sperren();
 				ablauf.jetzt_ms = geraet_ms();
-				ablauf_meldung_antwort(&ablauf, 0, NULL, 0);
+				ablauf_meldung_antwort(&ablauf, id, 0, NULL, 0);
 				geraet_freigeben();
 			}
 			continue;
@@ -1031,7 +1032,7 @@ static void post_aufgabe(void *arg)
 			int s = melden(koerper, n);
 			geraet_sperren();
 			ablauf.jetzt_ms = geraet_ms();
-			ablauf_meldung_antwort(&ablauf, s, melder_antwort, melder_koepfe.laenge);
+			ablauf_meldung_antwort(&ablauf, id, s, melder_antwort, melder_koepfe.laenge);
 			geraet_freigeben();
 			bildschirm_anstossen();
 		}

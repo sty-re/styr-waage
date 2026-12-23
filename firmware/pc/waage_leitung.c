@@ -31,6 +31,7 @@ static stand_t stand;
 static uint32_t jetzt, saat = 7;
 static double last;
 static bool unterwegs;
+static char unterwegs_id[MELDUNG_ID_LAENGE + 1];
 
 static uint32_t zufall(void *ctx)
 {
@@ -52,6 +53,7 @@ static void takt(void)
 	const post_eintrag_t *e = unterwegs ? NULL : post_faellig(&post, jetzt);
 	if (e) {
 		unterwegs = true;
+		memcpy(unterwegs_id, e->id, sizeof(unterwegs_id));
 		printf("melden %s\n", e->koerper);
 	}
 	befehl_t b;
@@ -102,7 +104,7 @@ int main(int argc, char **argv)
 			long status = strtol(rest, &p, 10);
 			if (*p == ' ') p++;
 			unterwegs = false;
-			ablauf_meldung_antwort(&ablauf, (int)status, p, strlen(p));
+			ablauf_meldung_antwort(&ablauf, unterwegs_id, (int)status, p, strlen(p));
 		} else if (strcmp(z, "namen") == 0) {
 			ablauf_namen_antwort(&ablauf, rest[0] == '1', ablauf.auf.gesucht, rest[0] ? rest + 2 : "", rest[0] ? strlen(rest + 2) : 0);
 		} else if (strcmp(z, "sicht") == 0) {

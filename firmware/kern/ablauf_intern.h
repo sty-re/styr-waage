@@ -43,6 +43,8 @@ void auf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text);
 void auf_merken(ablauf_t *a);
 /* Nach einem neuen Stand, a->stand gilt schon. */
 void auf_stand(ablauf_t *a);
+/* Der Kanal steht wieder: Ein neu gestartetes Styr zählt die Stände von vorn. */
+void auf_neu_verbunden(ablauf_t *a);
 /* Beim Einschlafen und nach dem Wecken, wenn aufgenommen wird. */
 void auf_schlafen(ablauf_t *a);
 void auf_geweckt(ablauf_t *a);

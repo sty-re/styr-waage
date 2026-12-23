@@ -98,7 +98,9 @@ static const char *meldung(void)
 
 static void antworten(int status, const char *json)
 {
-	ablauf_meldung_antwort(&g.a, status, json, json ? strlen(json) : 0);
+	char id[MELDUNG_ID_LAENGE + 1];
+	snprintf(id, sizeof(id), "%s", g.p.e[g.p.kopf].id);
+	ablauf_meldung_antwort(&g.a, id, status, json, json ? strlen(json) : 0);
 }
 
 static bool enthaelt(const char *text, const char *teil) { return strstr(text, teil) != NULL; }
@@ -169,11 +171,19 @@ static void tun(eingabe_t e, int wert, const char *text)
 }
 static void knopf(void) { tun(EINGABE_KNOPF, 0, NULL); }
 
+/* Angenommen, zu sehen ab dem Stand mit dieser Nummer. */
+static void antworten_nr(uint32_t ab)
+{
+	char t[32];
+	snprintf(t, sizeof(t), "{\"nr\":%u}", (unsigned)ab);
+	antworten(200, t);
+}
+
 /* Styr nimmt die Meldung an und schickt den Stand dazu. */
 static void angenommen(bild_t b)
 {
 	zeigen(b);
-	antworten(200, "{\"nr\":2}");
+	antworten_nr(nr - 1);
 	warten(0.1);
 }
 
@@ -1554,6 +1564,76 @@ static void antwort_ohne_neuen_stand(void)
 	PRUEFE(!g.a.auf.wartet);
 }
 
+static void fremder_stand_ist_keine_antwort(void)
+{
+	beginnen();
+	auflegen(503);
+	knopf();
+	/* Styr hat 503 g genommen (Stand nr + 1). Vorher kommt noch einer, weil
+	 * am Telefon jemand den Titel ändert. */
+	uint32_t meiner = nr + 1;
+	antworten_nr(meiner);
+	zeigen((bild_t){.titel = "Rag\xC3\xB9"});
+	PRUEFE(sicht().auf.wartet);
+	warten(3.0);
+	knopf();
+	PRUEFE_GLEICH(g.p.anzahl, 0); /* nicht noch einmal 503 g */
+	zeigen((bild_t){.titel = "Rag\xC3\xB9", .ansicht = "verb", .zutaten = HACK, .tara_nr = 1, .tara_g = 503});
+	PRUEFE_GLEICH(nr, meiner + 1);
+	PRUEFE(!g.a.auf.wartet);
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_VERB);
+	/* Der fremde kommt vor der Antwort. */
+	knopf();
+	meiner = nr + 1;
+	zeigen((bild_t){.ansicht = "verb", .zutaten = HACK, .tara_nr = 1, .tara_g = 503});
+	antworten_nr(meiner);
+	PRUEFE(g.a.auf.wartet);
+	zeigen(UHR);
+	PRUEFE(!g.a.auf.wartet);
+	/* Hat sich nichts geändert, nennt Styr den Stand, der schon da ist. */
+	knopf();
+	antworten_nr(nr - 1);
+	PRUEFE(!g.a.auf.wartet);
+	/* Bleibt der Stand aus, ist die Seite irgendwann wieder frei. */
+	knopf();
+	antworten_nr(nr + 5);
+	warten(9.0);
+	PRUEFE(!g.a.auf.wartet);
+	/* Styr startet neu und zählt von vorn: Der erste Stand danach zählt. */
+	knopf();
+	antworten_nr(nr + 5);
+	ablauf_kanal(&g.a, false);
+	ablauf_kanal(&g.a, true);
+	PRUEFE(g.a.auf.wartet);
+	nr = 1;
+	zeigen(UHR);
+	PRUEFE(!g.a.auf.wartet);
+}
+
+static void aufgegebene_meldung_kommt_nicht_nach(void)
+{
+	beginnen();
+	auflegen(503);
+	knopf();
+	char erste[MELDUNG_ID_LAENGE + 1];
+	snprintf(erste, sizeof(erste), "%s", g.p.e[g.p.kopf].id);
+	/* Styr hängt, und die Meldung ist noch unterwegs. */
+	warten(26.0);
+	PRUEFE_TEXT(sicht().hinweis, "Styr antwortet nicht");
+	for (int i = 0; i < g.p.anzahl; i++)
+		PRUEFE(!enthaelt(g.p.e[(g.p.kopf + i) % POST_PLAETZE].koerper, "aufnahme_wiegen"));
+	knopf();
+	int anzahl = g.p.anzahl, wiegen = 0;
+	for (int i = 0; i < anzahl; i++) wiegen += enthaelt(g.p.e[(g.p.kopf + i) % POST_PLAETZE].koerper, "aufnahme_wiegen");
+	PRUEFE_GLEICH(wiegen, 1);
+	/* Die späte Antwort auf die erste gilt nicht der zweiten. */
+	ablauf_meldung_antwort(&g.a, erste, 200, "{\"nr\":1}", 8);
+	PRUEFE_GLEICH(g.p.anzahl, anzahl);
+	PRUEFE(g.a.auf.wartet);
+	ablauf_meldung_antwort(&g.a, erste, 0, NULL, 0);
+	PRUEFE_GLEICH(g.p.e[g.p.kopf].versuche, 0);
+}
+
 static void abriss_und_wieder_da(void)
 {
 	beginnen();
@@ -1876,6 +1956,8 @@ int main(void)
 	LAUF(leere_aufnahme_beenden);
 	LAUF(wiederholen_mit_derselben_id);
 	LAUF(antwort_ohne_neuen_stand);
+	LAUF(fremder_stand_ist_keine_antwort);
+	LAUF(aufgegebene_meldung_kommt_nicht_nach);
 	LAUF(abriss_und_wieder_da);
 	LAUF(altes_styr_ohne_das_feld);
 	LAUF(vorrang);

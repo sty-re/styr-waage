@@ -13,8 +13,11 @@
 #include <stdio.h>
 #include <string.h>
 
-/* Kam auf eine gute Antwort kein neuer Stand, hat sich nichts geändert. */
+/* Nennt die gute Antwort keine Nummer und kam kein Stand, hat sich nichts
+ * geändert. */
 #define OHNE_STAND_MS 1500u
+/* So lange wartet die Seite auf den Stand, den die Antwort nennt. */
+#define STAND_MS 8000u
 /* Länger als alle Wiederholungen des Postausgangs. */
 #define ANTWORT_MS 25000u
 
@@ -449,6 +452,8 @@ static bool senden(ablauf_t *a, const aufnahme_meldung_t *m)
 	l->wartet = true;
 	l->beginnt = beginnt;
 	l->beantwortet = l->stand_kam = false;
+	l->antwort_nr = 0;
+	l->wartet_seite = a->seite;
 	l->wartet_ms = a->jetzt_ms;
 	abl_kopieren(l->wartet_id, sizeof(l->wartet_id), id);
 	a->hinweis[0] = '\0';
@@ -458,6 +463,23 @@ static bool senden(ablauf_t *a, const aufnahme_meldung_t *m)
 static void senden_art(ablauf_t *a, const char *art)
 {
 	senden(a, &(aufnahme_meldung_t){.art = art});
+}
+
+/* Zeigt der Stand schon, was die Meldung geändert hat? Was am Telefon
+ * geschieht, schickt auch Stände. */
+static bool stand_reicht(const ablauf_t *a)
+{
+	const auf_lage_t *l = &a->auf;
+	if (l->antwort_nr == 0) return l->stand_kam;
+	return (int32_t)(a->stand.nr - l->antwort_nr) >= 0;
+}
+
+void auf_neu_verbunden(ablauf_t *a)
+{
+	/* Der nächste Stand kommt nach der Antwort und zeigt sie. */
+	a->stand.nr = 0;
+	a->auf.antwort_nr = 0;
+	a->auf.stand_kam = false;
 }
 
 /* Styr hat geantwortet und den neuen Stand geschickt. */
@@ -480,24 +502,34 @@ static void gescheitert(ablauf_t *a, const char *text)
 	abl_hinweis(a, text);
 }
 
-post_ergebnis_t ablauf_meldung_antwort(ablauf_t *a, int status, const char *json, size_t n)
+post_ergebnis_t ablauf_meldung_antwort(ablauf_t *a, const char *id, int status, const char *json, size_t n)
 {
 	auf_lage_t *l = &a->auf;
 	postausgang_t *p = a->post;
-	bool meine = l->wartet && p->anzahl > 0 && strcmp(p->e[p->kopf].id, l->wartet_id) == 0;
+	if (p->anzahl == 0 || strcmp(p->e[p->kopf].id, id) != 0) {
+		/* Aufgegeben, während sie unterwegs war. */
+		if (status == 401) p->nicht_gekoppelt = true;
+		return POST_GUT;
+	}
+	bool meine = l->wartet && strcmp(id, l->wartet_id) == 0;
+	json_t *j = json_unter_sperre();
+	bool lesbar = meine && json && n > 0 && json_lesen(j, json, n) == 0;
 	post_ergebnis_t r = post_ergebnis(p, status, a->jetzt_ms);
 	switch (r) {
 	case POST_GUT:
 		if (!meine) break;
 		l->beantwortet = true;
 		l->wartet_ms = a->jetzt_ms;
-		if (l->stand_kam) abschliessen(a);
+		if (lesbar) {
+			double nr = json_feld_zahl(j, 0, "nr", 0);
+			l->antwort_nr = nr >= 1 && nr <= UINT32_MAX ? (uint32_t)nr : 0;
+		}
+		if (stand_reicht(a)) abschliessen(a);
 		break;
 	case POST_ABGELEHNT:
 		if (meine) {
 			char text[sizeof(a->hinweis)] = "";
-			json_t *j = json_unter_sperre();
-			if (json && n > 0 && json_lesen(j, json, n) == 0) json_feld_text(j, 0, "fehler", text, sizeof(text));
+			if (lesbar) json_feld_text(j, 0, "fehler", text, sizeof(text));
 			gescheitert(a, text[0] ? text : "Das ging nicht");
 		}
 		break;
@@ -1095,7 +1127,7 @@ void auf_stand(ablauf_t *a)
 		}
 		if (!unter_passt(a)) schliessen(a);
 	}
-	if (l->wartet && l->beantwortet) abschliessen(a);
+	if (l->wartet && l->beantwortet && stand_reicht(a)) abschliessen(a);
 	if (auf_gezeigt(a)) auswahl_folgen(a);
 }
 
@@ -1121,8 +1153,13 @@ void auf_takt(ablauf_t *a)
 	auf_lage_t *l = &a->auf;
 	waage_t *w = a->waage;
 	if (l->wartet) {
-		if (l->beantwortet && abl_vorbei(a->jetzt_ms, l->wartet_ms, OHNE_STAND_MS)) abschliessen(a);
-		else if (!l->beantwortet && abl_vorbei(a->jetzt_ms, l->wartet_ms, ANTWORT_MS)) gescheitert(a, STYR_WEG);
+		if (l->beantwortet && abl_vorbei(a->jetzt_ms, l->wartet_ms, l->antwort_nr ? STAND_MS : OHNE_STAND_MS)) abschliessen(a);
+		else if (!l->beantwortet && abl_vorbei(a->jetzt_ms, l->wartet_ms, ANTWORT_MS)) {
+			/* Sonst käme sie später doch noch an, und wer es noch einmal
+			 * versucht, hätte die Zutat doppelt. */
+			post_entfernen(a->post, l->wartet_id);
+			gescheitert(a, STYR_WEG);
+		}
 	}
 	if (!auf_da(a)) return;
 	aufnahme_tara_takt(&l->tara, w);
@@ -1174,7 +1211,7 @@ void auf_sicht(const ablauf_t *a, sicht_t *s)
 		u->da = fokus_da(a);
 		if (mit_fokus(a->seite)) s->fokus_knopf = fokus(a);
 	}
-	u->wartet = (l->wartet && !l->stand_kam) || l->wiegen_wartet;
+	u->wartet = (l->wartet && a->seite == l->wartet_seite) || l->wiegen_wartet;
 	u->schritt_nr = st->nr + (daneben(a) ? 1 : 0);
 	u->knopf = knopf_text(a);
 	u->gelaufen_ms = st->schritt.gelaufen_ms + (st->laeuft ? vergangen : 0);

@@ -371,7 +371,9 @@ typedef struct {
 	bool wartet;
 	bool beginnt;           /* es ist aufnahme_beginnen */
 	bool beantwortet;
-	bool stand_kam;
+	uint32_t antwort_nr;    /* aus der Antwort: Dieser Stand zeigt es. 0: unbekannt */
+	bool stand_kam;         /* irgendeiner, seit sie unterwegs ist */
+	seite_t wartet_seite;   /* von hier gesendet, ihr Knopf bleibt gedrückt */
 	char wartet_id[MELDUNG_ID_LAENGE + 1];
 	uint32_t wartet_ms;     /* gesendet, nach der Antwort: beantwortet */
 	uint32_t gewechselt_ms; /* Seite oder Knopf wechselte von selbst */
@@ -599,9 +601,11 @@ void ablauf_rezepte_antwort(ablauf_t *a, bool ok, int ab, const char *json, size
 void ablauf_rezept_antwort(ablauf_t *a, bool ok, const char *id, const char *json, size_t n);
 /* Antwort auf BEFEHL_NAMEN_SUCHEN. q: wonach gesucht wurde. */
 void ablauf_namen_antwort(ablauf_t *a, bool ok, const char *q, const char *json, size_t n);
-/* Ergebnis des Versuchs mit der ältesten Meldung, statt post_ergebnis().
- * status 0: keine Antwort. json: der Körper der Antwort, für "fehler". */
-post_ergebnis_t ablauf_meldung_antwort(ablauf_t *a, int status, const char *json, size_t n);
+/* Ergebnis des Versuchs mit der Meldung id aus post_faellig(), statt
+ * post_ergebnis(). status 0: keine Antwort. json: der Körper der Antwort,
+ * für "nr" und "fehler". Hat der Ablauf die Meldung inzwischen aufgegeben,
+ * bleibt der Postausgang, wie er ist. */
+post_ergebnis_t ablauf_meldung_antwort(ablauf_t *a, const char *id, int status, const char *json, size_t n);
 /* "gewicht" zum Senden ohne Wiederholung. false, wenn nichts Neues da ist. */
 bool ablauf_gewicht_abholen(ablauf_t *a, char *aus, size_t groesse, size_t *laenge);
 
