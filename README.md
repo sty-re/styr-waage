@@ -6,15 +6,16 @@
 
 Eine Küchenwaage mit Display und Drehknopf, die über WLAN mit dem eigenen
 [Styr](https://github.com/sty-re/styr)-Server spricht. Beim Kochen zeigt
-sie, was abzuwiegen ist, im Vorrat wiegt sie nach, wie viel noch da ist.
+sie, was abzuwiegen ist, oder schreibt mit, was hineinkommt. Im Vorrat wiegt
+sie nach, wie viel noch da ist.
 Mehr auf [sty.re/waage](https://sty.re/waage/).
 
 ![Styr-Waage in Graphit, Rendering](renderings/bilder/studio-dreiviertel-graphit.png)
 
 **Stand: Entwurf.** Gehäuse, Platinen und Firmware sind gezeichnet und
 geschrieben, gebaut ist noch keine. Nichts davon ist gemessen, die Bilder sind
-Renderings. Der Teil von Styr, der mit der Waage spricht, ist noch nicht in
-Styr enthalten.
+Renderings. Der Teil von Styr, der mit der Waage spricht, ist auf `main` und
+kommt mit dem nächsten Release. Eingeschaltet wird er mit `WAAGEN=an`.
 
 ## Inhalt
 
