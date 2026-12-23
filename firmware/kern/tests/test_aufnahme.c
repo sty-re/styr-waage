@@ -1044,6 +1044,9 @@ static void druck_neben_dem_timer(void)
 	antworten(409, NULL);
 	knopf();
 	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_WAS);
+	/* Wer ihn abgestellt hat, kann gleich weitermachen. */
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE(enthaelt(meldung(), "\"name\":\"Hackfleisch\""));
 }
 
 static void andere_namen(void)
@@ -1146,6 +1149,13 @@ static void name_tippen(void)
 	const char *j = "{\"namen\":[\"Milch\",\"Buttermilch\"],\"eigener\":\"Mil\"}";
 	ablauf_namen_antwort(&g.a, true, "Mil", j, strlen(j));
 	PRUEFE_GLEICH(sicht().auf.treffer->anzahl, 2);
+	/* Kommt ein Timer dazwischen, steht das Getippte danach noch da. */
+	g.a.timer_alarm = true;
+	warten(1.0);
+	PRUEFE_GLEICH(sicht().seite, SEITE_TIMER_ALARM);
+	ablauf_eingabe(&g.a, EINGABE_BERUEHRT, 0, NULL);
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_EINGEBEN);
+	PRUEFE_TEXT(sicht().auf.text, "Mil");
 	/* Schon heruntergenommen, während getippt wurde: Es zählt, was lag. */
 	auflegen(0);
 	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_EINGEBEN);
@@ -1804,6 +1814,21 @@ static void fremder_stand_ist_keine_antwort(void)
 	ablauf_kanal(&g.a, true);
 	PRUEFE(g.a.auf.wartet);
 	nr = 1;
+	zeigen(UHR);
+	PRUEFE(!g.a.auf.wartet);
+	/* Dasselbe, und die Antwort kommt schon vom neuen Styr: Der hohe alte
+	 * Stand zählt nicht. */
+	nr = 500;
+	zeigen(UHR);
+	warten(0.5);
+	while (meldung()[0]) antworten(200, NULL); /* "zustand" */
+	knopf();
+	ablauf_kanal(&g.a, false);
+	ablauf_kanal(&g.a, true);
+	nr = 1;
+	antworten_nr(2);
+	PRUEFE(g.a.auf.wartet);
+	zeigen(UHR);
 	zeigen(UHR);
 	PRUEFE(!g.a.auf.wartet);
 }

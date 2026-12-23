@@ -411,7 +411,6 @@ static void ausschalten(ablauf_t *a, bool zeigen)
 		return;
 	}
 	if (a->schlaeft || a->nachts_wach) {
-		if (a->schlaeft && auf_da(a)) auf_geweckt(a);
 		a->schlaeft = false;
 		a->nachts_wach = false;
 		befehl(a, BEFEHL_WECKEN);
@@ -676,6 +675,7 @@ static void platten_lernen(ablauf_t *a)
 
 static void einstellungen_zeile(ablauf_t *a, int zeile)
 {
+	if (zeile < 0 || zeile > zeilen_einstellungen(a)) return;
 	if (zeile == zeilen_einstellungen(a)) {
 		/* hinter der letzten Zeile: "Fertig" */
 		a->menue = SEITE_WIEGEN;
@@ -986,6 +986,7 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 	if (a->ende == ENDE_LADEN) {
 		/* Wer während der Ladeanzeige etwas tut, will die Waage benutzen. */
 		a->ende = ENDE_KEIN;
+		a->eingabe_da = true;
 		seite_setzen(a);
 		return;
 	}
@@ -1021,6 +1022,7 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 	if (a->timer_alarm && (!eben || g->seite == SEITE_TIMER_ALARM)) {
 		/* Ein Tipp irgendwo oder ein Knopfdruck stellt den Timeralarm ab. */
 		timer_alarm_quittieren(a);
+		a->eingabe_da = true;
 		seite_setzen(a);
 		return;
 	}
@@ -1182,7 +1184,7 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		} else if (e == EINGABE_ZEILE) {
 			a->wert_aendern = false;
 			einstellungen_zeile(a, wert);
-		} else if (e == EINGABE_MINUS || e == EINGABE_PLUS) {
+		} else if ((e == EINGABE_MINUS || e == EINGABE_PLUS) && wert >= 0 && wert < zeilen_einstellungen(a)) {
 			a->auswahl = wert;
 			wert_aendern(a, wert, e == EINGABE_PLUS ? 1 : -1);
 		} else if (e == EINGABE_WERT_SCHRITT) {
@@ -1325,6 +1327,7 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 			a->menue = SEITE_WIEGEN;
 		} else if (e == EINGABE_KNOPF || e == EINGABE_ZEILE) {
 			int idx = e == EINGABE_ZEILE ? wert : a->auswahl;
+			if (idx < 0 || idx >= anzahl) break;
 			a->auswahl = idx;
 			if (idx == 0) {
 				aktion_ausfuehren(a, AKTION_EINHEIT, 1);

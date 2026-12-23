@@ -63,3 +63,18 @@ jobs:
 
       - name: Tests und Layoutprüfung
         run: ctest --test-dir firmware/pc/build -j "$(nproc)" --output-on-failure
+
+  sanitizer:
+    name: Kerntests mit Sanitizern
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Bauen mit AddressSanitizer und UBSan
+        run: |
+          cmake -S firmware/pc -B bau -DSTYR_SIMULATOR=OFF -DSTYR_SANITIZER=ON
+          cmake --build bau -j "$(nproc)"
+
+      - name: Tests und Zufallslauf
+        run: ctest --test-dir bau -j "$(nproc)" --output-on-failure

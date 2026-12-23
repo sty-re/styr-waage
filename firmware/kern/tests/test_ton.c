@@ -227,6 +227,7 @@ static void ablauf_timer_alarm_stumm_und_rueckmeldungen(void)
 	ablauf_sicht(&a, &s);
 	PRUEFE_GLEICH(s.seite, SEITE_TIMER_ALARM);
 	PRUEFE_GLEICH(sp.timer_anzahl, 2); /* kein weiterer Ton */
+	ablauf_takt(&a, 31500);
 	ablauf_eingabe(&a, EINGABE_KNOPF, 0, NULL);
 
 	/* 5. Styr-Timer läuft ab und wird am Telefon bestätigt -> Alarm endet */
@@ -261,6 +262,7 @@ static void ablauf_timer_alarm_stumm_und_rueckmeldungen(void)
 	st.nr = 3;
 	st.kochen_da = false;
 	ablauf_stand(&a, &st);
+	ablauf_takt(&a, 43500);
 	ablauf_eingabe(&a, EINGABE_EINSTELLUNGEN, 0, NULL);
 	ablauf_eingabe(&a, EINGABE_ZEILE, 8, NULL); /* Ton und Lautstärke */
 	ablauf_sicht(&a, &s);

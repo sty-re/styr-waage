@@ -320,8 +320,6 @@ static void unter_setzen(ablauf_t *a, auf_unter_t u)
 	auf_lage_t *l = &a->auf;
 	if (l->unter == AUF_EINGEBEN && u != AUF_EINGEBEN) {
 		if (l->suche_war) abl_befehl(a, BEFEHL_NAMEN_ENDE);
-		/* Das bricht auch ab, was noch läuft. */
-		l->suche_abgebrochen = l->suche_laeuft;
 		l->suche_war = l->suche_offen = false;
 	}
 	if (u == AUF_KEINE) {

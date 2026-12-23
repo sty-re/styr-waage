@@ -17,11 +17,18 @@ else()
 	add_compile_options(-Wall -Wextra -Wno-unused-parameter)
 endif()
 
+# Kern und Tests mit AddressSanitizer und UBSan (GCC, Clang), so in der CI.
+option(STYR_SANITIZER "Fehler im Speicher und undefiniertes Verhalten melden" OFF)
+if(STYR_SANITIZER AND NOT MSVC)
+	add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g -O1)
+	add_link_options(-fsanitize=address,undefined)
+endif()
+
 set(STYR_FIRMWARE ${CMAKE_CURRENT_SOURCE_DIR}/..)
 add_subdirectory(${STYR_FIRMWARE}/kern kern)
 
 enable_testing()
-foreach(name filter waage protokoll ota knopf anforderung funktionen entdecken ton aufnahme ablauf)
+foreach(name filter waage protokoll ota knopf anforderung funktionen entdecken ton aufnahme ablauf zufall)
 	add_executable(test_${name} ${STYR_FIRMWARE}/kern/tests/test_${name}.c ${STYR_FIRMWARE}/kern/tests/pruefen.c)
 	target_link_libraries(test_${name} styr_kern)
 	add_test(NAME ${name} COMMAND test_${name})
