@@ -18,6 +18,8 @@
 #include "../filter.h"
 #include "pruefen.h"
 
+#include <stdlib.h>
+
 /* Streuung des Rohrauschens. Über 10 s ergibt das gut 1 g Spitze zu
  * Spitze; rausch_spanne() prüft das mit. */
 #define SIGMA 0.17

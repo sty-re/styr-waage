@@ -435,7 +435,6 @@ static void g_auf_frage(sicht_t *s)
 /* Drehknopf je Seite, wie in kern/ablauf.c */
 static void d_auswahl(sicht_t *s, int k) { s->auswahl = k; }
 static void d_fokus(sicht_t *s, int k) { s->fokus_knopf = k; }
-static void d_stueck(sicht_t *s, int k) { s->stueck_ref_idx = k; }
 static void d_tastatur(sicht_t *s, int k) { s->auswahl = k + 1; }
 
 /* Reihen */
@@ -545,12 +544,6 @@ static void r_offline(sicht_t *s, int i)
 {
 	s->verbunden = i == 0;
 	s->entdecken_cache = i == 1;
-}
-static void r_zeit(sicht_t *s, int i)
-{
-	static const int32_t MS[] = {9000, 59000, 599000, 600000, 3600000};
-	s->timer_rest_ms = MS[i];
-	s->timer_dauer_ms = 3600000;
 }
 static void r_prozent(sicht_t *s, int i)
 {
