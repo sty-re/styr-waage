@@ -7,6 +7,7 @@
  * seite_teile.c, alles Gemeinsame in oberflaeche_intern.h.
  */
 #include "oberflaeche_intern.h"
+#include "tastatur.h"
 
 #include <string.h>
 
@@ -206,6 +207,7 @@ void oberflaeche_zeigen(const sicht_t *s)
 		ansicht.gebaut = true;
 		lv_screen_load(scr);
 		if (alt && alt != scr) lv_obj_delete(alt);
+		tastatur_seite(s->seite);
 		return;
 	}
 	if (art->zeigen) art->zeigen(s);

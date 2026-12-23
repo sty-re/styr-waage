@@ -1418,20 +1418,70 @@ static lv_obj_t *tasten_suchen(lv_obj_t *o)
 	return NULL;
 }
 
+static void taste_druecken(const char *taste)
+{
+	lv_obj_t *k = tasten_suchen(lv_screen_active());
+	for (uint32_t i = 0;; i++) {
+		const char *t = lv_buttonmatrix_get_button_text(k, i);
+		if (!t) return;
+		if (strcmp(t, taste) != 0) continue;
+		lv_buttonmatrix_set_selected_button(k, i);
+		lv_obj_send_event(k, LV_EVENT_VALUE_CHANGED, NULL);
+		return;
+	}
+}
+
+static bool feld_ist(const char *text) { return strcmp(lv_textarea_get_text(ansicht.feld), text) == 0; }
+
+/* Timer und Überlast unterbrechen das Tippen, jede andere Seite beendet es. */
+static void unterbrechen_pruefen(seite_t welche, const char *text)
+{
+	const char *seite = messung_seite_name(welche);
+	sicht_t s = grund_allgemein(welche), alarm = grund_allgemein(SEITE_TIMER_ALARM), last = grund_allgemein(SEITE_ZU_SCHWER),
+	        wiegen = grund_allgemein(SEITE_WIEGEN), verbinden = grund_allgemein(SEITE_VERBINDEN);
+	if (welche == SEITE_AUFNAHME_EINGEBEN) g_auf_eingeben(&s);
+	neu_anfangen();
+	zeigen(&wiegen);
+	zeigen(&s);
+	char anfang[64];
+	snprintf(anfang, sizeof(anfang), "%s", lv_textarea_get_text(ansicht.feld));
+	lv_textarea_set_text(ansicht.feld, text);
+	zeigen(&alarm);
+	zeigen(&last);
+	zeigen(&s);
+	if (!feld_ist(text)) befund(NULL, "%s | Tastatur | feld | Getipptes ist weg", seite);
+	if (welche == SEITE_KENNWORT && strpbrk(lv_label_get_text(lv_textarea_get_label(ansicht.feld)), text))
+		befund(NULL, "%s | Tastatur | feld | Kennwort steht nach der Unterbrechung lesbar da", seite);
+	/* Verlassen: Es fängt wieder an wie beim ersten Mal. */
+	zeigen(&wiegen);
+	zeigen(&s);
+	if (!feld_ist(anfang)) befund(NULL, "%s | Tastatur | feld | Getipptes bleibt nach dem Verlassen", seite);
+	/* Abgebrochen, und der Timer kommt, bevor die Seite wechselt */
+	lv_textarea_set_text(ansicht.feld, text);
+	taste_druecken(LV_SYMBOL_CLOSE);
+	zeigen(&alarm);
+	zeigen(&s);
+	if (!feld_ist(anfang)) befund(NULL, "%s | Tastatur | feld | Getipptes bleibt nach Abbrechen", seite);
+	if (welche != SEITE_KENNWORT) return;
+	lv_textarea_set_text(ansicht.feld, text);
+	taste_druecken(LV_SYMBOL_OK);
+	zeigen(&alarm);
+	zeigen(&verbinden);
+	zeigen(&s);
+	if (!feld_ist("")) befund(NULL, "%s | Tastatur | feld | Kennwort bleibt nach dem Verbinden", seite);
+}
+
 static void tastatur_pruefen(void)
 {
+	unterbrechen_pruefen(SEITE_AUFNAHME_EINGEBEN, "Milchre");
+	unterbrechen_pruefen(SEITE_KENNWORT, "Gheim#7");
+	unterbrechen_pruefen(SEITE_KOPPELCODE, "ABCDE-FG");
+	unterbrechen_pruefen(SEITE_ADRESSE, "https://styr.lan");
 	static const aufnahme_namen_t KEINE = {0};
 	static const aufnahme_namen_t NEU = {3, {"Kokosmilch", "Milch", "Buttermilch"}, "Milc"};
 	const char *seite = messung_seite_name(SEITE_AUFNAHME_EINGEBEN);
-	sicht_t s = grund_allgemein(SEITE_AUFNAHME_EINGEBEN), alarm = grund_allgemein(SEITE_TIMER_ALARM);
+	sicht_t s = grund_allgemein(SEITE_AUFNAHME_EINGEBEN);
 	g_auf_eingeben(&s);
-	s.auf.text = "Milchre";
-	neu_anfangen();
-	zeigen(&s);
-	zeigen(&alarm);
-	zeigen(&s);
-	if (strcmp(lv_textarea_get_text(ansicht.feld), "Milchre") != 0)
-		befund(lv_textarea_get_text(ansicht.feld), "%s | Tastatur | feld | Getipptes ist weg", seite);
 
 	/* Drei Rasten nach links, ohne Treffer. Dann kommen welche. */
 	s.auf.treffer = &KEINE;

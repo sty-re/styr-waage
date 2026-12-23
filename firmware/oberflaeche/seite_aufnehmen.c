@@ -261,8 +261,7 @@ static void feld_geaendert(lv_event_t *ev)
 
 static void eingeben_bauen(lv_obj_t *s, const sicht_t *si)
 {
-	/* Kam ein Timer oder zu viel Last dazwischen, steht das Getippte noch da. */
-	ansicht.feld = tastatur_neu(s, TASTATUR_NAME, si->auf.text);
+	ansicht.feld = tastatur_neu(s, TASTATUR_NAME, "");
 	lv_obj_set_y(ansicht.feld, E_FELD_Y);
 	lv_obj_set_clickable(ansicht.feld, false);
 	lv_textarea_set_placeholder_text(ansicht.feld, si->auf.zweck == ZWECK_VERB ? "Was wird getan?" : "Was ist das?");

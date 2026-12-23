@@ -490,7 +490,6 @@ static void pruefen_was_immer_gilt(seite_t vorher, eingabe_t e, bool eingabe, in
 	if (s.auf.a) {
 		lesbar(s.auf.knopf);
 		lesbar(s.auf.frage);
-		lesbar(s.auf.text);
 		lesbar(s.auf.zutat);
 		lesbar(s.auf.einheit);
 	}

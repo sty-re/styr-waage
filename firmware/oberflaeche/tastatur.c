@@ -80,7 +80,15 @@ typedef struct {
 	int platz;          /* wo der Drehknopf steht: Tasten, dahinter anderes */
 	int rasten;         /* so weit hat der Ablauf schon gezählt */
 	bool gedreht;
+	bool erledigt;      /* abgebrochen oder verbunden: nichts aufheben */
 } tastatur_t;
+
+/* Was dastand, als eine andere Seite dazwischenkam */
+static struct {
+	bool da;
+	tastatur_art_t art;
+	char text[ABLAUF_EINGABE_MAX];
+} entwurf;
 
 static bool mit_ebenen(const tastatur_t *t)
 {
@@ -135,12 +143,15 @@ static void taste_verarbeiten(tastatur_t *t, uint32_t id)
 	if (!txt) return;
 	stil_ereignis(EINGABE_BERUEHRT, 0, NULL);
 
-	if (strcmp(txt, ABBRECHEN) == 0) {
+	t->erledigt = strcmp(txt, ABBRECHEN) == 0;
+	if (t->erledigt) {
 		stil_ereignis(EINGABE_SCHLIESSEN, 0, NULL);
 		return;
 	}
 	if (strcmp(txt, FERTIG) == 0) {
 		if (lv_buttonmatrix_has_button_ctrl(t->tasten, id, LV_BUTTONMATRIX_CTRL_DISABLED)) return;
+		/* Adresse, Code und Name können abgelehnt werden und bleiben stehen. */
+		t->erledigt = t->art == TASTATUR_KENNWORT;
 		stil_ereignis(EINGABE_TEXT, 0, lv_textarea_get_text(t->feld));
 		return;
 	}
@@ -177,15 +188,34 @@ static void taste(lv_event_t *ev)
 	taste_verarbeiten(t, lv_buttonmatrix_get_selected_button(t->tasten));
 }
 
+static void entwurf_vergessen(void)
+{
+	/* Es kann ein Kennwort sein: überschreiben, nicht nur vergessen. */
+	memset(&entwurf, 0, sizeof(entwurf));
+}
+
 static void weg(lv_event_t *ev)
 {
-	lv_free(lv_event_get_user_data(ev));
+	tastatur_t *t = lv_event_get_user_data(ev);
+	entwurf_vergessen();
+	if (!t->erledigt) {
+		entwurf.da = true;
+		entwurf.art = t->art;
+		lv_snprintf(entwurf.text, sizeof(entwurf.text), "%s", lv_textarea_get_text(t->feld));
+	}
+	lv_free(t);
+}
+
+void tastatur_seite(seite_t seite)
+{
+	if (seite != SEITE_TIMER_ALARM && seite != SEITE_ZU_SCHWER) entwurf_vergessen();
 }
 
 lv_obj_t *tastatur_neu(lv_obj_t *seite, tastatur_art_t art, const char *vorbelegung)
 {
 	tastatur_t *t = lv_malloc(sizeof(tastatur_t));
 	memset(t, 0, sizeof(*t));
+	if (entwurf.da && entwurf.art == art) vorbelegung = entwurf.text;
 	t->art = art;
 	t->ebene = art == TASTATUR_NAME && !(vorbelegung && vorbelegung[0]) ? GROSS : KLEIN;
 	t->fokus_id = -1;
@@ -242,7 +272,8 @@ lv_obj_t *tastatur_neu(lv_obj_t *seite, tastatur_art_t art, const char *vorbeleg
 	t->tasten = k;
 	karte_setzen(t);
 	lv_obj_add_event_cb(k, taste, LV_EVENT_VALUE_CHANGED, t);
-	lv_obj_add_event_cb(k, weg, LV_EVENT_DELETE, t);
+	/* An der Seite: Sie erfährt es, solange es das Feld noch gibt. */
+	lv_obj_add_event_cb(seite, weg, LV_EVENT_DELETE, t);
 	lv_obj_set_user_data(f, t);
 	return f;
 }

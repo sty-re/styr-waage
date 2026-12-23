@@ -19,8 +19,12 @@ typedef enum {
 	TASTATUR_NAME,      /* Zutat oder Verb: wie Kennwort, aber lesbar und mit großem Anfang */
 } tastatur_art_t;
 
-/* Gibt das Eingabefeld zurück. */
+/* Gibt das Eingabefeld zurück. Wurde das Tippen gerade unterbrochen, steht
+ * statt der Vorbelegung das Getippte darin. */
 lv_obj_t *tastatur_neu(lv_obj_t *seite, tastatur_art_t art, const char *vorbelegung);
+/* Nach jedem Seitenwechsel: Nur während eine Seite unterbricht, die von
+ * selbst kommt und wieder geht, bleibt das Getippte aufgehoben. */
+void tastatur_seite(seite_t seite);
 /* Häkchen-Taste sperren, solange gearbeitet wird. */
 void tastatur_bereit(lv_obj_t *feld, bool bereit);
 /* Der Drehknopf geht reihum durch die Tasten und danach durch n Elemente

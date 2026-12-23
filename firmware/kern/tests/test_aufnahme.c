@@ -1149,13 +1149,14 @@ static void name_tippen(void)
 	const char *j = "{\"namen\":[\"Milch\",\"Buttermilch\"],\"eigener\":\"Mil\"}";
 	ablauf_namen_antwort(&g.a, true, "Mil", j, strlen(j));
 	PRUEFE_GLEICH(sicht().auf.treffer->anzahl, 2);
-	/* Kommt ein Timer dazwischen, steht das Getippte danach noch da. */
+	/* Kommt ein Timer dazwischen, geht es danach in der Tastatur weiter; das
+	 * Getippte hebt die Oberfläche auf (tastatur.c). */
 	g.a.timer_alarm = true;
 	warten(1.0);
 	PRUEFE_GLEICH(sicht().seite, SEITE_TIMER_ALARM);
 	ablauf_eingabe(&g.a, EINGABE_BERUEHRT, 0, NULL);
 	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_EINGEBEN);
-	PRUEFE_TEXT(sicht().auf.text, "Mil");
+	PRUEFE_GLEICH(sicht().auf.treffer->anzahl, 2);
 	/* Schon heruntergenommen, während getippt wurde: Es zählt, was lag. */
 	auflegen(0);
 	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_EINGEBEN);
