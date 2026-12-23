@@ -42,6 +42,10 @@ target_link_libraries(ota_holen styr_kern)
 if(WIN32)
 	target_link_libraries(ota_holen ws2_32)
 endif()
+# Der Kern als Programm, für werkzeuge/aufnahme-pruefen.mjs gegen ein
+# laufendes Styr. Kein ctest, dafür braucht es einen Server.
+add_executable(waage_leitung waage_leitung.c)
+target_link_libraries(waage_leitung styr_kern)
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
 	add_test(NAME ota_http COMMAND Python3::Interpreter ${STYR_FIRMWARE}/werkzeuge/ota-pruefen.py $<TARGET_FILE:ota_holen>)
