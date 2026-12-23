@@ -23,6 +23,8 @@
  *
  * 6. Tastatur: Getipptes steht wieder da, wenn eine andere Seite dazwischen
  *    kam, und der Fokus bleibt auf seiner Taste und auf seinem Treffer.
+ * 7. Finger: Wechselt die Seite von selbst, während er drauf ist, zählt der
+ *    Tipp trotzdem.
  *
  * Jeder Befund hat einen festen Schlüssel "Seite | Reihe | Element |
  * Prüfung". Bekannte Befunde stehen in layout-erwartet.txt; die Prüfung
@@ -57,10 +59,12 @@ static void flush(lv_display_t *d, const lv_area_t *a, uint8_t *px)
 	lv_display_flush_ready(d);
 }
 
+static eingabe_t letzter_tipp;
+
 static void tipp(void *ctx, eingabe_t e, int wert, const char *text)
 {
 	(void)ctx;
-	(void)e;
+	letzter_tipp = e;
 	(void)wert;
 	(void)text;
 }
@@ -222,6 +226,7 @@ typedef struct {
 	anker_t anker;
 } halt_t;
 
+#define REIHEN_MAX 7
 #define SCHRITTE_MAX 6
 
 typedef struct {
@@ -238,7 +243,7 @@ typedef struct {
 	/* Wie der Drehknopf die Seite bewegt (k Rastungen), NULL: gar nicht. */
 	void (*drehen)(sicht_t *s, int k);
 	int rasten;
-	reihe_t reihen[6];                  /* {NULL} beendet */
+	reihe_t reihen[REIHEN_MAX];                  /* {NULL} beendet */
 } seite_pruefung_t;
 
 static sicht_t grund_allgemein(seite_t seite)
@@ -770,6 +775,7 @@ static void r_auf_frage(sicht_t *s, int i)
 
 static const seite_pruefung_t SEITEN[] = {
 	{SEITE_WIEGEN, false, g_wiegen, d_fokus, FOKUS_WIEGEN_ANZAHL, {
+		HINWEIS_REIHE("zahl_gross"),
 		{"Ziffern", ZIFFERN_NAMEN, r_ziffern, {GROSS_HALT, {"entdecken", FEST}, {"fuss_links", FEST}, {"fuss_mitte", FEST}}},
 		{"Einheit", {"g", "kg", "ml Wasser", "ml Milch", "oz"}, r_einheit, {GROSS_HALT, {"fuss_links", FEST}}},
 		{"Verbindung", {"verbunden", "getrennt", "wieder verbunden"}, r_verbindung,
@@ -782,6 +788,7 @@ static const seite_pruefung_t SEITEN[] = {
 		 {GROSS_HALT, {"fuss_links", FEST}, {"fuss_mitte", FEST}, {"fuss_rechts", FEST}, {"fuellung", FEST}}},
 	}},
 	{SEITE_KOCHEN_ZIEL, false, g_kochen_ziel, d_fokus, FOKUS_KOCHEN_ZAHL + 1, {
+		HINWEIS_REIHE("zahl_gross"),
 		{"Ziffern", ZIFFERN_NAMEN, r_ziffern, {GROSS_HALT, {"kopf_rechts", FEST}, {"knopf", FEST}}},
 		{"Timer", {"ohne", "l\xC3\xA4uft"}, r_timer,
 		 {{"kopf_titel", FEST}, {"kopf_rechts", FEST}, {"kopf_timer", FEST}, {"drittknopf", FEST}, GROSS_HALT}},
@@ -792,12 +799,14 @@ static const seite_pruefung_t SEITEN[] = {
 		 {{"status_rechts", FEST}, {"zusatz", FEST}, {"meldung", FEST}, {"kopf_titel", FEST}, GROSS_HALT}},
 	}},
 	{SEITE_KOCHEN_TEXT, false, g_kochen_text, d_fokus, 3, {
+		HINWEIS_REIHE("text"),
 		{"Foto", {"fehlt", "kommt"}, r_foto, {{"kopf_titel", FEST}, {"text", FEST}, {"knopf", FEST}, {"nebenknopf", FEST}}},
 		{"Timer", {"ohne", "l\xC3\xA4uft"}, r_timer, {{"kopf_titel", FEST}, {"kopf_rechts", FEST}, {"text", FEST}}},
 		{"Langer Titel", {"kurz", "lang"}, r_titel_rezept, {{"kopf_titel", FEST}, {"kopf_rechts", FEST}}},
 		{"Langer Text", {"kurz", "lang"}, r_text_lang, {{"text", FEST}, {"knopf", FEST}, {"drittknopf", FEST}}},
 	}},
 	{SEITE_VORRAT, false, g_vorrat, d_fokus, 2, {
+		HINWEIS_REIHE("zahl_gross"),
 		{"Ziffern", ZIFFERN_NAMEN, r_ziffern, {GROSS_HALT, {"knopf", FEST}, {"kopf_rechts", FEST}, {"fuellung", FEST}}},
 		{"Gesendet", {"nein", "ja"}, r_gesendet, {GROSS_HALT, {"knopf", FEST}, {"fuss_rechts", FEST}}},
 		{"Langer Titel", {"kurz", "lang"}, r_titel_vorrat, {{"kopf_titel", FEST}, {"kopf_rechts", FEST}}},
@@ -1446,6 +1455,57 @@ static void tastatur_pruefen(void)
 		befund(da ? "vorher richtig" : "schon vorher falsch", "%s | Tastatur | Treffer | Fokus bleibt nicht auf dem Namen", seite);
 }
 
+/* --- 7. Finger ----------------------------------------------------------------- */
+
+static lv_point_t finger;
+static bool finger_unten;
+
+static void finger_lesen(lv_indev_t *i, lv_indev_data_t *d)
+{
+	(void)i;
+	d->point = finger;
+	d->state = finger_unten ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+}
+
+static void finger_pruefen(void)
+{
+	lv_indev_t *i = lv_indev_create();
+	lv_indev_set_type(i, LV_INDEV_TYPE_POINTER);
+	lv_indev_set_mode(i, LV_INDEV_MODE_EVENT);
+	lv_indev_set_read_cb(i, finger_lesen);
+	sicht_t s = grund_allgemein(SEITE_AUFNAHME_BEREIT), neu = grund_allgemein(SEITE_AUFNAHME_WAS);
+	g_auf_bereit(&s);
+	g_auf_was(&neu);
+	neu.eben = true;
+	neu_anfangen();
+	zeigen(&s);
+	lv_area_t a;
+	lv_obj_get_coords(ansicht.drittknopf, &a);
+	finger = (lv_point_t){(a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2};
+	finger_unten = true;
+	letzter_tipp = EINGABE_BERUEHRT;
+	uhr_ms += 50;
+	lv_indev_read(i);
+	oberflaeche_zeigen(&neu);
+	uhr_ms += 50;
+	finger_unten = false;
+	lv_indev_read(i);
+	if (letzter_tipp == EINGABE_BERUEHRT)
+		befund(NULL, "%s | Finger | drittknopf | Tipp geht verloren, wenn die Seite wechselt", messung_seite_name(s.seite));
+	oberflaeche_zeigen(&neu);
+	if (ansicht.seite != SEITE_AUFNAHME_WAS)
+		befund(NULL, "%s | Finger | Seite | wechselt nach dem Loslassen nicht", messung_seite_name(neu.seite));
+	/* Bleibt er liegen, wartet sie nicht ewig. */
+	finger_unten = true;
+	uhr_ms += 50;
+	lv_indev_read(i);
+	s.eben = false;
+	oberflaeche_zeigen(&s);
+	if (ansicht.seite != SEITE_AUFNAHME_BEREIT)
+		befund(NULL, "%s | Finger | Seite | wartet auf einen Finger, der liegen bleibt", messung_seite_name(s.seite));
+	lv_indev_delete(i);
+}
+
 /* --- Ergebnis ------------------------------------------------------------------ */
 
 #define ERWARTET_MAX 512
@@ -1511,9 +1571,10 @@ int main(int argc, char **argv)
 
 	ziffern_pruefen();
 	tastatur_pruefen();
+	finger_pruefen();
 	for (size_t i = 0; i < sizeof(SEITEN) / sizeof(SEITEN[0]); i++) {
 		drehknopf_pruefen(&SEITEN[i]);
-		for (int r = 0; r < 6 && SEITEN[i].reihen[r].name; r++) reihe_pruefen(&SEITEN[i], &SEITEN[i].reihen[r]);
+		for (int r = 0; r < REIHEN_MAX && SEITEN[i].reihen[r].name; r++) reihe_pruefen(&SEITEN[i], &SEITEN[i].reihen[r]);
 	}
 
 	if (erwartet_pfad) erwartet_lesen(erwartet_pfad);

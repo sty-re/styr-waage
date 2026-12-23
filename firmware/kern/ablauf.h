@@ -744,6 +744,7 @@ typedef struct {
 	seite_t seite;
 	meldung_t meldung;
 	const char *hinweis;   /* für den Kopf, leer: keiner */
+	bool eben;             /* die Seite wechselte gerade von selbst */
 	auf_sicht_t auf;
 	bool aufnehmen_startet;
 

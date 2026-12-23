@@ -2450,6 +2450,7 @@ void ablauf_sicht(const ablauf_t *a, sicht_t *s)
 	memset(s, 0, sizeof(*s));
 	const waage_t *w = a->waage;
 	s->seite = a->seite;
+	s->eben = a->anzahl_gezeigt > 1;
 	s->meldung = a->meldung;
 	/* Beim Aufnehmen zählt, was liegt, auch wenn auf Wiegen ein Wert
 	 * gehalten wird. */

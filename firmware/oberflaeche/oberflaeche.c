@@ -175,11 +175,21 @@ static bool neu_bauen(const sicht_t *s)
 	return SEITEN[s->seite]->neu_bauen && SEITEN[s->seite]->neu_bauen(s);
 }
 
+static bool finger_drauf(void)
+{
+	for (lv_indev_t *i = lv_indev_get_next(NULL); i; i = lv_indev_get_next(i))
+		if (lv_indev_get_type(i) == LV_INDEV_TYPE_POINTER && lv_indev_get_state(i) == LV_INDEV_STATE_PRESSED) return true;
+	return false;
+}
+
 void oberflaeche_zeigen(const sicht_t *s)
 {
 	if (s->seite >= SEITE_ANZAHL || !SEITEN[s->seite]) return;
 	const seitenart_t *art = SEITEN[s->seite];
 	if (neu_bauen(s)) {
+		/* Ein Tipp zählt erst beim Loslassen. Wechselt die Seite dazwischen
+		 * von selbst, wartet sie so lange, sonst ginge er verloren. */
+		if (s->eben && ansicht.gebaut && finger_drauf()) return;
 		lv_obj_t *alt = lv_screen_active();
 		int vorher_erste = (s->seite == ansicht.seite) ? ansicht.liste_erste : 0;
 		doppel_timer_weg();
