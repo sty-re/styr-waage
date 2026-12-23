@@ -519,9 +519,27 @@ oder Wischen nach oben: **Beenden**, **Verwerfen** (mit Rückfrage),
 Etwas Neues auf der Platte geht vor: Sobald `stabil` ist und mindestens
 2 g mehr als null liegen, zeigt die Waage **Was ist das?**, in `wiegen`,
 `verb` und `uhr`. Ist es wieder weg, bevor jemand gedrückt hat, geht sie
-zu der Seite zurück, die `ansicht` nennt. Wechselt die Seite oder der
-gefüllte Knopf von selbst, gilt ein Druck erst nach 0,4 s: Er war noch für
-das gemeint, was vorher dastand.
+zu der Seite zurück, die `ansicht` nennt.
+
+**Drücken, während sich etwas ändert:** Jeder Stand und jedes Gewicht kann
+die Seite ändern, und nach jeder Gewichtsmeldung kommen neue
+`vorschlaege`. Wechselt etwas von selbst, gilt ein Druck oder Tipp noch
+0,4 s lang dem, was vorher an der Stelle stand:
+
+- Stand dort ein Name, meldet die Waage `aufnahme_wiegen` mit diesem
+  Namen. Styr nimmt ihn an, auch wenn er nicht mehr unter `vorschlaege`
+  steht. Ebenso ein Verb, "Schritt fertig" oder eine Zeile der Zutaten.
+- Was geblieben ist (Andere, Rückgängig, das Menü), wirkt sofort.
+- Gibt es das Gemeinte nicht mehr, etwa weil die Schüssel weg ist oder das
+  Telefon den Schritt beendet hat, steht 3 s lang "Das ist nicht mehr da"
+  im Kopf.
+- Hat der erste Druck die Seite gewechselt, zählt ein zweiter auf dasselbe
+  nicht noch einmal.
+- "Beenden" zählt nicht mehr, wenn gerade etwas aufgelegt wurde: Dann
+  steht "Da liegt noch etwas" im Kopf.
+
+Dasselbe gilt für Wiegen, den Kochschritt, den Vorratsauftrag, den
+Timeralarm und die Listen in Entdecken und WLAN.
 
 | Seite | Wann | Kopf | Mitte | Fuß, der gefüllte Knopf zuletzt |
 |---|---|---|---|---|
@@ -551,8 +569,7 @@ Im Einzelnen:
 - **Neuer Stand, während jemand auswählt:** Die Auswahl bleibt an der
   Sache (Id, Name, "Zurück"), auch wenn sie jetzt an anderer Stelle steht.
   Gibt es sie nicht mehr, steht die Auswahl auf "Zurück" oder beim ersten
-  Vorschlag. Ändert sich etwas auf der Seite, gilt 0,4 s lang kein Druck
-  und kein Tipp.
+  Vorschlag.
 - **Läuft der Schritt allein** (`allein`), heißt es rechts im Kopf "läuft
   allein". Was jetzt gewogen wird, beginnt einen neuen Schritt daneben.
   **Zutat dazu** hebt das auf: Die nächste Zutat geht mit `dazu: true` in
@@ -612,6 +629,11 @@ hier auch nach einem Neustart von Styr) und außer beim Beginnen mit
 | `aufnahme_beenden` | | Hält alle Uhren an, danach ist `ansicht` `durchsehen`. |
 | `aufnahme_fertig` | `runden` (bool, Standard wahr), `titel` (optional) | Macht aus dem Entwurf ein Rezept. Nur bei `neu`, sonst `409`. |
 | `aufnahme_verwerfen` | `nur_leer` (bool, optional) | Löscht die Aufnahme. Mit `nur_leer` nur, wenn nichts eingetragen ist, sonst `409` "Inzwischen ist etwas eingetragen." |
+
+Nach einer Meldung bleibt die Seite stehen, bis ein Stand mit mindestens
+der `nr` aus der Antwort da ist. Ein Stand, den das Telefon ausgelöst hat,
+gilt nicht als Antwort. Kommt 25 s lang keine, gibt die Waage auf, sagt es
+im Kopf und schickt die Meldung auch später nicht mehr.
 
 `name` und `verb` dürfen jeder Text sein: Namen höchstens 120 Zeichen,
 Verben 60, in der Grundform ("Marinieren"). Mit den Längen aus dem Stand
