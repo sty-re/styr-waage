@@ -243,8 +243,8 @@ static void baeckerprozente_und_rezept_skalierung(void)
 	stnd.kochen.wiegen[0].ziel_g = 500.0f;
 	ablauf_stand(&st.a, &stnd);
 	ablauf_eingabe(&st.a, EINGABE_WERKZEUGE, 0, NULL);
-	ablauf_eingabe(&st.a, EINGABE_ZEILE, 8, NULL); /* 125 % */
-	ablauf_eingabe(&st.a, EINGABE_ZEILE, 8, NULL); /* 150 % */
+	ablauf_eingabe(&st.a, EINGABE_ZEILE, WERKZEUG_SKALIEREN, NULL); /* 125 % */
+	ablauf_eingabe(&st.a, EINGABE_ZEILE, WERKZEUG_SKALIEREN, NULL); /* 150 % */
 	ablauf_eingabe(&st.a, EINGABE_SCHLIESSEN, 0, NULL);
 	ablauf_sicht(&st.a, &s);
 	PRUEFE_GLEICH(s.koch_skalierung, 150);
@@ -386,10 +386,10 @@ static void drehknopf_erreicht_jedes_element(void)
 	PRUEFE_GLEICH(st.a.fokus_knopf, FOKUS_WERT_ZAHL);
 	ablauf_eingabe(&st.a, EINGABE_SCHLIESSEN, 0, NULL);
 
-	/* Werkzeuge: hinter dem achten Werkzeug "Fertig". */
+	/* Werkzeuge: hinter den acht Werkzeugen und Aufnehmen "Fertig". */
 	ablauf_eingabe(&st.a, EINGABE_WERKZEUGE, 0, NULL);
 	ablauf_eingabe(&st.a, EINGABE_DREHEN, 20, NULL);
-	PRUEFE_GLEICH(st.a.auswahl, 8);
+	PRUEFE_GLEICH(st.a.auswahl, WERKZEUG_AUFNEHMEN + 1);
 	ablauf_eingabe(&st.a, EINGABE_KNOPF, 0, NULL);
 	PRUEFE_GLEICH(st.a.seite, SEITE_WIEGEN);
 

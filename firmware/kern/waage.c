@@ -237,6 +237,10 @@ static void tara_setzen(waage_t *w)
 		w->tara_aktiv = true;
 	}
 	anzeige_start(&w->anzeige, ANZEIGE_HYSTERESE_G);
+	/* Nicht erst mit der nächsten Messung: Sonst stünde das alte Gewicht
+	 * noch ein Bild lang da. */
+	w->netto_g = w->brutto_g - w->tara_g;
+	w->gramm = (int32_t)lroundf(w->netto_g);
 }
 
 void waage_messung(waage_t *w, int32_t roh, bool gesaettigt)
@@ -265,6 +269,22 @@ void waage_tara(waage_t *w)
 {
 	if (w->stabil) tara_setzen(w);
 	else w->tara_wartet = messungen_fuer(w, TARA_WARTEN_S);
+}
+
+void waage_tara_abbrechen(waage_t *w)
+{
+	w->tara_wartet = 0;
+}
+
+void waage_tara_schieben(waage_t *w, float g)
+{
+	w->tara_wartet = 0;
+	w->tara_g += g;
+	if (fabsf(w->tara_g) < TARA_LEER_G) w->tara_g = 0.0f;
+	w->tara_aktiv = w->tara_g != 0.0f;
+	anzeige_start(&w->anzeige, ANZEIGE_HYSTERESE_G);
+	w->netto_g = w->brutto_g - w->tara_g;
+	w->gramm = (int32_t)lroundf(w->netto_g);
 }
 
 void waage_tara_loeschen(waage_t *w)

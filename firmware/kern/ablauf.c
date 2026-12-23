@@ -1,4 +1,4 @@
-#include "ablauf.h"
+#include "ablauf_intern.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -43,6 +43,9 @@ static void befehl(ablauf_t *a, befehl_t b)
 	a->anzahl_befehle++;
 }
 
+void abl_befehl(ablauf_t *a, befehl_t b) { befehl(a, b); }
+bool abl_vorbei(uint32_t jetzt, uint32_t seit, uint32_t dauer) { return vorbei(jetzt, seit, dauer); }
+
 bool ablauf_befehl(ablauf_t *a, befehl_t *aus)
 {
 	if (a->anzahl_befehle == 0) return false;
@@ -55,6 +58,15 @@ bool ablauf_befehl(ablauf_t *a, befehl_t *aus)
 static void kopieren(char *ziel, size_t groesse, const char *quelle)
 {
 	snprintf(ziel, groesse, "%s", quelle ? quelle : "");
+}
+
+void abl_kopieren(char *ziel, size_t groesse, const char *quelle) { kopieren(ziel, groesse, quelle); }
+
+void abl_hinweis(ablauf_t *a, const char *text)
+{
+	kopieren(a->hinweis, sizeof(a->hinweis), text);
+	a->hinweis_ms = a->jetzt_ms;
+	ton_abspielen(&a->ton, KLANG_FEHLER);
 }
 
 void ablauf_start(ablauf_t *a, waage_t *w, postausgang_t *p, const einstellungen_t *e, const char *fassung,
@@ -139,6 +151,12 @@ static bool kochen_aktiv(const ablauf_t *a)
 	return a->stand_da && a->stand.kochen_da;
 }
 
+/* Wer aufnimmt, sieht die Aufnahme, auch wenn daneben gekocht wird. */
+static bool kochen_gezeigt(const ablauf_t *a)
+{
+	return kochen_aktiv(a) && !auf_da(a);
+}
+
 static int32_t vorrat_rest(const ablauf_t *a)
 {
 	return a->stand.vorrat.rest_ms - (int32_t)(a->jetzt_ms - a->stand_ms);
@@ -148,6 +166,8 @@ static bool vorrat_aktiv(const ablauf_t *a)
 {
 	return a->stand_da && a->stand.vorrat_da && vorrat_rest(a) > 0;
 }
+
+bool abl_vorrat_aktiv(const ablauf_t *a) { return vorrat_aktiv(a); }
 
 static bool zutat_erledigt(const ablauf_t *a, int i)
 {
@@ -174,7 +194,8 @@ static seite_t bestimmen(const ablauf_t *a)
 	if (a->timer_alarm) return SEITE_TIMER_ALARM;
 	if (a->menue != SEITE_WIEGEN) return a->menue;
 	if (vorrat_aktiv(a)) return SEITE_VORRAT;
-	if (kochen_aktiv(a)) {
+	if (auf_gezeigt(a)) return auf_seite(a);
+	if (kochen_gezeigt(a)) {
 		/* Nach "weiter" bleibt die Seite stehen, bis Styr blättert. */
 		if (a->seite_verlassen && (a->seite == SEITE_KOCHEN_ZIEL || a->seite == SEITE_KOCHEN_TEXT)) return a->seite;
 		return offene_zutat(a, 0) >= 0 ? SEITE_KOCHEN_ZIEL : SEITE_KOCHEN_TEXT;
@@ -186,9 +207,15 @@ static seite_t bestimmen(const ablauf_t *a)
 static void seite_setzen(ablauf_t *a)
 {
 	seite_t s = bestimmen(a);
-	if (s != a->seite) a->fokus_knopf = 0;
+	if (s != a->seite) {
+		a->fokus_knopf = 0;
+		if (auf_ist_seite(s)) auf_seite_neu(a);
+	}
 	a->seite = s;
+	auf_kennung(a);
 }
+
+void abl_seite_setzen(ablauf_t *a) { seite_setzen(a); }
 
 static void melden(ablauf_t *a, size_t (*bau)(char *, size_t, const char *, int), int seite)
 {
@@ -202,6 +229,8 @@ static bool verbunden_mit_styr(const ablauf_t *a)
 {
 	return a->gekoppelt && a->kanal_verbunden && !a->post->nicht_gekoppelt && a->zertifikat == ZERTIFIKAT_GUT;
 }
+
+bool abl_verbunden(const ablauf_t *a) { return verbunden_mit_styr(a); }
 
 /* "An Styr" auf Wiegen: anbieten oder gerade gesendet. */
 static bool styr_anbieten(const ablauf_t *a)
@@ -685,6 +714,15 @@ static void aktion_ausfuehren(ablauf_t *a, aktion_t aktion, int schritt)
 	case AKTION_EINSTELLUNGEN: menue_oeffnen(a, SEITE_EINSTELLUNGEN); break;
 	case AKTION_HELLIGKEIT: wert_aendern(a, ZEILE_HELLIGKEIT, schritt == 0 ? 1 : schritt); break;
 	case AKTION_AUSWAHL: wiegen_fokus_drehen(a, schritt == 0 ? 1 : schritt); break;
+	case AKTION_AUFNEHMEN:
+		/* Ohne Styr sagen die Werkzeuge, warum es nicht geht: Auf Wiegen
+		 * wäre dafür kein Platz. */
+		if (!verbunden_mit_styr(a)) {
+			menue_oeffnen(a, SEITE_WERKZEUGE);
+			a->auswahl = WERKZEUG_AUFNEHMEN;
+		}
+		auf_beginnen(a, NULL);
+		break;
 	case AKTION_KEINE:
 	default: break;
 	}
@@ -815,12 +853,14 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		} else if (e == EINGABE_ANBIETEN) aktion_ausfuehren(a, AKTION_AN_STYR, 1);
 		else if (e == EINGABE_EINSTELLUNGEN) menue_oeffnen(a, SEITE_EINSTELLUNGEN);
 		else if (e == EINGABE_WERKZEUGE) menue_oeffnen(a, SEITE_WERKZEUGE);
+		else if (e == EINGABE_AUFNEHMEN || (e == EINGABE_ENTDECKEN && auf_da(a))) auf_beginnen(a, NULL);
 		else if (e == EINGABE_ENTDECKEN) entdecken_oeffnen(a);
 		else if (e == EINGABE_AKTION) aktion_ausfuehren(a, (aktion_t)wert, 1);
 		else if (e == EINGABE_KNOPF) {
 			int f = a->fokus_knopf;
 			a->fokus_knopf = FOKUS_WIEGEN_RUHE;
 			if (a->timer.abgelaufen) timer_quittieren(&a->timer);
+			else if (f == FOKUS_WIEGEN_ENTDECKEN && auf_da(a)) auf_beginnen(a, NULL);
 			else if (f == FOKUS_WIEGEN_ENTDECKEN) entdecken_oeffnen(a);
 			else if (f == FOKUS_WIEGEN_TIMER) aktion_ausfuehren(a, AKTION_TIMER, 1);
 			else if (f == FOKUS_WIEGEN_STUMM) aktion_ausfuehren(a, AKTION_STUMM, 1);
@@ -1078,8 +1118,9 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 	}
 
 	case SEITE_WERKZEUGE: {
-		/* Acht Werkzeuge, beim Kochen die Skalierung, dahinter "Fertig". */
-		int anzahl = kochen_aktiv(a) ? 9 : 8;
+		/* Acht Werkzeuge, Aufnehmen, beim Kochen die Skalierung, dahinter
+		 * "Fertig". */
+		int anzahl = kochen_gezeigt(a) ? WERKZEUG_SKALIEREN + 1 : WERKZEUG_AUFNEHMEN + 1;
 		if (e == EINGABE_DREHEN) {
 			int z = a->auswahl + wert;
 			a->auswahl = z < 0 ? 0 : z > anzahl ? anzahl : z;
@@ -1099,7 +1140,8 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 				aktion_ausfuehren(a, AKTION_HALTEN, 1);
 				a->menue = SEITE_WIEGEN;
 			} else if (idx == 7) menue_oeffnen(a, SEITE_EINSTELLUNGEN);
-			else if (idx == 8 && kochen_aktiv(a)) {
+			else if (idx == WERKZEUG_AUFNEHMEN) auf_beginnen(a, NULL);
+			else if (idx == WERKZEUG_SKALIEREN && kochen_gezeigt(a)) {
 				static const int SKALEN[] = {50, 75, 100, 125, 150, 175, 200};
 				int k = 2;
 				for (int i = 0; i < 7; i++)
@@ -1357,8 +1399,10 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 				a->fokus_knopf = FOKUS_REZEPT_LISTE;
 		} else if (e == EINGABE_DREHEN) {
 			int max = zutaten_blaettern ? FOKUS_REZEPT_ZUTATEN : FOKUS_REZEPT_LISTE;
-			int f = a->fokus_knopf + wert;
-			if (f == FOKUS_REZEPT_SCHRITTE && !hat_schritte) f += wert > 0 ? 1 : -1;
+			int f = a->fokus_knopf + wert, dir = wert > 0 ? 1 : -1;
+			if (f == FOKUS_REZEPT_AUFNEHMEN && !(hat_schritte && kann_kochen)) f += dir;
+			if (f == FOKUS_REZEPT_SCHRITTE && !hat_schritte) f += dir;
+			if (f == FOKUS_REZEPT_AUFNEHMEN && !(hat_schritte && kann_kochen)) f += dir;
 			a->fokus_knopf = f < 0 ? 0 : f > max ? max : f;
 		} else if (e == EINGABE_WISCHEN_OBEN || e == EINGABE_PLUS) {
 			if (a->entdecken_rezept.geladen && a->entdecken_zutat_ab + seite_zutaten < a->entdecken_rezept.anzahl_zutaten)
@@ -1367,6 +1411,8 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 			a->entdecken_zutat_ab = a->entdecken_zutat_ab >= seite_zutaten ? a->entdecken_zutat_ab - seite_zutaten : 0;
 		} else if (e == EINGABE_KOCHEN_STARTEN) {
 			entdecken_kochen_starten(a);
+		} else if (e == EINGABE_AUFNEHMEN) {
+			if (hat_schritte) auf_beginnen(a, a->entdecken_rezept.id);
 		} else if (e == EINGABE_WEITER) {
 			if (hat_schritte) {
 				menue_oeffnen(a, SEITE_ENTDECKEN_SCHRITT);
@@ -1390,6 +1436,8 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 				a->fokus_knopf = FOKUS_REZEPT_KOCHEN;
 			} else if (a->fokus_knopf == FOKUS_REZEPT_KOCHEN && kann_kochen) {
 				entdecken_kochen_starten(a);
+			} else if (a->fokus_knopf == FOKUS_REZEPT_AUFNEHMEN && hat_schritte) {
+				auf_beginnen(a, a->entdecken_rezept.id);
 			} else if ((a->fokus_knopf == FOKUS_REZEPT_SCHRITTE ||
 			            (a->fokus_knopf == FOKUS_REZEPT_KOCHEN && !kann_kochen)) && hat_schritte) {
 				menue_oeffnen(a, SEITE_ENTDECKEN_SCHRITT);
@@ -1544,6 +1592,20 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		timer_alarm_quittieren(a);
 		break;
 
+	case SEITE_AUFNAHME_BEREIT:
+	case SEITE_AUFNAHME_WAS:
+	case SEITE_AUFNAHME_NAMEN:
+	case SEITE_AUFNAHME_EINGEBEN:
+	case SEITE_AUFNAHME_VERB:
+	case SEITE_AUFNAHME_UHR:
+	case SEITE_AUFNAHME_ZUTAT:
+	case SEITE_AUFNAHME_ZEIT:
+	case SEITE_AUFNAHME_LISTE:
+	case SEITE_AUFNAHME_DURCHSEHEN:
+	case SEITE_AUFNAHME_VERGLICHEN:
+	case SEITE_AUFNAHME_MENUE:
+	case SEITE_AUFNAHME_FRAGE: auf_eingabe(a, e, wert, text); break;
+
 	case SEITE_ZU_SCHWER:
 	case SEITE_AKTUALISIEREN:
 	case SEITE_LADEN:
@@ -1557,7 +1619,9 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 
 void ablauf_stand(ablauf_t *a, const stand_t *s)
 {
-	bool war_kochen = kochen_aktiv(a);
+	/* Solange aufgenommen wird, folgt die Waage dem Kochen nicht. Danach
+	 * beginnt der Kochschritt wie neu, mit Tara. */
+	bool war_kochen = kochen_gezeigt(a);
 	bool neue_seite = !war_kochen || !s->kochen_da || strcmp(a->koch_rezept, s->kochen.rezept_id) != 0 ||
 	                  a->koch_seite != s->kochen.seite;
 	char alter_auftrag[STAND_ID_MAX];
@@ -1577,7 +1641,7 @@ void ablauf_stand(ablauf_t *a, const stand_t *s)
 	a->stand_da = true;
 	a->stand_ms = a->jetzt_ms;
 
-	if (s->kochen_da) {
+	if (s->kochen_da && !s->aufnahme_da) {
 		if (a->entdecken_kochen_gesendet) {
 			a->entdecken_kochen_gesendet = false;
 			if (a->menue == SEITE_ENTDECKEN_LISTE || a->menue == SEITE_ENTDECKEN_REZEPT ||
@@ -1613,6 +1677,7 @@ void ablauf_stand(ablauf_t *a, const stand_t *s)
 		if (a->vorrat_auftrag[0]) a->angebot_wartet = false;
 	}
 	a->aktiv_ms = a->jetzt_ms;
+	auf_stand(a);
 	seite_setzen(a);
 }
 
@@ -1816,7 +1881,7 @@ static ota_urteil_t ota_lage(const ablauf_t *a, ota_grund_t *grund)
 		.verbunden = verbunden_mit_styr(a),
 		.gewuenscht = a->ota_gewuenscht,
 		.nacht = uhr_nacht(a),
-		.kocht = kochen_aktiv(a) || vorrat_aktiv(a),
+		.kocht = kochen_aktiv(a) || vorrat_aktiv(a) || auf_da(a),
 		.platte_leer = platte_leer(a),
 		.unberuehrt = a->menue == SEITE_WIEGEN && vorbei(a->jetzt_ms, a->beruehrt_ms, OTA_RUHE_MS),
 		.usb = a->usb,
@@ -1961,10 +2026,10 @@ void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms)
 	/* Leise Rückmeldung, wenn das Zielgewicht erreicht wird (einmal je Treffer). */
 	float ziel_aktiv = 0.0f;
 	if (!a->timer_alarm && a->menue == SEITE_WIEGEN && !w->ueberlast && waage_bereit(w)) {
-		if (kochen_aktiv(a) && a->zutat >= 0 && a->zutat < a->stand.kochen.anzahl_wiegen &&
+		if (kochen_gezeigt(a) && a->zutat >= 0 && a->zutat < a->stand.kochen.anzahl_wiegen &&
 		    !zutat_erledigt(a, a->zutat)) {
 			ziel_aktiv = a->stand.kochen.wiegen[a->zutat].ziel_g * (float)a->koch_skalierung / 100.0f;
-		} else if (!kochen_aktiv(a) && !vorrat_aktiv(a) && a->ziel_frei_g > 0) {
+		} else if (!kochen_gezeigt(a) && !vorrat_aktiv(a) && !auf_gezeigt(a) && a->ziel_frei_g > 0) {
 			ziel_aktiv = (float)a->ziel_frei_g;
 		}
 	}
@@ -1980,21 +2045,24 @@ void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms)
 		a->ziel_war_erreicht = false;
 	}
 
-	/* Wach halten: Laständerung, Kochsitzung, Vorratsauftrag, aktiver Timer oder Alarm. */
+	/* Wach halten: Laständerung, Kochsitzung, Aufnahme, Vorratsauftrag, aktiver Timer oder Alarm. */
 	if (fabsf(w->brutto_g - a->brutto_ref) >= AKTIVITAET_G) {
 		a->aktiv_ms = jetzt_ms;
 		a->brutto_ref = w->brutto_g;
 	}
-	if (kochen_aktiv(a) || vorrat_aktiv(a) || a->timer.laeuft || a->timer.abgelaufen || a->timer_alarm)
+	if (kochen_aktiv(a) || vorrat_aktiv(a) || auf_da(a) || a->timer.laeuft || a->timer.abgelaufen || a->timer_alarm)
 		a->aktiv_ms = jetzt_ms;
 
 	/* Ohne Kanal ist der Stand nach kurzer Zeit nichts mehr wert. */
 	if (a->stand_da && !a->kanal_verbunden && vorbei(jetzt_ms, a->kanal_weg_ms, KANAL_GNADE_MS)) {
-		a->stand_da = false;
+		/* Die Aufnahme zeigt länger ihre Uhr, alles andere ist weg. */
+		if (!auf_da(a) || vorbei(jetzt_ms, a->kanal_weg_ms, KANAL_GNADE_AUFNAHME_MS)) a->stand_da = false;
+		a->stand.kochen_da = a->stand.vorrat_da = false;
 		a->koch_rezept[0] = '\0';
 		a->seite_verlassen = false;
 	}
 	if (a->post->nicht_gekoppelt) a->stand_da = false;
+	if (!a->stand_da) auf_weg(a);
 	if (a->stand_da && a->stand.vorrat_da && vorrat_rest(a) <= 0) a->stand.vorrat_da = false;
 	if (a->seite_verlassen && vorbei(jetzt_ms, a->verlassen_ms, VERLASSEN_MS)) a->seite_verlassen = false;
 	if (a->entdecken_kochen_gesendet && vorbei(jetzt_ms, a->entdecken_kochen_ms, 6000u))
@@ -2004,9 +2072,13 @@ void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms)
 	/* Ein Angebot wartet auf Ruhe. */
 	if (a->angebot_wartet && w->stabil && verbunden_mit_styr(a)) angebot_senden(a, a->vorrat_auftrag);
 
-	/* "gewicht" an Styr, gedrosselt. */
-	bool aktiv = verbunden_mit_styr(a) && (kochen_aktiv(a) || vorrat_aktiv(a));
-	if (drossel_pruefen(&a->drossel, jetzt_ms, aktiv, w->gramm, w->stabil, w->ueberlast)) {
+	auf_takt(a);
+
+	/* "gewicht" an Styr, gedrosselt. Wartet eine Tara noch auf Ruhe, läge
+	 * dieselbe Zutat bei Styr noch einmal da. */
+	bool aktiv = verbunden_mit_styr(a) && (kochen_aktiv(a) || vorrat_aktiv(a) || auf_da(a));
+	if (!a->auf.tara.wartet &&
+	    drossel_pruefen(&a->drossel, jetzt_ms, aktiv, w->gramm, w->stabil, w->ueberlast)) {
 		a->gewicht_laenge = meldung_gewicht(a->gewicht, sizeof(a->gewicht), w->gramm, w->stabil, w->ueberlast);
 	}
 
@@ -2032,7 +2104,7 @@ void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms)
 	 * wenn jemand zu kochen anfängt. */
 	a->ota_urteil = ota_lage(a, &a->ota_grund);
 	if (a->ota_urteil == OTA_NICHTS) a->ota_gewuenscht = false;
-	if (a->ota_laeuft && (!platte_leer(a) || kochen_aktiv(a) || vorrat_aktiv(a))) {
+	if (a->ota_laeuft && (!platte_leer(a) || kochen_aktiv(a) || vorrat_aktiv(a) || auf_da(a))) {
 		a->ota_laeuft = false;
 		befehl(a, BEFEHL_AKTUALISIEREN_ABBRECHEN);
 	} else if (!a->ota_laeuft && ablauf_aktualisieren_erlaubt(a)) {
@@ -2049,6 +2121,12 @@ void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms)
 	/* Einschlafen nach der eingestellten Zeit ohne Eingabe und Last. Nachts
 	 * geweckt: nach drei Minuten wieder, wenn nichts zu laden war. Eine
 	 * neue Fassung schläft nicht vor ihrer Bestätigung. */
+	if (a->nachts_wach && auf_da(a)) {
+		/* Nachts zum Aktualisieren geweckt, und jemand fängt an aufzunehmen:
+		 * Dann gehört die Anzeige an. */
+		a->nachts_wach = false;
+		befehl(a, BEFEHL_WECKEN);
+	}
 	uint32_t schlaf_ms = a->nachts_wach ? NACHTS_WACH_MS : (uint32_t)a->einst.schlaf_min * 60000u;
 	if (!a->ota_laeuft && !a->probe.offen && vorbei(jetzt_ms, a->aktiv_ms, schlaf_ms)) {
 		a->nachts_wach = false;
@@ -2112,7 +2190,9 @@ void ablauf_sicht(const ablauf_t *a, sicht_t *s)
 	const waage_t *w = a->waage;
 	s->seite = a->seite;
 	s->meldung = a->meldung;
-	s->gramm = a->halten ? a->halten_gramm : w->gramm;
+	/* Beim Aufnehmen zählt, was liegt, auch wenn auf Wiegen ein Wert
+	 * gehalten wird. */
+	s->gramm = a->halten && !auf_ist_seite(a->seite) ? a->halten_gramm : w->gramm;
 	s->stabil = w->stabil;
 	s->tara = w->tara_aktiv;
 	s->bereit = waage_bereit(w);
@@ -2143,7 +2223,8 @@ void ablauf_sicht(const ablauf_t *a, sicht_t *s)
 	s->baecker_entwurf_g = a->baecker_entwurf_g;
 	s->baecker_prozent = baecker_prozent(&a->baecker, s->gramm);
 	s->koch_skalierung = a->koch_skalierung;
-	s->kochen_aktiv = kochen_aktiv(a);
+	s->kochen_aktiv = kochen_gezeigt(a);
+	s->hinweis = a->hinweis[0] && !vorbei(a->jetzt_ms, a->hinweis_ms, HINWEIS_MS) ? a->hinweis : "";
 	s->fokus_knopf = a->fokus_knopf;
 	s->timer_dauer_ms = a->timer.dauer_ms;
 	s->fehler = a->fehler;
@@ -2156,6 +2237,7 @@ void ablauf_sicht(const ablauf_t *a, sicht_t *s)
 	s->abdruck = a->abdruck;
 	s->zertifikat = a->zertifikat;
 	s->abgleich_g = a->abgleich_g;
+	auf_sicht(a, s);
 	s->ota_prozent = a->ota_prozent;
 	s->ota_fassung = a->ota_angebot;
 	s->ota_angebot = ota_angebot_neuer(a) ? a->ota_angebot : NULL;
