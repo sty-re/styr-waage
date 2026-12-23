@@ -18,6 +18,9 @@
  *    (EINGABE_DREHEN je Seite). Eine Seite ohne drehen() darf höchstens
  *    ein antippbares Element haben: Drücken löst es aus.
  *
+ * 5. Überlappen: Kein sichtbarer Text liegt auf einem anderen, auf der
+ *    großen Zahl oder auf dem gefüllten Knopf, in jedem Zustand.
+ *
  * Jeder Befund hat einen festen Schlüssel "Seite | Reihe | Element |
  * Prüfung". Bekannte Befunde stehen in layout-erwartet.txt; die Prüfung
  * schlägt fehl, wenn ein neuer dazukommt oder ein bekannter verschwunden
@@ -33,6 +36,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "aufnahme.h"
 #include "lvgl.h"
 #include "messung.h"
 #include "oberflaeche_intern.h"
@@ -132,7 +136,7 @@ static const element_t ELEMENTE[] = {
 	EL(akku),        EL(stumm_symbol), EL(text),        EL(bild),        EL(feld),        EL(knopf),
 	EL(nebenknopf),  EL(drittknopf),  EL(viertknopf),   EL(fuenftknopf), EL(entdecken),   EL(zahnrad),
 	EL(tara),        EL(gehalten),    EL(griff),        EL(fuss_links),  EL(fuss_mitte),  EL(fuss_rechts),
-	EL(status_links), EL(status_rechts), EL(ring),
+	EL(status_links), EL(status_rechts), EL(ring),       EL(kopf_menue),  EL(kopf_pfeil),  EL(hinweis),
 };
 
 /* Teile der Bausteine, die nicht als lv_obj_t * in ansicht stehen. */
@@ -374,6 +378,60 @@ static void g_entdecken_schritt(sicht_t *s)
 }
 static void g_timer_alarm(sicht_t *s) { s->timer_alarm_name = "K\xC3\xBC" "chentimer"; }
 
+/* Aufnehmen */
+static stand_aufnahme_t auf_zwei;    /* mit zwei Schritten nebenbei */
+static const aufnahme_namen_t TREFFER = {3, {"Milch", "Buttermilch", "Kokosmilch"}, "Mil"};
+static void g_auf_bereit(sicht_t *s)
+{
+	auf_zwei = sim_mit_nebenbei(AUFNAHME_NEU, 2);
+	sim_aufnahme(s, &auf_zwei, SIM_BIT(FOKUS_AUF_ZAHL) | SIM_BIT(FOKUS_AUF_A) | SIM_BIT(FOKUS_AUF_B) | SIM_OBEN);
+}
+static void g_auf_was(sicht_t *s)
+{
+	sim_aufnahme(s, &AUFNAHME_NEU, SIM_BIT(FOKUS_AUF_ZAHL) | SIM_BIT(FOKUS_AUF_A) | SIM_OBEN);
+	s->auf.knopf = AUFNAHME_NEU.vorschlaege[0];
+	s->gramm = 503;
+}
+static void g_auf_namen(sicht_t *s)
+{
+	sim_aufnahme(s, &AUFNAHME_NEU, 0);
+	s->auf.zweck = ZWECK_WIEGEN;
+	s->auf.ab = 3;
+	s->auf.namen = 5;
+	s->auf.zeilen = 3;
+	s->auf.knopf = "Tomaten";
+	s->gramm = 503;
+}
+static void g_auf_eingeben(sicht_t *s)
+{
+	sim_aufnahme(s, &AUFNAHME_NEU, 0);
+	s->auf.treffer = &TREFFER;
+}
+static void g_auf_verb(sicht_t *s)
+{
+	sim_aufnahme(s, &AUFNAHME_NEU, 0);
+	s->auf.knopf = "Anbraten";
+}
+static void g_auf_uhr(sicht_t *s)
+{
+	auf_zwei = sim_mit_nebenbei(AUFNAHME_NEU, 2);
+	auf_zwei.allein = true;
+	sim_aufnahme(s, &auf_zwei, SIM_BIT(FOKUS_AUF_TITEL) | SIM_BIT(FOKUS_AUF_A) | SIM_BIT(FOKUS_AUF_B) | SIM_OBEN);
+}
+static void g_auf_nachkochen(sicht_t *s)
+{
+	auf_zwei = sim_mit_nebenbei(AUFNAHME_NACHKOCHEN, 2);
+	sim_aufnahme(s, &auf_zwei, SIM_BIT(FOKUS_AUF_TITEL) | SIM_BIT(FOKUS_AUF_A) | SIM_OBEN);
+}
+static void g_auf(sicht_t *s) { sim_aufnahme(s, &AUFNAHME_NEU, 0); }
+static void g_auf_durchsehen(sicht_t *s) { sim_aufnahme(s, &AUFNAHME_NEU, SIM_BIT(FOKUS_AUF_A)); }
+static void g_auf_verglichen(sicht_t *s) { sim_aufnahme(s, &AUFNAHME_NACHKOCHEN, 0); }
+static void g_auf_frage(sicht_t *s)
+{
+	sim_aufnahme(s, &AUFNAHME_NEU, 0);
+	s->auf.unter = AUF_VERWERFEN;
+}
+
 /* Drehknopf je Seite, wie in kern/ablauf.c */
 static void d_auswahl(sicht_t *s, int k) { s->auswahl = k; }
 static void d_fokus(sicht_t *s, int k) { s->fokus_knopf = k; }
@@ -597,12 +655,121 @@ static void r_schritt(sicht_t *s, int i)
 	s->entdecken_schritt = i ? 2 : 1;
 }
 
+/* Aufnehmen. Der Titel mit Umlauten, die längste Einheit, der längste
+ * Hinweis von Styr. */
+#define LANGER_HINWEIS "Was davon ins Rezept soll, wird am Telefon gew\xC3\xA4hlt."
+static void r_hinweis(sicht_t *s, int i)
+{
+	s->hinweis = i == 1 ? "Styr antwortet nicht" : i == 2 ? LANGER_HINWEIS : "";
+}
+static void r_auf_titel(sicht_t *s, int i)
+{
+	if (i) strcpy(auf_zwei.titel, LANGER_TITEL);
+	s->auf.a = &auf_zwei;
+}
+static void r_auf_zeit(sicht_t *s, int i)
+{
+	static const int32_t MS[] = {0, 59000, 599000, 754000, 3725000, 36125000};
+	s->auf.gelaufen_ms = MS[i];
+	s->auf.nebenbei_ms[0] = s->auf.nebenbei_ms[1] = MS[i];
+}
+static void r_auf_ziel(sicht_t *s, int i)
+{
+	auf_zwei.dauer_ms = i ? 600000 : 0;
+	s->auf.gelaufen_ms = i == 2 ? 684000 : 372000;
+}
+static void r_auf_verb_lang(sicht_t *s, int i)
+{
+	strcpy(auf_zwei.schritt.verb, i ? "Zugedeckt auf kleiner Flamme schmoren" : "K\xC3\xB6" "cheln");
+	strcpy(auf_zwei.nebenbei[0].verb, i ? "Im K\xC3\xBChlschrank ziehen lassen" : "Ruhen");
+	s->auf.a = &auf_zwei;
+}
+static void r_auf_knopf(sicht_t *s, int i)
+{
+	auf_zwei = AUFNAHME_NEU;
+	if (i) {
+		strcpy(auf_zwei.vorschlaege[1], LANGER_TITEL);
+		strcpy(auf_zwei.vorschlaege[2], LANGER_TITEL);
+	}
+	s->auf.a = &auf_zwei;
+	s->auf.knopf = i ? LANGER_TITEL : "Mehl";
+	s->auf.wartet = i == 2;
+}
+static void r_auf_namen(sicht_t *s, int i)
+{
+	/* erste Seite, zweite Seite, rechts, ohne weitere Vorschläge */
+	static const int WAHL[] = {0, 4, 6, 0};
+	s->auswahl = WAHL[i];
+	if (i == 3) {
+		s->auf.namen = 0;
+		s->auf.ab = 8;
+	}
+}
+static void r_auf_treffer(sicht_t *s, int i)
+{
+	static const aufnahme_namen_t T[3] = {
+		{0, {""}, "Zimt"},
+		{3, {LANGER_TITEL, "Vollmilch", "Milch"}, "Weizenvollkornmilchmehl"},
+		{2, {"\xC3\x84pfel", "Apfelmus"}, ""},
+	};
+	s->auf.treffer = &T[i];
+}
+static void r_auf_verben(sicht_t *s, int i)
+{
+	static const int WAHL[] = {0, 7, 11, 12};
+	auf_zwei = AUFNAHME_NEU;
+	strcpy(auf_zwei.zutaten[0].name, LANGER_TITEL);
+	s->auf.a = &auf_zwei;
+	s->auf.zuletzt = &auf_zwei.zutaten[0];
+	s->auswahl = WAHL[i];
+	s->auf.knopf = i == 1 ? "Abschmecken" : "Anbraten";
+}
+static void r_auf_menge(sicht_t *s, int i)
+{
+	static const float M[] = {-1, 0.5f, 503, 1250, 9999, 12.25f};
+	static const char *const E[] = {"EL", "St\xC3\xBC" "ck", "g", "Packung", "Prise", "Scheiben"};
+	s->auf.menge = M[i];
+	s->auf.einheit = E[i];
+	s->auf.zutat = i == 3 ? LANGER_TITEL : "Mehl";
+	s->auf.zutat_neu = i == 0;
+}
+static void r_auf_minuten(sicht_t *s, int i)
+{
+	static const int M[] = {1, 45, 120, 2880};
+	s->auf.minuten = M[i];
+}
+static void r_auf_liste(sicht_t *s, int i)
+{
+	static const int WAHL[] = {0, 3, 4, 5};
+	auf_zwei = AUFNAHME_NEU;
+	strcpy(auf_zwei.zutaten[1].name, LANGER_TITEL);
+	strcpy(auf_zwei.schritt.verb, "Zugedeckt auf kleiner Flamme schmoren");
+	s->auf.a = &auf_zwei;
+	s->auswahl = WAHL[i];
+}
+static void r_auf_durchsehen(sicht_t *s, int i)
+{
+	auf_zwei = AUFNAHME_NEU;
+	strcpy(auf_zwei.titel, i ? LANGER_TITEL " mit Hackfleisch und Zwiebeln" : "Tomaten");
+	s->auf.a = &auf_zwei;
+}
+static void r_auf_frage(sicht_t *s, int i)
+{
+	auf_zwei = AUFNAHME_NEU;
+	if (i) strcpy(auf_zwei.titel, LANGER_TITEL " mit Hackfleisch");
+	s->auf.a = &auf_zwei;
+	s->auf.unter = i == 2 ? AUF_FERTIG : AUF_VERWERFEN;
+	s->auf.frage = "Zugedeckt auf kleiner Flamme schmoren";
+}
+
 #define ZIFFERN_NAMEN {"9 g", "10 g", "100 g", "1000 g", "-1000 g"}
 /* Die große Zahl ist ein fester Kasten, die Einerstelle steht an seiner
  * rechten Kante (bausteine.c). */
 #define GROSS_HALT {"zahl_gross", FEST}, {"einheit_gross", FEST}
 
 #define WERT_HALT {"knopf", FEST}, {"nebenknopf", FEST}, {"fuss_links", FEST}, {"fuss_mitte", FEST}
+#define HINWEIS_REIHE(el) {"Hinweis", {"keiner", "kurz", "lang"}, r_hinweis, {{"knopf", FEST}, {el, FEST}}}
+#define AUF_FUSS {"nebenknopf", FEST}, {"drittknopf", FEST}, {"viertknopf", FEST}, {"knopf", FEST}
 #define ENTDECKEN_FUSS {"nebenknopf", FEST}, {"drittknopf", FEST}, {"zusatz", FEST}, {"viertknopf", FEST}, {"knopf", FEST}
 
 static const seite_pruefung_t SEITEN[] = {
@@ -687,12 +854,13 @@ static const seite_pruefung_t SEITEN[] = {
 		 {GROSS_HALT, {"kopf_titel", FEST}, {"status_links", FEST}, {"fuellung", FEST}}},
 	}},
 	{SEITE_AKKU_LEER, false, NULL, NULL, 0, {{NULL}}},
-	{SEITE_WERKZEUGE, false, NULL, d_auswahl, 9, {
+	{SEITE_WERKZEUGE, false, NULL, d_auswahl, 10, {
+		HINWEIS_REIHE("fuss_links"),
 		{"Werte", {"alles aus", "alles an"}, r_werkzeuge,
 		 {{"z_zeile0", FEST}, {"z_zeile3", FEST}, {"z_zeile7", FEST}, {"knopf", FEST}, {"kopf_titel", FEST}}},
 	}},
-	{SEITE_WERKZEUGE, false, g_werkzeuge_kochen, d_auswahl, 10, {
-		{"Werte", {"alles aus", "alles an"}, r_werkzeuge, {{"fuss_links", FEST}, {"knopf", FEST}}},
+	{SEITE_WERKZEUGE, false, g_werkzeuge_kochen, d_auswahl, 11, {
+		{"Werte", {"alles aus", "alles an"}, r_werkzeuge, {{"fuss_links", FEST}, {"fuss_mitte", FEST}, {"knopf", FEST}}},
 	}},
 	{SEITE_ZIEL_STELLEN, false, g_ziel_stellen, d_fokus, 4, {
 		{"Ziffern", {"10 g", "100 g", "1000 g", "5000 g"}, r_entwurf, {GROSS_HALT, WERT_HALT}},
@@ -728,7 +896,8 @@ static const seite_pruefung_t SEITEN[] = {
 		{"Zustand", {"nicht gekoppelt", "offline", "l\xC3\xA4" "dt", "leer"}, r_liste_modus,
 		 {{"kopf_titel", FEST}, {"nebenknopf", FEST}}},
 	}},
-	{SEITE_ENTDECKEN_REZEPT, false, g_entdecken_rezept, d_fokus, 3, {
+	{SEITE_ENTDECKEN_REZEPT, false, g_entdecken_rezept, d_fokus, 4, {
+		HINWEIS_REIHE("viertknopf"),
 		{"Foto", {"fehlt", "kommt"}, r_foto, {{"kopf_titel", FEST}, {"knopf", FEST}, {"nebenknopf", FEST}, {"zutat0", FEST}}},
 		{"Gewicht im Kopf", ZIFFERN_NAMEN, r_gewicht_kopf, {{"kopf_titel", FEST}, {"meldung", FEST}, {"kopf_gewicht", FEST}}},
 	}},
@@ -747,6 +916,73 @@ static const seite_pruefung_t SEITEN[] = {
 	{SEITE_TIMER_ALARM, false, g_timer_alarm, NULL, 0, {
 		{"Stumm", {"laut", "stumm", "langer Name"}, r_stumm_alarm,
 		 {{"kopf_titel", FEST}, {"stumm_symbol", FEST}, GROSS_HALT, {"knopf", FEST}}},
+	}},
+	{SEITE_AUFNAHME_BEREIT, false, g_auf_bereit, d_fokus, FOKUS_AUF_ANZAHL, {
+		{"Ziffern", ZIFFERN_NAMEN, r_ziffern, {GROSS_HALT, {"kopf_menue", FEST}, AUF_FUSS}},
+		{"Langer Titel", {"kurz", "lang"}, r_auf_titel, {{"kopf_titel", FEST}, {"kopf_menue", FEST}, GROSS_HALT}},
+		{"Zeit nebenbei", {"0:00", "0:59", "9:59", "12:34", "1:02:05", "10:02:05"}, r_auf_zeit,
+		 {{"fuss_links", FEST}, {"fuss_rechts", FEST}, GROSS_HALT}},
+		{"Langes Verb", {"kurz", "lang"}, r_auf_verb_lang, {{"fuss_links", FEST}, {"fuss_rechts", FEST}, GROSS_HALT}},
+		HINWEIS_REIHE("fuss_links"),
+	}},
+	{SEITE_AUFNAHME_WAS, false, g_auf_was, d_fokus, FOKUS_AUF_ANZAHL, {
+		{"Ziffern", ZIFFERN_NAMEN, r_ziffern, {GROSS_HALT, {"kopf_menue", FEST}, AUF_FUSS}},
+		{"Namen", {"kurz", "lang", "gesendet"}, r_auf_knopf,
+		 {GROSS_HALT, {"knopf", RECHTS}, {"fuss_links", FEST}, {"fuss_rechts", FEST}, {"nebenknopf", FEST}, {"drittknopf", FEST}}},
+		HINWEIS_REIHE("drittknopf"),
+	}},
+	{SEITE_AUFNAHME_NAMEN, false, g_auf_namen, d_auswahl, 9, {
+		{"Auswahl", {"erste Seite", "zweite Seite", "rechts", "keine Namen"}, r_auf_namen,
+		 {{"z_zeile0", FEST}, {"z_zeile3", FEST}, {"z_zeile5", FEST}, {"knopf", FEST}, {"kopf_rechts", FEST}}},
+		{"Ziffern", ZIFFERN_NAMEN, r_ziffern, {{"kopf_titel", FEST}, {"kopf_rechts", FEST}, {"z_zeile0", FEST}}},
+		{"Namen", {"kurz", "lang", "gesendet"}, r_auf_knopf, {{"knopf", RECHTS}, {"nebenknopf", FEST}}},
+		HINWEIS_REIHE("z_zeile0"),
+	}},
+	{SEITE_AUFNAHME_EINGEBEN, true, g_auf_eingeben, d_tastatur, 50, {
+		{"Treffer", {"nur eigener", "lang", "Umlaute"}, r_auf_treffer, {{"feld", FEST}}},
+		{"Hinweis", {"keiner", "kurz", "lang"}, r_hinweis, {{"feld", FEST}}},
+	}},
+	{SEITE_AUFNAHME_VERB, false, g_auf_verb, d_auswahl, 15, {
+		{"Auswahl", {"erste Seite", "zweite Seite", "Eingeben", "R\xC3\xBC" "ckg\xC3\xA4ngig"}, r_auf_verben,
+		 {{"z_zeile0", FEST}, {"z_zeile5", FEST}, {"kopf_menue", FEST}, AUF_FUSS}},
+		HINWEIS_REIHE("z_zeile0"),
+	}},
+	{SEITE_AUFNAHME_UHR, false, g_auf_uhr, d_fokus, FOKUS_AUF_ANZAHL, {
+		{"Zeit", {"0:00", "0:59", "9:59", "12:34", "1:02:05", "10:02:05"}, r_auf_zeit,
+		 {{"zahl_gross", FEST}, {"kopf_titel", FEST}, {"kopf_menue", FEST}, AUF_FUSS}},
+		{"Langes Verb", {"kurz", "lang"}, r_auf_verb_lang,
+		 {{"kopf_titel", FEST}, {"kopf_menue", FEST}, {"fuss_links", FEST}, {"zahl_gross", FEST}}},
+		HINWEIS_REIHE("zahl_gross"),
+	}},
+	{SEITE_AUFNAHME_UHR, false, g_auf_nachkochen, d_fokus, FOKUS_AUF_ANZAHL, {
+		{"Zeit", {"0:00", "0:59", "9:59", "12:34", "1:02:05", "10:02:05"}, r_auf_zeit,
+		 {{"zahl_gross", FEST}, {"text", FEST}, {"fuss_links", FEST}, AUF_FUSS}},
+		{"Ziel", {"ohne", "darunter", "dar\xC3\xBC" "ber"}, r_auf_ziel,
+		 {{"zahl_gross", FEST}, {"text", FEST}, {"kopf_menue", FEST}, {"fuellung", FEST}}},
+	}},
+	{SEITE_AUFNAHME_ZUTAT, false, g_auf, d_fokus, FOKUS_ZUTAT_KNOPF + 1, {
+		{"Menge", {"ohne", "0,5 St\xC3\xBC" "ck", "503 g", "1250 Packung", "9999 Prise", "12,25 Scheiben"}, r_auf_menge,
+		 {{"zahl_gross", FEST}, {"zusatz", FEST}, {"fuss_links", FEST}, {"fuss_rechts", FEST}, AUF_FUSS}},
+		HINWEIS_REIHE("zusatz"),
+	}},
+	{SEITE_AUFNAHME_ZEIT, false, g_auf, d_fokus, 4, {
+		{"Ziffern", {"1", "45", "120", "2880"}, r_auf_minuten, {{"zahl_gross", FEST}, {"zusatz", FEST}, WERT_HALT}},
+		HINWEIS_REIHE("zusatz"),
+	}},
+	{SEITE_AUFNAHME_LISTE, false, g_auf, d_auswahl, 6, {
+		{"Auswahl", {"oben", "unten", "Zur\xC3\xBC" "ck", "L\xC3\xB6schen"}, r_auf_liste,
+		 {{"z_zeile0", FEST}, {"z_zeile2", FEST}, {"nebenknopf", FEST}, {"drittknopf", FEST}}},
+	}},
+	{SEITE_AUFNAHME_DURCHSEHEN, false, g_auf_durchsehen, d_fokus, FOKUS_AUF_ANZAHL, {
+		{"Name", {"kurz", "lang"}, r_auf_durchsehen,
+		 {{"text", FEST}, {"kopf_menue", FEST}, AUF_FUSS}},
+		HINWEIS_REIHE("text"),
+	}},
+	{SEITE_AUFNAHME_VERGLICHEN, false, g_auf_verglichen, d_fokus, FOKUS_AUF_ANZAHL, {HINWEIS_REIHE("text")}},
+	{SEITE_AUFNAHME_MENUE, false, g_auf, d_auswahl, 4, {{NULL}}},
+	{SEITE_AUFNAHME_FRAGE, false, g_auf_frage, d_fokus, 2, {
+		{"Frage", {"verwerfen", "langer Titel", "Schritt fertig"}, r_auf_frage,
+		 {{"kopf_titel", FEST}, {"text", FEST}, {"knopf", RECHTS}, {"nebenknopf", FEST}}},
 	}},
 };
 
@@ -910,6 +1146,86 @@ static void zonen_pruefen(const char *seite, const char *zustand)
 	for (uint32_t i = 0; i < n; i++) zonen_objekt(lv_obj_get_child(scr, (int32_t)i), seite, zustand);
 }
 
+/* --- 5. Überlappen ------------------------------------------------------------ */
+
+#define FLECKEN_MAX 96
+
+typedef struct {
+	lv_area_t a;
+	lv_obj_t *o;
+	bool knopf;
+} fleck_t;
+
+/* Die Fläche, die ein Label wirklich mit Schrift füllt: so breit wie der
+ * Text, von der Oberkante der Großbuchstaben bis unter die Grundlinie. */
+static bool schrift_flaeche(lv_obj_t *l, lv_area_t *a)
+{
+	const char *t = lv_label_get_text(l);
+	if (!t[0]) return false;
+	const lv_font_t *f = lv_obj_get_style_text_font(l, 0);
+	lv_obj_get_coords(l, a);
+	int32_t breite = lv_area_get_width(a), hoehe = lv_area_get_height(a);
+	int32_t oben = lv_obj_get_style_pad_top(l, 0), zeile = f->line_height + lv_obj_get_style_text_line_space(l, 0);
+	lv_point_t p;
+	lv_text_get_size(&p, t, f, 0, lv_obj_get_style_text_line_space(l, 0), breite, LV_TEXT_FLAG_NONE);
+	int32_t zeilen = (p.y + zeile - 1) / zeile, platz = (hoehe - oben + zeile - 1) / zeile;
+	if (zeilen > platz) zeilen = platz;
+	if (zeilen < 1) zeilen = 1;
+	int32_t b = p.x < breite ? p.x : breite;
+	lv_text_align_t r = lv_obj_get_style_text_align(l, 0);
+	if (r == LV_TEXT_ALIGN_RIGHT) a->x1 = a->x2 - b + 1;
+	else if (r == LV_TEXT_ALIGN_CENTER) a->x1 += (breite - b) / 2;
+	a->x2 = a->x1 + b - 1;
+	int32_t ueber = f->line_height - f->base_line;
+	a->y1 += oben;
+	a->y2 = a->y1 + (zeilen - 1) * zeile + ueber + f->base_line / 3;
+	a->y1 += ueber * 3 / 20;
+	return true;
+}
+
+static void flecken_sammeln(lv_obj_t *o, fleck_t *f, int *n)
+{
+	if (lv_obj_is_hidden(o) || *n == FLECKEN_MAX || lv_obj_check_type(o, &lv_textarea_class)) return;
+	fleck_t *x = &f[*n];
+	x->o = o;
+	x->knopf = o == ansicht.knopf;
+	if (x->knopf) {
+		lv_obj_get_coords(o, &x->a);
+		(*n)++;
+	} else if (ansicht.gross && o == ansicht.gross->obj && ansicht.gross->text[0]) {
+		/* Die Ziffern: 0,705 em hoch, rechtsbündig. */
+		bool klein = ansicht.gross->schrift == &styr_zahl_184;
+		lv_obj_get_coords(o, &x->a);
+		x->a.x1 = x->a.x2 - textbreite(ansicht.gross->text, ansicht.gross->schrift) + 1;
+		x->a.y2 = ansicht.gross->basis;
+		x->a.y1 = x->a.y2 - (klein ? 130 : 178);
+		(*n)++;
+	} else if (lv_obj_check_type(o, &lv_label_class) && schrift_flaeche(o, &x->a)) {
+		(*n)++;
+	}
+	uint32_t k = lv_obj_get_child_count(o);
+	for (uint32_t i = 0; i < k; i++) flecken_sammeln(lv_obj_get_child(o, (int32_t)i), f, n);
+}
+
+static void ueberlappen_pruefen(const char *seite, const char *zustand)
+{
+	static fleck_t f[FLECKEN_MAX];
+	int n = 0;
+	flecken_sammeln(lv_screen_active(), f, &n);
+	for (int i = 0; i < n; i++) {
+		for (int k = i + 1; k < n; k++) {
+			if ((f[i].knopf && lv_obj_get_parent(f[k].o) == f[i].o) || (f[k].knopf && lv_obj_get_parent(f[i].o) == f[k].o)) continue;
+			if (f[i].a.x1 > f[k].a.x2 || f[k].a.x1 > f[i].a.x2 || f[i].a.y1 > f[k].a.y2 || f[k].a.y1 > f[i].a.y2) continue;
+			char a[96], b[96], detail[192];
+			beschreiben(f[i].o, a, sizeof(a));
+			beschreiben(f[k].o, b, sizeof(b));
+			snprintf(detail, sizeof(detail), "%s: %d,%d bis %d,%d und %d,%d bis %d,%d", zustand, (int)f[i].a.x1, (int)f[i].a.y1,
+			         (int)f[i].a.x2, (int)f[i].a.y2, (int)f[k].a.x1, (int)f[k].a.y1, (int)f[k].a.x2, (int)f[k].a.y2);
+			befund(detail, "%s | \xC3\x9C" "berlappen | %s | auf %s", seite, a, b);
+		}
+	}
+}
+
 /* --- 1. Verschieben, Ablauf einer Reihe --------------------------------------- */
 
 static void reihe_pruefen(const seite_pruefung_t *p, const reihe_t *r)
@@ -928,6 +1244,7 @@ static void reihe_pruefen(const seite_pruefung_t *p, const reihe_t *r)
 		char zustand[96];
 		snprintf(zustand, sizeof(zustand), "%s: %s", r->name, r->schritte[i]);
 		zonen_pruefen(seite, zustand);
+		ueberlappen_pruefen(seite, zustand);
 		for (int h = 0; h < 8 && r->halten[h].element; h++) {
 			lv_obj_t *o = element(r->halten[h].element);
 			if (!o || versteckt(o)) continue;
@@ -1051,6 +1368,9 @@ static void drehknopf_pruefen(const seite_pruefung_t *p)
 		sicht_t s = basis;
 		if (p->drehen) p->drehen(&s, r);
 		zeigen(&s);
+		char zustand[32];
+		snprintf(zustand, sizeof(zustand), "Drehen %d", r);
+		ueberlappen_pruefen(seite, zustand);
 		rendern();
 		for (int i = 0; i < n; i++) {
 			uint32_t h = pruefsumme(&b[i].a);
