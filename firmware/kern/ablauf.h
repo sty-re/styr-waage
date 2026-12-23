@@ -326,6 +326,7 @@ typedef enum {
 	AUF_MENUE,
 	AUF_VERWERFEN,          /* Rückfrage */
 	AUF_FERTIG,             /* Rückfrage zu einem Schritt nebenbei */
+	AUF_LOESCHEN,           /* Rückfrage aus der Liste: den Schritt löschen */
 } auf_unter_t;
 
 /* Wofür ein Name gesucht wird. */
@@ -376,7 +377,12 @@ typedef struct {
 	uint32_t gewechselt_ms; /* Seite oder Knopf wechselte von selbst */
 	bool gewechselt;
 	bool selbst;            /* gerade läuft eine Eingabe */
-	uint32_t kennung;       /* Prüfsumme aus Seite und Knopf */
+	uint32_t kennung;       /* Prüfsumme aus Seite, Inhalt und Auswahl */
+	auf_unter_t gezeigt;    /* unter, als die Seite zuletzt bestimmt wurde */
+
+	/* Was die Auswahl vor einem neuen Stand traf. NULL: nichts */
+	const char *wahl_art;
+	char wahl_name[STAND_NAME_MAX];
 
 	/* Suche */
 	char text[STAND_NAME_MAX];
@@ -514,6 +520,8 @@ typedef struct {
 	int koch_skalierung;      /* Prozent, 50 bis 200, Standard 100 */
 	int fokus_knopf;          /* Drehknopf-Fokus auf Seiten mit mehreren Knöpfen */
 	uint32_t fokus_ms;        /* letztes Drehen, für FOKUS_RUHE_MS */
+	bool wahl_neu;            /* die Auswahl traf plötzlich etwas anderes: */
+	uint32_t wahl_neu_ms;     /* kurz danach gilt kein Druck */
 
 	/* Platten lernen (Einstellungen) */
 	bool platten_lernen;      /* die Seite Platten lernen ist offen */
@@ -657,7 +665,7 @@ typedef struct {
 	/* Liste, Menü, Rückfrage */
 	int zeilen;
 	auf_unter_t unter;
-	const char *frage;          /* Verb, das fertig sein soll */
+	const char *frage;          /* Verb, das fertig sein oder weg soll */
 	int32_t frage_ms;           /* so lange läuft es */
 } auf_sicht_t;
 

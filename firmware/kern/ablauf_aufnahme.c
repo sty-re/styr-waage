@@ -46,7 +46,8 @@ seite_t auf_seite(const ablauf_t *a)
 	case AUF_LISTE: return SEITE_AUFNAHME_LISTE;
 	case AUF_MENUE: return SEITE_AUFNAHME_MENUE;
 	case AUF_VERWERFEN:
-	case AUF_FERTIG: return SEITE_AUFNAHME_FRAGE;
+	case AUF_FERTIG:
+	case AUF_LOESCHEN: return SEITE_AUFNAHME_FRAGE;
 	case AUF_KEINE: break;
 	}
 	const stand_aufnahme_t *s = &a->stand.aufnahme;
@@ -57,11 +58,13 @@ seite_t auf_seite(const ablauf_t *a)
 	                                   : SEITE_AUFNAHME_BEREIT;
 }
 
+bool auf_andere_seite(const ablauf_t *a) { return a->auf.unter != a->auf.gezeigt; }
+
 void auf_seite_neu(ablauf_t *a)
 {
 	a->auswahl = 0;
 	/* "Köcheln fertig?" fragt nach dem, was gerade angetippt wurde: Der
-	 * Knopf ist vorn. Beim Verwerfen steht er auf Behalten. */
+	 * Knopf ist vorn. Beim Verwerfen und Löschen steht er auf Behalten. */
 	if (a->auf.unter == AUF_FERTIG) a->fokus_knopf = 1;
 }
 
@@ -173,17 +176,159 @@ static const char *knopf_text(const ablauf_t *a)
 	}
 }
 
+/* --- Was an welcher Stelle steht ------------------------------------------ */
+
+/* Eine Sache auf der Seite, unabhängig von ihrer Stelle: art sagt, was es
+ * ist, name welche davon (Id oder Text). art NULL: Dort steht nichts. */
+typedef struct {
+	const char *art, *name;
+} ding_t;
+
+/* Mehr Stellen hat keine Seite. */
+#define STELLEN_MAX 24
+
+static uint32_t fokus_da(const ablauf_t *a);
+static int fokus(const ablauf_t *a);
+static bool mit_fokus(seite_t s);
+
+static ding_t ding_name(const stand_aufnahme_t *s, int i)
+{
+	return i >= 0 && i < s->anzahl_vorschlaege ? (ding_t){"name", s->vorschlaege[i]} : (ding_t){"spaeter", ""};
+}
+
+/* Seiten mit FOKUS_AUF_… */
+static ding_t ding_fokus(const ablauf_t *a, int f)
+{
+	static const char *const ORT[FOKUS_AUF_ANZAHL] = {
+		[FOKUS_AUF_KNOPF] = "knopf", [FOKUS_AUF_TITEL] = "titel",     [FOKUS_AUF_MENUE] = "menue",
+		[FOKUS_AUF_LINKS] = "links", [FOKUS_AUF_RECHTS] = "rechts",   [FOKUS_AUF_ZAHL] = "zahl",
+		[FOKUS_AUF_ZURUECK] = "zurueck", [FOKUS_AUF_A] = "a",         [FOKUS_AUF_B] = "b",
+	};
+	const stand_aufnahme_t *s = &a->stand.aufnahme;
+	if (f < 0 || f >= FOKUS_AUF_ANZAHL || !(fokus_da(a) & (1u << f))) return (ding_t){0};
+	bool seite = f == FOKUS_AUF_LINKS || f == FOKUS_AUF_RECHTS;
+	if (a->seite == SEITE_AUFNAHME_WAS && (seite || f == FOKUS_AUF_KNOPF))
+		return ding_name(s, f == FOKUS_AUF_KNOPF ? 0 : f == FOKUS_AUF_LINKS ? 1 : 2);
+	if (seite) return (ding_t){"nebenbei", s->nebenbei[nebenbei_platz(s, f == FOKUS_AUF_RECHTS)].id};
+	/* "Schritt fertig" gilt dem Schritt, der gerade läuft. */
+	return (ding_t){ORT[f], f == FOKUS_AUF_KNOPF && a->seite == SEITE_AUFNAHME_UHR ? s->schritt.id : ""};
+}
+
+static ding_t ding_liste(const stand_aufnahme_t *s, int i)
+{
+	int nr, n = ablauf_auf_zeilen(s);
+	switch (ablauf_auf_zeile(s, i, &nr)) {
+	case AUF_ZEILE_ZUTAT: return (ding_t){"zutat", s->zutaten[nr].id};
+	case AUF_ZEILE_VERB: return (ding_t){"verb", ""};
+	case AUF_ZEILE_ZEIT: return (ding_t){"zeit", ""};
+	case AUF_ZEILE_NEBENBEI: return (ding_t){"nebenbei", s->nebenbei[nr].id};
+	case AUF_ZEILE_KEINE: break;
+	}
+	return i == n ? (ding_t){"zurueck", ""} : i == n + 1 ? (ding_t){"loeschen", ""} : (ding_t){0};
+}
+
+static ding_t ding_menue(const stand_aufnahme_t *s, int i)
+{
+	static const char *const NAMEN[AUF_MENUE_ANZAHL] = {"beenden", "verwerfen", "wiegen"};
+	auf_menue_t zeilen[AUF_MENUE_ANZAHL];
+	int n = ablauf_auf_menue(s, zeilen);
+	return i >= 0 && i < n ? (ding_t){NAMEN[zeilen[i]], ""} : i == n ? (ding_t){"zurueck", ""} : (ding_t){0};
+}
+
+/* Was an Stelle i steht, gezählt wie auswahl oder fokus_knopf. */
+static ding_t ding(const ablauf_t *a, int i)
+{
+	const stand_aufnahme_t *s = &a->stand.aufnahme;
+	if (mit_fokus(a->seite)) return ding_fokus(a, i);
+	switch (a->seite) {
+	case SEITE_AUFNAHME_NAMEN: {
+		static const char *const RECHTS[] = {"eingeben", "spaeter", "schuessel"};
+		int ab = namen_ab(a), n = s->anzahl_vorschlaege - ab, r = namen_rechts(a);
+		if (i < 0 || i > n + r) return (ding_t){0};
+		return i < n ? ding_name(s, ab + i) : (ding_t){i < n + r ? RECHTS[i - n] : "zurueck", ""};
+	}
+	case SEITE_AUFNAHME_EINGEBEN: {
+		const aufnahme_namen_t *t = &a->auf.namen;
+		if (i >= 0 && i < t->anzahl) return (ding_t){"name", t->treffer[i]};
+		return i == AUFNAHME_TREFFER_MAX && t->eigener[0] ? (ding_t){"eigener", t->eigener} : (ding_t){0};
+	}
+	case SEITE_AUFNAHME_VERB: {
+		int n = verben_anzahl(a);
+		bool offen = a->auf.unter == AUF_VERB;
+		if (i >= 0 && i < n) return (ding_t){"name", s->verben[i]};
+		if (i == n) return (ding_t){"eingeben", ""};
+		if (i == n + 1 && (offen || s->zurueck)) return (ding_t){"zurueck", ""};
+		if (i == n + 2 && !a->auf.verb_aendern) return (ding_t){"dazu", ""};
+		return i == n + 3 ? (ding_t){"menue", ""} : (ding_t){0};
+	}
+	case SEITE_AUFNAHME_LISTE: return ding_liste(s, i);
+	case SEITE_AUFNAHME_MENUE: return ding_menue(s, i);
+	default: return (ding_t){0};
+	}
+}
+
+static int stelle(const ablauf_t *a) { return mit_fokus(a->seite) ? fokus(a) : a->auswahl; }
+
+void auf_merken(ablauf_t *a)
+{
+	auf_lage_t *l = &a->auf;
+	l->wahl_art = NULL;
+	/* In der Tastatur zählt auswahl die Rasten. */
+	if (!auf_da(a) || !auf_ist_seite(a->seite) || a->seite == SEITE_AUFNAHME_EINGEBEN) return;
+	/* Vorn steht der beste Vorschlag. Wer dort steht, meint ihn und nicht
+	 * den, der es vorhin war. */
+	bool vorschlaege = a->seite == SEITE_AUFNAHME_NAMEN || a->seite == SEITE_AUFNAHME_VERB || a->seite == SEITE_AUFNAHME_WAS;
+	if (vorschlaege && stelle(a) == 0) return;
+	ding_t d = ding(a, stelle(a));
+	l->wahl_art = d.art;
+	if (d.art) abl_kopieren(l->wahl_name, sizeof(l->wahl_name), d.name);
+}
+
+/* Dieselbe Sache kann im neuen Stand an anderer Stelle stehen. Gibt es sie
+ * nicht mehr, steht die Auswahl auf "Zurück", bei Vorschlägen vorn. */
+static void auswahl_folgen(ablauf_t *a)
+{
+	auf_lage_t *l = &a->auf;
+	if (!l->wahl_art || auf_seite(a) != a->seite || auf_andere_seite(a)) return;
+	int ziel = -1, hier = stelle(a);
+	for (int i = -1; i < STELLEN_MAX && ziel < 0; i++) {
+		int k = i < 0 ? hier : i;
+		ding_t d = ding(a, k);
+		if (d.art && strcmp(d.art, l->wahl_art) == 0 && strcmp(d.name, l->wahl_name) == 0) ziel = k;
+	}
+	if (ziel < 0) {
+		ziel = 0;
+		if (a->seite == SEITE_AUFNAHME_LISTE || a->seite == SEITE_AUFNAHME_MENUE)
+			while (strcmp(ding(a, ziel).art, "zurueck") != 0) ziel++;
+	}
+	if (mit_fokus(a->seite)) a->fokus_knopf = ziel;
+	else a->auswahl = ziel;
+}
+
 /* --- Wechsel von selbst ------------------------------------------------- */
+
+static uint32_t streuen(uint32_t k, const char *t)
+{
+	for (const unsigned char *p = (const unsigned char *)t; *p; p++) k = (k ^ *p) * 16777619u;
+	return (k ^ 0xFFu) * 16777619u;
+}
 
 void auf_kennung(ablauf_t *a)
 {
+	auf_lage_t *l = &a->auf;
 	uint32_t k = 0;
+	l->gezeigt = l->unter;
 	if (auf_ist_seite(a->seite)) {
-		k = 2166136261u ^ (uint32_t)a->seite;
-		for (const unsigned char *p = (const unsigned char *)knopf_text(a); *p; p++) k = (k ^ *p) * 16777619u;
+		k = (2166136261u ^ (uint32_t)a->seite ^ ((uint32_t)l->unter << 8)) * 16777619u;
+		/* Alles, was sich antippen lässt, und zuletzt, was der Knopf nimmt.
+		 * In der Tastatur gehört der Drehknopf den Tasten. */
+		for (int i = 0; i <= STELLEN_MAX; i++) {
+			if (i == STELLEN_MAX && a->seite == SEITE_AUFNAHME_EINGEBEN) break;
+			ding_t d = ding(a, i < STELLEN_MAX ? i : stelle(a));
+			if (d.art) k = streuen(streuen(k, d.art), d.name);
+		}
 		k |= 1u;
 	}
-	auf_lage_t *l = &a->auf;
 	if (k != l->kennung && k && !l->selbst) {
 		l->gewechselt = true;
 		l->gewechselt_ms = a->jetzt_ms;
@@ -192,8 +337,11 @@ void auf_kennung(ablauf_t *a)
 	l->selbst = false;
 }
 
-static bool gesperrt(const ablauf_t *a)
+static bool gesperrt(const ablauf_t *a, eingabe_t e)
 {
+	/* Tippen geht immer weiter; nur ein Treffer kann eben ausgetauscht
+	 * worden sein. */
+	if (a->seite == SEITE_AUFNAHME_EINGEBEN && e != EINGABE_ZEILE) return false;
 	return a->auf.gewechselt && !abl_vorbei(a->jetzt_ms, a->auf.gewechselt_ms, AUFNAHME_SPERRE_MS);
 }
 
@@ -798,7 +946,7 @@ static void eingabe_liste(ablauf_t *a, eingabe_t e, int wert)
 		return;
 	}
 	if (z == n + 1) {
-		senden(a, &(aufnahme_meldung_t){.art = "loeschen", .schritt = a->auf.schritt});
+		unter_setzen(a, AUF_LOESCHEN);
 		return;
 	}
 	switch (ablauf_auf_zeile(s, z, &nr)) {
@@ -845,11 +993,15 @@ static void eingabe_menue(ablauf_t *a, eingabe_t e, int wert)
 
 static void eingabe_frage(ablauf_t *a, eingabe_t e, int wert)
 {
+	bool loeschen = a->auf.unter == AUF_LOESCHEN;
 	if (e == EINGABE_DREHEN) a->fokus_knopf = wert > 0 ? 1 : 0;
 	else if (e == EINGABE_WEITER || (e == EINGABE_KNOPF && a->fokus_knopf == 1)) {
 		if (a->auf.unter == AUF_VERWERFEN) senden_art(a, "verwerfen");
-		else senden(a, &(aufnahme_meldung_t){.art = "schritt_fertig", .schritt = a->auf.schritt});
-	} else if (e == EINGABE_SCHLIESSEN || e == EINGABE_KNOPF) schliessen(a);
+		else senden(a, &(aufnahme_meldung_t){.art = loeschen ? "loeschen" : "schritt_fertig", .schritt = a->auf.schritt});
+	} else if (e == EINGABE_SCHLIESSEN || e == EINGABE_KNOPF) {
+		if (loeschen) unter_setzen(a, AUF_LISTE);
+		else schliessen(a);
+	}
 }
 
 void auf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
@@ -863,7 +1015,7 @@ void auf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 	/* Blättern und Tippen geht immer. Alles, was etwas auslöst, wartet auf
 	 * die Antwort und gilt nicht für eine Seite, die eben erst kam. */
 	bool nur_zeigen = e == EINGABE_DREHEN || e == EINGABE_AUF_SUCHE || e == EINGABE_WISCHEN_OBEN || e == EINGABE_WISCHEN_UNTEN;
-	if (!nur_zeigen && (l->wartet || (gesperrt(a) && e != EINGABE_TARA))) return;
+	if (!nur_zeigen && (l->wartet || (gesperrt(a, e) && e != EINGABE_TARA))) return;
 
 	switch (a->seite) {
 	case SEITE_AUFNAHME_NAMEN: eingabe_namen(a, e, wert); break;
@@ -905,7 +1057,8 @@ static bool unter_passt(const ablauf_t *a)
 	case AUF_VERB: return !beendet && !(l->verb_aendern && !schritt);
 	case AUF_ZUTAT: return l->zutat_neu ? !beendet : zutat_suchen(s, l->zutat) != NULL;
 	case AUF_ZEIT:
-	case AUF_LISTE: return schritt;
+	case AUF_LISTE:
+	case AUF_LOESCHEN: return schritt;
 	case AUF_FERTIG: return nebenbei_suchen(s, l->schritt) >= 0;
 	}
 	return false;
@@ -943,6 +1096,7 @@ void auf_stand(ablauf_t *a)
 		if (!unter_passt(a)) schliessen(a);
 	}
 	if (l->wartet && l->beantwortet) abschliessen(a);
+	if (auf_gezeigt(a)) auswahl_folgen(a);
 }
 
 void auf_schlafen(ablauf_t *a)
@@ -1046,7 +1200,7 @@ void auf_sicht(const ablauf_t *a, sicht_t *s)
 	u->zeilen = a->seite == SEITE_AUFNAHME_NAMEN   ? namen_rechts(a)
 	            : a->seite == SEITE_AUFNAHME_LISTE ? ablauf_auf_zeilen(st)
 	                                               : 0;
-	int i = nebenbei_suchen(st, l->schritt);
-	u->frage = i >= 0 ? st->nebenbei[i].verb : "";
+	int i = l->unter == AUF_LOESCHEN ? -1 : nebenbei_suchen(st, l->schritt);
+	u->frage = i >= 0 ? st->nebenbei[i].verb : l->unter == AUF_LOESCHEN ? st->schritt.verb : "";
 	u->frage_ms = i >= 0 ? u->nebenbei_ms[i] : 0;
 }

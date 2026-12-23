@@ -751,7 +751,7 @@ static void r_auf_frage(sicht_t *s, int i)
 	auf_zwei = AUFNAHME_NEU;
 	if (i) strcpy(auf_zwei.titel, LANGER_TITEL " mit Hackfleisch");
 	s->auf.a = &auf_zwei;
-	s->auf.unter = i == 2 ? AUF_FERTIG : AUF_VERWERFEN;
+	s->auf.unter = i == 2 ? AUF_FERTIG : i == 3 ? AUF_LOESCHEN : AUF_VERWERFEN;
 	s->auf.frage = "Zugedeckt auf kleiner Flamme schmoren";
 }
 
@@ -975,7 +975,7 @@ static const seite_pruefung_t SEITEN[] = {
 	{SEITE_AUFNAHME_VERGLICHEN, false, g_auf_verglichen, d_fokus, FOKUS_AUF_ANZAHL, {HINWEIS_REIHE("text")}},
 	{SEITE_AUFNAHME_MENUE, false, g_auf, d_auswahl, 4, {{NULL}}},
 	{SEITE_AUFNAHME_FRAGE, false, g_auf_frage, d_fokus, 2, {
-		{"Frage", {"verwerfen", "langer Titel", "Schritt fertig"}, r_auf_frage,
+		{"Frage", {"verwerfen", "langer Titel", "Schritt fertig", "Schritt l\xC3\xB6schen"}, r_auf_frage,
 		 {{"kopf_titel", FEST}, {"text", FEST}, {"knopf", RECHTS}, {"nebenknopf", FEST}}},
 	}},
 };

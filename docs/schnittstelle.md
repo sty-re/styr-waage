@@ -546,7 +546,13 @@ Im Einzelnen:
   meldet `aufnahme_schritt_fertig` mit dieser `schritt`-Id. Ein Tipp auf
   den Titel öffnet die Zutaten des Schritts als Liste. Dort führt jede
   Zutat zur Seite Zutat, "Verb" zu "Und jetzt?" für diesen Schritt (nur bei
-  `neu`) und "Zeit" zum Berichtigen der Zeit in Minuten.
+  `neu`) und "Zeit" zum Berichtigen der Zeit in Minuten. **Schritt
+  löschen** fragt nach.
+- **Neuer Stand, während jemand auswählt:** Die Auswahl bleibt an der
+  Sache (Id, Name, "Zurück"), auch wenn sie jetzt an anderer Stelle steht.
+  Gibt es sie nicht mehr, steht die Auswahl auf "Zurück" oder beim ersten
+  Vorschlag. Ändert sich etwas auf der Seite, gilt 0,4 s lang kein Druck
+  und kein Tipp.
 - **Läuft der Schritt allein** (`allein`), heißt es rechts im Kopf "läuft
   allein". Was jetzt gewogen wird, beginnt einen neuen Schritt daneben.
   **Zutat dazu** hebt das auf: Die nächste Zutat geht mit `dazu: true` in

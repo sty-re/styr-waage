@@ -724,13 +724,13 @@ static void menue_zeigen(const sicht_t *s)
 
 static void frage_bauen(lv_obj_t *s, const sicht_t *si)
 {
-	bool weg = si->auf.unter == AUF_VERWERFEN;
+	auf_unter_t u = si->auf.unter;
 	ansicht.auf_unter = si->auf.unter;
 	ansicht.kopf_titel = z_titel(s, Z_INHALT_B);
 	hinweis_kopf_bauen(s);
 	ansicht.text = z_text(s, &styr_titel_56, FARBE_ZWEIT, Z_RAND, Z_INHALT_B, 248, LV_TEXT_ALIGN_LEFT);
-	ansicht.nebenknopf = z_aktion(s, weg ? "Behalten" : "L\xC3\xA4uft weiter", Z_RAND, 240, Z_FUSS_MITTE, false, EINGABE_SCHLIESSEN, 0);
-	ansicht.knopf = z_knopf(s, weg ? "Verwerfen" : "Fertig", NULL, EINGABE_WEITER, 0);
+	ansicht.nebenknopf = z_aktion(s, u == AUF_FERTIG ? "L\xC3\xA4uft weiter" : "Behalten", Z_RAND, 240, Z_FUSS_MITTE, false, EINGABE_SCHLIESSEN, 0);
+	ansicht.knopf = z_knopf(s, u == AUF_FERTIG ? "Fertig" : u == AUF_LOESCHEN ? "L\xC3\xB6schen" : "Verwerfen", NULL, EINGABE_WEITER, 0);
 }
 
 static void frage_zeigen(const sicht_t *s)
@@ -742,6 +742,9 @@ static void frage_zeigen(const sicht_t *s)
 	if (s->auf.unter == AUF_VERWERFEN) {
 		z_titel_setzen(ansicht.kopf_titel, "Aufnahme verwerfen?");
 		text_setzen(ansicht.text, titel_oder_neu(a));
+	} else if (s->auf.unter == AUF_LOESCHEN) {
+		z_titel_setzen(ansicht.kopf_titel, "Schritt l\xC3\xB6schen?");
+		text_setzen(ansicht.text, s->auf.frage);
 	} else {
 		snprintf(titel, sizeof(titel), "%s fertig?", s->auf.frage);
 		z_titel_setzen(ansicht.kopf_titel, titel);

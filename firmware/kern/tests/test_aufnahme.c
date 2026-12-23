@@ -1262,9 +1262,139 @@ static void zeit_und_verb_berichtigen(void)
 	antworten(409, NULL);
 	tun(EINGABE_AUF_ZURUECK, 0, NULL);
 	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_LISTE);
+	/* Schritt löschen fragt nach und steht auf Behalten. */
 	tun(EINGABE_AUF_LOESCHEN, 0, NULL);
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_FRAGE);
+	PRUEFE_TEXT(sicht().auf.frage, "Anbraten");
+	knopf();
+	PRUEFE_TEXT(meldung(), "");
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_LISTE);
+	tun(EINGABE_AUF_LOESCHEN, 0, NULL);
+	tun(EINGABE_DREHEN, 1, NULL);
+	knopf();
 	PRUEFE(enthaelt(meldung(), "\"art\":\"aufnahme_loeschen\""));
 	PRUEFE(enthaelt(meldung(), "\"schritt\":\"s-1\"}"));
+}
+
+/* --- Ein neuer Stand, während jemand auswählt ------------------------------------------------------ */
+
+#define NEBEN(id, verb) "{\"id\":\"" id "\",\"verb\":\"" verb "\",\"gelaufen_ms\":1}"
+
+static void liste_haelt_die_auswahl(void)
+{
+	bild_t b = UHR;
+	b.nebenbei = NEBEN("n-1", "Ruhen");
+	bild_t kurz = b;
+	kurz.zutaten = HACK;
+	/* zwei Zutaten, Verb, Zeit, Ruhen, dahinter Zurück und Löschen */
+	beginnen();
+	zeigen(b);
+	tun(EINGABE_AUF_LISTE, 0, NULL);
+	tun(EINGABE_DREHEN, 5, NULL);
+	zeigen(kurz); /* am Telefon fällt eine weg */
+	warten(0.5);
+	PRUEFE_GLEICH(sicht().auswahl, 4);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_UHR);
+	PRUEFE_TEXT(meldung(), "");
+	/* Umgekehrt bleibt "Zeit" auch "Zeit", wenn eine dazukommt. */
+	zeigen(kurz);
+	tun(EINGABE_AUF_LISTE, 0, NULL);
+	tun(EINGABE_DREHEN, 2, NULL);
+	zeigen(b);
+	knopf();
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_ZEIT);
+	tun(EINGABE_SCHLIESSEN, 0, NULL);
+	/* Die gewählte selbst ist weg: "Zurück", nicht die nächste. Und wer
+	 * in diesem Moment drückt oder tippt, trifft nichts. */
+	tun(EINGABE_DREHEN, 1, NULL);
+	zeigen(kurz);
+	PRUEFE_GLEICH(sicht().auswahl, 4);
+	warten(0.1);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	ablauf_eingabe(&g.a, EINGABE_ZEILE, 1, NULL);
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_LISTE);
+}
+
+static void verb_haelt_die_auswahl(void)
+{
+	bild_t b = {.ansicht = "verb", .zutaten = HACK};
+	bild_t kurz = b, um = b;
+	kurz.verben = "\"Anbraten\",\"Schneiden\"";
+	um.verben = "\"Schneiden\",\"Anbraten\",\"Ruhen\",\"K\xC3\xB6" "cheln\"";
+	beginnen();
+	zeigen(b);
+	/* Rückgängig: hinter den drei Verben und Eingeben */
+	tun(EINGABE_DREHEN, 4, NULL);
+	zeigen(kurz);
+	knopf();
+	PRUEFE(enthaelt(meldung(), "aufnahme_zurueck"));
+	antworten(409, NULL);
+	/* Köcheln bleibt Köcheln, auch wenn die Reihenfolge wechselt. */
+	zeigen(b);
+	tun(EINGABE_DREHEN, -9, NULL);
+	tun(EINGABE_DREHEN, 1, NULL);
+	zeigen(um);
+	PRUEFE_TEXT(sicht().auf.knopf, "K\xC3\xB6" "cheln");
+	/* Ganz vorn steht immer der beste Vorschlag. */
+	tun(EINGABE_DREHEN, -9, NULL);
+	zeigen(b);
+	PRUEFE_TEXT(sicht().auf.knopf, "Anbraten");
+	/* Von Hand geöffnet heißt dieselbe Stelle "Zurück". Geht die Seite zu
+	 * und Styr zeigt sie selbst, beginnt sie vorn. */
+	zeigen(UHR);
+	bild_t allein = ALLEIN;
+	zeigen(allein);
+	tun(EINGABE_AUF_B, 0, NULL);
+	tun(EINGABE_DREHEN, 4, NULL);
+	zeigen(b);
+	knopf();
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_VERB);
+	PRUEFE_GLEICH(sicht().auswahl, 0);
+	PRUEFE_TEXT(meldung(), "");
+}
+
+static void namen_und_fokus_halten_die_auswahl(void)
+{
+	beginnen();
+	auflegen(100);
+	/* "Zucker" steht als zweiter neben dem Knopf und rückt nach vorn. */
+	tun(EINGABE_DREHEN, FOKUS_AUF_ANZAHL, NULL);
+	while (sicht().fokus_knopf != FOKUS_AUF_RECHTS) tun(EINGABE_DREHEN, 1, NULL);
+	zeigen((bild_t){.vorschlaege = "\"Hackfleisch\",\"Zucker\",\"Salz\",\"Tomaten\",\"K\xC3\xA4se\""});
+	PRUEFE_GLEICH(sicht().fokus_knopf, FOKUS_AUF_LINKS);
+	knopf();
+	PRUEFE(enthaelt(meldung(), "\"name\":\"Zucker\""));
+	antworten(409, NULL);
+	/* Ist er weg, hat ihn der Knopf, aber nicht für den Druck von eben. */
+	zeigen((bild_t){0});
+	tun(EINGABE_AUF_A, 0, NULL);
+	tun(EINGABE_DREHEN, 1, NULL);
+	PRUEFE_TEXT(sicht().auf.knopf, "K\xC3\xA4se");
+	zeigen((bild_t){.vorschlaege = "\"1\",\"2\",\"3\",\"Salz\",\"Pfeffer\",\"K\xC3\xA4se\""});
+	PRUEFE_TEXT(sicht().auf.knopf, "K\xC3\xA4se");
+	ablauf_eingabe(&g.a, EINGABE_ZEILE, 1, NULL);
+	PRUEFE_TEXT(meldung(), "");
+	/* Nebenbei: Der rechte Schritt wird fertig, der Fokus lag links. */
+	auflegen(0);
+	bild_t b = {.nr = 3, .nebenbei = NEBEN("n-1", "K\xC3\xB6" "cheln") "," NEBEN("n-2", "Ruhen")};
+	zeigen(b);
+	while (sicht().fokus_knopf != FOKUS_AUF_RECHTS) tun(EINGABE_DREHEN, 1, NULL);
+	b.nebenbei = NEBEN("n-2", "Ruhen");
+	zeigen(b);
+	knopf();
+	PRUEFE_TEXT(sicht().auf.frage, "Ruhen");
+}
+
+static void menue_haelt_die_auswahl(void)
+{
+	beginnen();
+	zeigen(UHR);
+	tun(EINGABE_KNOPF_LANG, 0, NULL);
+	tun(EINGABE_DREHEN, 2, NULL); /* Beenden, Verwerfen, Wiegen */
+	zeigen((bild_t){.ansicht = "durchsehen"}); /* ohne Beenden */
+	knopf();
+	PRUEFE_GLEICH(sicht().seite, SEITE_WIEGEN);
 }
 
 static void nachkochen(void)
@@ -1683,7 +1813,7 @@ static void beginnen_aus_entdecken(void)
 	ablauf_eingabe(&g.a, EINGABE_ENTDECKEN, 0, NULL);
 	const char *l = "{\"gesamt\":1,\"rezepte\":[{\"id\":\"r-7\",\"titel\":\"Rag\xC3\xB9\"}]}";
 	ablauf_rezepte_antwort(&g.a, true, 0, l, strlen(l));
-	ablauf_eingabe(&g.a, EINGABE_WEITER, 0, NULL);
+	tun(EINGABE_WEITER, 0, NULL);
 	const char *r = "{\"id\":\"r-7\",\"titel\":\"Rag\xC3\xB9\",\"zutaten\":[],\"schritte\":[{\"text\":\"Kochen.\"}]}";
 	ablauf_rezept_antwort(&g.a, true, "r-7", r, strlen(r));
 	PRUEFE_GLEICH(sicht().seite, SEITE_ENTDECKEN_REZEPT);
@@ -1736,6 +1866,10 @@ int main(void)
 	LAUF(zutat_ohne_waage);
 	LAUF(zutat_berichtigen);
 	LAUF(zeit_und_verb_berichtigen);
+	LAUF(liste_haelt_die_auswahl);
+	LAUF(verb_haelt_die_auswahl);
+	LAUF(namen_und_fokus_halten_die_auswahl);
+	LAUF(menue_haelt_die_auswahl);
 	LAUF(nachkochen);
 	LAUF(menue_der_aufnahme);
 	LAUF(rueckgaengig);

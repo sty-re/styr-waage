@@ -1015,6 +1015,83 @@ static void neue_fassung_erst_bestaetigen_wenn_alles_laeuft(void)
 	PRUEFE(!befehl_kam(BEFEHL_FASSUNG_BESTAETIGEN));
 }
 
+/* --- Listen, die sich von selbst ändern -------------------------------------- */
+
+static void kochen_zutat_am_telefon_gestrichen(void)
+{
+	starten(true);
+	verbinden();
+	warten(1.0);
+	stand_kochen(2, 3, "Mehl, Salz und Hefe abwiegen.");
+	warten(1.0);
+	/* Mehl gewogen, Hefe gewählt. Dann streicht jemand das Mehl. */
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	ablauf_eingabe(&g.a, EINGABE_DREHEN, 1, NULL);
+	stand_t s = g.a.stand;
+	s.nr = nr++;
+	s.kochen.anzahl_wiegen = 2;
+	memmove(&s.kochen.wiegen[0], &s.kochen.wiegen[1], 2 * sizeof(s.kochen.wiegen[0]));
+	ablauf_stand(&g.a, &s);
+	sicht_t v;
+	ablauf_sicht(&g.a, &v);
+	PRUEFE_TEXT(v.zutat, "Hefe");
+	PRUEFE(!g.a.lokal_erledigt[0] && !g.a.lokal_erledigt[1]);
+	/* Fällt auch die Hefe weg, ist Salz dran, und der Druck von eben zählt
+	 * nicht dafür. */
+	char m[8][MELDUNG_MAX];
+	post_abholen(m, 8);
+	s.nr = nr++;
+	s.kochen.anzahl_wiegen = 1;
+	ablauf_stand(&g.a, &s);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	ablauf_sicht(&g.a, &v);
+	PRUEFE_TEXT(v.zutat, "Salz");
+	PRUEFE_GLEICH(post_abholen(m, 8), 0);
+	warten(1.0);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE(post_abholen(m, 8) >= 1 && strstr(m[0], "\"zutat\":\"z-salz\"") != NULL);
+}
+
+static void werkzeuge_wenn_kochen_beginnt(void)
+{
+	starten(true);
+	verbinden();
+	warten(1.0);
+	ablauf_eingabe(&g.a, EINGABE_WERKZEUGE, 0, NULL);
+	ablauf_eingabe(&g.a, EINGABE_DREHEN, 20, NULL); /* Fertig */
+	stand_kochen(2, 1, "Mehl abwiegen.");
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE_GLEICH(g.a.koch_skalierung, 100);
+	PRUEFE_GLEICH(g.a.seite, SEITE_KOCHEN_ZIEL);
+}
+
+static void wlan_liste_haelt_die_auswahl(void)
+{
+	starten(false);
+	warten(1.0);
+	ablauf_eingabe(&g.a, EINGABE_EINSTELLUNGEN, 0, NULL);
+	ablauf_eingabe(&g.a, EINGABE_ZEILE, 2, NULL);
+	/* Noch sucht sie, der Fokus steht auf "Abbrechen". Wer es drückt, will
+	 * nicht ins erste offene Netz. */
+	wlan_netz_t netze[3] = {{"Gast", -50, true}, {"Zuhause", -55, false}, {"Nachbar", -80, false}};
+	ablauf_wlan_liste(&g.a, netze, 3);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE_GLEICH(g.a.seite, SEITE_WLAN);
+	ablauf_eingabe(&g.a, EINGABE_DREHEN, 1, NULL);
+	wlan_netz_t neu[3] = {{"Cafe", -40, true}, {"Gast", -50, true}, {"Zuhause", -55, false}};
+	ablauf_wlan_liste(&g.a, neu, 3);
+	PRUEFE_GLEICH(g.a.auswahl, 2);
+	/* "Neu suchen" bleibt "Neu suchen". */
+	ablauf_eingabe(&g.a, EINGABE_DREHEN, 9, NULL);
+	ablauf_wlan_liste(&g.a, neu, 1);
+	PRUEFE_GLEICH(g.a.auswahl, 2);
+	/* Eine späte Liste verstellt keine andere Seite. */
+	ablauf_eingabe(&g.a, EINGABE_SCHLIESSEN, 0, NULL);
+	ablauf_eingabe(&g.a, EINGABE_DREHEN, 5, NULL);
+	ablauf_wlan_liste(&g.a, neu, 1);
+	PRUEFE_GLEICH(g.a.auswahl, 5);
+}
+
 /* --- Einrichten und Abgleich ------------------------------------------------- */
 
 static void einrichten_am_geraet(void)
@@ -1078,6 +1155,7 @@ static void bis_zur_pruefung(void)
 	ablauf_eingabe(&g.a, EINGABE_ZEILE, 2, NULL);
 	wlan_netz_t netz = {"Zuhause", -55, true};
 	ablauf_wlan_liste(&g.a, &netz, 1);
+	warten(0.5);
 	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
 	ablauf_wlan_ergebnis(&g.a, true, NULL);
 	befehle_vergessen();
@@ -1295,6 +1373,9 @@ int main(void)
 	LAUF(gescheiterte_fassung_erst_nach_24h);
 	LAUF(nachts_aus_dem_schlaf);
 	LAUF(neue_fassung_erst_bestaetigen_wenn_alles_laeuft);
+	LAUF(kochen_zutat_am_telefon_gestrichen);
+	LAUF(werkzeuge_wenn_kochen_beginnt);
+	LAUF(wlan_liste_haelt_die_auswahl);
 	LAUF(einrichten_am_geraet);
 	LAUF(abdruck_in_gruppen);
 	LAUF(eigene_ca_bestaetigt);

@@ -268,6 +268,49 @@ static void ablauf_entdecken_zustaende_und_kochen(void)
 	PRUEFE(s.entdecken_anzahl == 0);
 }
 
+static void liste_haelt_das_rezept(void)
+{
+	static ablauf_t a;
+	static waage_t w;
+	postausgang_t p;
+	uint32_t z = 1;
+	abgleich_t ab = {.null_roh = 0, .faktor = 1.0f, .gueltig = true};
+	waage_start(&w, &ab, 80.0f);
+	post_start(&p, zufall_fest, &z);
+	einstellungen_t e = {.helligkeit = 60, .schlaf_min = 3};
+	ablauf_start(&a, &w, &p, &e, "1.0.0", "platine-a", true, "http://styr", 0);
+	ablauf_kanal(&a, true);
+	ablauf_eingabe(&a, EINGABE_ENTDECKEN, 0, NULL);
+	const char *alt = "{\"gesamt\":3,\"rezepte\":[{\"id\":\"r1\",\"titel\":\"Brot\"},{\"id\":\"r2\",\"titel\":\"Suppe\"},{\"id\":\"r3\",\"titel\":\"Eis\"}]}";
+	const char *neu = "{\"gesamt\":4,\"rezepte\":[{\"id\":\"r0\",\"titel\":\"Rag\"},{\"id\":\"r1\",\"titel\":\"Brot\"},{\"id\":\"r2\",\"titel\":\"Suppe\"},{\"id\":\"r3\",\"titel\":\"Eis\"}]}";
+	const char *ohne = "{\"gesamt\":2,\"rezepte\":[{\"id\":\"r1\",\"titel\":\"Brot\"},{\"id\":\"r3\",\"titel\":\"Eis\"}]}";
+	ablauf_rezepte_antwort(&a, true, 0, alt, strlen(alt));
+	ablauf_eingabe(&a, EINGABE_DREHEN, 1, NULL);
+	/* Neu geladen, eins kam vorn dazu: Gewählt bleibt die Suppe. */
+	ablauf_rezepte_antwort(&a, true, 0, neu, strlen(neu));
+	sicht_t s;
+	ablauf_sicht(&a, &s);
+	PRUEFE_TEXT(s.entdecken_eintrag->id, "r2");
+	/* Gelöscht: Wer gerade drückt, öffnet nicht das nächste. */
+	ablauf_rezepte_antwort(&a, true, 0, ohne, strlen(ohne));
+	ablauf_eingabe(&a, EINGABE_KNOPF, 0, NULL);
+	ablauf_sicht(&a, &s);
+	PRUEFE_GLEICH(s.seite, SEITE_ENTDECKEN_LISTE);
+
+	/* Das nächste Rezept lädt noch: Kochen gilt ihm, nicht dem vorigen. */
+	a.jetzt_ms += 1000;
+	ablauf_eingabe(&a, EINGABE_DREHEN, -5, NULL);
+	ablauf_eingabe(&a, EINGABE_KNOPF, 0, NULL);
+	const char *r1 = "{\"id\":\"r1\",\"titel\":\"Brot\",\"schritte\":[{\"text\":\"Kneten.\"}]}";
+	ablauf_rezept_antwort(&a, true, "r1", r1, strlen(r1));
+	ablauf_eingabe(&a, EINGABE_SCHLIESSEN, 0, NULL);
+	ablauf_eingabe(&a, EINGABE_DREHEN, 1, NULL);
+	ablauf_eingabe(&a, EINGABE_KNOPF, 0, NULL);
+	post_leeren(&p);
+	ablauf_eingabe(&a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE(p.anzahl == 0 || strstr(p.e[p.kopf].koerper, "\"r1\"") == NULL);
+}
+
 static void kuerzel_entdecken_belegbar(void)
 {
 	uint8_t k[AUSLOESER_ANZAHL];
@@ -289,6 +332,7 @@ int main(void)
 	LAUF(rezept_detail_lesen);
 	LAUF(meldung_kochen_format);
 	LAUF(ablauf_entdecken_zustaende_und_kochen);
+	LAUF(liste_haelt_das_rezept);
 	LAUF(kuerzel_entdecken_belegbar);
 	return pruef_ende("entdecken");
 }

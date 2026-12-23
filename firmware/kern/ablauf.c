@@ -207,7 +207,7 @@ static seite_t bestimmen(const ablauf_t *a)
 static void seite_setzen(ablauf_t *a)
 {
 	seite_t s = bestimmen(a);
-	if (s != a->seite) {
+	if (s != a->seite || (auf_ist_seite(s) && auf_andere_seite(a))) {
 		a->fokus_knopf = 0;
 		if (auf_ist_seite(s)) auf_seite_neu(a);
 	}
@@ -216,6 +216,28 @@ static void seite_setzen(ablauf_t *a)
 }
 
 void abl_seite_setzen(ablauf_t *a) { seite_setzen(a); }
+
+/* Eine Liste hat sich von selbst geändert, und die Auswahl trifft jetzt
+ * etwas anderes: Wer gerade drückt, meint noch das alte. */
+static void wahl_neu(ablauf_t *a)
+{
+	a->wahl_neu = true;
+	a->wahl_neu_ms = a->jetzt_ms;
+}
+
+static bool wahl_gesperrt(const ablauf_t *a, eingabe_t e)
+{
+	return a->wahl_neu && !vorbei(a->jetzt_ms, a->wahl_neu_ms, AUFNAHME_SPERRE_MS) &&
+	       (e == EINGABE_KNOPF || e == EINGABE_ZEILE || e == EINGABE_WEITER);
+}
+
+/* Werkzeuge: Skalieren gibt es nur beim Kochen, "Fertig" steht dahinter. */
+static void werkzeuge_folgen(ablauf_t *a, bool war_kochen)
+{
+	if (a->menue != SEITE_WERKZEUGE || war_kochen == kochen_gezeigt(a)) return;
+	if (war_kochen && a->auswahl > WERKZEUG_SKALIEREN) a->auswahl = WERKZEUG_SKALIEREN;
+	else if (!war_kochen && a->auswahl == WERKZEUG_SKALIEREN) a->auswahl++;
+}
 
 static void melden(ablauf_t *a, size_t (*bau)(char *, size_t, const char *, int), int seite)
 {
@@ -420,9 +442,12 @@ static void entdecken_rezept_oeffnen(ablauf_t *a)
 		a->entdecken_rezept_laedt = false;
 		entdecken_bild_anfordern(a);
 	} else if (verbunden_mit_styr(a)) {
+		/* Bis die Antwort da ist, darf niemand das vorige kochen. */
+		a->entdecken_rezept.geladen = false;
 		a->entdecken_rezept_laedt = true;
 		befehl(a, BEFEHL_REZEPT_LADEN);
 	} else {
+		a->entdecken_rezept.geladen = false;
 		a->entdecken_rezept_laedt = false;
 		a->entdecken_rezept_fehler = true;
 	}
@@ -844,6 +869,8 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 	if (e == EINGABE_BERUEHRT) return;
 
 	seite_setzen(a);
+	/* Wer danach dreht, hat neu gewählt. */
+	if (e == EINGABE_DREHEN) a->wahl_neu = false;
 	switch (a->seite) {
 	case SEITE_WIEGEN:
 		if (e == EINGABE_TARA) {
@@ -880,6 +907,7 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		break;
 
 	case SEITE_KOCHEN_ZIEL:
+		if (wahl_gesperrt(a, e)) break;
 		if (e == EINGABE_KNOPF && a->fokus_knopf != FOKUS_KOCHEN_WEITER) {
 			int f = a->fokus_knopf;
 			a->fokus_knopf = FOKUS_KOCHEN_WEITER;
@@ -996,6 +1024,7 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 
 	case SEITE_WLAN:
 		/* die Netze, dahinter "Abbrechen" und "Neu suchen" */
+		if (wahl_gesperrt(a, e)) break;
 		if (e == EINGABE_DREHEN) {
 			int z = a->auswahl + wert;
 			a->auswahl = z < 0 ? 0 : z > a->anzahl_netze + 1 ? a->anzahl_netze + 1 : z;
@@ -1345,6 +1374,7 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		break;
 
 	case SEITE_ENTDECKEN_LISTE:
+		if (wahl_gesperrt(a, e)) break;
 		if (e == EINGABE_SCHLIESSEN || e == EINGABE_WIEGEN || e == EINGABE_KNOPF_LANG) {
 			a->menue = SEITE_WIEGEN;
 		} else if (e == EINGABE_DREHEN) {
@@ -1619,8 +1649,29 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 
 /* --- Netz ------------------------------------------------------------ */
 
+/* Dieselbe Kochseite mit anderen Zutaten (am Telefon berichtigt): Auswahl
+ * und Häkchen folgen der Id. false: Die gewählte gibt es nicht mehr. */
+static bool zutaten_folgen(ablauf_t *a, const stand_kochen_t *neu)
+{
+	const stand_kochen_t *alt = &a->stand.kochen;
+	bool erledigt[STAND_WIEGEN_MAX] = {false};
+	int zutat = -1;
+	for (int i = 0; i < neu->anzahl_wiegen; i++) {
+		for (int k = 0; k < alt->anzahl_wiegen; k++) {
+			if (strcmp(neu->wiegen[i].id, alt->wiegen[k].id) != 0) continue;
+			erledigt[i] = a->lokal_erledigt[k];
+			if (k == a->zutat) zutat = i;
+			break;
+		}
+	}
+	memcpy(a->lokal_erledigt, erledigt, sizeof(erledigt));
+	if (zutat >= 0) a->zutat = zutat;
+	return zutat >= 0 || alt->anzahl_wiegen == 0;
+}
+
 void ablauf_stand(ablauf_t *a, const stand_t *s)
 {
+	auf_merken(a);
 	/* Solange aufgenommen wird, folgt die Waage dem Kochen nicht. Danach
 	 * beginnt der Kochschritt wie neu, mit Tara. */
 	bool war_kochen = kochen_gezeigt(a);
@@ -1629,9 +1680,9 @@ void ablauf_stand(ablauf_t *a, const stand_t *s)
 	char alter_auftrag[STAND_ID_MAX];
 	kopieren(alter_auftrag, sizeof(alter_auftrag), a->stand_da && a->stand.vorrat_da ? a->stand.vorrat.auftrag : "");
 
-	int alte_zutat = a->zutat;
-	bool alte_zutat_offen = war_kochen && !neue_seite && alte_zutat < a->stand.kochen.anzahl_wiegen &&
-	                        !zutat_erledigt(a, alte_zutat);
+	bool alte_zutat_offen = war_kochen && !neue_seite && a->zutat < a->stand.kochen.anzahl_wiegen &&
+	                        !zutat_erledigt(a, a->zutat);
+	bool zutat_da = !war_kochen || neue_seite || zutaten_folgen(a, &s->kochen);
 
 	a->stand = *s;
 	if (strcmp(a->ota_angebot, s->fassung) != 0) {
@@ -1660,9 +1711,15 @@ void ablauf_stand(ablauf_t *a, const stand_t *s)
 			int i = offene_zutat(a, 0);
 			a->zutat = i < 0 ? 0 : i;
 			if (i >= 0) waage_tara(a->waage);
-		} else if (alte_zutat_offen && zutat_erledigt(a, alte_zutat)) {
+		} else if (!zutat_da) {
+			/* Am Telefon gestrichen: Dran ist die erste offene. */
+			int i = offene_zutat(a, 0);
+			a->zutat = i < 0 ? 0 : i;
+			if (i >= 0) zutat_waehlen(a, i);
+			wahl_neu(a);
+		} else if (alte_zutat_offen && zutat_erledigt(a, a->zutat)) {
 			/* Am Telefon abgehakt: weiter zur nächsten, Tara dazwischen. */
-			int i = offene_zutat(a, alte_zutat + 1);
+			int i = offene_zutat(a, a->zutat + 1);
 			if (i >= 0) zutat_waehlen(a, i);
 		}
 		if (s->kochen.bild[0] && strcmp(s->kochen.bild, a->bild_angefragt) != 0) {
@@ -1679,6 +1736,7 @@ void ablauf_stand(ablauf_t *a, const stand_t *s)
 		if (a->vorrat_auftrag[0]) a->angebot_wartet = false;
 	}
 	a->aktiv_ms = a->jetzt_ms;
+	werkzeuge_folgen(a, war_kochen);
 	auf_stand(a);
 	seite_setzen(a);
 }
@@ -1704,10 +1762,27 @@ void ablauf_kanal(ablauf_t *a, bool verbunden)
 void ablauf_wlan_liste(ablauf_t *a, const wlan_netz_t *netze, int anzahl)
 {
 	if (anzahl > ABLAUF_WLAN_MAX) anzahl = ABLAUF_WLAN_MAX;
-	memcpy(a->netze, netze, sizeof(wlan_netz_t) * (size_t)(anzahl < 0 ? 0 : anzahl));
-	a->anzahl_netze = anzahl < 0 ? 0 : anzahl;
+	if (anzahl < 0) anzahl = 0;
+	/* Vorn steht das stärkste Netz, dabei bleibt es. Weiter hinten folgt die
+	 * Auswahl ihrem Netz, dahinter "Abbrechen" und "Neu suchen". */
+	int alt = a->anzahl_netze, ziel = 0;
+	bool dabei = a->menue == SEITE_WLAN, dasselbe = false;
+	if (dabei && a->auswahl >= alt && a->auswahl > 0) {
+		ziel = anzahl + (a->auswahl > alt ? 1 : 0);
+		dasselbe = true;
+	} else if (dabei && a->auswahl < alt) {
+		for (int i = anzahl - 1; i >= 0; i--) {
+			if (strcmp(netze[i].ssid, a->netze[a->auswahl].ssid) != 0) continue;
+			if (a->auswahl > 0) ziel = i;
+			dasselbe = a->auswahl > 0 || i == 0;
+		}
+	}
+	if (anzahl > 0) memcpy(a->netze, netze, sizeof(wlan_netz_t) * (size_t)anzahl);
+	a->anzahl_netze = anzahl;
 	a->suche_laeuft = false;
-	if (a->auswahl >= a->anzahl_netze) a->auswahl = 0;
+	if (!dabei) return;
+	a->auswahl = ziel;
+	if (!dasselbe) wahl_neu(a);
 }
 
 void ablauf_wlan_ergebnis(ablauf_t *a, bool verbunden, const char *fehler)
@@ -1825,9 +1900,20 @@ void ablauf_bild(ablauf_t *a, const char *adresse, bool ok)
 void ablauf_rezepte_antwort(ablauf_t *a, bool ok, int ab, const char *json, size_t n)
 {
 	a->entdecken.laden_laeuft = false;
+	char gewaehlt[STAND_ID_MAX] = "";
+	if (a->entdecken_auswahl >= 0 && a->entdecken_auswahl < a->entdecken.anzahl)
+		kopieren(gewaehlt, sizeof(gewaehlt), a->entdecken.eintraege[a->entdecken_auswahl].id);
 	if (ok && entdecken_liste_lesen(json, n, ab, &a->entdecken)) {
-		if (a->entdecken.anzahl == 0) a->entdecken_auswahl = 0;
-		else if (a->entdecken_auswahl >= a->entdecken.anzahl) a->entdecken_auswahl = a->entdecken.anzahl - 1;
+		/* Neu geladen kann dasselbe Rezept an anderer Stelle stehen. */
+		int i = 0;
+		while (i < a->entdecken.anzahl && strcmp(a->entdecken.eintraege[i].id, gewaehlt) != 0) i++;
+		if (i < a->entdecken.anzahl) {
+			a->entdecken_auswahl = i;
+		} else {
+			if (a->entdecken.anzahl == 0) a->entdecken_auswahl = 0;
+			else if (a->entdecken_auswahl >= a->entdecken.anzahl) a->entdecken_auswahl = a->entdecken.anzahl - 1;
+			wahl_neu(a);
+		}
 		if (a->menue == SEITE_ENTDECKEN_LISTE) entdecken_bild_anfordern(a);
 	} else {
 		a->entdecken.fehler = true;
@@ -2056,6 +2142,7 @@ void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms)
 		a->aktiv_ms = jetzt_ms;
 
 	/* Ohne Kanal ist der Stand nach kurzer Zeit nichts mehr wert. */
+	bool war_kochen = kochen_gezeigt(a);
 	if (a->stand_da && !a->kanal_verbunden && vorbei(jetzt_ms, a->kanal_weg_ms, KANAL_GNADE_MS)) {
 		/* Die Aufnahme zeigt länger ihre Uhr, alles andere ist weg. */
 		if (!auf_da(a) || vorbei(jetzt_ms, a->kanal_weg_ms, KANAL_GNADE_AUFNAHME_MS)) a->stand_da = false;
@@ -2065,6 +2152,7 @@ void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms)
 	}
 	if (a->post->nicht_gekoppelt) a->stand_da = false;
 	if (!a->stand_da) auf_weg(a);
+	werkzeuge_folgen(a, war_kochen);
 	if (a->stand_da && a->stand.vorrat_da && vorrat_rest(a) <= 0) a->stand.vorrat_da = false;
 	if (a->seite_verlassen && vorbei(jetzt_ms, a->verlassen_ms, VERLASSEN_MS)) a->seite_verlassen = false;
 	if (a->entdecken_kochen_gesendet && vorbei(jetzt_ms, a->entdecken_kochen_ms, 6000u))

@@ -476,6 +476,10 @@ static void aufnehmen_seiten(void)
 	s.auf.unter = AUF_FERTIG;
 	s.fokus_knopf = 1;
 	zeigen("aufnehmen-nebenbei-fertig", &s);
+	s.auf.unter = AUF_LOESCHEN;
+	s.auf.frage = a.schritt.verb;
+	s.fokus_knopf = 0;
+	zeigen("aufnehmen-schritt-loeschen", &s);
 
 	/* "Wiegen" gewählt, die Aufnahme läuft weiter */
 	s = grund(SEITE_WIEGEN);

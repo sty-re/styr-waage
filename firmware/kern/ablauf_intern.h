@@ -27,15 +27,20 @@ bool auf_da(const ablauf_t *a);
 bool auf_gezeigt(const ablauf_t *a);
 seite_t auf_seite(const ablauf_t *a);
 bool auf_ist_seite(seite_t s);
+/* Dieselbe seite_t, aber etwas anderes darauf (eine andere Rückfrage,
+ * "Und jetzt?" von Hand geöffnet oder von Styr). */
+bool auf_andere_seite(const ablauf_t *a);
 /* Eine Seite der Aufnahme steht neu da: Auswahl und Fokus vorn. */
 void auf_seite_neu(ablauf_t *a);
-/* Nach jedem Bestimmen der Seite: Hat sie oder ihr Knopf von selbst
- * gewechselt? */
+/* Nach jedem Bestimmen der Seite: Hat sie, ihr Inhalt oder die Auswahl von
+ * selbst gewechselt? */
 void auf_kennung(ablauf_t *a);
 /* "Aufnehmen" aus Werkzeugen, Kürzel oder Entdecken (dann mit Rezept).
  * Läuft schon eine, führt es ohne Rezept zu ihr zurück. */
 void auf_beginnen(ablauf_t *a, const char *rezept);
 void auf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text);
+/* Vor einem neuen Stand: was gerade ausgewählt ist. */
+void auf_merken(ablauf_t *a);
 /* Nach einem neuen Stand, a->stand gilt schon. */
 void auf_stand(ablauf_t *a);
 /* Beim Einschlafen und nach dem Wecken, wenn aufgenommen wird. */
