@@ -1323,7 +1323,8 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 			a->einst.kuerzel_gesetzt = 1;
 			befehl(a, BEFEHL_SICHERN_EINSTELLUNGEN);
 		} else if (e == EINGABE_WERT_SCHRITT) {
-			if (wert >= 0 && wert < AKTION_ANZAHL) {
+			/* Hinter den Auslösern stehen "Standard" und "Fertig". */
+			if (wert >= 0 && wert < AKTION_ANZAHL && a->auswahl >= 0 && a->auswahl < AUSLOESER_ANZAHL) {
 				a->einst.kuerzel[a->auswahl] = (uint8_t)wert;
 				kuerzel_pruefen(a->einst.kuerzel);
 				a->einst.kuerzel_gesetzt = 1;

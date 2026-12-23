@@ -124,6 +124,21 @@ static void json_kuerzt_an_zeichengrenze(void)
 	PRUEFE_TEXT(s, "\xC3\xA4");
 }
 
+static void json_abgebrochenes_utf8(void)
+{
+	/* Vor dem Rückstrich fehlt das zweite Byte. Er bleibt der Anfang einer
+	 * Escape-Folge, sonst liefe das Lesen über das Ende hinaus. */
+	const char *t = "{\"a\":\"x\xC3\\u0041\",\"b\":\"\xE2\x82\\n\",\"c\":\"\xF0\"}";
+	PRUEFE_GLEICH(json_lesen(&j, t, strlen(t)), 0);
+	char s[16];
+	json_feld_text(&j, 0, "a", s, sizeof(s));
+	PRUEFE_TEXT(s, "x\xC3" "A");
+	json_feld_text(&j, 0, "b", s, sizeof(s));
+	PRUEFE_TEXT(s, "\xE2\x82\n");
+	json_feld_text(&j, 0, "c", s, sizeof(s));
+	PRUEFE_TEXT(s, "\xF0");
+}
+
 static void json_kaputt(void)
 {
 	const char *falsch[] = {"{", "{\"a\":}", "{\"a\":1,}", "[1 2]", "{\"a\":tru}", "{\"a\":\"x}", "{} x", "-", "{\"a\":01.}"};
@@ -491,6 +506,7 @@ int main(void)
 	LAUF(sse_zu_langes_ereignis_wird_verworfen);
 	LAUF(json_umlaute_und_escapes);
 	LAUF(json_kuerzt_an_zeichengrenze);
+	LAUF(json_abgebrochenes_utf8);
 	LAUF(json_kaputt);
 	LAUF(stand_wie_in_der_schnittstelle);
 	LAUF(stand_fassung_je_platine);

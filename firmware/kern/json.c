@@ -266,7 +266,11 @@ bool json_text(const json_t *j, int i, char *aus, size_t groesse)
 		if (c != '\\') {
 			/* Rohes UTF-8: das ganze Zeichen oder keins. */
 			size_t k = c < 0x80 ? 1 : (c >> 5) == 6 ? 2 : (c >> 4) == 14 ? 3 : (c >> 3) == 30 ? 4 : 1;
-			if (p + k > ende) k = ende - p;
+			/* Bricht es ab, zählen nur seine echten Folgebytes: Dahinter kann
+			 * schon ein Rückstrich stehen. */
+			size_t da = 1;
+			while (da < k && p + da < ende && ((unsigned char)t[p + da] & 0xC0) == 0x80) da++;
+			k = da;
 			if (n + k >= groesse) break;
 			memcpy(aus + n, t + p, k);
 			n += k;
