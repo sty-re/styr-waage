@@ -400,6 +400,8 @@ static void befehle_ausfuehren(void)
 	}
 }
 
+static bool meldung_stimmt(const char *k);
+
 static void zeit_vergeht(void)
 {
 	if (eins_von(12)) {
@@ -417,7 +419,12 @@ static void zeit_vergeht(void)
 	ablauf_takt(&a, jetzt);
 	char m[128];
 	size_t n;
-	ablauf_gewicht_abholen(&a, m, sizeof(m), &n);
+	if (!ablauf_gewicht_abholen(&a, m, sizeof(m), &n)) return;
+	const char *t = strstr(m, "\"tara_nr\":");
+	bool mit = a.stand_da && a.stand.aufnahme_da && a.stand.aufnahme.tara_da;
+	if (meldung_stimmt(m) && (t != NULL) == mit && (!t || strtoul(t + 10, NULL, 10) == a.stand.aufnahme.tara_nr)) return;
+	printf("    %s\n", m);
+	PRUEFE(!"gewicht mit falscher Nummer");
 }
 
 /* Am häufigsten, was die gezeigte Seite auch schicken kann. */

@@ -25,7 +25,8 @@
 
 /* --- Meldungen ------------------------------------------------------ */
 
-size_t meldung_gewicht(char *aus, size_t n, int32_t g, bool stabil, bool ueberlast);
+/* tara_nr: die Nummer, zu der die Messung gehört, < 0: keine Aufnahme. */
+size_t meldung_gewicht(char *aus, size_t n, int32_t g, bool stabil, bool ueberlast, int64_t tara_nr);
 size_t meldung_weiter(char *aus, size_t n, const char *id, int seite);
 size_t meldung_zurueck(char *aus, size_t n, const char *id, int seite);
 size_t meldung_gewogen(char *aus, size_t n, const char *id, const char *zutat, int32_t g);

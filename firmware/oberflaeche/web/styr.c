@@ -338,7 +338,7 @@ static void post_takt(uint32_t jetzt)
 	char gewicht[128];
 	size_t gn;
 	if (ablauf_gewicht_abholen(&ablauf, gewicht, sizeof(gewicht), &gn) && st.erreichbar && json_lesen(&json, gewicht, gn) == 0 &&
-	    auf_styr_gewicht((int)json_feld_zahl(&json, 0, "g", 0), json_feld_bool(&json, 0, "stabil", false)))
+	    auf_styr_gewicht((int)json_feld_zahl(&json, 0, "g", 0), json_feld_bool(&json, 0, "stabil", false), (int)json_feld_zahl(&json, 0, "tara_nr", -1)))
 		stand_senden();
 
 	if (st.unterwegs) {

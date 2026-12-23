@@ -60,7 +60,7 @@ void auf_styr_schreiben(puffer_t *b, uint32_t jetzt);
 /* Eine Meldung aufnahme_<art>. Gibt den HTTP-Status zurück. */
 int auf_styr_melden(const json_t *j, const char *art, uint32_t jetzt, const char **fehler);
 /* true: Es liegt etwas anderes da, die Vorschläge passen nicht mehr. */
-bool auf_styr_gewicht(int g, bool stabil);
+bool auf_styr_gewicht(int g, bool stabil, int tara_nr);
 void auf_styr_namen(puffer_t *b, const char *q);
 
 /* --- Beispielrezepte (rezepte.c) ------------------------------------ */

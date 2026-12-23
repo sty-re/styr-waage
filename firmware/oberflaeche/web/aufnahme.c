@@ -645,8 +645,10 @@ int auf_styr_melden(const json_t *j, const char *art, uint32_t jetzt, const char
 	return status;
 }
 
-bool auf_styr_gewicht(int g, bool stabil)
+bool auf_styr_gewicht(int g, bool stabil, int tara_nr)
 {
+	/* Vor dem letzten Nullstellen gemessen, kommt erst jetzt an. */
+	if (auf.da && tara_nr >= 0 && tara_nr != auf.l.tara_nr) return false;
 	auf.gramm = stabil && g >= 2 ? g : 0;
 	if (!auf.da || auf.l.durchsehen) return false;
 	int ab = abs(auf.gramm - auf.geraten_g), grenze = auf.geraten_g * 3 / 100;

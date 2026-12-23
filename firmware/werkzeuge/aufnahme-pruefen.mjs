@@ -60,6 +60,7 @@ let letzter = null; // der letzte Stand, roh
 let groesster = 0;
 let kette = Promise.resolve();
 const gemeldet = [];
+let gewichte = 0; // mit tara_nr
 createInterface({ input: kern.stdout }).on('line', (z) => {
 	const [was, ...r] = z.split(' ');
 	const rest = r.join(' ');
@@ -72,7 +73,11 @@ createInterface({ input: kern.stdout }).on('line', (z) => {
 		// Wie post_aufgabe() auf dem Gerät: eins nach dem anderen.
 		kette = kette.then(async () => {
 			const a = await melden(rest);
-			if (was === 'gewicht') return;
+			if (was === 'gewicht') {
+				if (JSON.parse(rest).tara_nr !== undefined) gewichte++;
+				befund(a.status === 200, `${rest}: ${a.status} ${a.text}`);
+				return;
+			}
 			const m = JSON.parse(rest);
 			if (m.art !== 'zustand') gemeldet.push(m);
 			sage(`antwort ${a.status} ${a.text}`);
@@ -314,5 +319,6 @@ clearInterval(takt);
 steuerung.abort();
 await lauf;
 kern.stdin.end();
+befund(gewichte > 0, 'kein gewicht trug tara_nr');
 console.log(fehler ? `${fehler} Fehler` : 'Alles wie erwartet.');
 process.exit(fehler ? 1 : 0);

@@ -2338,9 +2338,11 @@ void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms)
 	/* "gewicht" an Styr, gedrosselt. Wartet eine Tara noch auf Ruhe, läge
 	 * dieselbe Zutat bei Styr noch einmal da. */
 	bool aktiv = verbunden_mit_styr(a) && (kochen_aktiv(a) || vorrat_aktiv(a) || auf_da(a));
-	if (!a->auf.tara.wartet &&
+	bool aufnahme = auf_da(a);
+	if (!(aufnahme && a->auf.tara.wartet) &&
 	    drossel_pruefen(&a->drossel, jetzt_ms, aktiv, w->gramm, w->stabil, w->ueberlast)) {
-		a->gewicht_laenge = meldung_gewicht(a->gewicht, sizeof(a->gewicht), w->gramm, w->stabil, w->ueberlast);
+		a->gewicht_laenge = meldung_gewicht(a->gewicht, sizeof(a->gewicht), w->gramm, w->stabil, w->ueberlast,
+		                                    aufnahme && a->stand.aufnahme.tara_da ? (int64_t)a->stand.aufnahme.tara_nr : -1);
 	}
 
 	if (verbunden_mit_styr(a) && (a->zustand_faellig || vorbei(jetzt_ms, a->zustand_ms, ZUSTAND_ABSTAND_MS)))
