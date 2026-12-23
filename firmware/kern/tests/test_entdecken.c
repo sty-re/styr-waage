@@ -252,6 +252,7 @@ static void ablauf_entdecken_zustaende_und_kochen(void)
 	ablauf_stand(&a, &st);
 	ablauf_sicht(&a, &s);
 	PRUEFE(s.seite == SEITE_KOCHEN_ZIEL);
+	a.jetzt_ms += 1000;
 	ablauf_eingabe(&a, EINGABE_KOCHEN_BEENDEN, 0, NULL);
 	ablauf_eingabe(&a, EINGABE_WEITER, 0, NULL);
 	ablauf_sicht(&a, &s);
@@ -292,10 +293,11 @@ static void liste_haelt_das_rezept(void)
 	ablauf_sicht(&a, &s);
 	PRUEFE_TEXT(s.entdecken_eintrag->id, "r2");
 	/* Gelöscht: Wer gerade drückt, öffnet nicht das nächste. */
+	a.jetzt_ms += 1000;
 	ablauf_rezepte_antwort(&a, true, 0, ohne, strlen(ohne));
 	ablauf_eingabe(&a, EINGABE_KNOPF, 0, NULL);
-	ablauf_sicht(&a, &s);
-	PRUEFE_GLEICH(s.seite, SEITE_ENTDECKEN_LISTE);
+	PRUEFE_TEXT(a.entdecken_rezept_id, "r2");
+	ablauf_eingabe(&a, EINGABE_SCHLIESSEN, 0, NULL);
 
 	/* Das nächste Rezept lädt noch: Kochen gilt ihm, nicht dem vorigen. */
 	a.jetzt_ms += 1000;

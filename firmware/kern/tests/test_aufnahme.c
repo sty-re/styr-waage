@@ -482,7 +482,7 @@ static void ein_rezept_von_anfang_bis_ende(void)
 	PRUEFE_GLEICH(sicht().seite, SEITE_WIEGEN);
 	/* Das neue Rezept steht in Entdecken, ohne Neustart. */
 	g.anzahl_befehle = 0;
-	ablauf_eingabe(&g.a, EINGABE_ENTDECKEN, 0, NULL);
+	tun(EINGABE_ENTDECKEN, 0, NULL);
 	warten(0.1);
 	PRUEFE(befehl_kam(BEFEHL_REZEPTE_LADEN));
 }
@@ -889,17 +889,80 @@ static void unruhig_gedrueckt_wartet(void)
 	PRUEFE(enthaelt(meldung(), "\"g\":130,\"name\":\"Hackfleisch\""));
 }
 
-static void druck_gilt_nicht_der_neuen_seite(void)
+/* Drückt ms nach dem Wechsel, den der Stand b auslöst. */
+static void zeigen_und_druecken(bild_t b, int ms, eingabe_t e, int wert)
 {
-	/* Die Uhr läuft, jemand will "Schritt fertig" drücken, da steht "Was ist
-	 * das?" da. Und umgekehrt: Das Telefon war schneller. */
+	warten(1.0);
+	zeigen(b);
+	g.jetzt += (uint32_t)ms;
+	g.a.jetzt_ms = g.jetzt;
+	ablauf_eingabe(&g.a, e, wert, NULL);
+}
+
+#define ANDERS "\"Mehl\",\"Salz\",\"Hackfleisch\",\"K\xC3\xA4se\",\"Tomaten\""
+#define GANZ_ANDERS "\"1\",\"2\",\"3\",\"4\",\"5\""
+
+static void druck_nimmt_den_vorher_gezeigten_namen(void)
+{
+	/* Nach jeder Gewichtsmeldung schickt Styr neue Vorschläge. Wer in dem
+	 * Moment drückt, hat noch die alten gelesen. */
+	for (int ms = 0; ms <= 400; ms += 40) {
+		bool alt = ms < 400;
+		beginnen();
+		auflegen(100);
+		zeigen_und_druecken((bild_t){.vorschlaege = ANDERS}, ms, EINGABE_KNOPF, 0);
+		PRUEFE(enthaelt(meldung(), alt ? "\"name\":\"Hackfleisch\"" : "\"name\":\"Mehl\""));
+		antworten(409, NULL);
+		/* Auch wenn er gar nicht mehr dabei ist, und für den Finger */
+		zeigen((bild_t){0});
+		zeigen_und_druecken((bild_t){.vorschlaege = GANZ_ANDERS}, ms, EINGABE_WEITER, 0);
+		PRUEFE(enthaelt(meldung(), alt ? "\"name\":\"Hackfleisch\"" : "\"name\":\"1\""));
+		antworten(409, NULL);
+		zeigen((bild_t){0});
+		zeigen_und_druecken((bild_t){.vorschlaege = GANZ_ANDERS}, ms, EINGABE_AUF_RECHTS, 0);
+		PRUEFE(enthaelt(meldung(), alt ? "\"name\":\"Zucker\"" : "\"name\":\"3\""));
+		antworten(409, NULL);
+		/* Was geblieben ist, wirkt sofort. */
+		zeigen((bild_t){0});
+		zeigen_und_druecken((bild_t){.vorschlaege = ANDERS}, ms, EINGABE_AUF_ZURUECK, 0);
+		PRUEFE(enthaelt(meldung(), "aufnahme_zurueck"));
+		antworten(409, NULL);
+		zeigen((bild_t){0});
+		zeigen_und_druecken((bild_t){.vorschlaege = ANDERS}, ms, EINGABE_AUF_A, 0);
+		PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_NAMEN);
+		/* Ebenso in den übrigen Namen: Dort stand Tomaten an erster Stelle. */
+		zeigen((bild_t){0});
+		zeigen_und_druecken((bild_t){.vorschlaege = GANZ_ANDERS}, ms, EINGABE_ZEILE, 0);
+		PRUEFE(enthaelt(meldung(), alt ? "\"name\":\"Tomaten\"" : "\"name\":\"4\""));
+		antworten(409, NULL);
+		PRUEFE_TEXT(sicht().hinweis, "Das ging nicht");
+	}
+	/* Zweimal schnell nacheinander neue: Es zählt, was vor 0,4 s dastand. */
+	beginnen();
+	auflegen(100);
+	warten(1.0);
+	zeigen((bild_t){.vorschlaege = ANDERS});
+	warten(0.2);
+	zeigen((bild_t){.vorschlaege = GANZ_ANDERS});
+	warten(0.3);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE(enthaelt(meldung(), "\"name\":\"Mehl\""));
+}
+
+static void druck_gilt_der_seite_davor(void)
+{
+	/* Die Uhr läuft, jemand drückt "Schritt fertig", da steht "Was ist
+	 * das?" da. */
 	beginnen();
 	zeigen(UHR);
 	warten(0.6);
 	g.last = 80;
 	while (sicht().seite != SEITE_AUFNAHME_WAS) warten(1.0 / TAKT);
 	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
-	PRUEFE_TEXT(meldung(), "");
+	PRUEFE(enthaelt(meldung(), "\"art\":\"aufnahme_schritt_fertig\""));
+	PRUEFE(enthaelt(meldung(), "\"schritt\":\"s-1\""));
+	antworten(409, NULL);
+	/* Umgekehrt: Das Telefon war schneller, und es liegt nichts mehr da. */
 	bild_t b = UHR;
 	b.ansicht = "verb";
 	b.tara_nr = 1;
@@ -909,9 +972,78 @@ static void druck_gilt_nicht_der_neuen_seite(void)
 	warten(0.1);
 	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
 	PRUEFE_TEXT(meldung(), "");
-	/* Danach schon. */
+	PRUEFE_TEXT(sicht().hinweis, "Das ist nicht mehr da");
+	/* Danach gilt er dem, was dasteht. */
 	knopf();
 	PRUEFE(enthaelt(meldung(), "aufnahme_verb"));
+	antworten(409, NULL);
+	/* Die Schüssel ist gerade weg. */
+	auflegen(160);
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_WAS);
+	g.last = 80;
+	while (sicht().seite == SEITE_AUFNAHME_WAS) warten(1.0 / TAKT);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE_TEXT(meldung(), "");
+	PRUEFE_TEXT(sicht().hinweis, "Das ist nicht mehr da");
+	/* Hat Styr das Verb schon vom Telefon, beginnt kein zweiter Schritt. */
+	zeigen_und_druecken(UHR, 100, EINGABE_KNOPF, 0);
+	PRUEFE_TEXT(meldung(), "");
+	/* Beenden, während etwas dazukommt, ist kein Beenden. */
+	zeigen((bild_t){.nr = 2, .tara_nr = 1, .tara_g = 80});
+	warten(1.0);
+	g.last = 200;
+	while (sicht().seite != SEITE_AUFNAHME_WAS) warten(1.0 / TAKT);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE_TEXT(meldung(), "");
+	PRUEFE_TEXT(sicht().hinweis, "Da liegt noch etwas");
+}
+
+static void doppelter_druck_zaehlt_einmal(void)
+{
+	/* Der erste hat die Seite gewechselt, der zweite kommt hinterher. */
+	beginnen();
+	zeigen((bild_t){.ansicht = "verb", .zutaten = HACK});
+	knopf();
+	PRUEFE(enthaelt(meldung(), "\"verb\":\"Anbraten\""));
+	angenommen(UHR);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE_TEXT(meldung(), "");
+	PRUEFE_TEXT(sicht().hinweis, "");
+	/* Rückgängig steht noch da und geht zweimal. */
+	tun(EINGABE_AUF_ZURUECK, 0, NULL);
+	angenommen((bild_t){.ansicht = "verb", .zutaten = HACK});
+	ablauf_eingabe(&g.a, EINGABE_AUF_ZURUECK, 0, NULL);
+	PRUEFE(enthaelt(meldung(), "aufnahme_zurueck"));
+	antworten(409, NULL);
+	/* Eine Menge zweimal übernommen */
+	zeigen(UHR);
+	tun(EINGABE_AUF_LISTE, 0, NULL);
+	tun(EINGABE_ZEILE, 0, NULL);
+	tun(EINGABE_PLUS, 0, NULL);
+	tun(EINGABE_WEITER, 0, NULL);
+	angenommen(UHR);
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_UHR);
+	ablauf_eingabe(&g.a, EINGABE_WEITER, 0, NULL);
+	PRUEFE_TEXT(meldung(), "");
+	PRUEFE_TEXT(sicht().hinweis, "");
+}
+
+static void druck_neben_dem_timer(void)
+{
+	/* Der Alarm geht los, während jemand einen Namen antippt: Der Name
+	 * zählt, und der Alarm bleibt, bis ihn jemand meint. */
+	beginnen();
+	auflegen(100);
+	warten(1.0);
+	timer_stellen(&g.a.timer, 1);
+	timer_start_pause(&g.a.timer, g.jetzt);
+	while (sicht().seite != SEITE_TIMER_ALARM) warten(0.1);
+	ablauf_eingabe(&g.a, EINGABE_WEITER, 0, NULL);
+	PRUEFE(enthaelt(meldung(), "\"name\":\"Hackfleisch\""));
+	PRUEFE_GLEICH(sicht().seite, SEITE_TIMER_ALARM);
+	antworten(409, NULL);
+	knopf();
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_WAS);
 }
 
 static void andere_namen(void)
@@ -1374,15 +1506,24 @@ static void liste_haelt_die_auswahl(void)
 	knopf();
 	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_ZEIT);
 	tun(EINGABE_SCHLIESSEN, 0, NULL);
-	/* Die gewählte selbst ist weg: "Zurück", nicht die nächste. Und wer
-	 * in diesem Moment drückt oder tippt, trifft nichts. */
+	/* Die gewählte selbst ist weg: "Zurück", nicht die nächste. Wer sie
+	 * in diesem Moment drückt, erfährt es, und ein Tipp auf die zweite
+	 * Zeile meint nicht das Verb, das dort jetzt steht. */
 	tun(EINGABE_DREHEN, 1, NULL);
 	zeigen(kurz);
 	PRUEFE_GLEICH(sicht().auswahl, 4);
 	warten(0.1);
 	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_LISTE);
+	PRUEFE_TEXT(sicht().hinweis, "Das ist nicht mehr da");
 	ablauf_eingabe(&g.a, EINGABE_ZEILE, 1, NULL);
 	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_LISTE);
+	/* "Zeit" stand an vierter Stelle, jetzt an dritter. */
+	zeigen(b);
+	warten(1.0);
+	zeigen(kurz);
+	ablauf_eingabe(&g.a, EINGABE_ZEILE, 3, NULL);
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_ZEIT);
 }
 
 static void verb_haelt_die_auswahl(void)
@@ -1435,15 +1576,13 @@ static void namen_und_fokus_halten_die_auswahl(void)
 	knopf();
 	PRUEFE(enthaelt(meldung(), "\"name\":\"Zucker\""));
 	antworten(409, NULL);
-	/* Ist er weg, hat ihn der Knopf, aber nicht für den Druck von eben. */
+	/* In den übrigen Namen genauso */
 	zeigen((bild_t){0});
 	tun(EINGABE_AUF_A, 0, NULL);
 	tun(EINGABE_DREHEN, 1, NULL);
 	PRUEFE_TEXT(sicht().auf.knopf, "K\xC3\xA4se");
 	zeigen((bild_t){.vorschlaege = "\"1\",\"2\",\"3\",\"Salz\",\"Pfeffer\",\"K\xC3\xA4se\""});
 	PRUEFE_TEXT(sicht().auf.knopf, "K\xC3\xA4se");
-	ablauf_eingabe(&g.a, EINGABE_ZEILE, 1, NULL);
-	PRUEFE_TEXT(meldung(), "");
 	/* Nebenbei: Der rechte Schritt wird fertig, der Fokus lag links. */
 	auflegen(0);
 	bild_t b = {.nr = 3, .nebenbei = NEBEN("n-1", "K\xC3\xB6" "cheln") "," NEBEN("n-2", "Ruhen")};
@@ -2031,7 +2170,10 @@ int main(void)
 	LAUF(neues_gewicht_nach_dem_tarieren);
 	LAUF(was_ist_das_ab_zwei_gramm);
 	LAUF(unruhig_gedrueckt_wartet);
-	LAUF(druck_gilt_nicht_der_neuen_seite);
+	LAUF(druck_nimmt_den_vorher_gezeigten_namen);
+	LAUF(druck_gilt_der_seite_davor);
+	LAUF(doppelter_druck_zaehlt_einmal);
+	LAUF(druck_neben_dem_timer);
 	LAUF(andere_namen);
 	LAUF(ohne_vorschlaege);
 	LAUF(name_tippen);

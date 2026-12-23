@@ -203,6 +203,114 @@ static seite_t bestimmen(const ablauf_t *a)
 	return SEITE_WIEGEN;
 }
 
+/* --- Was zu sehen ist und eben noch zu sehen war ---------------------- */
+
+bool abl_ding_gleich(ding_t x, ding_t y)
+{
+	return x.art == y.art && x.nr == y.nr && strcmp(x.name, y.name) == 0;
+}
+
+uint32_t abl_streuen(uint32_t k, ding_t d)
+{
+	k = ((k ? k : 2166136261u) ^ (uint32_t)d.art) * 16777619u;
+	k = (k ^ (uint32_t)d.nr) * 16777619u;
+	for (const unsigned char *p = (const unsigned char *)d.name; *p; p++) k = (k ^ *p) * 16777619u;
+	return (k ^ 0xFFu) * 16777619u;
+}
+
+/* Was an Stelle i der Seite steht, gezählt wie auswahl oder fokus_knopf.
+ * Nur auf Seiten, die sich ändern können, während jemand drückt. */
+static ding_t ding(const ablauf_t *a, int i)
+{
+	const stand_kochen_t *k = &a->stand.kochen;
+	if (auf_ist_seite(a->seite)) return auf_ding(a, i);
+	switch (a->seite) {
+	case SEITE_KOCHEN_ZIEL:
+		if (i == 0 && a->zutat >= 0 && a->zutat < k->anzahl_wiegen)
+			return (ding_t){DING_GEWOGEN, k->wiegen[a->zutat].id, k->seite};
+		break;
+	case SEITE_KOCHEN_TEXT:
+		if (i == 0) return (ding_t){DING_WEITER, "", k->seite};
+		break;
+	case SEITE_VORRAT:
+		if (i == 0) return (ding_t){DING_AUFTRAG, a->stand.vorrat.auftrag, 0};
+		break;
+	case SEITE_WLAN:
+		if (i >= 0 && i < a->anzahl_netze) return (ding_t){DING_NETZ, a->netze[i].ssid, a->netze[i].offen};
+		if (i == a->anzahl_netze) return (ding_t){DING_ZU, "", 0};
+		if (i == a->anzahl_netze + 1) return (ding_t){DING_NEU_SUCHEN, "", 0};
+		break;
+	case SEITE_ENTDECKEN_LISTE:
+		if (i != 0) break;
+		if (a->entdecken_auswahl < 0 || a->entdecken_auswahl >= a->entdecken.anzahl) return (ding_t){DING_ZUM_WIEGEN, "", 0};
+		return (ding_t){DING_REZEPT, a->entdecken.eintraege[a->entdecken_auswahl].id, 0};
+	default: break;
+	}
+	return (ding_t){.name = ""};
+}
+
+/* Kann alt von selbst zu neu werden, während jemand auf alt drückt? Die
+ * übrigen Wechsel folgen aus einer Eingabe oder zeigen etwas, das keine
+ * Eingabe annimmt. */
+static bool wechselt_von_selbst(seite_t alt, seite_t neu)
+{
+#define LAEUFT(s) ((s) == SEITE_WIEGEN || (s) == SEITE_KOCHEN_ZIEL || (s) == SEITE_KOCHEN_TEXT || (s) == SEITE_VORRAT || auf_ist_seite(s))
+	return alt == neu || alt == SEITE_ANZAHL || alt == SEITE_TIMER_ALARM || neu == SEITE_TIMER_ALARM || (LAEUFT(alt) && LAEUFT(neu));
+#undef LAEUFT
+}
+
+static void gezeigt_fortschreiben(ablauf_t *a)
+{
+	gezeigt_t *g = a->gezeigt;
+	const auf_lage_t *l = &a->auf;
+	bool auf = auf_ist_seite(a->seite);
+	int fokus = auf ? auf_fokus(a) : a->fokus_knopf;
+	/* Alles, was sich treffen lässt, und was der Knopf davon nimmt. In der
+	 * Tastatur gehört der Drehknopf den Tasten. */
+	uint32_t k = abl_streuen(0, (ding_t){DING_KEINS, "", (int)a->seite * 64 + (auf ? (int)l->unter : 0)});
+	for (int i = 0; i < STELLEN_MAX; i++) k = abl_streuen(k, ding(a, i));
+	if (a->seite != SEITE_AUFNAHME_EINGEBEN) k = abl_streuen(k, (ding_t){DING_KEINS, "", a->auswahl * 64 + fokus});
+	bool eingabe = a->eingabe_da;
+	a->eingabe_da = false;
+	a->auf.unter_gezeigt = l->unter;
+	if (a->anzahl_gezeigt > 0 && k == g[0].kennung) {
+		if (vorbei(a->jetzt_ms, g[0].ab_ms, REAKTION_MS)) a->anzahl_gezeigt = 1;
+		return;
+	}
+	if (a->anzahl_gezeigt > 0 && !eingabe && wechselt_von_selbst(g[0].seite, a->seite)) {
+		if (a->anzahl_gezeigt < GEZEIGT_MAX) a->anzahl_gezeigt++;
+		memmove(&g[1], &g[0], (size_t)(a->anzahl_gezeigt - 1) * sizeof(g[0]));
+	} else {
+		a->anzahl_gezeigt = 1;
+	}
+	g[0].ab_ms = a->jetzt_ms;
+	g[0].kennung = k;
+	g[0].seite = a->seite;
+	g[0].auswahl = a->auswahl;
+	g[0].fokus = fokus;
+	for (int i = 0; i < STELLEN_MAX; i++) {
+		ding_t d = ding(a, i);
+		g[0].ding[i].art = d.art;
+		g[0].ding[i].nr = d.nr;
+		kopieren(g[0].ding[i].name, sizeof(g[0].ding[i].name), d.name);
+	}
+	kopieren(g[0].aufnahme, sizeof(g[0].aufnahme), l->id);
+	g[0].unter = l->unter;
+	g[0].zweck = l->zweck;
+	g[0].dazu = l->dazu;
+	g[0].verb_aendern = l->verb_aendern;
+	g[0].aus_liste = l->aus_liste;
+}
+
+/* Die Seite, der ein Druck jetzt gilt: Wer drückt, hat vor REAKTION_MS
+ * hingesehen. */
+static const gezeigt_t *gemeint(const ablauf_t *a)
+{
+	for (int i = 0; i < a->anzahl_gezeigt; i++)
+		if (vorbei(a->jetzt_ms, a->gezeigt[i].ab_ms, REAKTION_MS)) return &a->gezeigt[i];
+	return &a->gezeigt[a->anzahl_gezeigt - 1];
+}
+
 /* Wechselt die gezeigte Seite, beginnt der Drehknopf dort vorn. */
 static void seite_setzen(ablauf_t *a)
 {
@@ -212,24 +320,10 @@ static void seite_setzen(ablauf_t *a)
 		if (auf_ist_seite(s)) auf_seite_neu(a);
 	}
 	a->seite = s;
-	auf_kennung(a);
+	gezeigt_fortschreiben(a);
 }
 
 void abl_seite_setzen(ablauf_t *a) { seite_setzen(a); }
-
-/* Eine Liste hat sich von selbst geändert, und die Auswahl trifft jetzt
- * etwas anderes: Wer gerade drückt, meint noch das alte. */
-static void wahl_neu(ablauf_t *a)
-{
-	a->wahl_neu = true;
-	a->wahl_neu_ms = a->jetzt_ms;
-}
-
-static bool wahl_gesperrt(const ablauf_t *a, eingabe_t e)
-{
-	return a->wahl_neu && !vorbei(a->jetzt_ms, a->wahl_neu_ms, AUFNAHME_SPERRE_MS) &&
-	       (e == EINGABE_KNOPF || e == EINGABE_ZEILE || e == EINGABE_WEITER);
-}
 
 /* Werkzeuge: Skalieren gibt es nur beim Kochen, "Fertig" steht dahinter. */
 static void werkzeuge_folgen(ablauf_t *a, bool war_kochen)
@@ -430,17 +524,15 @@ static void entdecken_oeffnen(ablauf_t *a)
 	}
 }
 
-static void entdecken_rezept_oeffnen(ablauf_t *a)
+static void entdecken_rezept_oeffnen(ablauf_t *a, const char *id)
 {
-	if (a->entdecken.anzahl <= 0 || a->entdecken_auswahl < 0 || a->entdecken_auswahl >= a->entdecken.anzahl) return;
-	const entdecken_eintrag_t *e = &a->entdecken.eintraege[a->entdecken_auswahl];
 	menue_oeffnen(a, SEITE_ENTDECKEN_REZEPT);
 	a->entdecken_zutat_ab = 0;
 	a->entdecken_schritt = 0;
 	a->entdecken_rezept_fehler = false;
 	a->entdecken_kochen_gesendet = false;
-	kopieren(a->entdecken_rezept_id, sizeof(a->entdecken_rezept_id), e->id);
-	if (a->entdecken_rezept.geladen && strcmp(a->entdecken_rezept.id, e->id) == 0) {
+	kopieren(a->entdecken_rezept_id, sizeof(a->entdecken_rezept_id), id);
+	if (a->entdecken_rezept.geladen && strcmp(a->entdecken_rezept.id, id) == 0) {
 		a->entdecken_rezept_laedt = false;
 		entdecken_bild_anfordern(a);
 	} else if (verbunden_mit_styr(a)) {
@@ -755,12 +847,11 @@ static void aktion_ausfuehren(ablauf_t *a, aktion_t aktion, int schritt)
 	}
 }
 
-static void netz_waehlen(ablauf_t *a, int i)
+static void netz_waehlen(ablauf_t *a, const char *ssid, bool offen)
 {
-	if (i < 0 || i >= a->anzahl_netze) return;
-	kopieren(a->ssid, sizeof(a->ssid), a->netze[i].ssid);
+	kopieren(a->ssid, sizeof(a->ssid), ssid);
 	a->kennwort[0] = '\0';
-	if (a->netze[i].offen) {
+	if (offen) {
 		a->menue = SEITE_VERBINDEN;
 		a->beschaeftigt = true;
 		a->fehler[0] = '\0';
@@ -821,6 +912,68 @@ static void menue_schliessen(ablauf_t *a)
 
 /* --- Eingaben ------------------------------------------------------- */
 
+static void wlan_druck(ablauf_t *a, const gezeigt_t *g, int i)
+{
+	if (i < 0 || i >= STELLEN_MAX) return;
+	switch (g->ding[i].art) {
+	case DING_NETZ: netz_waehlen(a, g->ding[i].name, g->ding[i].nr != 0); break;
+	case DING_ZU: menue_schliessen(a); break;
+	case DING_NEU_SUCHEN: menue_oeffnen(a, SEITE_WLAN); break;
+	default: break;
+	}
+}
+
+/* Ein Druck, der einer Seite galt, die eben erst von selbst wechselte. true:
+ * erledigt. false: Es gibt sie noch so, der Druck wirkt wie immer. */
+static bool eben_noch(ablauf_t *a, const gezeigt_t *g, eingabe_t e, int wert)
+{
+	bool knopf = e == EINGABE_KNOPF, haupt = e == EINGABE_WEITER || (knopf && g->fokus == 0);
+	ding_t d = {g->ding[0].art, g->ding[0].name, g->ding[0].nr};
+	const stand_kochen_t *k = &a->stand.kochen;
+	switch (g->seite) {
+	case SEITE_ANZAHL:
+	case SEITE_TIMER_ALARM: return true; /* noch dunkel, oder schon still */
+	case SEITE_WLAN:
+		if (!knopf && e != EINGABE_ZEILE) return false;
+		wlan_druck(a, g, knopf ? g->auswahl : wert);
+		return true;
+	case SEITE_ENTDECKEN_LISTE:
+		if (!haupt || !a->gekoppelt || a->post->nicht_gekoppelt) return false;
+		if (d.art == DING_REZEPT) entdecken_rezept_oeffnen(a, d.name);
+		else if (a->entdecken.anzahl == 0) return false;
+		else if (knopf) a->menue = SEITE_WIEGEN;
+		return true;
+	case SEITE_VORRAT:
+		if (!haupt || (vorrat_aktiv(a) && strcmp(a->stand.vorrat.auftrag, d.name) == 0)) return false;
+		/* Schon übernommen, das war der zweite Druck. */
+		if (strcmp(a->vorrat_auftrag, d.name) != 0) abl_hinweis(a, NICHT_MEHR_DA);
+		return true;
+	case SEITE_KOCHEN_ZIEL:
+	case SEITE_KOCHEN_TEXT: {
+		if (e == EINGABE_TARA || e == EINGABE_KNOPF_LANG || (knopf && g->fokus == FOKUS_KOCHEN_ZAHL)) return false;
+		if (!kochen_gezeigt(a)) {
+			abl_hinweis(a, NICHT_MEHR_DA);
+			return true;
+		}
+		bool zurueck = e == EINGABE_ZURUECK || e == EINGABE_WISCHEN_RECHTS || (knopf && g->fokus == FOKUS_KOCHEN_ZURUECK);
+		if (d.nr != k->seite && (zurueck || (haupt && d.art == DING_WEITER))) {
+			/* Am Telefon wurde geblättert. Styr weiß, ob das noch gilt. */
+			melden(a, zurueck ? meldung_zurueck : meldung_weiter, d.nr);
+			return true;
+		}
+		if (!haupt || d.art != DING_GEWOGEN) return false;
+		for (int i = 0; i < k->anzahl_wiegen; i++) {
+			if (strcmp(k->wiegen[i].id, d.name) != 0) continue;
+			/* Am Telefon abgehakt: Das wollte der Druck auch. */
+			return i != a->zutat || zutat_erledigt(a, i);
+		}
+		abl_hinweis(a, NICHT_MEHR_DA);
+		return true;
+	}
+	default: return false;
+	}
+}
+
 void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 {
 	if (a->aus_befohlen || a->ende == ENDE_AKKU_LEER) return;
@@ -862,7 +1015,10 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		ausschalten(a, true);
 		return;
 	}
-	if (a->timer_alarm) {
+	seite_setzen(a);
+	const gezeigt_t *g = gemeint(a);
+	bool eben = g != &a->gezeigt[0], anderswo = false;
+	if (a->timer_alarm && (!eben || g->seite == SEITE_TIMER_ALARM)) {
 		/* Ein Tipp irgendwo oder ein Knopfdruck stellt den Timeralarm ab. */
 		timer_alarm_quittieren(a);
 		seite_setzen(a);
@@ -870,10 +1026,25 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 	}
 	if (e == EINGABE_BERUEHRT) return;
 
-	seite_setzen(a);
-	/* Wer danach dreht, hat neu gewählt. */
-	if (e == EINGABE_DREHEN) a->wahl_neu = false;
-	switch (a->seite) {
+	/* Drehen und Tippen bewegt, was jetzt zu sehen ist. Ein Druck gilt dem,
+	 * was der Mensch gesehen hat. */
+	if (eben && (e == EINGABE_DREHEN || e == EINGABE_AUF_SUCHE)) {
+		if (a->timer_alarm) return;
+		g = &a->gezeigt[0];
+		eben = false;
+	}
+	a->eingabe_da = true;
+	seite_t hier = g->seite;
+	int fokus = a->fokus_knopf;
+	if (eben && !auf_ist_seite(hier)) {
+		if (eben_noch(a, g, e, wert)) {
+			seite_setzen(a);
+			return;
+		}
+		anderswo = hier != a->seite;
+		if (anderswo) a->fokus_knopf = g->fokus;
+	}
+	switch (hier) {
 	case SEITE_WIEGEN:
 		if (e == EINGABE_TARA) {
 			a->halten = false;
@@ -909,7 +1080,6 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		break;
 
 	case SEITE_KOCHEN_ZIEL:
-		if (wahl_gesperrt(a, e)) break;
 		if (e == EINGABE_KNOPF && a->fokus_knopf != FOKUS_KOCHEN_WEITER) {
 			int f = a->fokus_knopf;
 			a->fokus_knopf = FOKUS_KOCHEN_WEITER;
@@ -1026,14 +1196,10 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 
 	case SEITE_WLAN:
 		/* die Netze, dahinter "Abbrechen" und "Neu suchen" */
-		if (wahl_gesperrt(a, e)) break;
 		if (e == EINGABE_DREHEN) {
 			int z = a->auswahl + wert;
 			a->auswahl = z < 0 ? 0 : z > a->anzahl_netze + 1 ? a->anzahl_netze + 1 : z;
-		} else if (e == EINGABE_KNOPF && a->auswahl == a->anzahl_netze) menue_schliessen(a);
-		else if (e == EINGABE_KNOPF && a->auswahl > a->anzahl_netze) menue_oeffnen(a, SEITE_WLAN);
-		else if (e == EINGABE_KNOPF) netz_waehlen(a, a->auswahl);
-		else if (e == EINGABE_ZEILE) netz_waehlen(a, wert);
+		} else if ((e == EINGABE_KNOPF || e == EINGABE_ZEILE)) wlan_druck(a, &a->gezeigt[0], e == EINGABE_ZEILE ? wert : a->auswahl);
 		else if (e == EINGABE_NEU_SUCHEN) menue_oeffnen(a, SEITE_WLAN);
 		else if (e == EINGABE_SCHLIESSEN) menue_schliessen(a);
 		break;
@@ -1375,7 +1541,6 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		break;
 
 	case SEITE_ENTDECKEN_LISTE:
-		if (wahl_gesperrt(a, e)) break;
 		if (e == EINGABE_SCHLIESSEN || e == EINGABE_WIEGEN || e == EINGABE_KNOPF_LANG) {
 			a->menue = SEITE_WIEGEN;
 		} else if (e == EINGABE_DREHEN) {
@@ -1404,8 +1569,8 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 		} else if (e == EINGABE_KNOPF || e == EINGABE_WEITER) {
 			if (!a->gekoppelt || a->post->nicht_gekoppelt) {
 				menue_oeffnen(a, SEITE_WLAN);
-			} else if (a->entdecken.anzahl > 0) {
-				entdecken_rezept_oeffnen(a);
+			} else if (a->entdecken_auswahl >= 0 && a->entdecken_auswahl < a->entdecken.anzahl) {
+				entdecken_rezept_oeffnen(a, a->entdecken.eintraege[a->entdecken_auswahl].id);
 			} else if (verbunden_mit_styr(a) && !a->entdecken.laden_laeuft) {
 				entdecken_liste_laden(a, 0);
 			}
@@ -1637,7 +1802,7 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 	case SEITE_AUFNAHME_DURCHSEHEN:
 	case SEITE_AUFNAHME_VERGLICHEN:
 	case SEITE_AUFNAHME_MENUE:
-	case SEITE_AUFNAHME_FRAGE: auf_eingabe(a, e, wert, text); break;
+	case SEITE_AUFNAHME_FRAGE: auf_eingabe(a, g, eben, e, wert, text); break;
 
 	case SEITE_ZU_SCHWER:
 	case SEITE_AKTUALISIEREN:
@@ -1645,6 +1810,7 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 	case SEITE_AKKU_LEER:
 	case SEITE_ANZAHL: break;
 	}
+	if (anderswo && bestimmen(a) == a->seite) a->fokus_knopf = fokus;
 	seite_setzen(a);
 }
 
@@ -1695,6 +1861,8 @@ void ablauf_stand(ablauf_t *a, const stand_t *s)
 	a->stand_da = true;
 	a->stand_ms = a->jetzt_ms;
 
+	/* Hier geblättert: Wer gleich noch einmal drückt, meint die neue Seite. */
+	if (a->seite_verlassen && neue_seite && s->kochen_da) a->eingabe_da = true;
 	if (s->kochen_da && !s->aufnahme_da) {
 		if (a->entdecken_kochen_gesendet) {
 			a->entdecken_kochen_gesendet = false;
@@ -1717,7 +1885,6 @@ void ablauf_stand(ablauf_t *a, const stand_t *s)
 			int i = offene_zutat(a, 0);
 			a->zutat = i < 0 ? 0 : i;
 			if (i >= 0) zutat_waehlen(a, i);
-			wahl_neu(a);
 		} else if (alte_zutat_offen && zutat_erledigt(a, a->zutat)) {
 			/* Am Telefon abgehakt: weiter zur nächsten, Tara dazwischen. */
 			int i = offene_zutat(a, a->zutat + 1);
@@ -1770,23 +1937,16 @@ void ablauf_wlan_liste(ablauf_t *a, const wlan_netz_t *netze, int anzahl)
 	/* Vorn steht das stärkste Netz, dabei bleibt es. Weiter hinten folgt die
 	 * Auswahl ihrem Netz, dahinter "Abbrechen" und "Neu suchen". */
 	int alt = a->anzahl_netze, ziel = 0;
-	bool dabei = a->menue == SEITE_WLAN, dasselbe = false;
-	if (dabei && a->auswahl >= alt && a->auswahl > 0) {
-		ziel = anzahl + (a->auswahl > alt ? 1 : 0);
-		dasselbe = true;
-	} else if (dabei && a->auswahl < alt) {
-		for (int i = anzahl - 1; i >= 0; i--) {
-			if (strcmp(netze[i].ssid, a->netze[a->auswahl].ssid) != 0) continue;
-			if (a->auswahl > 0) ziel = i;
-			dasselbe = a->auswahl > 0 || i == 0;
-		}
-	}
+	if (a->auswahl > 0 && a->auswahl >= alt) ziel = anzahl + (a->auswahl > alt ? 1 : 0);
+	else if (a->auswahl > 0)
+		for (int i = anzahl - 1; i >= 0; i--)
+			if (strcmp(netze[i].ssid, a->netze[a->auswahl].ssid) == 0) ziel = i;
 	if (anzahl > 0) memcpy(a->netze, netze, sizeof(wlan_netz_t) * (size_t)anzahl);
 	a->anzahl_netze = anzahl;
 	a->suche_laeuft = false;
-	if (!dabei) return;
+	if (a->menue != SEITE_WLAN) return;
 	a->auswahl = ziel;
-	if (!dasselbe) wahl_neu(a);
+	seite_setzen(a);
 }
 
 void ablauf_wlan_ergebnis(ablauf_t *a, bool verbunden, const char *fehler)
@@ -1916,7 +2076,6 @@ void ablauf_rezepte_antwort(ablauf_t *a, bool ok, int ab, const char *json, size
 		} else {
 			if (a->entdecken.anzahl == 0) a->entdecken_auswahl = 0;
 			else if (a->entdecken_auswahl >= a->entdecken.anzahl) a->entdecken_auswahl = a->entdecken.anzahl - 1;
-			wahl_neu(a);
 		}
 		if (a->menue == SEITE_ENTDECKEN_LISTE) entdecken_bild_anfordern(a);
 	} else {

@@ -336,7 +336,7 @@ static void vorrat_auftrag_wird_angeboten(void)
 	s.vorrat.bisher_g = 1000;
 	s.vorrat.rest_ms = 110000;
 	ablauf_stand(&g.a, &s);
-	warten(0.1);
+	warten(0.5);
 	PRUEFE_GLEICH(g.a.seite, SEITE_VORRAT);
 	/* Gedrückt, während die Packung noch wackelt: gesendet wird in Ruhe. */
 	g.last = 812.0;
@@ -1038,6 +1038,7 @@ static void kochen_zutat_am_telefon_gestrichen(void)
 	PRUEFE(!g.a.lokal_erledigt[0] && !g.a.lokal_erledigt[1]);
 	/* Fällt auch die Hefe weg, ist Salz dran, und der Druck von eben zählt
 	 * nicht dafür. */
+	warten(1.0);
 	char m[8][MELDUNG_MAX];
 	post_abholen(m, 8);
 	s.nr = nr++;
@@ -1046,10 +1047,53 @@ static void kochen_zutat_am_telefon_gestrichen(void)
 	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
 	ablauf_sicht(&g.a, &v);
 	PRUEFE_TEXT(v.zutat, "Salz");
+	PRUEFE_TEXT(v.hinweis, "Das ist nicht mehr da");
 	PRUEFE_GLEICH(post_abholen(m, 8), 0);
 	warten(1.0);
 	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
 	PRUEFE(post_abholen(m, 8) >= 1 && strstr(m[0], "\"zutat\":\"z-salz\"") != NULL);
+}
+
+static void kochen_am_telefon_geblaettert(void)
+{
+	char m[8][MELDUNG_MAX];
+	starten(true);
+	verbinden();
+	warten(1.0);
+	stand_kochen(4, 0, "Kneten.");
+	warten(1.0);
+	post_abholen(m, 8);
+	/* Das Telefon blättert auf Seite 5, im selben Moment drückt jemand
+	 * hier Weiter: Er meinte Seite 4, und Styr weiß, dass das schon ist. */
+	stand_kochen(5, 0, "Ruhen lassen.");
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE_GLEICH(post_abholen(m, 8), 1);
+	PRUEFE(strstr(m[0], "\"seite\":4") != NULL);
+	/* Hier geblättert darf es schnell weitergehen. */
+	warten(1.0);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	post_abholen(m, 8);
+	stand_kochen(6, 0, "Backen.");
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE_GLEICH(post_abholen(m, 8), 1);
+	PRUEFE(strstr(m[0], "\"seite\":6") != NULL);
+	/* Am Telefon beendet: Der Druck tariert nicht die Küchenwaage. */
+	warten(1.0);
+	g.last = 100;
+	warten(1.5);
+	stand_leer("1.0.0");
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	warten(1.0);
+	PRUEFE_GLEICH(g.w.gramm, 100);
+	sicht_t v;
+	ablauf_sicht(&g.a, &v);
+	PRUEFE_TEXT(v.hinweis, "Das ist nicht mehr da");
+	/* Und umgekehrt: Tara auf Wiegen, da beginnt das Kochen. */
+	stand_kochen(4, 0, "Kneten.");
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	PRUEFE_GLEICH(post_abholen(m, 8), 0);
+	warten(1.0);
+	PRUEFE_GLEICH(g.w.gramm, 0);
 }
 
 static void werkzeuge_wenn_kochen_beginnt(void)
@@ -1073,14 +1117,22 @@ static void wlan_liste_haelt_die_auswahl(void)
 	ablauf_eingabe(&g.a, EINGABE_ZEILE, 2, NULL);
 	/* Noch sucht sie, der Fokus steht auf "Abbrechen". Wer es drückt, will
 	 * nicht ins erste offene Netz. */
+	warten(1.0);
 	wlan_netz_t netze[3] = {{"Gast", -50, true}, {"Zuhause", -55, false}, {"Nachbar", -80, false}};
 	ablauf_wlan_liste(&g.a, netze, 3);
 	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
-	PRUEFE_GLEICH(g.a.seite, SEITE_WLAN);
+	PRUEFE_GLEICH(g.a.seite, SEITE_EINSTELLUNGEN);
+	ablauf_eingabe(&g.a, EINGABE_ZEILE, 2, NULL);
+	ablauf_wlan_liste(&g.a, netze, 3);
 	ablauf_eingabe(&g.a, EINGABE_DREHEN, 1, NULL);
 	wlan_netz_t neu[3] = {{"Cafe", -40, true}, {"Gast", -50, true}, {"Zuhause", -55, false}};
 	ablauf_wlan_liste(&g.a, neu, 3);
 	PRUEFE_GLEICH(g.a.auswahl, 2);
+	/* Ein Tipp auf die zweite Zeile meinte noch "Zuhause", nicht "Gast". */
+	ablauf_eingabe(&g.a, EINGABE_ZEILE, 1, NULL);
+	PRUEFE_GLEICH(g.a.seite, SEITE_KENNWORT);
+	PRUEFE_TEXT(g.a.ssid, "Zuhause");
+	ablauf_eingabe(&g.a, EINGABE_SCHLIESSEN, 0, NULL);
 	/* "Neu suchen" bleibt "Neu suchen". */
 	ablauf_eingabe(&g.a, EINGABE_DREHEN, 9, NULL);
 	ablauf_wlan_liste(&g.a, neu, 1);
@@ -1374,6 +1426,7 @@ int main(void)
 	LAUF(nachts_aus_dem_schlaf);
 	LAUF(neue_fassung_erst_bestaetigen_wenn_alles_laeuft);
 	LAUF(kochen_zutat_am_telefon_gestrichen);
+	LAUF(kochen_am_telefon_geblaettert);
 	LAUF(werkzeuge_wenn_kochen_beginnt);
 	LAUF(wlan_liste_haelt_die_auswahl);
 	LAUF(einrichten_am_geraet);

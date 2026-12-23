@@ -61,7 +61,7 @@ seite_t auf_seite(const ablauf_t *a)
 	                                   : SEITE_AUFNAHME_BEREIT;
 }
 
-bool auf_andere_seite(const ablauf_t *a) { return a->auf.unter != a->auf.gezeigt; }
+bool auf_andere_seite(const ablauf_t *a) { return a->auf.unter != a->auf.unter_gezeigt; }
 
 void auf_seite_neu(ablauf_t *a)
 {
@@ -181,110 +181,118 @@ static const char *knopf_text(const ablauf_t *a)
 
 /* --- Was an welcher Stelle steht ------------------------------------------ */
 
-/* Eine Sache auf der Seite, unabhängig von ihrer Stelle: art sagt, was es
- * ist, name welche davon (Id oder Text). art NULL: Dort steht nichts. */
-typedef struct {
-	const char *art, *name;
-} ding_t;
-
-/* Mehr Stellen hat keine Seite. */
-#define STELLEN_MAX 24
-
 static uint32_t fokus_da(const ablauf_t *a);
 static int fokus(const ablauf_t *a);
 static bool mit_fokus(seite_t s);
 
-static ding_t ding_name(const stand_aufnahme_t *s, int i)
-{
-	return i >= 0 && i < s->anzahl_vorschlaege ? (ding_t){"name", s->vorschlaege[i]} : (ding_t){"spaeter", ""};
-}
+#define DING(a, n) ((ding_t){.art = (a), .name = (n)})
+#define KEINS ((ding_t){.name = ""})
 
 /* Seiten mit FOKUS_AUF_… */
 static ding_t ding_fokus(const ablauf_t *a, int f)
 {
-	static const char *const ORT[FOKUS_AUF_ANZAHL] = {
-		[FOKUS_AUF_KNOPF] = "knopf", [FOKUS_AUF_TITEL] = "titel",     [FOKUS_AUF_MENUE] = "menue",
-		[FOKUS_AUF_LINKS] = "links", [FOKUS_AUF_RECHTS] = "rechts",   [FOKUS_AUF_ZAHL] = "zahl",
-		[FOKUS_AUF_ZURUECK] = "zurueck", [FOKUS_AUF_A] = "a",         [FOKUS_AUF_B] = "b",
-	};
 	const stand_aufnahme_t *s = &a->stand.aufnahme;
-	if (f < 0 || f >= FOKUS_AUF_ANZAHL || !(fokus_da(a) & (1u << f))) return (ding_t){0};
-	bool seite = f == FOKUS_AUF_LINKS || f == FOKUS_AUF_RECHTS;
-	if (a->seite == SEITE_AUFNAHME_WAS && (seite || f == FOKUS_AUF_KNOPF))
-		return ding_name(s, f == FOKUS_AUF_KNOPF ? 0 : f == FOKUS_AUF_LINKS ? 1 : 2);
-	if (seite) return (ding_t){"nebenbei", s->nebenbei[nebenbei_platz(s, f == FOKUS_AUF_RECHTS)].id};
-	/* "Schritt fertig" gilt dem Schritt, der gerade läuft. */
-	return (ding_t){ORT[f], f == FOKUS_AUF_KNOPF && a->seite == SEITE_AUFNAHME_UHR ? s->schritt.id : ""};
+	if (f < 0 || f >= FOKUS_AUF_ANZAHL || !(fokus_da(a) & (1u << f))) return KEINS;
+	seite_t hier = a->seite;
+	bool rechts = f == FOKUS_AUF_RECHTS;
+	switch (f) {
+	case FOKUS_AUF_KNOPF:
+		if (hier == SEITE_AUFNAHME_WAS) return DING(DING_NAME, s->anzahl_vorschlaege > 0 ? s->vorschlaege[0] : "");
+		if (hier == SEITE_AUFNAHME_UHR) return DING(DING_SCHRITT_FERTIG, s->schritt.id);
+		return DING(hier == SEITE_AUFNAHME_BEREIT       ? DING_BEENDEN
+		            : hier == SEITE_AUFNAHME_DURCHSEHEN ? DING_RUNDEN
+		                                                : DING_ZUM_WIEGEN, "");
+	case FOKUS_AUF_TITEL: return DING(DING_LISTE, s->schritt.id);
+	case FOKUS_AUF_MENUE: return DING(DING_MENUE, "");
+	case FOKUS_AUF_LINKS:
+	case FOKUS_AUF_RECHTS:
+		if (hier == SEITE_AUFNAHME_WAS) return DING(DING_NAME, s->vorschlaege[rechts ? 2 : 1]);
+		return DING(DING_NEBENBEI, s->nebenbei[nebenbei_platz(s, rechts)].id);
+	case FOKUS_AUF_ZAHL: return DING(DING_TARA, "");
+	case FOKUS_AUF_ZURUECK: return DING(DING_RUECKGAENGIG, "");
+	case FOKUS_AUF_A:
+		return DING(hier == SEITE_AUFNAHME_BEREIT ? DING_VERBEN
+		            : hier == SEITE_AUFNAHME_WAS  ? DING_ANDERE
+		            : hier == SEITE_AUFNAHME_UHR  ? DING_DAZU
+		                                          : DING_GENAU, "");
+	default: return DING(hier == SEITE_AUFNAHME_BEREIT ? DING_DAZU : DING_VERBEN, "");
+	}
 }
 
 static ding_t ding_liste(const stand_aufnahme_t *s, int i)
 {
 	int nr, n = ablauf_auf_zeilen(s);
 	switch (ablauf_auf_zeile(s, i, &nr)) {
-	case AUF_ZEILE_ZUTAT: return (ding_t){"zutat", s->zutaten[nr].id};
-	case AUF_ZEILE_VERB: return (ding_t){"verb", ""};
-	case AUF_ZEILE_ZEIT: return (ding_t){"zeit", ""};
-	case AUF_ZEILE_NEBENBEI: return (ding_t){"nebenbei", s->nebenbei[nr].id};
+	case AUF_ZEILE_ZUTAT: return DING(DING_ZUTAT, s->zutaten[nr].id);
+	case AUF_ZEILE_VERB: return DING(DING_VERB_AENDERN, "");
+	case AUF_ZEILE_ZEIT: return DING(DING_ZEIT, "");
+	case AUF_ZEILE_NEBENBEI: return DING(DING_NEBENBEI, s->nebenbei[nr].id);
 	case AUF_ZEILE_KEINE: break;
 	}
-	return i == n ? (ding_t){"zurueck", ""} : i == n + 1 ? (ding_t){"loeschen", ""} : (ding_t){0};
+	return i == n ? DING(DING_ZU, "") : i == n + 1 ? DING(DING_LOESCHEN, "") : KEINS;
 }
 
 static ding_t ding_menue(const stand_aufnahme_t *s, int i)
 {
-	static const char *const NAMEN[AUF_MENUE_ANZAHL] = {"beenden", "verwerfen", "wiegen"};
+	static const ding_art_t ART[AUF_MENUE_ANZAHL] = {DING_BEENDEN, DING_VERWERFEN, DING_ZUM_WIEGEN};
 	auf_menue_t zeilen[AUF_MENUE_ANZAHL];
 	int n = ablauf_auf_menue(s, zeilen);
-	return i >= 0 && i < n ? (ding_t){NAMEN[zeilen[i]], ""} : i == n ? (ding_t){"zurueck", ""} : (ding_t){0};
+	return i >= 0 && i < n ? DING(ART[zeilen[i]], "") : i == n ? DING(DING_ZU, "") : KEINS;
 }
 
-/* Was an Stelle i steht, gezählt wie auswahl oder fokus_knopf. */
-static ding_t ding(const ablauf_t *a, int i)
+ding_t auf_ding(const ablauf_t *a, int i)
 {
 	const stand_aufnahme_t *s = &a->stand.aufnahme;
+	if (i < 0) return KEINS;
 	if (mit_fokus(a->seite)) return ding_fokus(a, i);
 	switch (a->seite) {
 	case SEITE_AUFNAHME_NAMEN: {
-		static const char *const RECHTS[] = {"eingeben", "spaeter", "schuessel"};
+		static const ding_art_t RECHTS[] = {DING_EINGEBEN, DING_NAME, DING_SCHUESSEL};
 		int ab = namen_ab(a), n = s->anzahl_vorschlaege - ab, r = namen_rechts(a);
-		if (i < 0 || i > n + r) return (ding_t){0};
-		return i < n ? ding_name(s, ab + i) : (ding_t){i < n + r ? RECHTS[i - n] : "zurueck", ""};
+		if (i < n) return DING(DING_NAME, s->vorschlaege[ab + i]);
+		return i < n + r ? DING(RECHTS[i - n], "") : i == n + r ? DING(DING_ZU, "") : KEINS;
 	}
 	case SEITE_AUFNAHME_EINGEBEN: {
+		/* nur die Treffer, die Tasten kennt die Oberfläche */
 		const aufnahme_namen_t *t = &a->auf.namen;
-		if (i >= 0 && i < t->anzahl) return (ding_t){"name", t->treffer[i]};
-		return i == AUFNAHME_TREFFER_MAX && t->eigener[0] ? (ding_t){"eigener", t->eigener} : (ding_t){0};
+		if (i < t->anzahl) return DING(DING_NAME, t->treffer[i]);
+		return i == AUFNAHME_TREFFER_MAX && t->eigener[0] ? DING(DING_NAME, t->eigener) : KEINS;
 	}
 	case SEITE_AUFNAHME_VERB: {
+		/* Die Felder, dahinter "Rückgängig" (von Hand geöffnet: "Zurück"),
+		 * "Zutat dazu" und das Menü. */
 		int n = verben_anzahl(a);
-		bool offen = a->auf.unter == AUF_VERB;
-		if (i >= 0 && i < n) return (ding_t){"name", s->verben[i]};
-		if (i == n) return (ding_t){"eingeben", ""};
-		if (i == n + 1 && (offen || s->zurueck)) return (ding_t){"zurueck", ""};
-		if (i == n + 2 && !a->auf.verb_aendern) return (ding_t){"dazu", ""};
-		return i == n + 3 ? (ding_t){"menue", ""} : (ding_t){0};
+		if (i < n) return DING(DING_VERB, s->verben[i]);
+		if (i == n) return DING(DING_EINGEBEN, "");
+		if (i == n + 1) return a->auf.unter == AUF_VERB ? DING(DING_ZU, "") : s->zurueck ? DING(DING_RUECKGAENGIG, "") : KEINS;
+		if (i == n + 2) return a->auf.verb_aendern ? KEINS : DING(DING_DAZU, "");
+		return i == n + 3 ? DING(DING_MENUE, "") : KEINS;
 	}
 	case SEITE_AUFNAHME_LISTE: return ding_liste(s, i);
 	case SEITE_AUFNAHME_MENUE: return ding_menue(s, i);
-	default: return (ding_t){0};
+	case SEITE_AUFNAHME_FRAGE:
+		return i == 0 ? DING(DING_ZU, "") : i == 1 ? DING(DING_JA, a->auf.unter == AUF_VERWERFEN ? "" : a->auf.schritt) : KEINS;
+	default: return KEINS;
 	}
 }
+
+int auf_fokus(const ablauf_t *a) { return mit_fokus(a->seite) ? fokus(a) : a->fokus_knopf; }
 
 static int stelle(const ablauf_t *a) { return mit_fokus(a->seite) ? fokus(a) : a->auswahl; }
 
 void auf_merken(ablauf_t *a)
 {
 	auf_lage_t *l = &a->auf;
-	l->wahl_art = NULL;
+	l->wahl_art = DING_KEINS;
 	/* In der Tastatur zählt auswahl die Rasten. */
-	if (!auf_da(a) || !auf_ist_seite(a->seite) || a->seite == SEITE_AUFNAHME_EINGEBEN) return;
+	if (!auf_da(a) || !auf_ist_seite(a->seite) || a->seite == SEITE_AUFNAHME_EINGEBEN || a->seite == SEITE_AUFNAHME_FRAGE) return;
 	/* Vorn steht der beste Vorschlag. Wer dort steht, meint ihn und nicht
 	 * den, der es vorhin war. */
 	bool vorschlaege = a->seite == SEITE_AUFNAHME_NAMEN || a->seite == SEITE_AUFNAHME_VERB || a->seite == SEITE_AUFNAHME_WAS;
 	if (vorschlaege && stelle(a) == 0) return;
-	ding_t d = ding(a, stelle(a));
+	ding_t d = auf_ding(a, stelle(a));
 	l->wahl_art = d.art;
-	if (d.art) abl_kopieren(l->wahl_name, sizeof(l->wahl_name), d.name);
+	abl_kopieren(l->wahl_name, sizeof(l->wahl_name), d.name);
 }
 
 /* Dieselbe Sache kann im neuen Stand an anderer Stelle stehen. Gibt es sie
@@ -292,60 +300,17 @@ void auf_merken(ablauf_t *a)
 static void auswahl_folgen(ablauf_t *a)
 {
 	auf_lage_t *l = &a->auf;
-	if (!l->wahl_art || auf_seite(a) != a->seite || auf_andere_seite(a)) return;
-	int ziel = -1, hier = stelle(a);
+	if (l->wahl_art == DING_KEINS || auf_seite(a) != a->seite || auf_andere_seite(a)) return;
+	int ziel = -1, hier = stelle(a), zu = 0;
 	for (int i = -1; i < STELLEN_MAX && ziel < 0; i++) {
 		int k = i < 0 ? hier : i;
-		ding_t d = ding(a, k);
-		if (d.art && strcmp(d.art, l->wahl_art) == 0 && strcmp(d.name, l->wahl_name) == 0) ziel = k;
+		ding_t d = auf_ding(a, k);
+		if (d.art == DING_ZU) zu = k;
+		if (abl_ding_gleich(d, DING(l->wahl_art, l->wahl_name))) ziel = k;
 	}
-	if (ziel < 0) {
-		ziel = 0;
-		if (a->seite == SEITE_AUFNAHME_LISTE || a->seite == SEITE_AUFNAHME_MENUE)
-			while (strcmp(ding(a, ziel).art, "zurueck") != 0) ziel++;
-	}
+	if (ziel < 0) ziel = a->seite == SEITE_AUFNAHME_LISTE || a->seite == SEITE_AUFNAHME_MENUE ? zu : 0;
 	if (mit_fokus(a->seite)) a->fokus_knopf = ziel;
 	else a->auswahl = ziel;
-}
-
-/* --- Wechsel von selbst ------------------------------------------------- */
-
-static uint32_t streuen(uint32_t k, const char *t)
-{
-	for (const unsigned char *p = (const unsigned char *)t; *p; p++) k = (k ^ *p) * 16777619u;
-	return (k ^ 0xFFu) * 16777619u;
-}
-
-void auf_kennung(ablauf_t *a)
-{
-	auf_lage_t *l = &a->auf;
-	uint32_t k = 0;
-	l->gezeigt = l->unter;
-	if (auf_ist_seite(a->seite)) {
-		k = (2166136261u ^ (uint32_t)a->seite ^ ((uint32_t)l->unter << 8)) * 16777619u;
-		/* Alles, was sich antippen lässt, und zuletzt, was der Knopf nimmt.
-		 * In der Tastatur gehört der Drehknopf den Tasten. */
-		for (int i = 0; i <= STELLEN_MAX; i++) {
-			if (i == STELLEN_MAX && a->seite == SEITE_AUFNAHME_EINGEBEN) break;
-			ding_t d = ding(a, i < STELLEN_MAX ? i : stelle(a));
-			if (d.art) k = streuen(streuen(k, d.art), d.name);
-		}
-		k |= 1u;
-	}
-	if (k != l->kennung && k && !l->selbst) {
-		l->gewechselt = true;
-		l->gewechselt_ms = a->jetzt_ms;
-	}
-	l->kennung = k;
-	l->selbst = false;
-}
-
-static bool gesperrt(const ablauf_t *a, eingabe_t e)
-{
-	/* Tippen geht immer weiter; nur ein Treffer kann eben ausgetauscht
-	 * worden sein. */
-	if (a->seite == SEITE_AUFNAHME_EINGEBEN && e != EINGABE_ZEILE) return false;
-	return a->auf.gewechselt && !abl_vorbei(a->jetzt_ms, a->auf.gewechselt_ms, AUFNAHME_SPERRE_MS);
 }
 
 /* --- Seiten öffnen und schließen ------------------------------------------- */
@@ -455,6 +420,7 @@ static bool senden(ablauf_t *a, const aufnahme_meldung_t *m)
 	l->beginnt = beginnt;
 	l->beantwortet = l->stand_kam = false;
 	l->antwort_nr = 0;
+	l->gesendet = l->tat;
 	l->wartet_seite = a->seite;
 	l->wartet_ms = a->jetzt_ms;
 	abl_kopieren(l->wartet_id, sizeof(l->wartet_id), id);
@@ -489,6 +455,7 @@ static void abschliessen(ablauf_t *a)
 {
 	auf_lage_t *l = &a->auf;
 	l->wartet = false;
+	l->gesendet_ms = a->jetzt_ms;
 	if (l->beginnt) {
 		l->beginnt = false;
 		l->pausiert = false;
@@ -501,6 +468,7 @@ static void gescheitert(ablauf_t *a, const char *text)
 {
 	a->auf.wartet = a->auf.beginnt = false;
 	a->auf.wiegen_wartet = false;
+	a->auf.gesendet = 0;
 	abl_hinweis(a, text);
 }
 
@@ -728,160 +696,123 @@ static int fokus(const ablauf_t *a)
 	return fokus_da(a) & (1u << a->fokus_knopf) ? a->fokus_knopf : FOKUS_AUF_KNOPF;
 }
 
-static void dazu_oeffnen(ablauf_t *a)
+static void dazu_oeffnen(ablauf_t *a, seite_t hier)
 {
-	a->auf.dazu = a->seite == SEITE_AUFNAHME_UHR && a->stand.aufnahme.allein;
+	a->auf.dazu = hier == SEITE_AUFNAHME_UHR && a->stand.aufnahme.allein;
 	namen_oeffnen(a, ZWECK_ZUTAT);
 }
 
-/* Was das Element mit Fokus f auf den Seiten mit FOKUS_AUF_… tut. */
-static void tat(ablauf_t *a, int f)
+/* "Zurück", "Behalten", "Läuft weiter" */
+static void zumachen(ablauf_t *a)
 {
+	auf_lage_t *l = &a->auf;
+	if (l->unter == AUF_NAMEN && l->zweck == ZWECK_BENENNEN) unter_setzen(a, AUF_ZUTAT);
+	else if (l->unter == AUF_LOESCHEN) unter_setzen(a, AUF_LISTE);
+	else if (l->unter == AUF_VERB && l->verb_aendern) {
+		l->verb_aendern = false;
+		unter_setzen(a, AUF_LISTE);
+	} else schliessen(a);
+}
+
+static void ja(ablauf_t *a)
+{
+	auf_unter_t u = a->auf.unter;
+	if (u == AUF_VERWERFEN) senden_art(a, "verwerfen");
+	else senden(a, &(aufnahme_meldung_t){.art = u == AUF_LOESCHEN ? "loeschen" : "schritt_fertig", .schritt = a->auf.schritt});
+}
+
+/* Was ein Druck auf d auslöst. hier: die Seite, auf der es stand. */
+static void handeln(ablauf_t *a, seite_t hier, ding_t d)
+{
+	auf_lage_t *l = &a->auf;
 	const stand_aufnahme_t *s = &a->stand.aufnahme;
-	seite_t hier = a->seite;
-	switch (f) {
-	case FOKUS_AUF_KNOPF:
-		if (hier == SEITE_AUFNAHME_BEREIT) beenden(a);
-		else if (hier == SEITE_AUFNAHME_WAS) wiegen_senden(a, s->anzahl_vorschlaege > 0 ? s->vorschlaege[0] : NULL);
-		else if (hier == SEITE_AUFNAHME_UHR) senden(a, &(aufnahme_meldung_t){.art = "schritt_fertig", .schritt = s->schritt.id});
-		else if (hier == SEITE_AUFNAHME_DURCHSEHEN)
-			senden(a, &(aufnahme_meldung_t){.art = "fertig", .mit_runden = true, .runden = true});
-		else if (hier == SEITE_AUFNAHME_VERGLICHEN) a->auf.pausiert = true;
+	switch (d.art) {
+	case DING_NAME:
+		if (hier == SEITE_AUFNAHME_WAS) wiegen_senden(a, d.name[0] ? d.name : NULL);
+		else name_gewaehlt(a, d.name[0] ? d.name : NULL);
 		break;
-	case FOKUS_AUF_TITEL:
-		if (!s->schritt_da) break;
-		abl_kopieren(a->auf.schritt, sizeof(a->auf.schritt), s->schritt.id);
+	case DING_ANDERE: namen_oeffnen(a, ZWECK_WIEGEN); break;
+	case DING_EINGEBEN:
+		if (hier == SEITE_AUFNAHME_VERB) l->zweck = ZWECK_VERB;
+		eingeben_oeffnen(a);
+		break;
+	case DING_SCHUESSEL: schuessel(a); break;
+	case DING_VERB: verb_senden(a, d.name); break;
+	case DING_VERBEN: unter_setzen(a, AUF_VERB); break;
+	case DING_DAZU: dazu_oeffnen(a, hier); break;
+	case DING_SCHRITT_FERTIG: senden(a, &(aufnahme_meldung_t){.art = "schritt_fertig", .schritt = d.name}); break;
+	case DING_NEBENBEI: fertig_fragen(a, nebenbei_suchen(s, d.name)); break;
+	case DING_LISTE:
+		abl_kopieren(l->schritt, sizeof(l->schritt), d.name);
 		unter_setzen(a, AUF_LISTE);
 		break;
-	case FOKUS_AUF_MENUE: unter_setzen(a, AUF_MENUE); break;
-	case FOKUS_AUF_LINKS:
-	case FOKUS_AUF_RECHTS: {
-		bool rechts = f == FOKUS_AUF_RECHTS;
-		int i = rechts ? 2 : 1;
-		if (hier != SEITE_AUFNAHME_WAS) fertig_fragen(a, nebenbei_platz(s, rechts));
-		else if (i < s->anzahl_vorschlaege) wiegen_senden(a, s->vorschlaege[i]);
+	case DING_ZUTAT: zutat_oeffnen(a, zutat_suchen(s, d.name), true); break;
+	case DING_VERB_AENDERN:
+		unter_setzen(a, AUF_VERB);
+		l->verb_aendern = true;
+		break;
+	case DING_ZEIT: {
+		int32_t ms = s->schritt.gelaufen_ms + (s->laeuft ? (int32_t)(a->jetzt_ms - a->stand_ms) : 0);
+		l->minuten = ms < 90000 ? 1 : (int)((ms + 30000) / 60000);
+		unter_setzen(a, AUF_ZEIT);
+		l->aus_liste = true;
 		break;
 	}
-	case FOKUS_AUF_ZAHL:
+	case DING_LOESCHEN: unter_setzen(a, AUF_LOESCHEN); break;
+	case DING_TARA:
 		waage_tara(a->waage);
 		ton_abspielen(&a->ton, KLANG_TARA);
 		break;
-	case FOKUS_AUF_ZURUECK:
-		if (s->zurueck) senden_art(a, "zurueck");
+	case DING_RUECKGAENGIG: senden_art(a, "zurueck"); break;
+	case DING_MENUE: unter_setzen(a, AUF_MENUE); break;
+	case DING_BEENDEN: beenden(a); break;
+	case DING_VERWERFEN: unter_setzen(a, AUF_VERWERFEN); break;
+	case DING_ZUM_WIEGEN:
+		schliessen(a);
+		l->pausiert = true;
 		break;
-	case FOKUS_AUF_A:
-		if (hier == SEITE_AUFNAHME_BEREIT) unter_setzen(a, AUF_VERB);
-		else if (hier == SEITE_AUFNAHME_WAS) namen_oeffnen(a, ZWECK_WIEGEN);
-		else if (hier == SEITE_AUFNAHME_UHR) dazu_oeffnen(a);
-		else if (hier == SEITE_AUFNAHME_DURCHSEHEN)
-			senden(a, &(aufnahme_meldung_t){.art = "fertig", .mit_runden = true, .runden = false});
+	case DING_RUNDEN:
+	case DING_GENAU:
+		senden(a, &(aufnahme_meldung_t){.art = "fertig", .mit_runden = true, .runden = d.art == DING_RUNDEN});
 		break;
-	case FOKUS_AUF_B:
-		if (hier == SEITE_AUFNAHME_BEREIT) dazu_oeffnen(a);
-		else if (hier == SEITE_AUFNAHME_UHR) unter_setzen(a, AUF_VERB);
-		break;
+	case DING_JA: ja(a); break;
+	case DING_ZU: zumachen(a); break;
 	default: break;
 	}
 }
 
-static void eingabe_fokus(ablauf_t *a, eingabe_t e, int wert)
+/* Drehen und Wischen: Das bewegt nur, was jetzt zu sehen ist. */
+static void drehen(ablauf_t *a, int wert)
 {
-	if (e == EINGABE_DREHEN) fokus_drehen(a, fokus_da(a), wert);
-	else if (e == EINGABE_KNOPF) {
-		int f = fokus(a);
-		/* Nach der Zahl ist wieder der Knopf dran, wie im Kochschritt. */
-		if (f == FOKUS_AUF_ZAHL) a->fokus_knopf = FOKUS_AUF_KNOPF;
-		tat(a, f);
-	} else if (e == EINGABE_WEITER) tat(a, FOKUS_AUF_KNOPF);
-	else if (e == EINGABE_TARA) tat(a, FOKUS_AUF_ZAHL);
-	else if (e == EINGABE_AUF_LISTE) tat(a, FOKUS_AUF_TITEL);
-	else if (e == EINGABE_AUF_LINKS) tat(a, FOKUS_AUF_LINKS);
-	else if (e == EINGABE_AUF_RECHTS) tat(a, FOKUS_AUF_RECHTS);
-	else if (e == EINGABE_AUF_ZURUECK) tat(a, FOKUS_AUF_ZURUECK);
-	else if (e == EINGABE_AUF_A) tat(a, FOKUS_AUF_A);
-	else if (e == EINGABE_AUF_B) tat(a, FOKUS_AUF_B);
-	else if (e == EINGABE_AUF_MENUE || e == EINGABE_WISCHEN_OBEN) tat(a, FOKUS_AUF_MENUE);
-}
-
-static void eingabe_namen(ablauf_t *a, eingabe_t e, int wert)
-{
-	const stand_aufnahme_t *s = &a->stand.aufnahme;
-	int ab = namen_ab(a), n = s->anzahl_vorschlaege - ab, rechts = namen_rechts(a);
-	int zurueck = n + rechts, z = -1;
-	if (e == EINGABE_DREHEN) a->auswahl = begrenzt(a->auswahl + wert, zurueck);
-	else if (e == EINGABE_WISCHEN_OBEN) a->auswahl = n > 0 ? begrenzt(a->auswahl + 3, n - 1) : a->auswahl;
-	else if (e == EINGABE_WISCHEN_UNTEN) a->auswahl = begrenzt(a->auswahl - 3, zurueck);
-	else if (e == EINGABE_ZEILE) z = wert;
-	else if (e == EINGABE_WEITER) z = a->auswahl < zurueck ? a->auswahl : 0;
-	else if (e == EINGABE_KNOPF) z = a->auswahl;
-	else if (e == EINGABE_SCHLIESSEN) z = zurueck;
-	if (z < 0) return;
-	if (z >= zurueck) {
-		if (a->auf.zweck == ZWECK_BENENNEN) unter_setzen(a, AUF_ZUTAT);
-		else schliessen(a);
-	} else if (z < n) {
-		a->auswahl = z;
-		name_gewaehlt(a, s->vorschlaege[ab + z]);
-	} else if (z == n) eingeben_oeffnen(a);
-	else if (z == n + 1) name_gewaehlt(a, NULL);
-	else schuessel(a);
-}
-
-static void eingabe_eingeben(ablauf_t *a, eingabe_t e, int wert, const char *text)
-{
-	auf_lage_t *l = &a->auf;
-	/* Drehen und Drücken zählt nur, die Tasten kennt die Oberfläche. */
-	if (e == EINGABE_DREHEN) a->auswahl += wert;
-	else if (e == EINGABE_KNOPF) a->fokus_knopf++;
-	else if (e == EINGABE_AUF_SUCHE && text) text_geaendert(a, text);
-	else if (e == EINGABE_TEXT && text) eingabe_bestaetigt(a, text);
-	else if (e == EINGABE_ZEILE) {
-		/* die Treffer, dahinter das Getippte */
-		if (wert >= 0 && wert < l->namen.anzahl) name_gewaehlt(a, l->namen.treffer[wert]);
-		else if (wert == AUFNAHME_TREFFER_MAX && l->namen.eigener[0]) name_gewaehlt(a, l->namen.eigener);
-	} else if (e == EINGABE_SCHLIESSEN) unter_setzen(a, l->eingeben_von);
-}
-
-static void eingabe_verb(ablauf_t *a, eingabe_t e, int wert)
-{
-	const stand_aufnahme_t *s = &a->stand.aufnahme;
-	bool offen = a->auf.unter == AUF_VERB;
-	/* Die Felder, dahinter "Rückgängig" (von Hand geöffnet: "Zurück"),
-	 * "Zutat dazu" und das Menü. */
-	int n = verben_anzahl(a), links = n + 1, dazu = n + 2, menue = n + 3, z = -1;
-	bool links_da = offen || s->zurueck, dazu_da = !a->auf.verb_aendern;
-	if (e == EINGABE_DREHEN) {
-		int dir = wert < 0 ? -1 : 1, i = a->auswahl;
-		for (int k = wert < 0 ? -wert : wert; k > 0; k--) {
-			int j = i + dir;
-			while ((j == links && !links_da) || (j == dazu && !dazu_da)) j += dir;
-			if (j >= 0 && j <= menue) i = j;
+	int dir = wert < 0 ? -1 : 1, letzte = 0;
+	switch (a->seite) {
+	case SEITE_AUFNAHME_NAMEN:
+	case SEITE_AUFNAHME_VERB:
+	case SEITE_AUFNAHME_LISTE:
+	case SEITE_AUFNAHME_MENUE:
+		for (int i = 0; i < STELLEN_MAX; i++)
+			if (auf_ding(a, i).art) letzte = i;
+		for (int k = wert * dir; k > 0; k--) {
+			int j = a->auswahl + dir;
+			while (j > 0 && j < letzte && !auf_ding(a, j).art) j += dir;
+			a->auswahl = begrenzt(j, letzte);
 		}
-		a->auswahl = i;
-	} else if (e == EINGABE_WISCHEN_OBEN) {
-		if (a->auswahl < AUFNAHME_FELDER && n >= AUFNAHME_FELDER) a->auswahl = AUFNAHME_FELDER;
-	} else if (e == EINGABE_WISCHEN_UNTEN) {
-		if (a->auswahl >= AUFNAHME_FELDER) a->auswahl = 0;
-	} else if (e == EINGABE_ZEILE) z = wert;
-	else if (e == EINGABE_WEITER) z = a->auswahl <= n ? a->auswahl : 0;
-	else if (e == EINGABE_KNOPF) z = a->auswahl;
-	else if (e == EINGABE_AUF_ZURUECK || e == EINGABE_SCHLIESSEN) z = links;
-	else if (e == EINGABE_AUF_B) z = dazu;
-	else if (e == EINGABE_AUF_MENUE) z = menue;
-	if (z < 0) return;
-	if (z < n) {
-		a->auswahl = z;
-		verb_senden(a, s->verben[z]);
-	} else if (z == n) {
-		a->auf.zweck = ZWECK_VERB;
-		eingeben_oeffnen(a);
-	} else if (z == links && a->auf.verb_aendern) {
-		a->auf.verb_aendern = false;
-		unter_setzen(a, AUF_LISTE);
-	} else if (z == links && offen) schliessen(a);
-	else if (z == links && s->zurueck) senden_art(a, "zurueck");
-	else if (z == dazu && dazu_da) dazu_oeffnen(a);
-	else if (z == menue) unter_setzen(a, AUF_MENUE);
+		break;
+	case SEITE_AUFNAHME_EINGEBEN: a->auswahl += wert; break;
+	case SEITE_AUFNAHME_FRAGE: a->fokus_knopf = wert > 0 ? 1 : 0; break;
+	default: fokus_drehen(a, fokus_da(a), wert); break;
+	}
+}
+
+static void blaettern(ablauf_t *a, bool vor)
+{
+	if (a->seite == SEITE_AUFNAHME_VERB) {
+		if (vor && a->auswahl < AUFNAHME_FELDER && verben_anzahl(a) >= AUFNAHME_FELDER) a->auswahl = AUFNAHME_FELDER;
+		else if (!vor && a->auswahl >= AUFNAHME_FELDER) a->auswahl = 0;
+		return;
+	}
+	int n = a->seite == SEITE_AUFNAHME_LISTE ? ablauf_auf_zeilen(&a->stand.aufnahme) : a->stand.aufnahme.anzahl_vorschlaege - namen_ab(a);
+	if (n > 0) a->auswahl = begrenzt(a->auswahl + (vor ? 3 : -3), n - 1);
 }
 
 static void menge_drehen(ablauf_t *a, int schritte)
@@ -968,106 +899,184 @@ static void eingabe_zeit(ablauf_t *a, eingabe_t e, int wert)
 		senden(a, &(aufnahme_meldung_t){.art = "zeit", .schritt = l->schritt, .mit_sekunden = true, .sekunden = sekunden});
 }
 
-static void eingabe_liste(ablauf_t *a, eingabe_t e, int wert)
+/* Eingeben ohne die Treffer: Drehen und Drücken zählt nur, die Tasten kennt
+ * die Oberfläche. */
+static void eingabe_eingeben(ablauf_t *a, eingabe_t e, const char *text)
 {
+	if (e == EINGABE_KNOPF) a->fokus_knopf++;
+	else if (e == EINGABE_TEXT && text) eingabe_bestaetigt(a, text);
+	else if (e == EINGABE_SCHLIESSEN) unter_setzen(a, a->auf.eingeben_von);
+}
+
+/* An welcher Stelle der Seite g eine Eingabe etwas trifft. -1: nirgends */
+static int getroffen(const gezeigt_t *g, eingabe_t e, int wert)
+{
+	if (mit_fokus(g->seite)) {
+		switch (e) {
+		case EINGABE_KNOPF: return g->fokus;
+		case EINGABE_WEITER: return FOKUS_AUF_KNOPF;
+		case EINGABE_TARA: return FOKUS_AUF_ZAHL;
+		case EINGABE_AUF_LISTE: return FOKUS_AUF_TITEL;
+		case EINGABE_AUF_LINKS: return FOKUS_AUF_LINKS;
+		case EINGABE_AUF_RECHTS: return FOKUS_AUF_RECHTS;
+		case EINGABE_AUF_ZURUECK: return FOKUS_AUF_ZURUECK;
+		case EINGABE_AUF_A: return FOKUS_AUF_A;
+		case EINGABE_AUF_B: return FOKUS_AUF_B;
+		case EINGABE_AUF_MENUE:
+		case EINGABE_WISCHEN_OBEN: return FOKUS_AUF_MENUE;
+		default: return -1;
+		}
+	}
+	bool frage = g->seite == SEITE_AUFNAHME_FRAGE;
+	ding_art_t art = DING_KEINS;
+	switch (e) {
+	case EINGABE_KNOPF: return frage ? g->fokus : g->auswahl;
+	case EINGABE_ZEILE: return frage ? -1 : wert;
+	case EINGABE_WEITER: {
+		if (frage) return 1;
+		if (g->seite != SEITE_AUFNAHME_NAMEN && g->seite != SEITE_AUFNAHME_VERB) return -1;
+		/* Der gefüllte Knopf nennt die gewählte Zeile, steht die Auswahl im
+		 * Fuß, die erste. */
+		if (g->auswahl < 0 || g->auswahl >= STELLEN_MAX) return 0;
+		ding_art_t da = g->ding[g->auswahl].art;
+		return da == DING_NAME || da == DING_VERB || da == DING_EINGEBEN || da == DING_SCHUESSEL ? g->auswahl : 0;
+	}
+	case EINGABE_KNOPF_LANG:
+	case EINGABE_WISCHEN_UNTEN:
+	case EINGABE_SCHLIESSEN:
+	case EINGABE_AUF_ZURUECK: art = DING_ZU; break;
+	case EINGABE_AUF_B: art = DING_DAZU; break;
+	case EINGABE_AUF_MENUE: art = DING_MENUE; break;
+	case EINGABE_AUF_LOESCHEN: art = DING_LOESCHEN; break;
+	default: return -1;
+	}
+	for (int i = 0; i < STELLEN_MAX; i++)
+		if (g->ding[i].art == art || (art == DING_ZU && g->ding[i].art == DING_RUECKGAENGIG)) return i;
+	return -1;
+}
+
+static bool unter_passt(const ablauf_t *a);
+
+/* Gibt es das noch, was auf der verschwundenen Seite stand? Die Lage ist
+ * schon die von damals (unter, zweck). */
+static bool gibt_es_noch(const ablauf_t *a, ding_t d)
+{
+	const auf_lage_t *l = &a->auf;
 	const stand_aufnahme_t *s = &a->stand.aufnahme;
-	int n = ablauf_auf_zeilen(s), z = -1, nr;
-	/* die Zeilen, dahinter "Zurück" und "Schritt löschen" */
-	if (e == EINGABE_DREHEN) a->auswahl = begrenzt(a->auswahl + wert, n + 1);
-	else if (e == EINGABE_WISCHEN_OBEN) a->auswahl = begrenzt(a->auswahl + 3, n - 1);
-	else if (e == EINGABE_WISCHEN_UNTEN) a->auswahl = begrenzt(a->auswahl - 3, n - 1);
-	else if (e == EINGABE_ZEILE) z = wert;
-	else if (e == EINGABE_KNOPF) z = a->auswahl;
-	else if (e == EINGABE_SCHLIESSEN) z = n;
-	else if (e == EINGABE_AUF_LOESCHEN) z = n + 1;
-	if (z < 0) return;
-	if (z == n) {
-		schliessen(a);
-		return;
-	}
-	if (z == n + 1) {
-		unter_setzen(a, AUF_LOESCHEN);
-		return;
-	}
-	switch (ablauf_auf_zeile(s, z, &nr)) {
-	case AUF_ZEILE_ZUTAT: zutat_oeffnen(a, &s->zutaten[nr], true); break;
-	case AUF_ZEILE_VERB:
-		unter_setzen(a, AUF_VERB);
-		a->auf.verb_aendern = true;
-		break;
-	case AUF_ZEILE_ZEIT: {
-		int32_t ms = s->schritt.gelaufen_ms + (s->laeuft ? (int32_t)(a->jetzt_ms - a->stand_ms) : 0);
-		a->auf.minuten = ms < 90000 ? 1 : (int)((ms + 30000) / 60000);
-		unter_setzen(a, AUF_ZEIT);
-		a->auf.aus_liste = true;
-		break;
-	}
-	case AUF_ZEILE_NEBENBEI: fertig_fragen(a, nr); break;
-	case AUF_ZEILE_KEINE: break;
+	bool beendet = s->ansicht == ANSICHT_DURCHSEHEN;
+	switch (d.art) {
+	case DING_NAME:
+	case DING_ANDERE:
+	case DING_SCHUESSEL:
+		if (l->unter == AUF_KEINE || l->zweck == ZWECK_WIEGEN) return l->liegt;
+		return unter_passt(a);
+	case DING_VERB:
+	case DING_EINGEBEN:
+		if (l->unter == AUF_NAMEN && l->zweck == ZWECK_WIEGEN) return l->liegt;
+		/* Hat Styr gefragt, kann schon jemand anders geantwortet haben. */
+		return l->unter == AUF_KEINE ? s->ansicht == ANSICHT_VERB : unter_passt(a);
+	case DING_VERBEN:
+	case DING_DAZU:
+	case DING_BEENDEN: return !beendet;
+	case DING_SCHRITT_FERTIG: return (s->schritt_da && strcmp(s->schritt.id, d.name) == 0) || nebenbei_suchen(s, d.name) >= 0;
+	case DING_NEBENBEI: return nebenbei_suchen(s, d.name) >= 0;
+	case DING_LISTE: return s->schritt_da && strcmp(s->schritt.id, d.name) == 0;
+	case DING_ZUTAT: return zutat_suchen(s, d.name) != NULL;
+	case DING_VERB_AENDERN:
+	case DING_ZEIT:
+	case DING_LOESCHEN:
+	case DING_JA: return unter_passt(a);
+	case DING_RUECKGAENGIG: return s->zurueck;
+	case DING_RUNDEN:
+	case DING_GENAU: return beendet && !s->nachkochen;
+	default: return true;
 	}
 }
 
-static void eingabe_menue(ablauf_t *a, eingabe_t e, int wert)
-{
-	auf_menue_t zeilen[AUF_MENUE_ANZAHL];
-	int n = ablauf_auf_menue(&a->stand.aufnahme, zeilen), z = -1;
-	if (e == EINGABE_DREHEN) a->auswahl = begrenzt(a->auswahl + wert, n);
-	else if (e == EINGABE_ZEILE) z = wert;
-	else if (e == EINGABE_KNOPF) z = a->auswahl;
-	else if (e == EINGABE_SCHLIESSEN || e == EINGABE_KNOPF_LANG || e == EINGABE_WISCHEN_UNTEN) z = n;
-	if (z < 0 || z > n) return;
-	if (z == n) {
-		schliessen(a);
-		return;
-	}
-	switch (zeilen[z]) {
-	case AUF_MENUE_BEENDEN: beenden(a); break;
-	case AUF_MENUE_VERWERFEN: unter_setzen(a, AUF_VERWERFEN); break;
-	case AUF_MENUE_WIEGEN:
-		schliessen(a);
-		a->auf.pausiert = true;
-		break;
-	default: break;
-	}
-}
-
-static void eingabe_frage(ablauf_t *a, eingabe_t e, int wert)
-{
-	bool loeschen = a->auf.unter == AUF_LOESCHEN;
-	if (e == EINGABE_DREHEN) a->fokus_knopf = wert > 0 ? 1 : 0;
-	else if (e == EINGABE_WEITER || (e == EINGABE_KNOPF && a->fokus_knopf == 1)) {
-		if (a->auf.unter == AUF_VERWERFEN) senden_art(a, "verwerfen");
-		else senden(a, &(aufnahme_meldung_t){.art = loeschen ? "loeschen" : "schritt_fertig", .schritt = a->auf.schritt});
-	} else if (e == EINGABE_SCHLIESSEN || e == EINGABE_KNOPF) {
-		if (loeschen) unter_setzen(a, AUF_LISTE);
-		else schliessen(a);
-	}
-}
-
-void auf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
+/* Der Druck galt einer Seite, die eben erst von selbst verschwand oder sich
+ * änderte: Er tut, was er dort getan hätte. */
+static void nachholen(ablauf_t *a, const gezeigt_t *g, ding_t d)
 {
 	auf_lage_t *l = &a->auf;
-	l->selbst = true;
-	if (e == EINGABE_KNOPF_LANG && a->seite != SEITE_AUFNAHME_MENUE) {
-		if (!l->wartet) unter_setzen(a, AUF_MENUE);
+	bool noch_da = false;
+	for (int i = 0; i < STELLEN_MAX; i++) {
+		ding_t jetzt = {a->gezeigt[0].ding[i].art, a->gezeigt[0].ding[i].name, a->gezeigt[0].ding[i].nr};
+		noch_da |= abl_ding_gleich(jetzt, d);
+	}
+	/* Zweimal gedrückt, und das erste Mal hat die Seite gewechselt. */
+	if (!noch_da && l->tat == l->gesendet) return;
+	if (d.art == DING_ZU && g->unter != l->unter) return;
+	if (d.art == DING_TARA) {
+		handeln(a, g->seite, d);
 		return;
 	}
-	/* Blättern und Tippen geht immer. Alles, was etwas auslöst, wartet auf
-	 * die Antwort und gilt nicht für eine Seite, die eben erst kam. */
-	bool nur_zeigen = e == EINGABE_DREHEN || e == EINGABE_AUF_SUCHE || e == EINGABE_WISCHEN_OBEN || e == EINGABE_WISCHEN_UNTEN;
-	if (!nur_zeigen && (l->wartet || (gesperrt(a, e) && e != EINGABE_TARA))) return;
-
-	switch (a->seite) {
-	case SEITE_AUFNAHME_NAMEN: eingabe_namen(a, e, wert); break;
-	case SEITE_AUFNAHME_EINGEBEN: eingabe_eingeben(a, e, wert, text); break;
-	case SEITE_AUFNAHME_VERB: eingabe_verb(a, e, wert); break;
-	case SEITE_AUFNAHME_ZUTAT: eingabe_zutat(a, e, wert); break;
-	case SEITE_AUFNAHME_ZEIT: eingabe_zeit(a, e, wert); break;
-	case SEITE_AUFNAHME_LISTE: eingabe_liste(a, e, wert); break;
-	case SEITE_AUFNAHME_MENUE: eingabe_menue(a, e, wert); break;
-	case SEITE_AUFNAHME_FRAGE: eingabe_frage(a, e, wert); break;
-	default: eingabe_fokus(a, e, wert); break;
+	auf_lage_t vorher = *l;
+	bool dieselbe = auf_da(a) && strcmp(l->id, g->aufnahme) == 0;
+	l->unter = g->unter;
+	l->zweck = g->zweck;
+	l->dazu = g->dazu;
+	l->verb_aendern = g->verb_aendern;
+	l->aus_liste = g->aus_liste;
+	/* Wer eben etwas aufgelegt hat, will die Aufnahme nicht beenden. */
+	bool liegt = d.art == DING_BEENDEN && g->seite == SEITE_AUFNAHME_BEREIT && l->liegt;
+	if (dieselbe && gibt_es_noch(a, d) && !liegt) {
+		handeln(a, g->seite, d);
+		return;
 	}
+	*l = vorher;
+	abl_hinweis(a, liegt ? "Da liegt noch etwas" : NICHT_MEHR_DA);
+}
+
+void auf_eingabe(ablauf_t *a, const gezeigt_t *g, bool eben, eingabe_t e, int wert, const char *text)
+{
+	auf_lage_t *l = &a->auf;
+	seite_t hier = g->seite;
+	bool wischen = e == EINGABE_WISCHEN_OBEN || e == EINGABE_WISCHEN_UNTEN;
+	/* Zutat und Zeit haben Felder statt Stellen, und ihr Inhalt ändert sich
+	 * nicht von selbst; sie können nur zugehen. */
+	bool felder = hier == SEITE_AUFNAHME_ZUTAT || hier == SEITE_AUFNAHME_ZEIT;
+	if (e == EINGABE_DREHEN && !felder) {
+		drehen(a, wert);
+		return;
+	}
+	if (wischen && (hier == SEITE_AUFNAHME_NAMEN || hier == SEITE_AUFNAHME_VERB || hier == SEITE_AUFNAHME_LISTE)) {
+		blaettern(a, e == EINGABE_WISCHEN_OBEN);
+		return;
+	}
+	if (e == EINGABE_AUF_SUCHE) {
+		if (text && l->unter == AUF_EINGEBEN) text_geaendert(a, text);
+		return;
+	}
+	/* Alles, was etwas auslöst, wartet auf die Antwort. */
+	if (l->wartet && e != EINGABE_DREHEN) return;
+
+	ding_t d = KEINS;
+	if (e == EINGABE_KNOPF_LANG && hier != SEITE_AUFNAHME_MENUE) {
+		d = DING(DING_MENUE, "");
+	} else if (felder || (hier == SEITE_AUFNAHME_EINGEBEN && e != EINGABE_ZEILE)) {
+		l->tat = abl_streuen((uint32_t)hier + 1, KEINS);
+		if (eben && (l->unter != g->unter || !auf_da(a))) {
+			if (e != EINGABE_SCHLIESSEN && l->tat != l->gesendet) abl_hinweis(a, NICHT_MEHR_DA);
+			return;
+		}
+		if (eben) a->fokus_knopf = g->fokus;
+		if (hier == SEITE_AUFNAHME_ZUTAT) eingabe_zutat(a, e, wert);
+		else if (hier == SEITE_AUFNAHME_ZEIT) eingabe_zeit(a, e, wert);
+		else eingabe_eingeben(a, e, text);
+		return;
+	} else {
+		int i = getroffen(g, e, wert);
+		if (i < 0 || i >= STELLEN_MAX) return;
+		d = DING(g->ding[i].art, g->ding[i].name);
+		/* Ein Tipp wählt die Zeile auch, bis Styr geantwortet hat. Nach der
+		 * Zahl ist wieder der Knopf dran, wie im Kochschritt. */
+		if (!eben && (d.art == DING_VERB || (d.art == DING_NAME && hier == SEITE_AUFNAHME_NAMEN))) a->auswahl = i;
+		if (!eben && d.art == DING_TARA && e == EINGABE_KNOPF) a->fokus_knopf = FOKUS_AUF_KNOPF;
+	}
+	if (d.art == DING_KEINS) return;
+	l->tat = abl_streuen((uint32_t)hier + 1, d);
+	if (eben) nachholen(a, g, d);
+	else handeln(a, hier, d);
 }
 
 /* --- Stand und Takt ------------------------------------------------------------------ */
@@ -1107,7 +1116,10 @@ static bool unter_passt(const ablauf_t *a)
 void auf_stand(ablauf_t *a)
 {
 	auf_lage_t *l = &a->auf;
-	if (l->wartet) l->stand_kam = true;
+	if (l->wartet) {
+		l->stand_kam = true;
+		if (l->beginnt) a->eingabe_da = true; /* selbst begonnen */
+	}
 	if (!a->stand.aufnahme_da) {
 		auf_weg(a);
 		/* Fertig oder verworfen: Vielleicht steht ein Rezept mehr da. */
@@ -1153,8 +1165,12 @@ void auf_geweckt(ablauf_t *a)
 {
 	auf_lage_t *l = &a->auf;
 	l->geweckt = true;
-	l->gewechselt = true;
-	l->gewechselt_ms = a->jetzt_ms;
+	/* Wer zweimal tippt, um sie zu wecken, hat noch nichts gesehen. */
+	memset(&a->gezeigt[0], 0, sizeof(a->gezeigt[0]));
+	a->gezeigt[0].seite = SEITE_ANZAHL;
+	a->gezeigt[0].ab_ms = a->jetzt_ms - REAKTION_MS;
+	a->anzahl_gezeigt = 1;
+	a->eingabe_da = false;
 	a->kanal_weg_ms = a->jetzt_ms;
 }
 
@@ -1171,6 +1187,7 @@ void auf_takt(ablauf_t *a)
 			gescheitert(a, STYR_WEG);
 		}
 	}
+	if (!l->wartet && abl_vorbei(a->jetzt_ms, l->gesendet_ms, 2 * REAKTION_MS)) l->gesendet = 0;
 	if (!auf_da(a)) return;
 	aufnahme_tara_takt(&l->tara, w);
 

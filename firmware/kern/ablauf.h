@@ -75,9 +75,9 @@
  * und ein Neustart von Styr dauert mit dem Neuverbinden bis zu 30 s. */
 #define KANAL_GNADE_AUFNAHME_MS 60000u
 #define HINWEIS_MS 3000u
-/* Wechselt die Seite von selbst, gilt ein Druck erst danach: Er war noch
- * für das gemeint, was vorher dastand. */
-#define AUFNAHME_SPERRE_MS 400u
+/* Wechselt eine Seite von selbst, gilt ein Druck so lange noch dem, was
+ * vorher an der Stelle stand. */
+#define REAKTION_MS 400u
 #define AUFNAHME_SUCHE_MS 200u
 /* Ohne Netzteil schläft die Waage auch während einer Aufnahme, wenn so
  * lange nichts geschah. Die Aufnahme liegt in Styr. */
@@ -314,6 +314,45 @@ typedef struct {
 	bool offen;
 } wlan_netz_t;
 
+/* Was an einer Stelle der Seite steht, unabhängig von der Stelle. Daran
+ * hält sich die Auswahl, wenn ein neuer Stand alles verschiebt, und danach
+ * richtet sich ein Druck kurz nach einem Wechsel. */
+typedef enum {
+	DING_KEINS,
+	/* Aufnehmen */
+	DING_NAME,              /* name, leer: Später */
+	DING_ANDERE,
+	DING_EINGEBEN,
+	DING_SCHUESSEL,
+	DING_VERB,              /* name */
+	DING_VERBEN,            /* öffnet "Und jetzt?" */
+	DING_DAZU,
+	DING_SCHRITT_FERTIG,    /* name: Id des Schritts */
+	DING_NEBENBEI,          /* Id des Schritts */
+	DING_LISTE,             /* Id des Schritts */
+	DING_ZUTAT,             /* Id */
+	DING_VERB_AENDERN,
+	DING_ZEIT,
+	DING_LOESCHEN,
+	DING_TARA,
+	DING_RUECKGAENGIG,
+	DING_MENUE,
+	DING_BEENDEN,
+	DING_VERWERFEN,
+	DING_ZUM_WIEGEN,
+	DING_RUNDEN,
+	DING_GENAU,
+	DING_JA,                /* Rückfrage */
+	DING_ZU,                /* schließt, was offen ist */
+	/* die übrigen Seiten */
+	DING_GEWOGEN,           /* Kochschritt, Id der Zutat */
+	DING_WEITER,            /* Kochschritt, nr: Seite */
+	DING_AUFTRAG,           /* Vorrat, Id */
+	DING_NETZ,              /* name: SSID, nr: offen */
+	DING_NEU_SUCHEN,
+	DING_REZEPT,            /* Id */
+} ding_art_t;
+
 /* Was über der Seite liegt, die Styr nennt. */
 typedef enum {
 	AUF_KEINE,
@@ -347,6 +386,9 @@ typedef struct {
 	auf_unter_t eingeben_von;   /* dorthin führt Abbrechen in der Tastatur */
 	auf_zweck_t zweck;
 	bool aus_liste;         /* Zutat und Zeit führen zur Liste zurück */
+	uint32_t tat;           /* Prüfsumme der letzten Eingabe */
+	uint32_t gesendet;      /* und die, aus der eben eine Meldung wurde */
+	uint32_t gesendet_ms;   /* Styr hat sie angenommen */
 	char schritt[STAND_ID_MAX];   /* zu dem die offene Seite gehört */
 	bool verb_aendern;      /* "Und jetzt?" gibt auf.schritt ein anderes Verb */
 
@@ -376,14 +418,10 @@ typedef struct {
 	seite_t wartet_seite;   /* von hier gesendet, ihr Knopf bleibt gedrückt */
 	char wartet_id[MELDUNG_ID_LAENGE + 1];
 	uint32_t wartet_ms;     /* gesendet, nach der Antwort: beantwortet */
-	uint32_t gewechselt_ms; /* Seite oder Knopf wechselte von selbst */
-	bool gewechselt;
-	bool selbst;            /* gerade läuft eine Eingabe */
-	uint32_t kennung;       /* Prüfsumme aus Seite, Inhalt und Auswahl */
-	auf_unter_t gezeigt;    /* unter, als die Seite zuletzt bestimmt wurde */
+	auf_unter_t unter_gezeigt;  /* unter, als die Seite zuletzt bestimmt wurde */
 
-	/* Was die Auswahl vor einem neuen Stand traf. NULL: nichts */
-	const char *wahl_art;
+	/* Was die Auswahl vor einem neuen Stand traf */
+	ding_art_t wahl_art;
 	char wahl_name[STAND_NAME_MAX];
 
 	/* Suche */
@@ -396,6 +434,31 @@ typedef struct {
 	uint32_t suche_ms;
 	aufnahme_namen_t namen;
 } auf_lage_t;
+
+/* Mehr Stellen hat keine Seite, und öfter wechselt sie nicht in REAKTION_MS. */
+#define STELLEN_MAX 16
+#define GEZEIGT_MAX 4
+
+/* Eine Seite, wie sie zu sehen war oder ist. */
+typedef struct {
+	uint32_t ab_ms;
+	uint32_t kennung;       /* Prüfsumme aus Seite, Inhalt und Auswahl */
+	seite_t seite;          /* SEITE_ANZAHL: Die Anzeige war dunkel */
+	int auswahl;
+	int fokus;
+	struct {
+		ding_art_t art;
+		int nr;
+		char name[STAND_NAME_MAX];
+	} ding[STELLEN_MAX];
+	/* Aufnehmen: wozu die Seite gehörte */
+	char aufnahme[STAND_ID_MAX];
+	auf_unter_t unter;
+	auf_zweck_t zweck;
+	bool dazu;
+	bool verb_aendern;
+	bool aus_liste;
+} gezeigt_t;
 
 typedef struct {
 	waage_t *waage;
@@ -522,8 +585,11 @@ typedef struct {
 	int koch_skalierung;      /* Prozent, 50 bis 200, Standard 100 */
 	int fokus_knopf;          /* Drehknopf-Fokus auf Seiten mit mehreren Knöpfen */
 	uint32_t fokus_ms;        /* letztes Drehen, für FOKUS_RUHE_MS */
-	bool wahl_neu;            /* die Auswahl traf plötzlich etwas anderes: */
-	uint32_t wahl_neu_ms;     /* kurz danach gilt kein Druck */
+
+	/* Was zu sehen ist, davor die Seiten, die eben erst von selbst wechselten */
+	gezeigt_t gezeigt[GEZEIGT_MAX];
+	int anzahl_gezeigt;
+	bool eingabe_da;          /* der nächste Wechsel kommt von einer Eingabe */
 
 	/* Platten lernen (Einstellungen) */
 	bool platten_lernen;      /* die Seite Platten lernen ist offen */

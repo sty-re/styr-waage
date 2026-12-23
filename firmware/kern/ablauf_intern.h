@@ -7,7 +7,19 @@
 #include "ablauf.h"
 #include "json.h"
 
+typedef struct {
+	ding_art_t art;
+	const char *name;       /* nie NULL, wenn art gesetzt ist */
+	int nr;
+} ding_t;
+
 /* --- ablauf.c --------------------------------------------------------- */
+
+/* Ein Druck galt etwas, das es nicht mehr gibt. */
+#define NICHT_MEHR_DA "Das ist nicht mehr da"
+bool abl_ding_gleich(ding_t x, ding_t y);
+/* Prüfsumme weiterführen; fängt mit 0 an. */
+uint32_t abl_streuen(uint32_t k, ding_t d);
 
 void abl_befehl(ablauf_t *a, befehl_t b);
 bool abl_vorbei(uint32_t jetzt, uint32_t seit, uint32_t dauer);
@@ -32,13 +44,15 @@ bool auf_ist_seite(seite_t s);
 bool auf_andere_seite(const ablauf_t *a);
 /* Eine Seite der Aufnahme steht neu da: Auswahl und Fokus vorn. */
 void auf_seite_neu(ablauf_t *a);
-/* Nach jedem Bestimmen der Seite: Hat sie, ihr Inhalt oder die Auswahl von
- * selbst gewechselt? */
-void auf_kennung(ablauf_t *a);
+/* Was auf ihr an Stelle i steht, gezählt wie auswahl oder fokus_knopf. */
+ding_t auf_ding(const ablauf_t *a, int i);
+/* Das Element mit Fokus. */
+int auf_fokus(const ablauf_t *a);
 /* "Aufnehmen" aus Werkzeugen, Kürzel oder Entdecken (dann mit Rezept).
  * Läuft schon eine, führt es ohne Rezept zu ihr zurück. */
 void auf_beginnen(ablauf_t *a, const char *rezept);
-void auf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text);
+/* g: die Seite, der die Eingabe gilt. eben: Sie ist gerade verschwunden. */
+void auf_eingabe(ablauf_t *a, const gezeigt_t *g, bool eben, eingabe_t e, int wert, const char *text);
 /* Vor einem neuen Stand: was gerade ausgewählt ist. */
 void auf_merken(ablauf_t *a);
 /* Nach einem neuen Stand, a->stand gilt schon. */
