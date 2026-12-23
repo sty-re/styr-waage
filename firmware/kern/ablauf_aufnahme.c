@@ -355,6 +355,8 @@ static void unter_setzen(ablauf_t *a, auf_unter_t u)
 	auf_lage_t *l = &a->auf;
 	if (l->unter == AUF_EINGEBEN && u != AUF_EINGEBEN) {
 		if (l->suche_war) abl_befehl(a, BEFEHL_NAMEN_ENDE);
+		/* Das bricht auch ab, was noch läuft. */
+		l->suche_abgebrochen = l->suche_laeuft;
 		l->suche_war = l->suche_offen = false;
 	}
 	if (u == AUF_KEINE) {
@@ -637,9 +639,15 @@ static void text_geaendert(ablauf_t *a, const char *text)
 void ablauf_namen_antwort(ablauf_t *a, bool ok, const char *q, const char *json, size_t n)
 {
 	auf_lage_t *l = &a->auf;
+	bool abgebrochen = l->suche_abgebrochen;
 	l->suche_laeuft = l->suche_abgebrochen = false;
-	/* Überholt: Der nächste Takt fragt nach dem, was jetzt dasteht. */
-	if (l->unter != AUF_EINGEBEN || l->zweck == ZWECK_VERB || strcmp(q, l->text) != 0) return;
+	if (l->unter != AUF_EINGEBEN || l->zweck == ZWECK_VERB) return;
+	/* Überholt: Der nächste Takt fragt nach dem, was jetzt dasteht. Das kann
+	 * wieder dasselbe sein ("m", "mi", "m"), ohne dass Styr versagt hätte. */
+	if (strcmp(q, l->text) != 0 || (abgebrochen && !ok)) {
+		l->suche_offen = l->text[0] != '\0';
+		return;
+	}
 	if (!ok || !aufnahme_namen_lesen(json, n, &l->namen)) {
 		memset(&l->namen, 0, sizeof(l->namen));
 		abl_hinweis(a, STYR_WEG);

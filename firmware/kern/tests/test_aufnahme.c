@@ -1002,6 +1002,43 @@ static void name_tippen(void)
 	PRUEFE_GLEICH(g.w.gramm, 0); /* nichts da: die Null bleibt */
 }
 
+static void suche_abgebrochen_ist_kein_fehler(void)
+{
+	beginnen();
+	auflegen(250);
+	tun(EINGABE_AUF_A, 0, NULL);
+	tun(EINGABE_ZEILE, 2, NULL);
+	g.anzahl_befehle = 0;
+	/* "m", "mi" und wieder "m", bevor die erste Antwort da ist */
+	ablauf_eingabe(&g.a, EINGABE_AUF_SUCHE, 0, "m");
+	warten(0.05);
+	ablauf_eingabe(&g.a, EINGABE_AUF_SUCHE, 0, "mi");
+	ablauf_eingabe(&g.a, EINGABE_AUF_SUCHE, 0, "m");
+	warten(0.05);
+	ablauf_namen_antwort(&g.a, false, "m", NULL, 0);
+	PRUEFE_TEXT(sicht().hinweis, "");
+	warten(0.3);
+	PRUEFE_GLEICH(suchen_kam(), 2);
+	/* Kam sie trotz Abbruch noch durch, gilt sie. */
+	ablauf_eingabe(&g.a, EINGABE_AUF_SUCHE, 0, "mi");
+	ablauf_eingabe(&g.a, EINGABE_AUF_SUCHE, 0, "m");
+	const char *j = "{\"namen\":[\"Mehl\"],\"eigener\":\"m\"}";
+	ablauf_namen_antwort(&g.a, true, "m", j, strlen(j));
+	PRUEFE_GLEICH(sicht().auf.treffer->anzahl, 1);
+	/* Tastatur zu und wieder auf, dieselben Buchstaben: Die alte Suche ist
+	 * abgebrochen, die neue kommt. */
+	ablauf_eingabe(&g.a, EINGABE_AUF_SUCHE, 0, "z");
+	warten(0.3);
+	PRUEFE_GLEICH(suchen_kam(), 3);
+	tun(EINGABE_SCHLIESSEN, 0, NULL);
+	tun(EINGABE_ZEILE, 2, NULL);
+	ablauf_eingabe(&g.a, EINGABE_AUF_SUCHE, 0, "z");
+	ablauf_namen_antwort(&g.a, false, "z", NULL, 0);
+	PRUEFE_TEXT(sicht().hinweis, "");
+	warten(0.3);
+	PRUEFE_GLEICH(suchen_kam(), 4);
+}
+
 static void eigener_name(void)
 {
 	beginnen();
@@ -1937,6 +1974,7 @@ int main(void)
 	LAUF(andere_namen);
 	LAUF(ohne_vorschlaege);
 	LAUF(name_tippen);
+	LAUF(suche_abgebrochen_ist_kein_fehler);
 	LAUF(eigener_name);
 	LAUF(verb_tippen);
 	LAUF(verben_blaettern);
