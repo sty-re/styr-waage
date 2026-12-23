@@ -520,6 +520,28 @@ static void tara_folgt_der_nummer(void)
 	PRUEFE_GLEICH(g.w.gramm, 0);
 }
 
+static void sprung_bricht_wartende_tara_ab(void)
+{
+	beginnen();
+	auflegen(503);
+	g.last = 507;
+	warten(0.05);
+	PRUEFE(!g.w.stabil);
+	zeigen((bild_t){.ansicht = "verb", .tara_nr = 1, .tara_g = 503});
+	/* Bevor es ruhig ist, fehlen zwei Stände. Was dazwischen geschah, weiß
+	 * die Waage nicht, also bleibt die Zahl. */
+	zeigen((bild_t){.ansicht = "verb", .tara_nr = 4, .tara_g = 90});
+	warten(2.0);
+	PRUEFE_GLEICH(g.w.gramm, 507);
+	/* Wer selbst tariert, wird davon nicht gestört. */
+	g.last = 520;
+	warten(0.05);
+	ablauf_eingabe(&g.a, EINGABE_TARA, 0, NULL);
+	zeigen((bild_t){.ansicht = "verb", .tara_nr = 9, .tara_g = 90});
+	warten(2.0);
+	PRUEFE_GLEICH(g.w.gramm, 0);
+}
+
 static void erster_stand_tariert_nicht(void)
 {
 	/* Nach einem Neustart steht die Schüssel da, und die Nummer ist schon
@@ -1993,6 +2015,7 @@ int main(void)
 	LAUF(namen_suchen);
 	LAUF(ein_rezept_von_anfang_bis_ende);
 	LAUF(tara_folgt_der_nummer);
+	LAUF(sprung_bricht_wartende_tara_ab);
 	LAUF(erster_stand_tariert_nicht);
 	LAUF(zuruecknehmen_schiebt_die_null);
 	LAUF(zuruecknehmen_nur_mit_eigener_null);

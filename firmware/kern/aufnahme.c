@@ -129,6 +129,8 @@ aufnahme_tara_tat_t aufnahme_tara_folgen(aufnahme_tara_t *t, const stand_aufnahm
 	t->nr = a->tara_nr;
 	if (neu) t->zutaten_g = t->gefaess_g = 0.0f;
 	if (!eins) {
+		/* Eine Tara, die noch auf Ruhe wartet, gehörte zu einer Nummer davor. */
+		if (t->wartet) waage_tara_abbrechen(w);
 		t->anzahl = t->im_gefaess = 0;
 		t->wartet = false;
 		return AUFNAHME_TARA_NEUE_NR;
