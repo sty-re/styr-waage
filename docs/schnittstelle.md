@@ -576,8 +576,10 @@ Im Einzelnen:
   Darunter steht `text` in zwei Zeilen, die Zahl ist kleiner. Liegt etwas
   auf, steht die nächste Zutat als erster Name da. `vorschlaege` sortiert
   Styr so.
-- **Noch nichts aufgenommen:** Beenden meldet dann `aufnahme_verwerfen`,
-  zum Durchsehen gäbe es nichts.
+- **Noch nichts aufgenommen:** Beenden meldet dann `aufnahme_verwerfen`
+  mit `nur_leer: true`, zum Durchsehen gäbe es nichts. Trägt im selben
+  Moment jemand am Telefon etwas ein, lehnt Styr ab, und die Aufnahme
+  geht weiter.
 - **Durchsehen:** Alles runden macht aus 503 g 500 g und aus 8:12 acht
   Minuten, Genau lassen übernimmt das Gemessene. Beides stellt das Rezept
   unter `titel` fertig. Anderer Name, Portionen und einzelne Zeilen gehen
@@ -603,7 +605,7 @@ hier auch nach einem Neustart von Styr) und außer beim Beginnen mit
 | `aufnahme_zurueck` | | Nimmt den letzten Handgriff zurück, auch einen vom Telefon. Bis zu 40 nacheinander. |
 | `aufnahme_beenden` | | Hält alle Uhren an, danach ist `ansicht` `durchsehen`. |
 | `aufnahme_fertig` | `runden` (bool, Standard wahr), `titel` (optional) | Macht aus dem Entwurf ein Rezept. Nur bei `neu`, sonst `409`. |
-| `aufnahme_verwerfen` | | Löscht die Aufnahme. |
+| `aufnahme_verwerfen` | `nur_leer` (bool, optional) | Löscht die Aufnahme. Mit `nur_leer` nur, wenn nichts eingetragen ist, sonst `409` "Inzwischen ist etwas eingetragen." |
 
 `name` und `verb` dürfen jeder Text sein: Namen höchstens 120 Zeichen,
 Verben 60, in der Grundform ("Marinieren"). Mit den Längen aus dem Stand

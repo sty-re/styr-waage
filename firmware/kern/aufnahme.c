@@ -36,6 +36,7 @@ size_t meldung_aufnahme(char *aus, size_t n, const char *id, const char *aufnahm
 	text_feld(&s, "einheit", m->einheit);
 	if (m->mit_sekunden) json_feld_ganz_schreiben(&s, "sekunden", m->sekunden);
 	if (m->mit_runden) json_feld_bool_schreiben(&s, "runden", m->runden);
+	if (m->nur_leer) json_feld_bool_schreiben(&s, "nur_leer", true);
 	if (m->dazu) json_feld_bool_schreiben(&s, "dazu", true);
 	json_objekt_zu(&s);
 	return json_schreiben_ende(&s);

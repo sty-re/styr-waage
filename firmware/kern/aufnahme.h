@@ -36,6 +36,7 @@ typedef struct {
 	int32_t sekunden;
 	bool mit_runden;
 	bool runden;
+	bool nur_leer;          /* verwerfen: nur, wenn wirklich nichts eingetragen ist */
 	bool dazu;
 } aufnahme_meldung_t;
 

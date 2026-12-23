@@ -1361,6 +1361,18 @@ static void leere_aufnahme_beenden(void)
 	beginnen();
 	knopf();
 	PRUEFE(enthaelt(meldung(), "aufnahme_verwerfen"));
+	PRUEFE(enthaelt(meldung(), "\"nur_leer\":true"));
+	/* Am Telefon war jemand schneller: Es bleibt bei der Aufnahme. */
+	antworten(409, "{\"fehler\":\"Inzwischen ist etwas eingetragen.\"}");
+	PRUEFE_TEXT(sicht().hinweis, "Inzwischen ist etwas eingetragen.");
+	zeigen((bild_t){.zutaten = HACK});
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_BEREIT);
+	/* Mit Rückfrage verworfen gilt es immer. */
+	tun(EINGABE_KNOPF_LANG, 0, NULL);
+	tun(EINGABE_ZEILE, 1, NULL);
+	tun(EINGABE_WEITER, 0, NULL);
+	PRUEFE(enthaelt(meldung(), "aufnahme_verwerfen"));
+	PRUEFE(!enthaelt(meldung(), "nur_leer"));
 }
 
 /* --- Netz ------------------------------------------------------------------------------------------- */

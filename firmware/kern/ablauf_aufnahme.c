@@ -426,7 +426,9 @@ static void schuessel(ablauf_t *a)
 
 static void beenden(ablauf_t *a)
 {
-	senden_art(a, leer(&a->stand.aufnahme) ? "verwerfen" : "beenden");
+	/* Trägt am Telefon gerade jemand etwas ein, lehnt Styr das Verwerfen ab. */
+	if (leer(&a->stand.aufnahme)) senden(a, &(aufnahme_meldung_t){.art = "verwerfen", .nur_leer = true});
+	else senden_art(a, "beenden");
 }
 
 /* --- Suche --------------------------------------------------------------------- */
