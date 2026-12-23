@@ -44,6 +44,11 @@ typedef struct {
 	int anzahl;
 } json_t;
 
+/* Eine Arbeitsfläche (12 kB) für alles, was unter der Sperre des Ablaufs
+ * gelesen wird: Entdecken, die Suche nach Namen, Fehlertexte. Gilt bis zum
+ * nächsten Lesen. */
+json_t *json_unter_sperre(void);
+
 /* 0 bei Erfolg, sonst negativ. Der Text muss bis zum Ende gültig sein. */
 int json_lesen(json_t *j, const char *text, size_t laenge);
 
@@ -85,6 +90,9 @@ void json_objekt_zu(json_schreiber_t *s);
 void json_feld_text_schreiben(json_schreiber_t *s, const char *schluessel, const char *wert);
 void json_feld_ganz_schreiben(json_schreiber_t *s, const char *schluessel, int64_t wert);
 void json_feld_bool_schreiben(json_schreiber_t *s, const char *schluessel, bool wert);
+void json_feld_null_schreiben(json_schreiber_t *s, const char *schluessel);
+/* 2500 wird 2.5: Kommazahlen ohne Locale und ohne Rundungsreste. Ab 0. */
+void json_feld_tausendstel_schreiben(json_schreiber_t *s, const char *schluessel, int64_t tausendstel);
 /* Länge ohne Null, oder 0 wenn der Puffer nicht gereicht hat. */
 size_t json_schreiben_ende(json_schreiber_t *s);
 

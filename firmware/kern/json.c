@@ -169,6 +169,12 @@ static bool wert_lesen(leser_t *l)
 	}
 }
 
+json_t *json_unter_sperre(void)
+{
+	static json_t arbeit;
+	return &arbeit;
+}
+
 int json_lesen(json_t *j, const char *text, size_t laenge)
 {
 	j->text = text;
@@ -430,6 +436,23 @@ void json_feld_bool_schreiben(json_schreiber_t *s, const char *k, bool wert)
 {
 	schluessel(s, k);
 	roh_text(s, wert ? "true" : "false");
+}
+
+void json_feld_null_schreiben(json_schreiber_t *s, const char *k)
+{
+	schluessel(s, k);
+	roh_text(s, "null");
+}
+
+void json_feld_tausendstel_schreiben(json_schreiber_t *s, const char *k, int64_t t)
+{
+	char b[32];
+	int n = snprintf(b, sizeof(b), "%lld.%03d", (long long)(t / 1000), (int)(t % 1000));
+	while (n > 0 && b[n - 1] == '0') n--;
+	if (n > 0 && b[n - 1] == '.') n--;
+	b[n] = '\0';
+	schluessel(s, k);
+	roh_text(s, b);
 }
 
 size_t json_schreiben_ende(json_schreiber_t *s)
