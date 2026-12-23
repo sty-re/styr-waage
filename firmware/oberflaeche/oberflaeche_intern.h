@@ -146,6 +146,10 @@ int liste_fenster(int auswahl, int n);
  * ansicht.gross schon, bleibt die Zahl, wo sie ist. */
 void wert_seite_bauen(lv_obj_t *s, const char *titel, const char *aus_text, const char *knopf,
                       const char *knopf_laengster);
+/* Dieselbe Seite ohne die Zahl und ohne Minus und Plus im Fuß: für Seiten,
+ * auf denen sie groß neben der Zahl stehen. */
+void wert_rahmen_bauen(lv_obj_t *s, const char *titel, const char *aus_text, const char *knopf,
+                       const char *knopf_laengster);
 void wert_seite_zeigen(const sicht_t *s, bool zahl_da, bool aus_da);
 
 /* Rechts im Kopf von Entdecken: das Gewicht (antippbar, führt zum Wiegen)

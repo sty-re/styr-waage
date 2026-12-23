@@ -493,38 +493,39 @@ static bool uhr_neu(const sicht_t *s)
 
 /* --- Zutat und Zeit: ein Wert am Drehknopf ---------------------------------------------------------- */
 
-/* Einheiten sind hier Wörter ("Packung"): Die Zahl endet weiter links. */
-#define Z_WERT_RECHTS 552
-#define Z_WERT_EINHEIT_X 568
-#define Z_WERT_EINHEIT_B (Z_RECHTS - Z_WERT_EINHEIT_X)
+/* Minus und Plus groß links und rechts der Zahl, die Einheit darunter: Hier
+ * ist sie oft ein Wort ("Packung"), und beides bleibt mittig stehen. */
+#define ZU_RECHTS_X (Z_RECHTS - Z_SCHRITT_B)
+#define ZU_ZAHL_X (Z_RAND + Z_SCHRITT_B + 8)
+#define ZU_GRUNDLINIE 288
+#define ZU_MITTE (ZU_GRUNDLINIE - 89)          /* halbe Höhe der Ziffern */
+#define ZU_EINHEIT_GRUNDLINIE 352
 
-static void einheit_bauen(lv_obj_t *s)
+static void stellen_bauen(lv_obj_t *s)
 {
-	ansicht.zusatz = z_text(s, &styr_titel_56, FARBE_ZWEIT, Z_WERT_EINHEIT_X, Z_WERT_EINHEIT_B, Z_ZAHL_GRUNDLINIE, LV_TEXT_ALIGN_LEFT);
+	ansicht.status_links = z_schritt(s, Z_RAND, ZU_MITTE, false, EINGABE_MINUS);
+	ansicht.status_rechts = z_schritt(s, ZU_RECHTS_X, ZU_MITTE, true, EINGABE_PLUS);
+	ansicht.gross = z_zahl_bauen_bei(s, ZU_GRUNDLINIE, ZU_ZAHL_X, BREITE - ZU_ZAHL_X, false);
+	ansicht.gross->mittig = true;
+	ansicht.zusatz = z_text(s, &styr_zeile_44, FARBE_ZWEIT, ZU_ZAHL_X, BREITE - 2 * ZU_ZAHL_X, ZU_EINHEIT_GRUNDLINIE,
+	                        LV_TEXT_ALIGN_CENTER);
 }
 
-/* Passt das Wort nicht in 56 px, steht es in 44 auf derselben Grundlinie. */
-static void einheit_zeigen(const char *text, uint32_t farbe)
+static void stellen_zeigen(const char *zahl, uint32_t zahl_farbe, const char *einheit, uint32_t farbe, bool dreht)
 {
-	const lv_font_t *gross = &styr_titel_56, *klein = &styr_zeile_44;
-	const lv_font_t *f = textbreite(text, gross) <= Z_WERT_EINHEIT_B ? gross : klein;
-	if (lv_obj_get_style_text_font(ansicht.zusatz, 0) != f) {
-		schrift_setzen(ansicht.zusatz, f);
-		lv_obj_set_style_pad_top(ansicht.zusatz,
-		                         f == gross ? 0 : (gross->line_height - gross->base_line) - (klein->line_height - klein->base_line), 0);
-	}
-	text_setzen(ansicht.zusatz, text);
+	z_zahl_setzen(ansicht.gross, zahl, NULL);
+	z_zahl_farbe(ansicht.gross, zahl_farbe);
+	z_zahl_fokus(ansicht.gross, dreht);
+	text_setzen(ansicht.zusatz, einheit);
 	farbe_setzen(ansicht.zusatz, farbe);
+	z_schritt_zustand(ansicht.status_links, dreht);
+	z_schritt_zustand(ansicht.status_rechts, dreht);
 }
 
 #define ZU_EINHEIT_X 200
 #define ZU_EINHEIT_B 112
 #define ZU_NAME_X 344
 #define ZU_NAME_B 100
-#define ZU_MINUS_X 568
-#define ZU_PLUS_X 672
-#define ZU_SCHRITT_B 88
-#define ZU_MITTE 136
 
 static void zutat_bauen(lv_obj_t *s, const sicht_t *si)
 {
@@ -532,13 +533,7 @@ static void zutat_bauen(lv_obj_t *s, const sicht_t *si)
 	kopf_bauen(s, 480);
 	/* Hier ist der Wert rechts nur eine Angabe. */
 	lv_obj_set_clickable(ansicht.kopf_menue, false);
-	/* Minus und Plus über der Einheit, für den Finger */
-	ansicht.fuss_links = z_aktion(s, MINUS, ZU_MINUS_X, ZU_SCHRITT_B, ZU_MITTE, false, EINGABE_MINUS, 0);
-	ansicht.fuss_rechts = z_aktion(s, "+", ZU_PLUS_X, ZU_SCHRITT_B, ZU_MITTE, true, EINGABE_PLUS, 0);
-	z_aktion_schrift(ansicht.fuss_links, &styr_zeile_44_fett);
-	z_aktion_schrift(ansicht.fuss_rechts, &styr_zeile_44_fett);
-	ansicht.gross = z_zahl_bauen_bei(s, Z_ZAHL_GRUNDLINIE, Z_RAND, Z_WERT_RECHTS, false);
-	einheit_bauen(s);
+	stellen_bauen(s);
 	ansicht.nebenknopf = z_aktion(s, "", Z_RAND, 136, Z_FUSS_MITTE, false, EINGABE_AUF_LOESCHEN, 0);
 	ansicht.drittknopf = z_aktion(s, "Einheit", ZU_EINHEIT_X, ZU_EINHEIT_B, Z_FUSS_MITTE, false, EINGABE_AUF_EINHEIT, 0);
 	ansicht.viertknopf = z_aktion(s, "Name", ZU_NAME_X, ZU_NAME_B, Z_FUSS_MITTE, false, EINGABE_AUF_NAME, 0);
@@ -551,14 +546,11 @@ static void zutat_zeigen(const sicht_t *s)
 	char nr[24], m[24];
 	schritt_text(nr, sizeof(nr), s->auf.schritt_nr);
 	kopf_zeigen(s, s->auf.zutat && s->auf.zutat[0] ? s->auf.zutat : "Ohne Namen", nr, FARBE_AKZENT, false);
-	bool menge = s->auf.menge >= 0, dreht = f == FOKUS_ZUTAT_MENGE;
-	aufnahme_menge_text(m, sizeof(m), s->auf.menge);
-	z_zahl_setzen(ansicht.gross, m, NULL);
-	z_zahl_farbe(ansicht.gross, menge ? FARBE_TEXT : FARBE_GRIFF);
-	z_zahl_fokus(ansicht.gross, dreht);
-	einheit_zeigen(s->auf.einheit ? s->auf.einheit : "", f == FOKUS_ZUTAT_EINHEIT ? FARBE_AKZENT : menge ? FARBE_ZWEIT : FARBE_GRIFF);
-	z_aktion_zustand(ansicht.fuss_links, dreht ? FARBE_AKZENT : FARBE_ZWEIT, false);
-	z_aktion_zustand(ansicht.fuss_rechts, dreht ? FARBE_AKZENT : FARBE_ZWEIT, false);
+	/* Ohne Menge eine gedämpfte Null: Übernehmen nimmt dann nur den Namen. */
+	bool menge = s->auf.menge >= 0;
+	aufnahme_menge_text(m, sizeof(m), menge ? s->auf.menge : 0.0f);
+	stellen_zeigen(m, menge ? FARBE_TEXT : FARBE_GRIFF, s->auf.einheit ? s->auf.einheit : "",
+	               f == FOKUS_ZUTAT_EINHEIT ? FARBE_AKZENT : menge ? FARBE_ZWEIT : FARBE_GRIFF, f == FOKUS_ZUTAT_MENGE);
 	z_aktion_zeigen(ansicht.nebenknopf, s->auf.zutat_neu ? ZURUECK_KURZ : "L\xC3\xB6schen", FARBE_ZWEIT, f == FOKUS_ZUTAT_LOESCHEN);
 	z_aktion_zustand(ansicht.drittknopf, FARBE_ZWEIT, f == FOKUS_ZUTAT_EINHEIT);
 	z_aktion_zustand(ansicht.viertknopf, FARBE_ZWEIT, f == FOKUS_ZUTAT_NAME);
@@ -569,9 +561,8 @@ static void zutat_zeigen(const sicht_t *s)
 static void zeit_bauen(lv_obj_t *s, const sicht_t *si)
 {
 	(void)si;
-	ansicht.gross = z_zahl_bauen_bei(s, Z_ZAHL_GRUNDLINIE, Z_RAND, Z_WERT_RECHTS, false);
-	einheit_bauen(s);
-	wert_seite_bauen(s, "Zeit", "Keine", "Setzen", NULL);
+	stellen_bauen(s);
+	wert_rahmen_bauen(s, "Zeit", "Keine", "Setzen", NULL);
 	hinweis_kopf_bauen(s);
 }
 
@@ -580,8 +571,7 @@ static void zeit_zeigen(const sicht_t *s)
 	hinweis_kopf_zeigen(s);
 	char z[16];
 	snprintf(z, sizeof(z), "%d", s->auf.minuten);
-	z_zahl_setzen(ansicht.gross, z, NULL);
-	einheit_zeigen("Min.", FARBE_ZWEIT);
+	stellen_zeigen(z, FARBE_TEXT, s->auf.minuten == 1 ? "Minute" : "Minuten", FARBE_ZWEIT, s->fokus_knopf == FOKUS_WERT_ZAHL);
 	wert_seite_zeigen(s, true, !(s->hinweis && s->hinweis[0]));
 	knopf_gedrueckt(ansicht.knopf, s->auf.wartet);
 }

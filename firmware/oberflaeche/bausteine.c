@@ -220,6 +220,41 @@ void z_knopf_wechseln(lv_obj_t *knopf, const char *text, int32_t min, int32_t ma
 	text_setzen(l, text);
 }
 
+/* --- Minus und Plus ------------------------------------------------------------ */
+
+#define SCHRITT_L 48
+#define SCHRITT_D 8
+
+static void schritt_druck(lv_event_t *ev)
+{
+	lv_obj_t *o = lv_event_get_target_obj(ev);
+	bool unten = lv_event_get_code(ev) == LV_EVENT_PRESSED;
+	lv_obj_set_style_opa(o, unten ? LV_OPA_50 : LV_OPA_COVER, 0);
+}
+
+lv_obj_t *z_schritt(lv_obj_t *s, int32_t x, int32_t mitte_y, bool plus, eingabe_t e)
+{
+	lv_obj_t *o = lv_obj_create(s);
+	lv_obj_remove_style_all(o);
+	lv_obj_set_pos(o, x, mitte_y - Z_SCHRITT_H / 2);
+	lv_obj_set_size(o, Z_SCHRITT_B, Z_SCHRITT_H);
+	lv_obj_set_scrollable(o, false);
+	const int32_t mx = Z_SCHRITT_B / 2, my = Z_SCHRITT_H / 2, l = SCHRITT_L / 2, d = SCHRITT_D / 2;
+	lv_obj_set_clickable(flaeche_neu(o, mx - l, my - d, SCHRITT_L, SCHRITT_D, FARBE_ZWEIT, d), false);
+	if (plus) lv_obj_set_clickable(flaeche_neu(o, mx - d, my - l, SCHRITT_D, SCHRITT_L, FARBE_ZWEIT, d), false);
+	lv_obj_add_event_cb(o, schritt_druck, LV_EVENT_PRESSED, NULL);
+	lv_obj_add_event_cb(o, schritt_druck, LV_EVENT_RELEASED, NULL);
+	lv_obj_add_event_cb(o, schritt_druck, LV_EVENT_PRESS_LOST, NULL);
+	antippbar(o, e, 0);
+	return o;
+}
+
+void z_schritt_zustand(lv_obj_t *schritt, bool aktiv)
+{
+	for (uint32_t i = 0; schritt && i < lv_obj_get_child_count(schritt); i++)
+		bg_setzen(lv_obj_get_child(schritt, (int32_t)i), aktiv ? FARBE_AKZENT : FARBE_ZWEIT);
+}
+
 /* --- Die große Zahl ------------------------------------------------------------ */
 
 static uint32_t utf8_naechstes(const char *t, size_t *i)
@@ -250,6 +285,12 @@ typedef struct {
 } zelle_t;
 
 /* Zellen eines Textes, rechtsbündig bis rechts (ausschließlich). */
+/* Rechte Kante der Zahl auf dem Schirm, ausschließlich. */
+static int32_t zahl_rechts(const z_zahl_t *z, const char *text, const lv_font_t *f, const lv_area_t *a)
+{
+	return z->mittig ? a->x2 + 1 - (lv_area_get_width(a) - textbreite(text, f)) / 2 : a->x2 + 1;
+}
+
 static int zellen(const char *text, const lv_font_t *f, int32_t rechts, zelle_t *z)
 {
 	uint32_t zeichen[ZELLEN_MAX];
@@ -287,6 +328,7 @@ static void zahl_zeichnen(lv_event_t *ev)
 	d.text_local = 1;
 	d.align = LV_TEXT_ALIGN_RIGHT;
 	lv_area_t t = a;
+	t.x2 = zahl_rechts(z, z->text, z->schrift, &a) - 1;
 	t.y1 = oben(z->schrift, z->basis);
 	t.y2 = t.y1 + z->schrift->line_height - 1;
 	lv_draw_label(lv_event_get_layer(ev), &d, &t);
@@ -298,8 +340,8 @@ static void zellen_auffrischen(z_zahl_t *z, const char *alt, const char *neu)
 	lv_area_t a;
 	lv_obj_get_coords(z->obj, &a);
 	zelle_t za[ZELLEN_MAX], zn[ZELLEN_MAX];
-	int na = zellen(alt, z->schrift, a.x2 + 1, za);
-	int nn = zellen(neu, z->schrift, a.x2 + 1, zn);
+	int na = zellen(alt, z->schrift, zahl_rechts(z, alt, z->schrift, &a), za);
+	int nn = zellen(neu, z->schrift, zahl_rechts(z, neu, z->schrift, &a), zn);
 	for (int pass = 0; pass < 2; pass++) {
 		zelle_t *von = pass ? zn : za, *gegen = pass ? za : zn;
 		int nv = pass ? nn : na, ng = pass ? na : nn;
@@ -360,7 +402,8 @@ static void zahl_strich(z_zahl_t *z)
 {
 	if (lv_obj_is_hidden(z->strich)) return;
 	int32_t b = textbreite(z->text, z->schrift);
-	int32_t x = lv_obj_get_style_x(z->obj, 0) + lv_obj_get_style_width(z->obj, 0) - b;
+	int32_t frei = lv_obj_get_style_width(z->obj, 0) - b;
+	int32_t x = lv_obj_get_style_x(z->obj, 0) + (z->mittig ? frei / 2 : frei);
 	if (lv_obj_get_style_x(z->strich, 0) != x) lv_obj_set_x(z->strich, x);
 	breite_setzen(z->strich, b);
 }

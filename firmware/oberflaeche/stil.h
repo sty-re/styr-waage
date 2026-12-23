@@ -180,6 +180,15 @@ void z_knopf_wechseln(lv_obj_t *knopf, const char *text, int32_t min, int32_t ma
 /* Gesendet, die Antwort fehlt noch: wie unter dem Finger gezeichnet. */
 void knopf_gedrueckt(lv_obj_t *knopf, bool ja);
 
+/* Minus oder Plus neben einer Zahl, die sich stellen lässt: 48 px groß in
+ * einer Fläche von Z_SCHRITT_B x Z_SCHRITT_H, größer als der Knopf im Fuß.
+ * mitte_y: die Mitte der Zahl. */
+#define Z_SCHRITT_B 112
+#define Z_SCHRITT_H 176
+lv_obj_t *z_schritt(lv_obj_t *s, int32_t x, int32_t mitte_y, bool plus, eingabe_t e);
+/* aktiv: Drehen ändert die Zahl gerade. */
+void z_schritt_zustand(lv_obj_t *schritt, bool aktiv);
+
 /* Die große Zahl: rechtsbündig in festen Ziffernzellen bis Z_ZAHL_RECHTS,
  * die Einheit fest ab Z_EINHEIT_X, beide auf derselben Grundlinie. Passt
  * der Text nicht in 252 px, steht er kleiner (184 px) an derselben Kante.
@@ -192,6 +201,7 @@ typedef struct {
 	const lv_font_t *schrift;
 	uint32_t farbe;
 	int32_t basis;
+	bool mittig;           /* mittig im Kasten statt rechtsbündig, zwischen Minus und Plus */
 	bool klein;            /* immer 184 px, wenn darüber noch Text steht */
 	bool gedrueckt;
 } z_zahl_t;

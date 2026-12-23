@@ -129,24 +129,29 @@ int liste_fenster(int auswahl, int n)
 #define W_PLUS_X 344
 #define W_SCHRITT_B 96
 
-void wert_seite_bauen(lv_obj_t *s, const char *titel, const char *aus_text, const char *knopf,
-                      const char *knopf_laengster)
+void wert_rahmen_bauen(lv_obj_t *s, const char *titel, const char *aus_text, const char *knopf,
+                       const char *knopf_laengster)
 {
 	ansicht.kopf_titel = z_titel(s, Z_TITEL_B);
 	z_titel_setzen(ansicht.kopf_titel, titel);
 	if (aus_text)
 		ansicht.drittknopf = z_aktion(s, aus_text, Z_KOPF_RECHTS_X, Z_RECHTS - Z_KOPF_RECHTS_X, Z_KOPF_MITTE, true,
 		                              EINGABE_ZURUECKSETZEN, 0);
+	ansicht.nebenknopf = z_aktion(s, "Abbrechen", Z_RAND, W_ABBRECHEN_B, Z_FUSS_MITTE, false, EINGABE_SCHLIESSEN, 0);
+	ansicht.knopf = z_knopf(s, knopf, knopf_laengster, EINGABE_WEITER, 0);
+}
+
+void wert_seite_bauen(lv_obj_t *s, const char *titel, const char *aus_text, const char *knopf,
+                      const char *knopf_laengster)
+{
+	wert_rahmen_bauen(s, titel, aus_text, knopf, knopf_laengster);
 	ansicht.status_links =
 		z_text(s, &styr_aktion_34, FARBE_DRITT, Z_RAND, Z_INHALT_B, Z_STATUS_GRUNDLINIE, LV_TEXT_ALIGN_LEFT);
 	if (!ansicht.gross) ansicht.gross = z_zahl_bauen(s, Z_ZAHL_GRUNDLINIE);
-
-	ansicht.nebenknopf = z_aktion(s, "Abbrechen", Z_RAND, W_ABBRECHEN_B, Z_FUSS_MITTE, false, EINGABE_SCHLIESSEN, 0);
 	ansicht.fuss_links = z_aktion(s, MINUS, W_MINUS_X, W_SCHRITT_B, Z_FUSS_MITTE, false, EINGABE_MINUS, 0);
 	ansicht.fuss_mitte = z_aktion(s, "+", W_PLUS_X, W_SCHRITT_B, Z_FUSS_MITTE, false, EINGABE_PLUS, 0);
 	z_aktion_schrift(ansicht.fuss_links, &styr_zeile_44_fett);
 	z_aktion_schrift(ansicht.fuss_mitte, &styr_zeile_44_fett);
-	ansicht.knopf = z_knopf(s, knopf, knopf_laengster, EINGABE_WEITER, 0);
 }
 
 void wert_seite_zeigen(const sicht_t *s, bool zahl_da, bool aus_da)

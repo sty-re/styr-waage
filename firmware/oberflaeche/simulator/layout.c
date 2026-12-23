@@ -962,11 +962,12 @@ static const seite_pruefung_t SEITEN[] = {
 	}},
 	{SEITE_AUFNAHME_ZUTAT, false, g_auf, d_fokus, FOKUS_ZUTAT_KNOPF + 1, {
 		{"Menge", {"ohne", "0,5 St\xC3\xBC" "ck", "503 g", "1250 Packung", "9999 Prise", "12,25 Scheiben"}, r_auf_menge,
-		 {{"zahl_gross", FEST}, {"zusatz", FEST}, {"fuss_links", FEST}, {"fuss_rechts", FEST}, AUF_FUSS}},
+		 {{"zahl_gross", FEST}, {"zusatz", FEST}, {"status_links", FEST}, {"status_rechts", FEST}, AUF_FUSS}},
 		HINWEIS_REIHE("zusatz"),
 	}},
 	{SEITE_AUFNAHME_ZEIT, false, g_auf, d_fokus, 4, {
-		{"Ziffern", {"1", "45", "120", "2880"}, r_auf_minuten, {{"zahl_gross", FEST}, {"zusatz", FEST}, WERT_HALT}},
+		{"Ziffern", {"1", "45", "120", "2880"}, r_auf_minuten,
+		 {{"zahl_gross", FEST}, {"zusatz", FEST}, {"status_links", FEST}, {"status_rechts", FEST}, {"knopf", FEST}, {"nebenknopf", FEST}}},
 		HINWEIS_REIHE("zusatz"),
 	}},
 	{SEITE_AUFNAHME_LISTE, false, g_auf, d_auswahl, 6, {
@@ -1188,7 +1189,8 @@ static void flecken_sammeln(lv_obj_t *o, fleck_t *f, int *n)
 	if (lv_obj_is_hidden(o) || *n == FLECKEN_MAX || lv_obj_check_type(o, &lv_textarea_class)) return;
 	fleck_t *x = &f[*n];
 	x->o = o;
-	x->knopf = o == ansicht.knopf;
+	/* Minus und Plus sind Flächen: Auf ihnen steht auch keine Zahl. */
+	x->knopf = o == ansicht.knopf || (!lv_obj_check_type(o, &lv_label_class) && (o == ansicht.status_links || o == ansicht.status_rechts));
 	if (x->knopf) {
 		lv_obj_get_coords(o, &x->a);
 		(*n)++;
@@ -1196,7 +1198,9 @@ static void flecken_sammeln(lv_obj_t *o, fleck_t *f, int *n)
 		/* Die Ziffern: 0,705 em hoch, rechtsbündig. */
 		bool klein = ansicht.gross->schrift == &styr_zahl_184;
 		lv_obj_get_coords(o, &x->a);
-		x->a.x1 = x->a.x2 - textbreite(ansicht.gross->text, ansicht.gross->schrift) + 1;
+		int32_t b = textbreite(ansicht.gross->text, ansicht.gross->schrift);
+		if (ansicht.gross->mittig) x->a.x2 -= (lv_area_get_width(&x->a) - b) / 2;
+		x->a.x1 = x->a.x2 - b + 1;
 		x->a.y2 = ansicht.gross->basis;
 		x->a.y1 = x->a.y2 - (klein ? 130 : 178);
 		(*n)++;
