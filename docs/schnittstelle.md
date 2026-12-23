@@ -1,6 +1,6 @@
 # Schnittstelle zwischen Waage und Styr
 
-Fassung 1, Stand 2026-12-18. Dieses Dokument ist die gemeinsame Vorlage
+Fassung 1, Stand 2026-12-23. Dieses Dokument ist die gemeinsame Vorlage
 für die Firmware (`firmware/`) und für die Serverseite im Styr-Repo
 (eigener Pull Request). Wer eine Seite ändert, ändert zuerst hier.
 
@@ -227,6 +227,15 @@ data: {
   ```
 
   Sie verfällt nach zwei Minuten ohne Gewicht.
+- `aufnahme` fehlt, solange niemand ein Rezept aufnimmt. Sonst steht dort
+  alles für die Seiten aus dem Abschnitt Aufnehmen. Eine Firmware, die das
+  Feld nicht kennt, überliest es: `kochen`, `vorrat` und `fassungen`
+  stehen daneben wie immer.
+- Ein Stand ist höchstens 8000 Byte lang und hat höchstens 700
+  JSON-Marken, auch mit `aufnahme` neben `kochen`. Das passt in
+  `SSE_DATEN_MAX` (8192) und `JSON_MARKEN_MAX` (768). Wird es zu viel,
+  kürzt Styr `kochen` auf das, was die Firmware ohnehin behält
+  (`kern/stand.h`): 12 Zutaten, 6 Timer, 760 Byte Text.
 - `fassungen` sind die Fassungen, die Styr bereithält, je Kennzeichen
   der Platine. Jede Waage liest nur ihre; fehlt ihr Kennzeichen, liegt
   für sie nichts bereit (siehe Aktualisieren).
@@ -256,10 +265,11 @@ zeigt dann "Styr antwortet nicht".
 | `kochen` | `id`, `rezept` (die `id` aus Entdecken) | Beginnt die Kochsitzung für dieses Rezept wie "Kochen" im Kochmodus, auf Seite 0. Läuft schon eine für dasselbe Rezept, geht sie dort weiter, wo sie steht. Danach trägt der Stand sie unter `kochen`. Ein unbekanntes Rezept bekommt `404`. |
 | `beenden` | `id`, `rezept` | Beendet die Kochsitzung dieses Rezepts für alle, wie "Beenden" im Kochmodus. Offene Telefone zeigen "Die Waage „Küche“ hat das Kochen beendet." Anders als am Telefon fragt Styr danach nicht nach "Verbraucht" und bucht nichts. Läuft keine Sitzung für das Rezept, passiert nichts (`200`). Danach ist `kochen` im Stand `null`, wenn sonst niemand kocht. |
 | `angebot` | `id`, `g`, `auftrag` (optional) | Bietet ein Gewicht für den Vorrat an. Mit `auftrag` gehört es zu der Bitte vom Telefon, ohne steht es fünf Minuten als "Auf der Waage: 412 g" auf der Vorratsseite bereit. |
+| `aufnahme_…` | siehe Aufnehmen | Ein Rezept beim Kochen aufnehmen und berichtigen. |
 | `zustand` | `akku` (0 bis 100), `laedt` (bool), `fassung`, `platine`, `rssi` | Für die Anzeige unter Einstellungen › Waagen. Alle 60 s und nach dem Verbinden. |
 
 `gewicht` schickt die Waage nur, solange `kochen` oder `vorrat` nicht
-`null` ist, höchstens viermal je Sekunde, und nur, wenn sich der Wert
+`null` ist oder `aufnahme` da ist, höchstens viermal je Sekunde, und nur, wenn sich der Wert
 um mindestens 1 g geändert hat oder `stabil` wechselt. `stabil` heißt:
 Der Wert hat sich 0,5 s lang um weniger als 1 g bewegt.
 
@@ -349,6 +359,271 @@ begonnene Sitzung bleibt zwei Stunden nach der letzten Handlung
 bestehen, auch ohne Telefon. Beenden kann die Waage sie mit der Meldung
 `beenden`, jedes Telefon mit "Beenden" im Kochmodus.
 
+## Aufnehmen
+
+Jemand kocht nach Gefühl, und am Ende steht ein Rezept da. Etwas liegt
+still auf der Platte, die Waage zeigt das Gewicht und schlägt Namen vor,
+ein Druck auf den Knopf nimmt den ersten. Dann sagt man, was damit
+passiert, und die Uhr läuft mit. Fotos und lange Texte kommen vom
+Telefon, das denselben Stand zeigt.
+
+Alles liegt in Styr, die Waage merkt sich nichts: Sie zeigt den Stand und
+meldet Handgriffe. Eine Aufnahme übersteht Abrisse und Neustarts auf
+beiden Seiten. Was am Telefon geschieht, kommt als neuer Stand.
+
+**Vorrang:** Ist `aufnahme` da, zeigt die Waage sie, auch wenn `kochen`
+nicht `null` ist. Ein Vorratsauftrag (`vorrat`) geht beiden vor, wie
+bisher. Der eigene Küchentimer läuft weiter.
+
+### Beginnen
+
+- Werkzeuge › **Aufnehmen**, und als belegbares Kürzel: `aufnahme_beginnen`
+  ohne `rezept`. Es entsteht ein neues Rezept als Entwurf.
+- Entdecken › Rezept › **Aufnehmen** neben **Kochen**: `aufnahme_beginnen`
+  mit `rezept`. Das Rezept wird nachgekocht, und Styr merkt, was anders
+  war. Es selbst ändert sich dabei nicht. Nimmt schon jemand auf, wie er
+  dieses Rezept kocht, steigt die Waage dort ein.
+- Am Telefon: Die Waage bekommt einen Stand mit `aufnahme` und zeigt sie.
+
+Danach kommt der Stand mit `aufnahme`. Ein Rezept, das es nicht (mehr)
+gibt, bekommt `404`, eins ohne Schritte `409`.
+
+### Das Feld `aufnahme`
+
+```
+"aufnahme": {
+  "id": "5b0c…", "rezept": "9a71…", "art": "neu", "titel": "",
+  "ansicht": "uhr",
+  "nr": 2,
+  "schritt": {
+    "id": "c1d2…", "verb": "Anbraten", "text": "Hackfleisch und Olivenöl anbraten.",
+    "laeuft": true, "gelaufen_ms": 492000, "allein": false
+  },
+  "zutaten": [
+    { "id": "77e0…", "name": "Hackfleisch", "menge": 503, "einheit": "g", "gemessen": true },
+    { "id": "a90b…", "name": "Olivenöl", "menge": 2, "einheit": "EL", "gemessen": false }
+  ],
+  "nebenbei": [ { "id": "e4f5…", "verb": "Köcheln", "gelaufen_ms": 2850000 } ],
+  "zuletzt": "a90b…",
+  "vorschlaege": ["Tomaten", "Mehl", "Zwiebeln", "Käse"],
+  "verben": ["Dazugeben", "Köcheln", "Schneiden", "Mischen", "Kneten", "Backen", "…"],
+  "zurueck": true,
+  "tara": { "nr": 4, "g": 503 }
+}
+```
+
+| Feld | Bedeutung | Höchstens |
+|---|---|---|
+| `id` | Id der Aufnahme. Jede Meldung außer `aufnahme_beginnen` nennt sie. | 36 Zeichen |
+| `rezept` | Id des Entwurfs in Styr, nur zur Anzeige am Telefon | 36 |
+| `art` | `neu` oder `nachkochen` | |
+| `titel` | Name des Rezepts. Leer, solange es keinen hat: Dann zeigt die Waage "Neues Rezept". Bei `durchsehen` steht hier Styrs Vorschlag. | 90 Byte |
+| `ansicht` | was die Waage zeigt: `wiegen`, `verb`, `uhr`, `durchsehen` (siehe Seiten) | |
+| `nr` | Nummer des Schritts, an dem gearbeitet wird, ab 1 | |
+| `schritt` | dieser Schritt, oder `null`. `verb` ist kurz und für den Kopf, beim Nachkochen steht dort der Satz. `gelaufen_ms` ist die Laufzeit beim Absenden, sie zählt die Waage selbst weiter, solange `laeuft`. `dauer_ms` steht nur beim Nachkochen da, wenn das Rezept eine Zeit nennt: das Ziel für den Füllstand. `allein`: läuft ohne einen weiter (köcheln, backen, ruhen). | `verb` 60, `text` 240 Byte |
+| `zutaten` | die Zutaten dieses Schritts, die neueste zuletzt. `menge` und `einheit` können `null` sein ("Salz"). `gemessen`: gewogen. Beim Nachkochen stehen hier von Anfang an die Zutaten des Rezepts mit ihrer Menge; mit `gemessen: true` steht da, was hineinkam. | 8 Einträge, Name 90 Byte |
+| `nebenbei` | was allein weiterläuft, das Neueste zuletzt, mit eigener Laufzeit | 3 Einträge |
+| `zuletzt` | Id der zuletzt eingetragenen Zutat, oder `null`. Sie steht nicht immer in `zutaten`. | |
+| `vorschlaege` | Namen für das, was gerade liegt, der wahrscheinlichste zuerst. Kann leer sein. | 8 Einträge, je 90 Byte |
+| `verben` | was als Nächstes getan werden könnte, das wahrscheinlichste zuerst | 12 Einträge |
+| `zurueck` | ob es etwas zurückzunehmen gibt | |
+| `tara` | siehe Tara | |
+| `anders` | nur beim Nachkochen in `durchsehen`: so viel war anders als im Rezept | |
+
+Zusammen sind das selten mehr als 1,5 kB, im ungünstigsten Fall 3,5 kB
+und 200 Marken. Für `stand_t` reicht:
+
+```c
+#define STAND_AUFNAHME_ZUTATEN_MAX 8
+#define STAND_AUFNAHME_NAMEN_MAX 8
+#define STAND_AUFNAHME_VERBEN_MAX 12
+#define STAND_AUFNAHME_VERB_MAX 64
+#define STAND_AUFNAHME_NEBENBEI_MAX 3
+```
+
+Namen wie bisher `STAND_NAME_MAX` (96), der Satz 256, Einheiten 64 Byte.
+Fehlt ein Feld oder kennt die Firmware einen Wert von `ansicht` nicht,
+zeigt sie die Seite Wiegen.
+
+Der Stand kommt neu, sobald sich etwas ändert, nicht, wenn nur Uhren
+laufen. Legt jemand etwas anderes auf, schickt Styr nach der Meldung
+`gewicht` mit `stabil` passende `vorschlaege` nach. Bis dahin zeigt die
+Waage die alten. Über 3 % Unterschied (mindestens 2 g) lösen das aus.
+
+Eine laufende Aufnahme verschwindet zwölf Stunden nach dem letzten
+Handgriff aus dem Stand, eine beendete nach 15 Minuten oder sobald sie
+jemand fertigstellt oder verwirft. Am Telefon geht beides danach weiter.
+
+### Tara
+
+Gewogen wird von selbst nacheinander in dieselbe Schüssel. Jede
+angenommene Zutat zählt `tara.nr` um eins hoch, gleich ob der Knopf an
+der Waage oder jemand am Telefon sie genommen hat. `tara.g` ist, was
+dabei gewogen wurde.
+
+- Steigt `nr` um genau eins und ist `g` größer als 0: Liegt die angezeigte
+  Zahl höchstens 5 g neben `g`, tariert die Waage. Sonst hat inzwischen
+  jemand etwas verändert, dann bleibt die Zahl.
+- Steigt `nr` um eins und ist `g` kleiner als 0, wurde das Wiegen
+  zurückgenommen. Hat diese Waage für die Nummer davor tariert, schiebt
+  sie ihre Null um `g` zurück. Das Gewicht steht dann wieder da und lässt
+  sich anders benennen.
+- Beim ersten Stand einer Aufnahme und nach einem Sprung um mehr als eins
+  merkt sie sich die Nummer und tut nichts.
+
+Nach dem Tarieren meldet sie das neue `gewicht`. Bis dahin zeigt auch das
+Telefon keins, sonst läge dieselbe Zutat noch einmal da. Nimmt jemand die
+Schüssel herunter (stabil unter −2 g), nimmt die Waage diesen Wert als
+neue Null.
+
+Eine leere Schüssel ist keine Zutat: Ein Tipp auf die Zahl tariert wie auf
+der Seite Wiegen, und **Schüssel** in der Auswahl der Namen auch.
+
+### Seiten
+
+Alle nach `stil.h`: Titel links, ein Wert rechts, höchstens ein gefüllter
+Knopf. Der Knopf (Drücken) löst den gefüllten Knopf aus, Drehen wandert
+durch die übrigen Elemente. Rückgängig steht im Fuß ganz links, wenn
+`zurueck` wahr ist. Ein langer Druck (0,8 bis 3 s) öffnet auf allen Seiten
+das Menü der Aufnahme: **Beenden**, **Verwerfen** (mit Rückfrage),
+**Wiegen** (verlässt die Seiten, die Aufnahme läuft weiter und steht als
+"Aufnahme" im Kopf von Wiegen, wo ein Tipp zurückführt).
+
+Etwas Neues auf der Platte geht vor: Sobald `stabil` ist und mindestens
+2 g mehr als null liegen, zeigt die Waage **Was ist das?**, in `wiegen`,
+`verb` und `uhr`. Ist es wieder weg, bevor jemand gedrückt hat, geht sie
+zu der Seite zurück, die `ansicht` nennt.
+
+| Seite | Wann | Kopf | Mitte | Fuß, der gefüllte Knopf zuletzt |
+|---|---|---|---|---|
+| Bereit | `wiegen` | `titel` / "Schritt 3" | die Zahl, 0 g | Rückgängig, Verb, Zutat dazu, **Beenden** |
+| Was ist das? | es liegt etwas | "Was ist das?" / "Schritt 2" | das Gewicht, live | Rückgängig, zwei weitere Namen, Andere, **erster Name** |
+| Namen | Andere | "Was ist das?" / Gewicht | links die übrigen `vorschlaege` als Zeilen (drei je Seite), rechts **Eingeben**, **Später**, **Schüssel** | Zurück, **gewählte Zeile** |
+| Eingeben | Eingeben | Getipptes, darunter bis zu drei Treffer | Bildschirmtastatur | |
+| Und jetzt? | `verb` | "Und jetzt?" / letzte Zutat, "500 g Hackfleisch" | sechs Verben in zwei Reihen, das erste gewählt; Drehen über das sechste hinaus blättert zu den nächsten sechs, dahinter **Eingeben** | Rückgängig, Zutat dazu, **gewähltes Verb** |
+| Uhr | `uhr` | `schritt.verb` / "läuft mit" | die Laufzeit als `8:12`, ab einer Stunde `1:02:05` | Rückgängig, Zutat dazu, **Schritt fertig** |
+| Zutat | Tipp auf eine Zutat | Name / "Schritt 2" | Menge und Einheit, Drehen ändert die Menge | Löschen, Einheit, Name, **Übernehmen** |
+| Durchsehen | `durchsehen`, neu | `titel` / "zum Durchsehen" | die Zutaten des letzten Schritts | Rückgängig, Genau lassen, **Alles runden** |
+| Verglichen | `durchsehen`, nachkochen | `titel` / "3 anders" | "Weiter am Telefon" | Rückgängig, **Fertig** (nur zurück zu Wiegen, keine Meldung) |
+
+Im Einzelnen:
+
+- **Uhr:** Mit `dauer_ms` füllt sich die Fläche bis dahin, darüber wird sie
+  orange, und rechts im Kopf steht "von 10:00". Ohne `dauer_ms` gibt es
+  keine Füllung. Unter der Zahl stehen höchstens zwei Zeilen: `nebenbei`
+  mit Verb und Laufzeit. Ein Tipp darauf fragt "Köcheln fertig?" und
+  meldet `aufnahme_schritt_fertig` mit dieser `schritt`-Id. Ein Tipp auf
+  den Titel öffnet die Zutaten des Schritts als Liste, dort führt jede
+  Zeile zur Seite Zutat und eine letzte Zeile "Zeit" zum Berichtigen der
+  Zeit in Minuten.
+- **Läuft der Schritt allein** (`allein`), heißt es rechts im Kopf "läuft
+  allein". Was jetzt gewogen wird, beginnt einen neuen Schritt daneben.
+  **Zutat dazu** hebt das auf: Die nächste Zutat geht mit `dazu: true` in
+  den laufenden Schritt. Im Fuß kommt **Nächster Schritt** dazu und zeigt
+  die Seite "Und jetzt?"; ein Verb dort lässt den Schritt weiterlaufen.
+- **Was ist das?** nennt rechts den Schritt, zu dem es gehören wird: `nr`,
+  neben einem Schritt mit `allein` ohne **Zutat dazu** also `nr + 1`. Beim
+  Nachkochen bleibt es immer `nr`.
+- **Zutat dazu** ist sonst dasselbe wie auflegen. Liegt nichts, öffnet es
+  die Namen, und danach die Seite Zutat für Menge und Einheit ("2 EL
+  Olivenöl"): `aufnahme_zutat`.
+- **Verb** und **Nächster Schritt** zeigen "Und jetzt?" auch ohne Zutat.
+- **Später** nimmt die Zutat ohne Namen. Sie heißt "Zutat 1", bis jemand
+  sie benennt, hier über die Seite Zutat oder am Telefon.
+- **Zutat, Menge drehen:** in g unter 20 in Schritten von 1, unter 200
+  von 5, darüber von 10; EL, TL und Stück in halben; alles andere von 1.
+  Nach unten bis zum ersten Schritt über 0. Gemeldet wird erst mit
+  Übernehmen.
+- **Einheiten** zum Durchschalten: g, ml, EL, TL, Prise, Stück, Dose,
+  Packung, Zehe, Bund. Steht die Zutat in einer anderen, ist die vorn.
+- **Nachkochen:** Die Seite Uhr nennt im Mittelteil die nächste Zutat aus
+  `zutaten`, die noch nicht `gemessen` ist, mit ihrer Menge. Liegt etwas
+  auf, steht sie als erster Name da. `vorschlaege` sortiert Styr so.
+- **Durchsehen:** Alles runden macht aus 503 g 500 g und aus 8:12 acht
+  Minuten, Genau lassen übernimmt das Gemessene. Beides stellt das Rezept
+  unter `titel` fertig. Anderer Name, Portionen und einzelne Zeilen gehen
+  am Telefon.
+
+### Meldungen
+
+Wie alle Meldungen an `POST /waage/v1/melden`, mit `id` (zählt einmal,
+hier auch nach einem Neustart von Styr) und außer beim Beginnen mit
+`aufnahme`, der `id` aus dem Stand.
+
+| `art` | Felder | Wirkung |
+|---|---|---|
+| `aufnahme_beginnen` | `rezept` (optional) | siehe Beginnen |
+| `aufnahme_wiegen` | `g` (ganze Zahl ab 1), `name` (optional), `dazu` (optional) | Nimmt das Gewicht als Zutat. Mit `name` gleich benannt, ohne als "Zutat 1". |
+| `aufnahme_zutat` | `name`, `menge`, `einheit` (alle optional), `dazu` | Eine Zutat, die niemand wiegt. |
+| `aufnahme_benennen` | `zutat`, `name` | Gibt ihr einen (anderen) Namen. |
+| `aufnahme_menge` | `zutat`, `menge` (Zahl über 0 oder `null`), `einheit` | Berichtigt die Menge. Eine berichtigte rundet Styr später nicht. |
+| `aufnahme_verb` | `verb`, `schritt` (optional) | Beginnt mit diesem Verb: den Schritt, dessen Zutaten schon da sind, sonst einen neuen. Was bis dahin lief und Hände braucht, ist damit fertig; was allein läuft, läuft weiter. Mit `schritt` bekommt nur dieser Schritt ein anderes Verb, die Uhr läuft weiter. |
+| `aufnahme_zeit` | `schritt`, `sekunden` (0: keine) | Berichtigt die Zeit eines Schritts. |
+| `aufnahme_schritt_fertig` | `schritt` (optional) | Hält die Uhr an, ohne `schritt` die auf der Seite Uhr. Beim Nachkochen beginnt der nächste. |
+| `aufnahme_loeschen` | `zutat` oder `schritt` | Nimmt sie oder ihn heraus. |
+| `aufnahme_zurueck` | | Nimmt den letzten Handgriff zurück, auch einen vom Telefon. Bis zu 40 nacheinander. |
+| `aufnahme_beenden` | | Hält alle Uhren an, danach ist `ansicht` `durchsehen`. |
+| `aufnahme_fertig` | `runden` (bool, Standard wahr), `titel` (optional) | Macht aus dem Entwurf ein Rezept. Nur bei `neu`, sonst `409`. |
+| `aufnahme_verwerfen` | | Löscht die Aufnahme. |
+
+`name` und `verb` dürfen jeder Text sein: Namen höchstens 120 Zeichen,
+Verben 60, in der Grundform ("Marinieren"). Mit den Längen aus dem Stand
+bleibt jede Meldung unter `MELDUNG_MAX` (384 Byte). Einen gekürzten
+Vorschlag (er endet auf "…") schickt die Waage, wie er ist, Styr kennt
+den ganzen.
+
+```
+{ "art": "aufnahme_wiegen", "id": "8f3a…", "aufnahme": "5b0c…", "g": 503, "name": "Hackfleisch" }
+{ "art": "aufnahme_verb", "id": "8f3b…", "aufnahme": "5b0c…", "verb": "Anbraten" }
+{ "art": "aufnahme_schritt_fertig", "id": "8f3c…", "aufnahme": "5b0c…", "schritt": "e4f5…" }
+```
+
+Antwort wie immer `{ "nr": 420 }`. `400`, wenn ein Feld fehlt oder nicht
+passt. `409`, wenn die Aufnahme nicht mehr läuft, die Zutat oder der
+Schritt inzwischen gelöscht ist, oder es gerade nicht geht; der Text in
+`fehler` sagt, was, und die Waage zeigt ihn im Kopf für 3 s. Danach gilt
+der nächste Stand. Wiederholt wird nur ohne Antwort und bei `5xx`.
+
+Die Waage zeigt nach einer Meldung nichts im Voraus an, sie wartet auf den
+Stand. Das dauert im Hausnetz unter 200 ms; bis dahin bleibt der Knopf
+gedrückt gezeichnet.
+
+### Namen suchen
+
+```
+GET /waage/v1/namen?q=mil    → { "namen": ["Milch", "Buttermilch"], "eigener": "Mil" }
+```
+
+Für die Bildschirmtastatur, nach jedem Buchstaben, frühestens 200 ms nach
+dem vorigen. `namen` sind höchstens acht bekannte Lebensmittel, die
+besten zuerst, zusammen unter 1 kB. `eigener` ist das Getippte mit großem
+Anfangsbuchstaben, oder `null`, wenn es schon in `namen` steht: Er steht
+rechts neben den Treffern und nimmt genau diesen Namen. Ein leeres `q`
+gibt eine leere Liste. Über 120 Zeichen kommt `400`.
+
+### Ein Ablauf
+
+```
+Knopf „Aufnehmen“   → aufnahme_beginnen                 ansicht wiegen, tara.nr 0
+503 g liegen still  → gewicht 503 stabil                vorschlaege ["Hackfleisch", …]
+Knopf               → aufnahme_wiegen g 503 name …      ansicht verb, tara.nr 1 g 503: tarieren
+Drehen, Knopf       → aufnahme_verb Anbraten            ansicht uhr, gelaufen_ms 0
+(Telefon: 2 EL Öl)                                      zutaten + Olivenöl
+Knopf               → aufnahme_schritt_fertig           ansicht wiegen, nr 2
+788 g, Knopf        → aufnahme_wiegen name Tomaten      ansicht verb, tara.nr 2
+Knopf               → aufnahme_verb Köcheln             ansicht uhr, allein true
+152 g, Knopf        → aufnahme_wiegen name Käse         ansicht verb, nr 3, nebenbei [Köcheln]
+Knopf               → aufnahme_verb Reiben              ansicht uhr, nebenbei [Köcheln]
+Knopf               → aufnahme_schritt_fertig           ansicht wiegen, nebenbei [Köcheln]
+Tipp auf Köcheln    → aufnahme_schritt_fertig schritt … nebenbei []
+Knopf „Beenden“     → aufnahme_beenden                  ansicht durchsehen
+Knopf               → aufnahme_fertig runden true       aufnahme fehlt, das Rezept ist da
+```
+
+Ohne Gerät spielt das im Styr-Repo
+`app/werkzeuge/waage-spielen.mjs aufnehmen` durch und zeigt dazu die
+Seiten als Text.
+
 ## Aktualisieren
 
 ```
@@ -395,8 +670,8 @@ Nur eine neuere Fassung als die eigene (drei Zahlen, `1.0.10` nach
   höchstens alle drei Stunden, und schläft nach drei Minuten wieder,
   wenn es nichts zu laden gab.
 
-Und immer: Kanal zu Styr steht, niemand kocht, kein Vorratsauftrag ist
-offen, die Platte ist leer (unter 2 g), kein Menü ist offen, und sie
+Und immer: Kanal zu Styr steht, niemand kocht, nichts wird aufgenommen,
+kein Vorratsauftrag ist offen, die Platte ist leer (unter 2 g), kein Menü ist offen, und sie
 hängt am USB-Netzteil oder der Akku hat mindestens 30 %. Fehlt etwas
 davon nach einer Bestätigung, steht der Grund in der Zeile "Fassung".
 
@@ -451,6 +726,9 @@ Für den Pull Request im Styr-Repo:
 - Vorratsblatt: "Mit der Waage wiegen" und "Übernehmen".
 - Kochmodus: das Gewicht der Waage auf der Seite, die etwas zu wiegen
   hat.
+- Aufnehmen: das Feld `aufnahme` im Stand, die Meldungen `aufnahme_…` und
+  `GET /waage/v1/namen` (`lib/server/aufnahme.ts`,
+  `lib/server/waage_aufnahme.ts`).
 - Entdecken: `GET /waage/v1/rezepte`, `GET /waage/v1/rezept/<id>`,
   `GET /waage/v1/bild/rezept/<id>` und die Meldungen `kochen` und
   `beenden`.
