@@ -26,6 +26,7 @@ size_t meldung_aufnahme(char *aus, size_t n, const char *id, const char *aufnahm
 	text_feld(&s, "rezept", m->rezept);
 	text_feld(&s, "zutat", m->zutat);
 	text_feld(&s, "schritt", m->schritt);
+	if (m->mit_tara_nr) json_feld_ganz_schreiben(&s, "tara_nr", m->tara_nr);
 	if (m->g > 0) json_feld_ganz_schreiben(&s, "g", m->g);
 	text_feld(&s, "name", m->name);
 	text_feld(&s, "verb", m->verb);

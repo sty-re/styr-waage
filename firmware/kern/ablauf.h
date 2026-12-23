@@ -405,6 +405,8 @@ typedef struct {
 	/* Wiegen: wartet auf Ruhe */
 	bool wiegen_wartet;
 	char wiegen_name[STAND_NAME_MAX];
+	uint32_t wiegen_tara_nr;    /* tara.nr, als gedrückt wurde */
+	uint32_t druck_tara_nr;     /* und die der Seite, der die letzte Eingabe galt */
 	bool geweckt;           /* aus dem Schlaf, die Platte ist noch nicht ruhig */
 	float schlaf_netto_g;   /* was beim Einschlafen dastand */
 	int32_t gewogen_g;      /* was zuletzt ruhig lag, während getippt wird */
@@ -453,6 +455,7 @@ typedef struct {
 	} ding[STELLEN_MAX];
 	/* Aufnehmen: wozu die Seite gehörte */
 	char aufnahme[STAND_ID_MAX];
+	uint32_t tara_nr;
 	auf_unter_t unter;
 	auf_zweck_t zweck;
 	bool dazu;

@@ -572,6 +572,9 @@ int auf_styr_melden(const json_t *j, const char *art, uint32_t jetzt, const char
 		return 200;
 	}
 
+	if (strcmp(art, "wiegen") == 0 && (int)json_feld_zahl(j, 0, "tara_nr", l->tara_nr) != l->tara_nr)
+		return *fehler = "Das ist schon eingetragen.", 409;
+
 	merken();
 	int status = 200;
 	schritt_t *s;

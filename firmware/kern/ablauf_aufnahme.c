@@ -531,6 +531,7 @@ static void wiegen_senden(ablauf_t *a, const char *name)
 	if (l->liegt && !w->stabil) {
 		if (name != l->wiegen_name) abl_kopieren(l->wiegen_name, sizeof(l->wiegen_name), name);
 		l->wiegen_wartet = true;
+		l->wiegen_tara_nr = l->druck_tara_nr;
 		return;
 	}
 	l->wiegen_wartet = false;
@@ -540,7 +541,10 @@ static void wiegen_senden(ablauf_t *a, const char *name)
 		schliessen(a);
 		return;
 	}
-	senden(a, &(aufnahme_meldung_t){.art = "wiegen", .g = g, .name = name, .dazu = l->dazu});
+	/* Hat inzwischen das Telefon oder eine andere Waage gewogen, passt die
+	 * Nummer nicht mehr, und Styr trägt es nicht doppelt ein. */
+	senden(a, &(aufnahme_meldung_t){.art = "wiegen", .g = g, .name = name, .dazu = l->dazu,
+	                                .mit_tara_nr = a->stand.aufnahme.tara_da, .tara_nr = l->druck_tara_nr});
 }
 
 static void verb_senden(ablauf_t *a, const char *verb)
@@ -1047,6 +1051,7 @@ void auf_eingabe(ablauf_t *a, const gezeigt_t *g, bool eben, eingabe_t e, int we
 	}
 	/* Alles, was etwas auslöst, wartet auf die Antwort. */
 	if (l->wartet && e != EINGABE_DREHEN) return;
+	l->druck_tara_nr = g->tara_nr;
 
 	ding_t d = KEINS;
 	if (e == EINGABE_KNOPF_LANG && hier != SEITE_AUFNAHME_MENUE) {
@@ -1136,6 +1141,7 @@ void auf_stand(ablauf_t *a)
 		if (t != AUFNAHME_TARA_NICHTS) {
 			if (t != AUFNAHME_TARA_NEUE_NR) l->liegt = false;
 			if (t == AUFNAHME_TARA_GESETZT) ton_abspielen(&a->ton, KLANG_TARA);
+			if (l->wiegen_wartet) abl_hinweis(a, "Das ist schon eingetragen.");
 			l->wiegen_wartet = false;
 			if ((l->unter == AUF_NAMEN || l->unter == AUF_EINGEBEN) && l->zweck == ZWECK_WIEGEN) schliessen(a);
 			/* Styr hat das alte Gewicht vergessen und wartet auf das neue,
@@ -1217,7 +1223,10 @@ void auf_takt(ablauf_t *a)
 		if ((l->unter == AUF_VERB && !l->verb_aendern) || (l->unter == AUF_NAMEN && l->zweck == ZWECK_ZUTAT)) unter_setzen(a, AUF_KEINE);
 	}
 	if (l->liegt && w->stabil) l->gewogen_g = w->gramm;
-	if (l->wiegen_wartet && w->stabil) wiegen_senden(a, l->wiegen_name[0] ? l->wiegen_name : NULL);
+	if (l->wiegen_wartet && w->stabil) {
+		l->druck_tara_nr = l->wiegen_tara_nr;
+		wiegen_senden(a, l->wiegen_name[0] ? l->wiegen_name : NULL);
+	}
 	suche_takt(a);
 }
 

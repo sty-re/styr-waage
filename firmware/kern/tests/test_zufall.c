@@ -94,6 +94,13 @@ static void name(text_t *x)
 	an(x, WAEHLE(NAMEN));
 	an(x, "\"");
 }
+static void verb(text_t *x)
+{
+	static const char *const VERBEN[] = {"Anbraten", "K\xC3\xB6" "cheln", "", "Zugedeckt auf ganz kleiner Flamme schmoren, dabei umr\xC3\xBChren", "1", "2"};
+	an(x, "\"");
+	an(x, WAEHLE(VERBEN));
+	an(x, "\"");
+}
 static void zutat(text_t *x)
 {
 	an(x, "{\"id\":");
@@ -193,7 +200,7 @@ static void stand_schreiben(text_t *x, int gramm)
 		liste(x, "zutaten", 8, zutat);
 		liste(x, "nebenbei", 3, nebenbei);
 		liste(x, "vorschlaege", 8, name);
-		liste(x, "verben", 12, name);
+		liste(x, "verben", 12, verb);
 		an(x, eins_von(3) ? ",\"zurueck\":false" : ",\"zurueck\":true");
 		if (eins_von(3)) tara_nr += eins_von(8) ? bis(4) : 1;
 		an(x, ",\"tara\":{\"nr\":");
@@ -443,7 +450,9 @@ static eingabe_t druecken(void)
 		wert = i;
 	}
 	a.jetzt_ms = jetzt;
-	ablauf_eingabe(&a, e, wert, eins_von(20) ? NULL : WAEHLE(NAMEN));
+	/* Die Tastatur nimmt höchstens AUFNAHME_EINGABE_ZEICHEN. */
+	static const char *const GETIPPT[] = {"m", "mi", "Mehl", " K\xC3\xA4se", "", "  ", "\"Omas\" Mix\\", "\xE2\x82\xAC", "Vierzig Zeichen lang, mehr geht da nicht"};
+	ablauf_eingabe(&a, e, wert, eins_von(20) ? NULL : WAEHLE(GETIPPT));
 	return e;
 }
 
@@ -479,6 +488,60 @@ static void lesbar(const char *t)
 	if (t) laengen += strlen(t);
 }
 
+static size_t zeichen(const char *t)
+{
+	size_t n = 0;
+	for (; *t; t++) n += ((unsigned char)*t & 0xC0) != 0x80;
+	return n;
+}
+
+/* Styr lehnt ein Feld mit falschem Typ mit 400 ab, auch ein freiwilliges.
+ * Jedes Feld, das die Waage schickt, steht hier. */
+static bool meldung_stimmt(const char *k)
+{
+	static json_t j;
+	static const struct {
+		const char *feld;
+		size_t zeichen;
+	} TEXT[] = {{"art", 40}, {"id", 16}, {"aufnahme", 36}, {"rezept", 36}, {"zutat", 36}, {"schritt", 36}, {"auftrag", 36},
+	            {"name", 120}, {"verb", 60}, {"einheit", 40}, {"fassung", 40}, {"platine", 40}};
+	static const struct {
+		const char *feld;
+		int von, bis;
+	} GANZ[] = {{"g", -100000, 100000}, {"seite", 0, 999}, {"sekunden", 0, 172800}, {"tara_nr", 0, 100000000}, {"akku", 0, 100}, {"rssi", -127, 0}};
+	static const char *const JA_NEIN[] = {"dazu", "runden", "nur_leer", "laedt", "stabil", "ueberlast"};
+	if (json_lesen(&j, k, strlen(k)) != 0 || !json_ist(&j, 0, JSON_OBJEKT)) return false;
+	int bekannt = 0;
+	char t[MELDUNG_MAX];
+	for (size_t i = 0; i < sizeof(TEXT) / sizeof(TEXT[0]); i++) {
+		int m = json_feld(&j, 0, TEXT[i].feld);
+		if (m < 0) continue;
+		bekannt++;
+		if (!json_text(&j, m, t, sizeof(t)) || !t[strspn(t, " ")] || zeichen(t) > TEXT[i].zeichen) return false;
+	}
+	for (size_t i = 0; i < sizeof(GANZ) / sizeof(GANZ[0]); i++) {
+		int m = json_feld(&j, 0, GANZ[i].feld);
+		if (m < 0) continue;
+		bekannt++;
+		double z;
+		if (!json_zahl(&j, m, &z) || z != floor(z) || z < GANZ[i].von || z > GANZ[i].bis) return false;
+	}
+	for (size_t i = 0; i < sizeof(JA_NEIN) / sizeof(JA_NEIN[0]); i++) {
+		int m = json_feld(&j, 0, JA_NEIN[i]);
+		if (m < 0) continue;
+		bekannt++;
+		if (!json_ist(&j, m, JSON_WAHR) && !json_ist(&j, m, JSON_FALSCH)) return false;
+	}
+	int m = json_feld(&j, 0, "menge");
+	if (m >= 0) {
+		bekannt++;
+		double z;
+		if (!json_ist(&j, m, JSON_NULL) && (!json_zahl(&j, m, &z) || !(z > 0) || z > 1000000)) return false;
+	}
+	if (strstr(k, "\"art\":\"aufnahme_wiegen\"") && (json_feld_zahl(&j, 0, "g", 0) < 1 || json_feld(&j, 0, "tara_nr") < 0)) return false;
+	return bekannt == j.marken[0].kinder;
+}
+
 static void pruefen_was_immer_gilt(seite_t vorher, eingabe_t e, bool eingabe, int aufnahme_vorher)
 {
 	static sicht_t s;
@@ -509,6 +572,10 @@ static void pruefen_was_immer_gilt(seite_t vorher, eingabe_t e, bool eingabe, in
 	int aufnahme = 0;
 	for (int i = 0; i < post.anzahl; i++) {
 		const char *k = post.e[(post.kopf + i) % POST_PLAETZE].koerper;
+		if (!meldung_stimmt(k)) {
+			printf("    %s\n", k);
+			PRUEFE(!"Meldung mit falschem Feld");
+		}
 		if (strstr(k, "\"art\":\"aufnahme_") == NULL) continue;
 		aufnahme++;
 		/* Ein Schritt geht nur mit Rückfrage weg. */

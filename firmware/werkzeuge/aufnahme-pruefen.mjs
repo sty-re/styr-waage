@@ -204,11 +204,11 @@ await erwarte('Schritt fertig', 'AUFNAHME_BEREIT', { schritt: 2 });
 
 legen(503 + 788);
 await erwarte('788 g liegen', 'AUFNAHME_WAS', { g: 788 });
-await anderswo('wiegen', { g: 788, name: 'Tomaten' });
+await anderswo('wiegen', { g: 788, name: 'Tomaten', tara_nr: aufnahme().tara.nr });
 await erwarte('das Telefon war schneller', 'AUFNAHME_VERB', { g: 0 });
 tun('ZEILE', aufnahme().verben.indexOf('Köcheln'));
 await erwarte('Köcheln läuft allein', 'AUFNAHME_UHR', { schritt: 3 });
-await anderswo('wiegen', { g: 250, name: 'Reis' });
+await anderswo('wiegen', { g: 250, name: 'Reis', tara_nr: aufnahme().tara.nr });
 await erwarte('eine andere Waage hat gewogen', 'AUFNAHME_VERB', { g: 0 });
 befund(aufnahme().nebenbei.length === 1, `nebenbei ${JSON.stringify(aufnahme().nebenbei)}`);
 legen(0);
@@ -255,6 +255,22 @@ for (let i = 0; i < 6; i++) {
 	}
 	await erwarte('zurück', 'AUFNAHME_WAS', { g: 200 });
 	tun('AUF_ZURUECK');
+	legen(0);
+	await erwarte('leer', 'AUFNAHME_BEREIT', { g: 0 });
+}
+
+/* Waage und Telefon bestätigen dasselbe Gewicht im selben Moment. */
+legen(300);
+await erwarte('300 g liegen', 'AUFNAHME_WAS', { g: 300 });
+{
+	const { knopf } = await sicht();
+	tun('KNOPF');
+	await anderswo('wiegen', { g: 300, name: knopf, tara_nr: aufnahme().tara.nr });
+	await erwarte('beide zugleich bestätigt', 'AUFNAHME_VERB', { g: 0 });
+	const da = aufnahme().zutaten.filter((z) => z.name === knopf);
+	befund(da.length === 1 && da[0].menge === 300, `300 g stehen im Rezept als ${JSON.stringify(da)}`);
+	tun('AUF_ZURUECK');
+	await erwarte('zurück', 'AUFNAHME_WAS', { g: 300 });
 	legen(0);
 	await erwarte('leer', 'AUFNAHME_BEREIT', { g: 0 });
 }

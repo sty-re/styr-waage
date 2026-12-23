@@ -442,7 +442,7 @@ static void ein_rezept_von_anfang_bis_ende(void)
 	PRUEFE_GLEICH(sicht().auf.schritt_nr, 1);
 	knopf();
 	PRUEFE(enthaelt(meldung(), "\"art\":\"aufnahme_wiegen\""));
-	PRUEFE(enthaelt(meldung(), "\"aufnahme\":\"a-1\",\"g\":503,\"name\":\"Hackfleisch\"}"));
+	PRUEFE(enthaelt(meldung(), "\"aufnahme\":\"a-1\",\"tara_nr\":0,\"g\":503,\"name\":\"Hackfleisch\"}"));
 	/* Nichts im Voraus: Die Seite wartet auf den Stand. */
 	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_WAS);
 	PRUEFE(sicht().auf.wartet);
@@ -947,6 +947,86 @@ static void druck_nimmt_den_vorher_gezeigten_namen(void)
 	warten(0.3);
 	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
 	PRUEFE(enthaelt(meldung(), "\"name\":\"Mehl\""));
+}
+
+static void wiegen_nennt_die_nummer_des_drucks(void)
+{
+	/* Bestätigen Telefon und Waage im selben Moment, erkennt Styr an
+	 * tara_nr, dass das Gewicht schon eingetragen ist. */
+	bild_t b = {.tara_nr = 6, .tara_g = 200};
+	beginnen();
+	zeigen(b);
+	auflegen(503);
+	knopf();
+	PRUEFE(enthaelt(meldung(), "\"tara_nr\":6,\"g\":503"));
+	antworten(409, "{\"fehler\":\"Das ist schon eingetragen.\"}");
+	PRUEFE_TEXT(sicht().hinweis, "Das ist schon eingetragen.");
+	PRUEFE(!sicht().auf.wartet);
+	zeigen((bild_t){.ansicht = "verb", .zutaten = HACK, .tara_nr = 7, .tara_g = 503});
+	warten(0.2);
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_VERB);
+	PRUEFE_GLEICH(g.w.gramm, 0);
+
+	/* Der Stand mit der neuen Nummer kommt an, eben bevor jemand drückt.
+	 * Hier liegt 9 g mehr, die Seite bleibt stehen, und alles sieht gleich
+	 * aus: Der Druck galt trotzdem der alten Nummer. */
+	for (int ms = 0; ms <= 400; ms += 100) {
+		beginnen();
+		zeigen(b);
+		auflegen(512);
+		zeigen_und_druecken((bild_t){.tara_nr = 7, .tara_g = 503}, ms, EINGABE_KNOPF, 0);
+		PRUEFE(enthaelt(meldung(), ms < 400 ? "\"tara_nr\":6," : "\"tara_nr\":7,"));
+	}
+
+	/* Auch über die Namen, getippt und ohne Namen */
+	beginnen();
+	zeigen(b);
+	auflegen(100);
+	tun(EINGABE_AUF_A, 0, NULL);
+	tun(EINGABE_ZEILE, 3, NULL);
+	PRUEFE(enthaelt(meldung(), "\"tara_nr\":6,\"g\":100}"));
+	antworten(409, NULL);
+	tun(EINGABE_ZEILE, 2, NULL);
+	tun(EINGABE_TEXT, 0, "Zimt");
+	PRUEFE(enthaelt(meldung(), "\"tara_nr\":6,\"g\":100,\"name\":\"Zimt\"}"));
+	antworten(409, NULL);
+
+	/* Gedrückt, solange es wackelt: Es zählt die Nummer von da, auch wenn
+	 * danach noch jemand dreht. */
+	beginnen();
+	zeigen(b);
+	auflegen(100);
+	warten(0.5);
+	g.last = 130;
+	warten(0.05);
+	ablauf_eingabe(&g.a, EINGABE_KNOPF, 0, NULL);
+	ablauf_eingabe(&g.a, EINGABE_DREHEN, 1, NULL);
+	warten(1.5);
+	PRUEFE(enthaelt(meldung(), "\"tara_nr\":6,\"g\":130"));
+	antworten(409, NULL);
+	/* War jemand schneller, bevor es ruhig war, geht nichts hinaus, und
+	 * die Waage sagt es. */
+	g.last = 150;
+	warten(0.05);
+	ablauf_eingabe(&g.a, EINGABE_WEITER, 0, NULL);
+	PRUEFE(sicht().auf.wartet);
+	zeigen((bild_t){.ansicht = "verb", .tara_nr = 7, .tara_g = 130});
+	PRUEFE_TEXT(sicht().hinweis, "Das ist schon eingetragen.");
+	warten(1.5);
+	PRUEFE_TEXT(meldung(), "");
+	/* Nur wiegen nennt sie. */
+	tun(EINGABE_AUF_ZURUECK, 0, NULL);
+	PRUEFE(!enthaelt(meldung(), "tara_nr"));
+
+	/* Ein Styr ohne tara bekommt keine. */
+	starten();
+	warten(1.0);
+	verbinden();
+	zeigen_json("{\"nr\":1,\"aufnahme\":{\"id\":\"x\",\"ansicht\":\"wiegen\",\"nr\":1}}");
+	auflegen(100);
+	knopf();
+	PRUEFE(enthaelt(meldung(), "aufnahme_wiegen"));
+	PRUEFE(!enthaelt(meldung(), "tara_nr"));
 }
 
 static void druck_gilt_der_seite_davor(void)
@@ -2197,6 +2277,7 @@ int main(void)
 	LAUF(was_ist_das_ab_zwei_gramm);
 	LAUF(unruhig_gedrueckt_wartet);
 	LAUF(druck_nimmt_den_vorher_gezeigten_namen);
+	LAUF(wiegen_nennt_die_nummer_des_drucks);
 	LAUF(druck_gilt_der_seite_davor);
 	LAUF(doppelter_druck_zaehlt_einmal);
 	LAUF(druck_neben_dem_timer);

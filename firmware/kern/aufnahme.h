@@ -30,6 +30,8 @@ typedef struct {
 	const char *verb;
 	const char *einheit;
 	int32_t g;              /* nur wiegen */
+	bool mit_tara_nr;       /* wiegen: tara.nr aus dem Stand, dem der Druck galt */
+	uint32_t tara_nr;
 	bool mit_menge;
 	float menge;            /* < 0: null */
 	bool mit_sekunden;

@@ -617,7 +617,7 @@ hier auch nach einem Neustart von Styr) und außer beim Beginnen mit
 | `art` | Felder | Wirkung |
 |---|---|---|
 | `aufnahme_beginnen` | `rezept` (optional) | siehe Beginnen |
-| `aufnahme_wiegen` | `g` (ganze Zahl ab 1), `name` (optional), `dazu` (optional) | Nimmt das Gewicht als Zutat. Mit `name` gleich benannt, ohne als "Zutat 1". |
+| `aufnahme_wiegen` | `g` (ganze Zahl ab 1), `tara_nr`, `name` (optional), `dazu` (optional) | Nimmt das Gewicht als Zutat. Mit `name` gleich benannt, ohne als "Zutat 1". Passt `tara_nr` nicht mehr, `409` "Das ist schon eingetragen.", und nichts wird eingetragen. |
 | `aufnahme_zutat` | `name`, `menge`, `einheit` (alle optional), `dazu` | Eine Zutat, die niemand wiegt. |
 | `aufnahme_benennen` | `zutat`, `name` | Gibt ihr einen (anderen) Namen. |
 | `aufnahme_menge` | `zutat`, `menge` (Zahl über 0 oder `null`), `einheit` | Berichtigt die Menge. Eine berichtigte rundet Styr später nicht. |
@@ -630,6 +630,13 @@ hier auch nach einem Neustart von Styr) und außer beim Beginnen mit
 | `aufnahme_fertig` | `runden` (bool, Standard wahr), `titel` (optional) | Macht aus dem Entwurf ein Rezept. Nur bei `neu`, sonst `409`. |
 | `aufnahme_verwerfen` | `nur_leer` (bool, optional) | Löscht die Aufnahme. Mit `nur_leer` nur, wenn nichts eingetragen ist, sonst `409` "Inzwischen ist etwas eingetragen." |
 
+`tara_nr` ist die `tara.nr` aus dem Stand, den die Waage zeigte, als
+jemand drückte. In den 0,4 s nach einem Wechsel ist das der Stand davor,
+und wartet das Gewicht noch auf Ruhe, die Nummer vom Druck. So steht ein
+Gewicht nur einmal im Rezept, wenn Waage und Telefon es im selben Moment
+bestätigen. Kommt der neue Stand an, bevor die Waage gesendet hat, sagt
+sie dasselbe von sich aus. Fehlte `tara` im Stand, fehlt auch `tara_nr`.
+
 Nach einer Meldung bleibt die Seite stehen, bis ein Stand mit mindestens
 der `nr` aus der Antwort da ist. Ein Stand, den das Telefon ausgelöst hat,
 gilt nicht als Antwort. Kommt 25 s lang keine, gibt die Waage auf, sagt es
@@ -641,8 +648,11 @@ bleibt jede Meldung unter `MELDUNG_MAX` (384 Byte). Einen gekürzten
 Vorschlag (er endet auf "…") schickt die Waage, wie er ist, Styr kennt
 den ganzen.
 
+Ein Feld mit falschem Typ bekommt `400`, auch ein freiwilliges. Was es
+nicht gibt, lässt die Waage weg; `null` schickt sie nur als `menge`.
+
 ```
-{ "art": "aufnahme_wiegen", "id": "8f3a…", "aufnahme": "5b0c…", "g": 503, "name": "Hackfleisch" }
+{ "art": "aufnahme_wiegen", "id": "8f3a…", "aufnahme": "5b0c…", "tara_nr": 0, "g": 503, "name": "Hackfleisch" }
 { "art": "aufnahme_verb", "id": "8f3b…", "aufnahme": "5b0c…", "verb": "Anbraten" }
 { "art": "aufnahme_schritt_fertig", "id": "8f3c…", "aufnahme": "5b0c…", "schritt": "e4f5…" }
 ```

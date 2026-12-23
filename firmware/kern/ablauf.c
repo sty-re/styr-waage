@@ -270,6 +270,10 @@ static void gezeigt_fortschreiben(ablauf_t *a)
 	uint32_t k = abl_streuen(0, (ding_t){DING_KEINS, "", (int)a->seite * 64 + (auf ? (int)l->unter : 0)});
 	for (int i = 0; i < STELLEN_MAX; i++) k = abl_streuen(k, ding(a, i));
 	if (a->seite != SEITE_AUFNAHME_EINGEBEN) k = abl_streuen(k, (ding_t){DING_KEINS, "", a->auswahl * 64 + fokus});
+	/* Eine andere Nummer heißt: Inzwischen wurde gewogen, auch wenn alles
+	 * gleich aussieht. */
+	uint32_t tara_nr = auf ? a->stand.aufnahme.tara_nr : 0;
+	k = abl_streuen(k, (ding_t){DING_KEINS, "", (int)tara_nr});
 	bool eingabe = a->eingabe_da;
 	a->eingabe_da = false;
 	a->auf.unter_gezeigt = l->unter;
@@ -295,6 +299,7 @@ static void gezeigt_fortschreiben(ablauf_t *a)
 		kopieren(g[0].ding[i].name, sizeof(g[0].ding[i].name), d.name);
 	}
 	kopieren(g[0].aufnahme, sizeof(g[0].aufnahme), l->id);
+	g[0].tara_nr = tara_nr;
 	g[0].unter = l->unter;
 	g[0].zweck = l->zweck;
 	g[0].dazu = l->dazu;
