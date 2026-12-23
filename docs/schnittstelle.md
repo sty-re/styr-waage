@@ -479,9 +479,28 @@ dabei gewogen wurde.
 Nach jeder neuen Nummer meldet sie das `gewicht` noch einmal, auch wenn
 es gleich geblieben ist. Wartet die Tara noch auf Ruhe, meldet sie so
 lange keins. Bis dahin zeigt auch das
-Telefon keins, sonst läge dieselbe Zutat noch einmal da. Nimmt jemand die
-Schüssel herunter (stabil unter −2 g), nimmt die Waage diesen Wert als
-neue Null.
+Telefon keins, sonst läge dieselbe Zutat noch einmal da.
+
+**Schüssel herunter und zurück:** Nimmt jemand etwas herunter (stabil unter
+−2 g), nimmt die Waage diesen Wert als neue Null. Ist die Platte danach
+leer und war ein Gefäß dabei, merkt sie sich, wie viel weg ist. Ein Gefäß
+ist, was über die Zutaten hinausgeht, die hier gewogen wurden, ab 10 g.
+Was danach auf der Platte liegt, zählt so:
+
+- Gleich viel (höchstens 5 g oder 1 % daneben, das Größere gilt): Die
+  Schüssel ist zurück, die Waage geht still auf null.
+- Mehr: Nur der Unterschied ist neu.
+- Weniger: Das kann alles sein, eine andere Schüssel oder die geleerte. Die
+  Waage fragt "Was ist das?". Kommt der Rest dazu, ist die Schüssel wieder
+  ganz, und die Frage verschwindet. Auch Zutaten lassen sich dazwischen
+  direkt auf der Platte wiegen.
+
+Tariert jemand von Hand, vergisst sie das Gefäß. Eine schwerere andere
+Schüssel erkennt sie nicht, dort steht dann der Unterschied; ein Tipp auf
+die Zahl tariert. Wird eine Zutat zurückgenommen, während die Schüssel
+daneben steht, ist sie nach dem Zurückstellen wieder ohne Namen. Butter,
+die ohne Gefäß auf der Platte lag, ist keins: Das nächste Stück ist eine
+neue Zutat, auch wenn es gleich viel wiegt.
 
 Eine leere Schüssel ist keine Zutat: Ein Tipp auf die Zahl tariert wie auf
 der Seite Wiegen, und **Schüssel** in der Auswahl der Namen auch.
@@ -611,7 +630,15 @@ gedrückt gezeichnet.
 Reißt der Kanal ab, zeigt die Waage die Aufnahme noch 60 s, die Uhr läuft
 weiter, und jeder Handgriff nennt "Styr antwortet nicht". Danach ist sie
 eine Küchenwaage, bis der nächste Stand kommt. Solange eine Aufnahme im
-Stand steht, schläft die Waage nicht und lädt keine neue Fassung.
+Stand steht, lädt sie keine neue Fassung.
+
+Am Netzteil bleibt die Waage während einer Aufnahme wach. Am Akku schläft
+sie, wenn 20 Minuten lang niemand etwas bedient hat, kein neuer Stand kam
+und das Gewicht gleich blieb. Knopf, Last und hier auch der Finger wecken
+sie. Sie zeigt dann gleich wieder die Seite der Aufnahme mit
+weitergezählter Uhr; der Stand vom neuen Kanal berichtigt, was am Telefon
+geschehen ist. Zeigt dieselbe Last nach dem Schlafen bis 5 g mehr oder
+weniger, zieht sie ihre Null nach, das ist keine Zutat.
 
 ### Namen suchen
 
