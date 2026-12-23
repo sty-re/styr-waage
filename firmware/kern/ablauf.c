@@ -812,6 +812,7 @@ void ablauf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text)
 	if (a->schlaeft || a->nachts_wach) {
 		/* Wer die Waage weckt, will nicht zugleich Tara drücken. Nachts
 		 * zum Aktualisieren geweckt, ist die Anzeige noch aus. */
+		if (a->schlaeft && auf_da(a)) auf_geweckt(a);
 		a->schlaeft = false;
 		a->nachts_wach = false;
 		befehl(a, BEFEHL_WECKEN);
@@ -2050,7 +2051,7 @@ void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms)
 		a->aktiv_ms = jetzt_ms;
 		a->brutto_ref = w->brutto_g;
 	}
-	if (kochen_aktiv(a) || vorrat_aktiv(a) || auf_da(a) || a->timer.laeuft || a->timer.abgelaufen || a->timer_alarm)
+	if (kochen_aktiv(a) || vorrat_aktiv(a) || (auf_da(a) && a->usb) || a->timer.laeuft || a->timer.abgelaufen || a->timer_alarm)
 		a->aktiv_ms = jetzt_ms;
 
 	/* Ohne Kanal ist der Stand nach kurzer Zeit nichts mehr wert. */
@@ -2128,7 +2129,9 @@ void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms)
 		befehl(a, BEFEHL_WECKEN);
 	}
 	uint32_t schlaf_ms = a->nachts_wach ? NACHTS_WACH_MS : (uint32_t)a->einst.schlaf_min * 60000u;
+	if (auf_da(a) && schlaf_ms < AUFNAHME_SCHLAF_MS) schlaf_ms = AUFNAHME_SCHLAF_MS;
 	if (!a->ota_laeuft && !a->probe.offen && vorbei(jetzt_ms, a->aktiv_ms, schlaf_ms)) {
+		if (auf_da(a)) auf_schlafen(a);
 		a->nachts_wach = false;
 		a->schlaeft = true;
 		a->schlaf_seit_ms = jetzt_ms;
@@ -2140,17 +2143,23 @@ void ablauf_takt(ablauf_t *a, uint32_t jetzt_ms)
 	seite_setzen(a);
 }
 
+bool ablauf_beruehrung_weckt(const ablauf_t *a)
+{
+	return a->schlaeft && !a->am_kabel && auf_da(a);
+}
+
 void ablauf_schlafmessung(ablauf_t *a, float brutto_g, uint32_t jetzt_ms)
 {
 	a->jetzt_ms = jetzt_ms;
 	if (!a->schlaeft || a->am_kabel) return;
 	if (fabsf(brutto_g - a->brutto_ref) >= SCHLAF_WECKEN_G) {
+		if (auf_da(a)) auf_geweckt(a);
 		a->schlaeft = false;
 		a->aktiv_ms = jetzt_ms;
 		befehl(a, BEFEHL_WECKEN);
 	} else if (vorbei(jetzt_ms, a->schlaf_seit_ms, SCHLAF_AUS_MS)) {
 		ausschalten(a, false);
-	} else if (uhr_nacht(a) && ota_neuer(a->ota_angebot, a->fassung) &&
+	} else if (!auf_da(a) && uhr_nacht(a) && ota_neuer(a->ota_angebot, a->fassung) &&
 	           !(a->ota_gesperrt[0] && strcmp(a->ota_gesperrt, a->ota_angebot) == 0 &&
 	             !vorbei(jetzt_ms, a->ota_gesperrt_ms, OTA_SPERRE_MS)) &&
 	           (a->usb || a->akku >= OTA_AKKU_MIN) &&

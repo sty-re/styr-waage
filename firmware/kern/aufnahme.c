@@ -48,15 +48,73 @@ static void auflegen(aufnahme_tara_t *t, float g)
 	if (t->anzahl == AUFNAHME_TARA_STAPEL) {
 		memmove(t->g, t->g + 1, sizeof(t->g[0]) * (AUFNAHME_TARA_STAPEL - 1));
 		t->anzahl--;
+		if (t->im_gefaess > 0) t->im_gefaess--;
 	}
 	t->g[t->anzahl++] = g;
 }
 
+/* Hat jemand von Hand tariert, gilt keine Null von vorher mehr, und das
+ * gemerkte Gefäß ist nicht mehr gemeint. */
+static void null_pruefen(aufnahme_tara_t *t, const waage_t *w)
+{
+	if (fabsf(w->tara_g - t->null_g) <= 0.01f) return;
+	t->anzahl = t->im_gefaess = 0;
+	t->gefaess_g = 0.0f;
+	t->null_g = w->tara_g;
+}
+
 void aufnahme_tara_takt(aufnahme_tara_t *t, const waage_t *w)
 {
-	if (!t->wartet || w->tara_wartet > 0) return;
+	if (w->tara_wartet > 0) return;
+	if (!t->wartet) {
+		null_pruefen(t, w);
+		return;
+	}
 	t->wartet = false;
-	auflegen(t, w->tara_g - t->vorher_g);
+	float g = w->tara_g - t->vorher_g;
+	auflegen(t, g);
+	t->zutaten_g += g;
+	t->null_g = w->tara_g;
+}
+
+bool aufnahme_gefaess_takt(aufnahme_tara_t *t, waage_t *w)
+{
+	if (!w->stabil || t->wartet || w->tara_wartet > 0) return false;
+	if (w->netto_g < -2.0f && w->gramm < -2) {
+		float weg = -w->netto_g;
+		bool leer = w->brutto_g < AUFNAHME_GEFAESS_MIN_G;
+		if (leer && weg - t->zutaten_g >= AUFNAHME_GEFAESS_MIN_G) {
+			t->gefaess_g = weg;
+			t->gefaess_zutaten_g = t->zutaten_g;
+			t->im_gefaess = t->anzahl;
+		} else {
+			/* Etwas herausgenommen, oder was ohne Gefäß dalag: Was davor
+			 * tariert wurde, passt nicht mehr dazu. */
+			t->anzahl = t->im_gefaess;
+		}
+		t->zutaten_g = leer || t->zutaten_g < weg ? 0.0f : t->zutaten_g - weg;
+		waage_tara(w);
+		t->null_g = w->tara_g;
+		return true;
+	}
+	if (t->gefaess_g <= 0.0f) return false;
+	float nah = t->gefaess_g * AUFNAHME_GEFAESS_NAH_ANTEIL;
+	if (nah < AUFNAHME_GEFAESS_NAH_G) nah = AUFNAHME_GEFAESS_NAH_G;
+	float mehr = w->netto_g - t->gefaess_g;
+	if (mehr < -nah) return false;
+	if (mehr <= nah) waage_tara(w);
+	else waage_tara_schieben(w, t->gefaess_g);
+	t->zutaten_g += t->gefaess_zutaten_g;
+	t->gefaess_g = 0.0f;
+	t->im_gefaess = 0;
+	t->null_g = w->tara_g;
+	return true;
+}
+
+void aufnahme_tara_nachziehen(aufnahme_tara_t *t, waage_t *w, float g)
+{
+	null_pruefen(t, w);
+	waage_tara_schieben(w, g);
 	t->null_g = w->tara_g;
 }
 
@@ -68,8 +126,9 @@ aufnahme_tara_tat_t aufnahme_tara_folgen(aufnahme_tara_t *t, const stand_aufnahm
 	bool eins = !neu && a->tara_nr == t->nr + 1;
 	if (neu) snprintf(t->id, sizeof(t->id), "%s", a->id);
 	t->nr = a->tara_nr;
+	if (neu) t->zutaten_g = t->gefaess_g = 0.0f;
 	if (!eins) {
-		t->anzahl = 0;
+		t->anzahl = t->im_gefaess = 0;
 		t->wartet = false;
 		return AUFNAHME_TARA_NEUE_NR;
 	}
@@ -80,9 +139,7 @@ aufnahme_tara_tat_t aufnahme_tara_folgen(aufnahme_tara_t *t, const stand_aufnahm
 		t->wartet = false;
 		if (a->tara_g < 0) return AUFNAHME_TARA_NEUE_NR;
 	}
-	/* Hat jemand von Hand tariert, gilt keine Null von vorher mehr. */
-	if (fabsf(w->tara_g - t->null_g) > 0.01f) t->anzahl = 0;
-	t->null_g = w->tara_g;
+	null_pruefen(t, w);
 
 	if (a->tara_g > 0) {
 		int32_t ab = w->gramm - a->tara_g;
@@ -98,7 +155,17 @@ aufnahme_tara_tat_t aufnahme_tara_folgen(aufnahme_tara_t *t, const stand_aufnahm
 	}
 	if (a->tara_g < 0 && t->anzahl > 0) {
 		float g = t->g[--t->anzahl];
+		bool weg = t->anzahl < t->im_gefaess;
+		if (weg) t->im_gefaess = t->anzahl;
 		if (g == 0.0f || fabsf(g + (float)a->tara_g) > (float)AUFNAHME_TARA_NAH_G + 0.5f) return AUFNAHME_TARA_NEUE_NR;
+		if (weg) {
+			/* Es steht mit dem Gefäß daneben: Kommt das zurück, ist diese
+			 * Zutat darin wieder ohne Namen. */
+			t->gefaess_g -= g;
+			t->gefaess_zutaten_g -= g;
+			return AUFNAHME_TARA_NEUE_NR;
+		}
+		t->zutaten_g -= g;
 		/* Um das, was die Waage selbst tariert hat: Dann steht dieselbe Zahl
 		 * wieder da. */
 		waage_tara_schieben(w, -g);
@@ -156,10 +223,6 @@ float aufnahme_menge_drehen(float menge, const char *einheit, int schritte)
 
 void aufnahme_menge_text(char *aus, size_t n, float menge)
 {
-	if (menge < 0) {
-		snprintf(aus, n, "\xE2\x88\x92");
-		return;
-	}
 	long h = lroundf(menge * 100.0f);
 	if (h % 100 == 0) snprintf(aus, n, "%ld", h / 100);
 	else if (h % 10 == 0) snprintf(aus, n, "%ld,%ld", h / 100, h % 100 / 10);

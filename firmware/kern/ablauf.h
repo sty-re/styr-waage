@@ -79,6 +79,12 @@
  * für das gemeint, was vorher dastand. */
 #define AUFNAHME_SPERRE_MS 400u
 #define AUFNAHME_SUCHE_MS 200u
+/* Ohne Netzteil schläft die Waage auch während einer Aufnahme, wenn so
+ * lange nichts geschah. Die Aufnahme liegt in Styr. */
+#define AUFNAHME_SCHLAF_MS (20u * 60u * 1000u)
+/* So viel darf sich dieselbe Last im Schlaf verschieben (Kriechen,
+ * Temperatur). Darunter weckt nichts Neues, Last weckt ab 15 g. */
+#define AUFNAHME_SCHLAF_DRIFT_G 5.0f
 /* Ab so viel Gramm liegt etwas auf der Platte. */
 #define AUFNAHME_LIEGT_G 2
 #define ZIEL_TOLERANZ_ANTEIL 0.02f
@@ -356,6 +362,8 @@ typedef struct {
 	/* Wiegen: wartet auf Ruhe */
 	bool wiegen_wartet;
 	char wiegen_name[STAND_NAME_MAX];
+	bool geweckt;           /* aus dem Schlaf, die Platte ist noch nicht ruhig */
+	float schlaf_netto_g;   /* was beim Einschlafen dastand */
 	int32_t gewogen_g;      /* was zuletzt ruhig lag, während getippt wird */
 
 	/* Eine Meldung ist unterwegs */
@@ -606,6 +614,10 @@ void ablauf_anzeige_laeuft(ablauf_t *a);
 
 /* Im Schlaf, einmal je Sekunde: Bruttogewicht ohne Filter. */
 void ablauf_schlafmessung(ablauf_t *a, float brutto_g, uint32_t jetzt_ms);
+
+/* Weckt auch der Finger? Nur während einer Aufnahme, sonst Knopf und Last.
+ * Danach ablauf_eingabe() mit EINGABE_BERUEHRT. */
+bool ablauf_beruehrung_weckt(const ablauf_t *a);
 
 /* Nächster Befehl für die Plattform. false, wenn keiner wartet. */
 bool ablauf_befehl(ablauf_t *a, befehl_t *aus);

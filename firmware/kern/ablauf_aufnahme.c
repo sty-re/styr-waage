@@ -943,6 +943,23 @@ void auf_stand(ablauf_t *a)
 	if (l->wartet && l->beantwortet) abschliessen(a);
 }
 
+void auf_schlafen(ablauf_t *a)
+{
+	schliessen(a);
+	a->auf.schlaf_netto_g = a->waage->netto_g;
+}
+
+/* Die Seite steht gleich wieder da, wie sie war: Die Uhr läuft im Schlaf
+ * weiter, und der Stand gilt, bis der Kanal wieder steht. */
+void auf_geweckt(ablauf_t *a)
+{
+	auf_lage_t *l = &a->auf;
+	l->geweckt = true;
+	l->gewechselt = true;
+	l->gewechselt_ms = a->jetzt_ms;
+	a->kanal_weg_ms = a->jetzt_ms;
+}
+
 void auf_takt(ablauf_t *a)
 {
 	auf_lage_t *l = &a->auf;
@@ -959,8 +976,16 @@ void auf_takt(ablauf_t *a)
 	bool tariert = w->tara_wartet > 0;
 	bool dran = auf_gezeigt(a) && a->menue == SEITE_WIEGEN && !abl_vorrat_aktiv(a);
 
-	/* Jemand hat die Schüssel heruntergenommen: Das ist die neue Null. */
-	if (dran && laeuft && !tariert && w->stabil && w->gramm < -AUFNAHME_LIEGT_G) waage_tara(w);
+	if (l->geweckt && w->stabil) {
+		/* Die Schüssel steht seit Stunden da und wiegt jetzt ein paar Gramm
+		 * mehr oder weniger: Das ist keine Zutat. */
+		float d = w->netto_g - l->schlaf_netto_g;
+		l->geweckt = false;
+		if (d <= AUFNAHME_SCHLAF_DRIFT_G && d >= -AUFNAHME_SCHLAF_DRIFT_G) aufnahme_tara_nachziehen(&l->tara, w, d);
+	}
+	/* Schüssel herunter, oder sie steht wieder da. Vor "Was ist das?", damit
+	 * die Frage gar nicht erst erscheint. */
+	if (dran && laeuft && !l->geweckt) aufnahme_gefaess_takt(&l->tara, w);
 
 	if (!laeuft || tariert || w->ueberlast || w->gramm < AUFNAHME_LIEGT_G) {
 		if (l->liegt) {
@@ -968,7 +993,7 @@ void auf_takt(ablauf_t *a)
 			if (l->unter == AUF_NAMEN && l->zweck == ZWECK_WIEGEN) unter_setzen(a, AUF_KEINE);
 			if (l->unter == AUF_KEINE) l->dazu = false;
 		}
-	} else if (!l->liegt && w->stabil) {
+	} else if (!l->liegt && w->stabil && !l->geweckt) {
 		l->liegt = true;
 		/* Etwas Neues geht vor, außer jemand tippt oder berichtigt gerade. */
 		if ((l->unter == AUF_VERB && !l->verb_aendern) || (l->unter == AUF_NAMEN && l->zweck == ZWECK_ZUTAT)) unter_setzen(a, AUF_KEINE);

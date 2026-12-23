@@ -27,6 +27,7 @@ typedef struct {
 	int gewicht_g[256];
 	bool gewicht_stabil[256];
 	int gewichte;
+	bool geschlafen;
 } geraet_t;
 
 static geraet_t g;
@@ -57,6 +58,15 @@ static void warten(double sekunden)
 	int n = (int)(sekunden * TAKT + 0.5);
 	for (int i = 0; i < n; i++) {
 		g.jetzt += 12 + (i % 2);
+		if (g.a.schlaeft) {
+			/* Wie im Schlaf auf dem Gerät: eine Prüfmessung je Sekunde. */
+			g.jetzt += 988;
+			ablauf_schlafmessung(&g.a, (float)g.last, g.jetzt);
+			g.geschlafen = true;
+			continue;
+		}
+		if (g.geschlafen) waage_aufwachen(&g.w);
+		g.geschlafen = false;
 		double roh = 100000 + (g.last + SIGMA * zufall_normal(&g.z)) / WAAGE_FAKTOR_NENN;
 		waage_messung(&g.w, (int32_t)lround(roh), false);
 		ablauf_takt(&g.a, g.jetzt);
@@ -586,31 +596,182 @@ static void zwei_waagen(void)
 	PRUEFE_GLEICH(g.w.gramm, 0);
 }
 
-static void schuessel_herunter(void)
+/* Eine Schüssel von 320 g, von Hand tariert, darin 503 g Hackfleisch. */
+static void schuessel_mit_fleisch(void)
 {
 	beginnen();
 	auflegen(320);
 	tun(EINGABE_TARA, 0, NULL);
-	auflegen(320 + 503);
+	auflegen(823);
 	zeigen((bild_t){.ansicht = "verb", .tara_nr = 1, .tara_g = 503});
-	warten(0.2);
+	warten(0.5);
+	PRUEFE_GLEICH(g.w.gramm, 0);
+}
+
+/* Legt auf und merkt, ob "Was ist das?" zwischendurch erscheint. */
+static bool gefragt_beim_auflegen(double last)
+{
+	bool gefragt = false;
+	g.last = last;
+	for (int i = 0; i < 20; i++) {
+		warten(0.1);
+		gefragt |= sicht().seite == SEITE_AUFNAHME_WAS;
+	}
+	return gefragt;
+}
+
+static void schuessel_herunter(void)
+{
+	schuessel_mit_fleisch();
 	/* Alles weg: −823 g werden null, nicht "Was ist das?". */
 	auflegen(0);
 	PRUEFE_GLEICH(g.w.gramm, 0);
 	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_VERB);
-	/* Wird das Wiegen jetzt zurückgenommen, liegt nichts mehr da. */
+	/* Wird das Wiegen jetzt zurückgenommen, liegt hier nichts. */
 	zeigen((bild_t){.tara_nr = 2, .tara_g = -503});
 	warten(1.0);
 	PRUEFE_GLEICH(g.w.gramm, 0);
 	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_BEREIT);
+	/* Aber in der Schüssel ist es wieder ohne Namen. */
+	auflegen(823);
+	PRUEFE_GLEICH(g.w.gramm, 503);
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_WAS);
 	/* Auf Wiegen bleibt eine negative Zahl stehen. */
 	tun(EINGABE_KNOPF_LANG, 0, NULL);
 	ablauf_eingabe(&g.a, EINGABE_ZEILE, 2, NULL);
 	PRUEFE_GLEICH(sicht().seite, SEITE_WIEGEN);
-	auflegen(100);
 	ablauf_eingabe(&g.a, EINGABE_TARA, 0, NULL);
 	auflegen(0);
-	PRUEFE_GLEICH(g.w.gramm, -100);
+	PRUEFE_GLEICH(g.w.gramm, -823);
+}
+
+static void schuessel_kommt_zurueck(void)
+{
+	schuessel_mit_fleisch();
+	auflegen(0);
+	/* Umgerührt, zurückgestellt, 4 g am Löffel geblieben: keine Frage. */
+	PRUEFE(!gefragt_beim_auflegen(819));
+	PRUEFE_GLEICH(g.w.gramm, 0);
+	PRUEFE_TEXT(meldung(), "");
+	/* Danach wiegt sie weiter wie vorher. */
+	auflegen(819 + 40);
+	PRUEFE_GLEICH(g.w.gramm, 40);
+	auflegen(819);
+	/* Und noch einmal, jetzt 1 % einer schweren Schüssel daneben. */
+	auflegen(3000);
+	tun(EINGABE_TARA, 0, NULL);
+	auflegen(0);
+	PRUEFE(!gefragt_beim_auflegen(3025));
+	PRUEFE_GLEICH(g.w.gramm, 0);
+	/* Rückgängig gilt auch danach noch für das, was in der Schüssel ist. */
+	schuessel_mit_fleisch();
+	auflegen(0);
+	auflegen(823);
+	zeigen((bild_t){.tara_nr = 2, .tara_g = -503});
+	warten(0.5);
+	PRUEFE_GLEICH(g.w.gramm, 503);
+}
+
+static void schuessel_mit_mehr(void)
+{
+	schuessel_mit_fleisch();
+	auflegen(0);
+	/* Neben der Waage kamen 120 g dazu: Nur die sind neu. */
+	auflegen(823 + 120);
+	PRUEFE_GLEICH(g.w.gramm, 120);
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_WAS);
+	/* Noch nicht benannt und wieder heruntergenommen: Es bleiben 120 g. */
+	auflegen(0);
+	auflegen(823 + 120);
+	PRUEFE_GLEICH(g.w.gramm, 120);
+}
+
+static void andere_schuessel(void)
+{
+	/* Eine leichtere kann alles sein: Die Waage fragt. */
+	schuessel_mit_fleisch();
+	auflegen(0);
+	PRUEFE(gefragt_beim_auflegen(500));
+	PRUEFE_GLEICH(g.w.gramm, 500);
+	/* Von Hand tariert ist sie die neue; die alte ist vergessen. */
+	tun(EINGABE_TARA, 0, NULL);
+	auflegen(500 + 823);
+	PRUEFE_GLEICH(g.w.gramm, 823);
+	/* Ab jetzt gilt die Regel für die neue. */
+	auflegen(500);
+	auflegen(0);
+	PRUEFE(!gefragt_beim_auflegen(500));
+	PRUEFE_GLEICH(g.w.gramm, 0);
+}
+
+static void schuessel_in_zwei_schritten(void)
+{
+	/* Erst die Schüssel, dann das Sieb mit dem Rest dazu. */
+	schuessel_mit_fleisch();
+	auflegen(0);
+	auflegen(600);
+	PRUEFE_GLEICH(g.w.gramm, 600);
+	auflegen(823);
+	PRUEFE_GLEICH(g.w.gramm, 0);
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_VERB);
+	/* Auch heruntergenommen in zwei Schritten: Es zählt, was zuletzt ging. */
+	auflegen(320);
+	PRUEFE_GLEICH(g.w.gramm, 0);
+	auflegen(0);
+	PRUEFE(!gefragt_beim_auflegen(320));
+}
+
+static void zutat_herausgenommen(void)
+{
+	/* 50 g mit dem Löffel heraus: neue Null, die Schüssel steht ja noch da. */
+	schuessel_mit_fleisch();
+	auflegen(773);
+	PRUEFE_GLEICH(g.w.gramm, 0);
+	/* 50 g von etwas anderem sind eine neue Zutat, nicht die Schüssel. */
+	PRUEFE(gefragt_beim_auflegen(823));
+	PRUEFE_GLEICH(g.w.gramm, 50);
+	/* Ebenso, wenn alles von Hand tariert war. */
+	beginnen();
+	auflegen(823);
+	tun(EINGABE_TARA, 0, NULL);
+	auflegen(773);
+	PRUEFE(gefragt_beim_auflegen(823));
+	PRUEFE_GLEICH(g.w.gramm, 50);
+	/* Neben der Waage geleert: Die leere Schüssel ist leichter, also fragt
+	 * sie; der Rest dazu, und alles ist wie vorher. */
+	schuessel_mit_fleisch();
+	auflegen(0);
+	auflegen(320);
+	PRUEFE_GLEICH(g.w.gramm, 320);
+	auflegen(823);
+	PRUEFE_GLEICH(g.w.gramm, 0);
+}
+
+static void zutaten_ohne_schuessel(void)
+{
+	/* Direkt auf die Platte gelegt und wieder weg, wie Butter: Das nächste
+	 * Stück ist eine neue Zutat, auch wenn es gleich viel wiegt. */
+	beginnen();
+	auflegen(200);
+	zeigen((bild_t){.ansicht = "verb", .tara_nr = 1, .tara_g = 200});
+	warten(0.5);
+	auflegen(0);
+	PRUEFE(gefragt_beim_auflegen(202));
+	PRUEFE_GLEICH(g.w.gramm, 202);
+	zeigen((bild_t){.ansicht = "verb", .tara_nr = 2, .tara_g = 202});
+	auflegen(0);
+	auflegen(260);
+	PRUEFE_GLEICH(g.w.gramm, 260);
+	/* Dazwischen gewogen, während die Schüssel daneben steht: Sie wird
+	 * trotzdem erkannt. */
+	schuessel_mit_fleisch();
+	auflegen(0);
+	auflegen(90);
+	zeigen((bild_t){.ansicht = "verb", .tara_nr = 2, .tara_g = 90});
+	warten(0.5);
+	auflegen(0);
+	PRUEFE(!gefragt_beim_auflegen(823));
+	PRUEFE_GLEICH(g.w.gramm, 0);
 }
 
 static void tara_wartet_auf_ruhe(void)
@@ -1366,11 +1527,9 @@ static void menues_bleiben_offen(void)
 	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_BEREIT);
 }
 
-static void kein_schlaf_kein_aktualisieren(void)
+static void kein_aktualisieren(void)
 {
 	beginnen();
-	warten(4 * 60.0);
-	PRUEFE(!g.a.schlaeft);
 	/* Eine neue Fassung wartet, auch wenn sie bestätigt ist. */
 	snprintf(g.a.ota_angebot, sizeof(g.a.ota_angebot), "1.0.9");
 	g.a.ota_gewuenscht = true;
@@ -1386,9 +1545,106 @@ static void kein_schlaf_kein_aktualisieren(void)
 	warten(0.1);
 	PRUEFE(!g.a.ota_laeuft);
 	PRUEFE(befehl_kam(BEFEHL_AKTUALISIEREN_ABBRECHEN));
-	ohne_aufnahme();
-	warten(4 * 60.0);
+	/* Auch nachts im Schlaf weckt die neue Fassung dann nicht. */
+	warten(21 * 60.0);
 	PRUEFE(g.a.schlaeft);
+	ablauf_uhr(&g.a, 1766455200 + 3600); /* 3 Uhr */
+	snprintf(g.a.ota_angebot, sizeof(g.a.ota_angebot), "1.0.9");
+	warten(1.0);
+	PRUEFE(g.a.schlaeft && !g.a.nachts_wach);
+}
+
+/* Schläft mit der Uhr auf 8:12, der Schüssel auf der Platte und einem Namen
+ * halb getippt ein. */
+static uint32_t einschlafen(void)
+{
+	schuessel_mit_fleisch();
+	bild_t b = UHR;
+	b.tara_nr = 1;
+	b.tara_g = 503;
+	zeigen(b);
+	uint32_t ab = g.jetzt;
+	tun(EINGABE_AUF_A, 0, NULL);
+	warten(19 * 60.0);
+	PRUEFE(!g.a.schlaeft);
+	warten(2 * 60.0);
+	PRUEFE(g.a.schlaeft);
+	ablauf_kanal(&g.a, false); /* WLAN aus */
+	return ab;
+}
+
+static void schlaeft_ohne_netzteil(void)
+{
+	uint32_t ab = einschlafen();
+	/* Zwei Stunden, die Schüssel kriecht um 4 g. */
+	g.last += 4;
+	warten(2 * 3600 / TAKT); /* im Schlaf ist ein Schritt eine Sekunde */
+	PRUEFE(g.a.schlaeft);
+	PRUEFE(ablauf_beruehrung_weckt(&g.a));
+	g.a.jetzt_ms = g.jetzt;
+	ablauf_eingabe(&g.a, EINGABE_BERUEHRT, 0, NULL);
+	PRUEFE(!g.a.schlaeft);
+	/* Gleich die Uhr, richtig weitergezählt, ohne auf Styr zu warten. */
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_UHR);
+	PRUEFE_GLEICH(sicht().auf.gelaufen_ms, 492000 + (int)(g.jetzt - ab));
+	bool gefragt = false;
+	for (int i = 0; i < 50; i++) {
+		warten(0.1);
+		gefragt |= sicht().seite != SEITE_AUFNAHME_UHR;
+	}
+	PRUEFE(!gefragt);
+	PRUEFE_GLEICH(g.w.gramm, 0);
+	/* Derselbe Stand vom Server ändert daran nichts. */
+	verbinden();
+	bild_t b = UHR;
+	b.tara_nr = 1;
+	b.tara_g = 503;
+	zeigen(b);
+	warten(1.0);
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_UHR);
+	/* Rückgängig gilt noch, die Null ist nur mitgewandert. */
+	zeigen((bild_t){.tara_nr = 2, .tara_g = -503});
+	warten(0.5);
+	PRUEFE_GLEICH(g.w.gramm, 503);
+}
+
+static void last_weckt_und_ist_eine_zutat(void)
+{
+	einschlafen();
+	g.last += 30;
+	warten(0.1);
+	PRUEFE(!g.a.schlaeft);
+	warten(2.0);
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_WAS);
+	PRUEFE_GLEICH(g.w.gramm, 30);
+	/* Die Schüssel herunterzunehmen weckt auch, und sie kommt still zurück. */
+	einschlafen();
+	g.last = 0;
+	warten(2.0);
+	PRUEFE(!g.a.schlaeft);
+	PRUEFE_GLEICH(sicht().seite, SEITE_AUFNAHME_UHR);
+	PRUEFE_GLEICH(g.w.gramm, 0);
+	PRUEFE(!gefragt_beim_auflegen(823));
+}
+
+static void am_netzteil_wach(void)
+{
+	beginnen();
+	ablauf_zustand(&g.a, 80, true, true, false, -60);
+	warten(40 * 60.0);
+	PRUEFE(!g.a.schlaeft);
+	/* Abgezogen: 20 Minuten ab da. Ein neuer Stand vom Telefon zählt als
+	 * Handgriff. */
+	ablauf_zustand(&g.a, 80, false, false, false, -60);
+	warten(15 * 60.0);
+	zeigen(UHR);
+	warten(15 * 60.0);
+	PRUEFE(!g.a.schlaeft);
+	warten(6 * 60.0);
+	PRUEFE(g.a.schlaeft);
+	/* Ohne Aufnahme weckt der Finger nicht. */
+	g.a.stand.aufnahme_da = false;
+	PRUEFE(!ablauf_beruehrung_weckt(&g.a));
 }
 
 static void gewicht_nur_wenn_jemand_zuhoert(void)
@@ -1445,6 +1701,12 @@ int main(void)
 	LAUF(zuruecknehmen_nur_mit_eigener_null);
 	LAUF(zwei_waagen);
 	LAUF(schuessel_herunter);
+	LAUF(schuessel_kommt_zurueck);
+	LAUF(schuessel_mit_mehr);
+	LAUF(andere_schuessel);
+	LAUF(schuessel_in_zwei_schritten);
+	LAUF(zutat_herausgenommen);
+	LAUF(zutaten_ohne_schuessel);
 	LAUF(tara_wartet_auf_ruhe);
 	LAUF(neues_gewicht_nach_dem_tarieren);
 	LAUF(was_ist_das_ab_zwei_gramm);
@@ -1472,7 +1734,10 @@ int main(void)
 	LAUF(altes_styr_ohne_das_feld);
 	LAUF(vorrang);
 	LAUF(menues_bleiben_offen);
-	LAUF(kein_schlaf_kein_aktualisieren);
+	LAUF(kein_aktualisieren);
+	LAUF(schlaeft_ohne_netzteil);
+	LAUF(last_weckt_und_ist_eine_zutat);
+	LAUF(am_netzteil_wach);
 	LAUF(gewicht_nur_wenn_jemand_zuhoert);
 	LAUF(beginnen_aus_entdecken);
 	return pruef_ende("test_aufnahme");

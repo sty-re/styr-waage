@@ -26,6 +26,12 @@ void bildschirm_an(void);
  * Aufgabe. */
 void bildschirm_anstossen(void);
 
+/* Liegt ein Finger auf der Anzeige? Für den Schlaf, in dem niemand sonst
+ * den Touch liest. */
+bool bildschirm_finger_da(void);
+/* Der Finger, der geweckt hat, tippt nichts an, bis er losgelassen ist. */
+void bildschirm_finger_verwerfen(void);
+
 /* LVGL darf nur unter dieser Sperre benutzt werden. */
 bool bildschirm_sperren(uint32_t warte_ms);
 void bildschirm_freigeben(void);

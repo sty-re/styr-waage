@@ -193,7 +193,18 @@ static zeiger_t zeiger_jetzt;
 
 EMSCRIPTEN_KEEPALIVE void web_zeiger(int x, int y, int unten)
 {
-	/* Im Schlaf und aus liest niemand den Touch. */
+	/* Im Schlaf und aus liest niemand den Touch. Während einer Aufnahme
+	 * weckt der Finger, tippt aber nichts an, bis er losgelassen ist. */
+	static bool verwerfen;
+	if (!aus && unten && ablauf_beruehrung_weckt(&ablauf)) {
+		ablauf.jetzt_ms = web_ms();
+		ablauf_eingabe(&ablauf, EINGABE_BERUEHRT, 0, NULL);
+		verwerfen = true;
+	}
+	if (verwerfen) {
+		verwerfen = unten != 0;
+		return;
+	}
 	if (aus || ablauf.schlaeft) return;
 	if (zeiger_anzahl == 64) {
 		zeiger_kopf = (zeiger_kopf + 1) % 64;

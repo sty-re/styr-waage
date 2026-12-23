@@ -38,6 +38,9 @@ void auf_beginnen(ablauf_t *a, const char *rezept);
 void auf_eingabe(ablauf_t *a, eingabe_t e, int wert, const char *text);
 /* Nach einem neuen Stand, a->stand gilt schon. */
 void auf_stand(ablauf_t *a);
+/* Beim Einschlafen und nach dem Wecken, wenn aufgenommen wird. */
+void auf_schlafen(ablauf_t *a);
+void auf_geweckt(ablauf_t *a);
 /* Vor der Drossel für "gewicht". */
 void auf_takt(ablauf_t *a);
 /* Der Stand gilt nicht mehr (Abriss, nicht gekoppelt). */
