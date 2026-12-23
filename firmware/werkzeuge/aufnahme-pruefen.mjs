@@ -1,7 +1,8 @@
 /**
  * Spielt eine ganze Aufnahme mit dem Kern der Waage gegen ein laufendes
  * Styr (docs/schnittstelle.md › Aufnehmen): Seiten, Tara, Rückgängig,
- * Suche, zwei Geräte zugleich und Nachkochen. Dauert etwa 40 s.
+ * Suche, zwei Geräte zugleich, Drücken im falschen Moment und Nachkochen.
+ * Dauert etwa 60 s.
  *
  *   cmake --build firmware/pc/build --config Release --target waage_leitung
  *   STYR_ADRESSE=http://127.0.0.1:5176 STYR_CODE=ABCDE-FGH23 node firmware/werkzeuge/aufnahme-pruefen.mjs
@@ -134,6 +135,15 @@ async function erwarte(was, seite, rest = {}) {
 	await warten(450); // so lange gilt ein Druck noch der Seite davor
 	return s;
 }
+/** Wartet höchstens 3 s, bis der gefüllte Knopf etwas anderes nennt. */
+async function knopf_wechselt(knopf) {
+	for (let i = 0; i < 300; i++) {
+		const s = await sicht();
+		if (s.knopf !== knopf) return s.knopf;
+		await warten(10);
+	}
+	return null;
+}
 const tun = (e, wert = 0, text = '') => sage(`eingabe ${EINGABE[`EINGABE_${e}`]} ${wert} ${text}`.trimEnd());
 const legen = (g) => sage(`last ${g}`);
 const aufnahme = () => letzter?.aufnahme;
@@ -146,8 +156,14 @@ await warten(1500);
 if (aufnahme()) await anderswo('verwerfen');
 
 await erwarte('Start', 'WIEGEN');
-tun('AKTION', readFileSync(hier('../kern/funktionen.h'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').match(/AKTION_KEINE[^}]*/)[0].split(',').findIndex((x) => x.trim() === 'AKTION_AUFNEHMEN'));
+const AUFNEHMEN = readFileSync(hier('../kern/funktionen.h'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').match(/AKTION_KEINE[^}]*/)[0].split(',').findIndex((x) => x.trim() === 'AKTION_AUFNEHMEN');
+tun('AKTION', AUFNEHMEN);
 await erwarte('Aufnehmen begonnen', 'AUFNAHME_BEREIT', { g: 0 });
+tun('KNOPF');
+await erwarte('leer beendet: verworfen', 'WIEGEN');
+befund(!aufnahme() && gemeldet.at(-1).nur_leer === true, 'die leere Aufnahme steht noch da');
+tun('AKTION', AUFNEHMEN);
+await erwarte('noch einmal begonnen', 'AUFNAHME_BEREIT', { g: 0 });
 
 legen(503);
 await erwarte('503 g liegen', 'AUFNAHME_WAS', { g: 503, schritt: 1 });
@@ -212,8 +228,41 @@ tun('KNOPF');
 await erwarte('Köcheln fertig', 'AUFNAHME_BEREIT');
 befund(aufnahme().nebenbei.length === 0, 'Köcheln läuft noch');
 
+/* Styr schickt neue Vorschläge, sobald sich etwas ändert, hier weil am
+ * Telefon jemand den ersten nimmt. Wer in dem Moment drückt, meint den
+ * Namen, der bis eben im Knopf stand, und "Andere" bleibt "Andere". */
+for (let i = 0; i < 6; i++) {
+	const spaet = i * 70;
+	legen(200);
+	await erwarte('200 g liegen', 'AUFNAHME_WAS', { g: 200 });
+	const { knopf } = await sicht();
+	await anderswo('zutat', { name: knopf });
+	const neu = await knopf_wechselt(knopf);
+	befund(neu !== null, `nach „${knopf}“ kamen keine neuen Vorschläge`);
+	await warten(spaet);
+	const n = gemeldet.length;
+	if (i % 3 === 2) {
+		tun('AUF_A');
+		await erwarte(`Andere, ${spaet} ms nach dem Wechsel`, 'AUFNAHME_NAMEN');
+		tun('SCHLIESSEN');
+	} else {
+		tun('KNOPF');
+		for (let k = 0; k < 80 && gemeldet.length === n; k++) await warten(50);
+		const m = gemeldet[n];
+		await erwarte(`„${knopf}“ gedrückt, ${spaet} ms nachdem „${neu}“ dastand: ${m?.name}`, 'AUFNAHME_VERB', { g: 0 });
+		befund(m?.art === 'aufnahme_wiegen' && m.name === knopf, `gemeldet ${JSON.stringify(m)}`);
+		tun('AUF_ZURUECK');
+	}
+	await erwarte('zurück', 'AUFNAHME_WAS', { g: 200 });
+	tun('AUF_ZURUECK');
+	legen(0);
+	await erwarte('leer', 'AUFNAHME_BEREIT', { g: 0 });
+}
+
 const falsch = JSON.stringify({ art: 'aufnahme_schritt_fertig', id: randomBytes(8).toString('hex'), aufnahme: '00000000-0000-4000-8000-000000000000' });
 befund((await melden(falsch)).status === 409, 'fremde Aufnahme bekommt kein 409');
+const nicht_leer = await anderswo('verwerfen', { nur_leer: true });
+befund(nicht_leer.status === 409, `nur_leer verwirft trotz Zutaten: ${nicht_leer.status}`);
 tun('KNOPF');
 await erwarte('Beenden', 'AUFNAHME_DURCHSEHEN');
 console.log(`  Titel „${aufnahme().titel}“, Zutaten im Stand: ${aufnahme().zutaten.length}`);
